@@ -13,7 +13,7 @@ import { TodayFirstRunPage } from "./TodayFirstRunPage";
 import { TodaySkeleton } from "../../today/TodaySkeleton";
 import { formatToday, greetingFor } from "../../today/today-greeting";
 import { deriveMoves } from "../../today/today-moves";
-import { Bar, Btn, Hair, Ic, Lm, Section, Spark, Status, Tag } from "../kit";
+import { Btn, Ic, Lm, Section, Status, Tag } from "../kit";
 
 const SHOWN_STAGES = ["researched", "contacted", "responded", "interviewing"];
 const FUNDED_SHOWN = 4;
@@ -184,30 +184,6 @@ export function TodayPage() {
             you.
           </div>
         ) : null}
-
-        <Hair my={26} />
-        <div className="xs faint">Authority score</div>
-        <div className="row" style={{ alignItems: "flex-end", gap: 12, margin: "6px 0 4px" }}>
-          <span style={{ fontSize: 36, fontWeight: 600, letterSpacing: "-.05em", lineHeight: 1 }}>
-            62
-          </span>
-          <span className="green sm" style={{ paddingBottom: 4 }}>
-            +4 this week
-          </span>
-        </div>
-        <Spark pts={[40, 42, 41, 46, 49, 51, 50, 55, 57, 59, 60, 62]} w={200} h={36} />
-        <div className="sm muted" style={{ marginTop: 14 }}>
-          <b style={{ color: "rgb(var(--color-ink))" }}>Next, +6:</b> publish the ledger project
-          README with benchmarks.
-        </div>
-        <Hair my={26} />
-        <div className="xs faint">This week</div>
-        <div className="sm" style={{ marginTop: 6 }}>
-          <b>3 of 5</b> moves done
-        </div>
-        <div style={{ marginTop: 8 }}>
-          <Bar v={60} tone="teal" />
-        </div>
       </div>
     </div>
   );

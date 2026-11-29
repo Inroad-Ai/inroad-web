@@ -257,6 +257,10 @@ export function OpportunitiesPage() {
       <div>
         <h1 className="t">Opportunities</h1>
         <div className="sub">Everything that fits you, from every source, ranked.</div>
+        <div className="sm rose" style={{ marginTop: 10 }}>
+          <b>Preview with example data.</b> These companies, people and scores are samples, not your
+          matches. Your real matches are under Companies.
+        </div>
       </div>
 
       <div style={{ marginTop: 22 }}>

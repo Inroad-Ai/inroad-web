@@ -56,6 +56,10 @@ const STRONG = { color: "rgb(var(--color-ink))" } as const;
 export function AuthorityTab() {
   return (
     <div>
+      <div className="sm rose" style={{ marginTop: 18 }}>
+        <b>Preview with example data.</b> The score and everything below it are samples, not
+        measured from your profiles. This feature is not built yet.
+      </div>
       <div className="row wrap" style={{ gap: 40, alignItems: "flex-end", margin: "22px 0 0" }}>
         <div>
           <div className="sm faint">Authority score</div>

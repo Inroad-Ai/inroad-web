@@ -12,12 +12,11 @@ import { PERSON_STAGES, PERSON_STAGE_LABEL } from "@/components/ui/PersonStageBa
 
 import { PeopleLane } from "../../people/PeopleLane";
 import { usePeopleBoard } from "../../people/usePeopleBoard";
-import { Av, Btn, Ic, Status, Tag, Views, Warmth } from "../kit";
-import { samplePath, sampleWarmth } from "../sample";
+import { Av, Btn, Ic, Status, Tag, Views } from "../kit";
 
 type StageFilter = PersonStage | "all";
 type View = "table" | "board";
-type ListId = "everyone" | "managers" | "founders" | "recruiters" | "maintainers" | "warm" | string;
+type ListId = "everyone" | "managers" | "founders" | "recruiters" | "maintainers" | string;
 
 interface CustomList {
   id: string;
@@ -71,8 +70,6 @@ function inList(person: PersonListItem, list: ListId): boolean {
       return person.role_category === "recruiter" || person.role_category === "hr";
     case "maintainers":
       return /maintainer|open.?source/i.test(person.title ?? "");
-    case "warm":
-      return sampleWarmth(person.id) === 3;
     default:
       return true;
   }
@@ -107,7 +104,6 @@ export function PeoplePage() {
   const total = PERSON_STAGES.reduce((sum, stage) => sum + board[stage].total, 0);
   const replies = board.replied.total;
   const everyone = PERSON_STAGES.flatMap((stage) => board[stage].items);
-  const warmUnused = everyone.filter((p) => sampleWarmth(p.id) === 3 && p.stage === "found").length;
 
   function openPerson(id: string) {
     router.push(`/contacts/${id}`);
@@ -140,7 +136,6 @@ export function PeoplePage() {
     founders: everyone.filter((p) => inList(p, "founders")).length,
     recruiters: everyone.filter((p) => inList(p, "recruiters")).length,
     maintainers: everyone.filter((p) => inList(p, "maintainers")).length,
-    warm: everyone.filter((p) => inList(p, "warm")).length,
   };
 
   return (
@@ -148,7 +143,7 @@ export function PeoplePage() {
       <div className="row head">
         <div>
           <h1 className="t">People</h1>
-          <div className="sub">Everyone worth talking to, with the warmest path in.</div>
+          <div className="sub">Everyone worth talking to.</div>
         </div>
         <span className="sp" />
         <Btn icon="search" href="/research">
@@ -206,7 +201,6 @@ export function PeoplePage() {
               ["founders", "Founders", counts.founders],
               ["recruiters", "Recruiters", counts.recruiters],
               ["maintainers", "Maintainers", counts.maintainers],
-              ["warm", "Warm paths", counts.warm],
             ] as [ListId, string, number | undefined][]
           ).map(([id, label, n]) => (
             <button
@@ -279,9 +273,6 @@ export function PeoplePage() {
               <span className="muted">waiting.</span>{" "}
             </>
           ) : null}
-          {warmUnused > 0 ? (
-            <span className="muted">{plural(warmUnused, "warm path", "warm paths")} unused.</span>
-          ) : null}
         </span>
       </div>
 
@@ -305,12 +296,6 @@ export function PeoplePage() {
                     <Th icon="tag">Role</Th>
                   </th>
                   <th>
-                    <Th icon="flame">Warmth</Th>
-                  </th>
-                  <th>
-                    <Th icon="users">Best path</Th>
-                  </th>
-                  <th>
                     <Th icon="flag">Status</Th>
                   </th>
                   <th>
@@ -323,7 +308,6 @@ export function PeoplePage() {
               </thead>
               <tbody>
                 {rows.map((person) => {
-                  const warmth = sampleWarmth(person.id);
                   return (
                     <tr key={person.id}>
                       <td>
@@ -345,10 +329,6 @@ export function PeoplePage() {
                           {PERSON_ROLE_LABEL[person.role_category]}
                         </Tag>
                       </td>
-                      <td>
-                        <Warmth w={warmth} />
-                      </td>
-                      <td className="muted">{samplePath(person.id, warmth)}</td>
                       <td>
                         <Status tone={STAGE_TONE[person.stage]}>
                           {PERSON_STAGE_LABEL[person.stage]}
@@ -382,7 +362,7 @@ export function PeoplePage() {
                 })}
                 {loading && rows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="faint">
+                    <td colSpan={6} className="faint">
                       Loading...
                     </td>
                   </tr>

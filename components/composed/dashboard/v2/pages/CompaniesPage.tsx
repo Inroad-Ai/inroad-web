@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "reac
 
 import { fetchCompanies } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { SESSION_EXPIRED, describeHiring } from "@/lib/companies";
+import { SESSION_EXPIRED, cleanRoleTitle, describeHiring } from "@/lib/companies";
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays, plural } from "@/lib/format";
 import type { Company, CompanySort } from "@/lib/types";
@@ -17,7 +17,7 @@ import { CompaniesEmpty } from "../../companies/CompaniesEmpty";
 import { MatchProgressNotice } from "../../companies/MatchProgressNotice";
 import { Btn, Ic, Status, Tag, Views } from "../kit";
 import { NEXT_STEP, nextStepHint, nextStepHref } from "../next-step";
-import { EXTRA_COLUMNS, sampleExtra, sampleFit, sampleFunding, type ExtraColumn } from "../sample";
+import { EXTRA_COLUMNS, type ExtraColumn } from "../sample";
 
 const PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -40,7 +40,7 @@ const STAGE_TONE: Record<PipelineStage, "faint" | "amber" | "teal" | "ochre" | "
   rejected: "rose",
 };
 
-type ViewId = "all" | "shortlist" | "funded" | "hiring" | "stealth" | string;
+type ViewId = "all" | "shortlist" | "funded" | "hiring" | string;
 
 interface SavedView {
   id: string;
@@ -248,9 +248,8 @@ export function CompaniesPage() {
   const rawItems = shown?.items ?? [];
   const items = rawItems.filter((company) => {
     if (view === "shortlist") return starred.has(company.id);
-    if (view === "funded") return sampleFunding(company.id) !== "Seed";
+    if (view === "funded") return Boolean(company.profile?.funding);
     if (view === "hiring") return (company.open_roles ?? 0) > 0;
-    if (view === "stealth") return sampleFunding(company.id) === "Seed";
     return true;
   });
   const total = shown?.total ?? 0;
@@ -273,9 +272,8 @@ export function CompaniesPage() {
 
   const counts: Record<string, number> = {
     shortlist: rawItems.filter((c) => starred.has(c.id)).length,
-    funded: rawItems.filter((c) => sampleFunding(c.id) !== "Seed").length,
+    funded: rawItems.filter((c) => Boolean(c.profile?.funding)).length,
     hiring: rawItems.filter((c) => (c.open_roles ?? 0) > 0).length,
-    stealth: rawItems.filter((c) => sampleFunding(c.id) === "Seed").length,
   };
 
   return (
@@ -344,7 +342,6 @@ export function CompaniesPage() {
             ["shortlist", "Shortlist", counts.shortlist],
             ["funded", "Funded", counts.funded],
             ["hiring", "Hiring now", counts.hiring],
-            ["stealth", "Stealth", counts.stealth],
           ] as [ViewId, string, number | undefined][]
         ).map(([id, label, n]) => (
           <button
@@ -469,7 +466,7 @@ export function CompaniesPage() {
                   <Th icon="building">Company</Th>
                 </th>
                 <th>
-                  <Th icon="target">Fit</Th>
+                  <Th icon="target">Role it matched</Th>
                 </th>
                 <th>
                   <Th icon="kanban">Stage</Th>
@@ -505,14 +502,16 @@ export function CompaniesPage() {
                   </th>
                 ))}
                 <th style={{ width: 70 }}>
-                  <button
-                    type="button"
-                    aria-label="Add a column"
-                    aria-expanded={panelOpen}
-                    onClick={() => setPanelOpen((open) => !open)}
-                  >
-                    <Ic n="plus" size="s" />
-                  </button>
+                  {EXTRA_COLUMNS.length > 0 ? (
+                    <button
+                      type="button"
+                      aria-label="Add a column"
+                      aria-expanded={panelOpen}
+                      onClick={() => setPanelOpen((open) => !open)}
+                    >
+                      <Ic n="plus" size="s" />
+                    </button>
+                  ) : null}
                 </th>
               </tr>
             </thead>
@@ -543,7 +542,6 @@ export function CompaniesPage() {
               ) : (
                 items.map((company) => {
                   const hiring = describeHiring(company);
-                  const fit = sampleFit(company.id);
                   return (
                     <tr key={company.id}>
                       <td>
@@ -555,15 +553,19 @@ export function CompaniesPage() {
                           </div>
                         </Link>
                       </td>
-                      <td className="num">
-                        <b className={fit > 85 ? "green" : ""}>{fit}</b>
+                      <td className={company.matched_role_title ? "m" : "faint"}>
+                        {company.matched_role_title
+                          ? cleanRoleTitle(company.matched_role_title)
+                          : "-"}
                       </td>
                       <td>
                         <Status tone={STAGE_TONE[company.stage]}>
                           {STAGE_LABEL[company.stage]}
                         </Status>
                       </td>
-                      <td>{sampleFunding(company.id)}</td>
+                      <td className={company.profile?.funding ? "" : "faint"}>
+                        {company.profile?.funding ?? "-"}
+                      </td>
                       <td className={hiring.muted ? "muted" : "m"}>{hiring.label}</td>
                       <td className="muted">{formatRelativeDays(company.updated_at)}</td>
                       <td>
@@ -576,11 +578,6 @@ export function CompaniesPage() {
                           <Ic n="arrow" size="xs" />
                         </Link>
                       </td>
-                      {extras.map((column) => (
-                        <td key={column.id} className="muted">
-                          {sampleExtra(column.id, company.id)}
-                        </td>
-                      ))}
                       <td>
                         <button
                           type="button"
