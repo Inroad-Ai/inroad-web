@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { LINK_FIELDS, type ProfileLinks } from "@/lib/onboarding";
-import { validateUrl } from "@/lib/onboarding-schema";
+import { normalizeUrl, validateUrl } from "@/lib/onboarding-schema";
 
 import { StepFooter } from "./StepFooter";
 import { StepHeading } from "./StepHeading";
@@ -34,7 +34,13 @@ export function LinksScreen({
         event.preventDefault();
         setTouched({ linkedinUrl: true, githubUrl: true, portfolioUrl: true });
         const hasError = LINK_FIELDS.some((field) => validateUrl(links[field.key]));
-        if (!hasError) onNext();
+        if (hasError) return;
+        onChange({
+          linkedinUrl: normalizeUrl(links.linkedinUrl),
+          githubUrl: normalizeUrl(links.githubUrl),
+          portfolioUrl: normalizeUrl(links.portfolioUrl),
+        });
+        onNext();
       }}
     >
       <StepHeading title="Where can people find you?">

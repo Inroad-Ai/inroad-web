@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { saveProfile } from "@/lib/api-client/client";
+import { saveProfile, startMatchRun } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 
 import { CareerArcScreen } from "./CareerArcScreen";
@@ -91,6 +91,10 @@ export function OnboardingFlow() {
 
       await saveProfile(toProfileUpsert(form), token);
       if (userId) clearDraft(userId);
+      // The first search runs while the optional connect screens are shown; the
+      // launch screen follows it. A failure here is not the user's problem: the
+      // launch screen starts one itself when there is none.
+      void startMatchRun(token).catch(() => undefined);
       router.push("/onboarding/connect");
     } catch (error) {
       setSubmitError(
@@ -266,6 +270,7 @@ export function OnboardingFlow() {
               skills={form.skills}
               resumeFileName={resume.state === "done" ? resume.fileName : null}
               workPreference={form.workPreference}
+              regions={form.regions}
               targetRoles={form.targetRoles}
               careerArc={form.careerArc}
               fieldSource={form.fieldSource}

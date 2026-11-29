@@ -48,8 +48,8 @@ export function CareerArcScreen({
 
   if (careerArc && hasContent(careerArc)) {
     const untitled = untitledStories(careerArc) + incompleteExtras(careerArc);
-    const toLookAt =
-      warnings.length + (careerArc.strengths ?? []).filter((s) => s.source === "suggested").length;
+    const suggested = (careerArc.strengths ?? []).filter((s) => s.source === "suggested").length;
+    const toLookAt = warnings.length + suggested;
     return (
       <div>
         <StepHeading title="Here is what we found">
@@ -58,10 +58,36 @@ export function CareerArcScreen({
         </StepHeading>
         <div className="mt-7 space-y-4">
           <CareerArcSummary document={careerArc} />
-          {toLookAt > 0 ? (
+          {suggested > 0 ? (
             <Notice tone="neutral" boxed>
-              {plural(toLookAt, "thing is", "things are")} worth a quick look before you continue.
-              Open the editor to see them.
+              {plural(suggested, "strength was", "strengths were")} suggested from your stories.
+              Suggested strengths are left out of your emails until you keep them.
+              <span className="mt-2 block">
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="sm"
+                  onClick={() =>
+                    onChange(
+                      {
+                        ...careerArc,
+                        strengths: (careerArc.strengths ?? []).map((item) =>
+                          item.source === "suggested" ? { ...item, source: "accepted" } : item,
+                        ),
+                      },
+                      warnings,
+                    )
+                  }
+                >
+                  Keep all {suggested}
+                </Button>
+              </span>
+            </Notice>
+          ) : null}
+          {warnings.length > 0 ? (
+            <Notice tone="neutral" boxed>
+              {plural(warnings.length, "thing is", "things are")} worth a quick look. Open the
+              editor to see {warnings.length === 1 ? "it" : "them"}.
             </Notice>
           ) : null}
           {untitled > 0 ? (

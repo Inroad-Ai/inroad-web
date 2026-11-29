@@ -2,17 +2,18 @@ import { getLatestMatchRun, getMatchRun } from "@/lib/api-client/client";
 import { followRun, isRunActive } from "@/lib/run-polling";
 import type { MatchRunResult } from "@/lib/types";
 
-// About two minutes in all: past the slowest scans seen, short of leaving a spinner up forever.
-// The first match is saved before its research, so a short interval shows it promptly.
+// Three and a half minutes in all: the API allows discovery up to 180s plus queue time, so a
+// shorter budget gave up on scans that were still running. The first match is saved before its
+// research, so a short interval shows it promptly.
 const MATCH_POLL_INTERVAL_MS = 1500;
-const MATCH_POLL_MAX_ATTEMPTS = 80;
+const MATCH_POLL_MAX_ATTEMPTS = 140;
 // Research of five companies runs in parallel, a few minutes at most.
 const RESEARCH_PROGRESS_INTERVAL_MS = 3000;
 const RESEARCH_PROGRESS_MAX_ATTEMPTS = 120;
 
-/** The backend's usual match scan time, quoted in the UI. */
-const USUAL_SCAN_MIN_SECONDS = 20;
-const USUAL_SCAN_MAX_SECONDS = 35;
+/** Measured 2026-11-29: about 13 s when the searches were already cached, 55 s cold. */
+const USUAL_SCAN_MIN_SECONDS = 15;
+const USUAL_SCAN_MAX_SECONDS = 60;
 export const USUAL_SCAN_RANGE = `${USUAL_SCAN_MIN_SECONDS} to ${USUAL_SCAN_MAX_SECONDS} seconds`;
 
 export const isMatchRunActive = isRunActive;

@@ -17,7 +17,9 @@ import { LaunchStatusCard } from "./LaunchStatusCard";
 import { useFirstMatchScan, type FirstMatchScan } from "./useFirstMatchScan";
 
 const REVEAL_STEP_MS = 650;
-const AUTO_CONTINUE_MS = 4000;
+// Once the first match is on screen the rest keep researching in the background and fill in
+// on the Companies page, so there is nothing to wait for.
+const AUTO_CONTINUE_MS = 1500;
 const FIELD_CENTER = { x: 0.5, y: 0.64 };
 const FIELD_SEED = 3;
 const TEXT_MASK_RADIUS = 30;
@@ -30,6 +32,38 @@ function launchSubline(role: string, city: string): string {
   if (!role) return "Scanning companies that fit your profile.";
   const article = /^[aeiou]/i.test(role) ? "an" : "a";
   return `Scanning companies that fit ${article} ${role}${city ? ` in ${city}` : ""}.`;
+}
+
+function articleFor(role: string): string {
+  return /^[aeiou]/i.test(role) ? "an" : "a";
+}
+
+/** What the headline and the line under it say, for what the scan is actually doing. */
+function launchCopy(scan: FirstMatchScan, role: string, city: string) {
+  const who = role ? ` ${articleFor(role)} ${role}${city ? ` in ${city}` : ""}` : "";
+  if (scan.status === "matched") {
+    const count = scan.total;
+    return {
+      title: count === 1 ? "1 company fits you" : `${count} companies fit you`,
+      line: `${who ? `Matched to${who}.` : "Matched to your profile."} The rest keep researching in the background.`,
+    };
+  }
+  if (scan.status === "empty") {
+    return {
+      title: "No matches yet",
+      line: "Nothing we searched fit your profile this time. Here is what you can do next.",
+    };
+  }
+  if (scan.status === "failed") {
+    return { title: "The search could not finish", line: "Nothing was lost. You can try again." };
+  }
+  if (scan.status === "timedOut") {
+    return {
+      title: "Still searching",
+      line: "This is taking longer than usual. Anything it finds will show up in Companies.",
+    };
+  }
+  return { title: "Researching your first matches", line: launchSubline(role, city) };
 }
 
 /** Named nodes for the field: the matches once they arrive, otherwise the role being searched. */
@@ -47,11 +81,13 @@ function fieldNodes(scan: FirstMatchScan, role: string, revealed: number) {
 export function LaunchScreen({ role, city }: { role: string; city: string }) {
   const router = useRouter();
   const isStill = useLandingMotion();
-  const scan = useFirstMatchScan();
+  const { scan, retry } = useFirstMatchScan();
   const [revealed, setRevealed] = useState(0);
   const matchCount = scan.status === "matched" ? scan.companies.length : 0;
-  const isSettled = scan.status !== "searching" && revealed >= matchCount;
   const hasMatches = scan.status === "matched";
+  const copy = launchCopy(scan, role, city);
+  // Matches open as soon as the first is shown; no match waits for the others to be replayed.
+  const isSettled = scan.status !== "searching" && (hasMatches ? revealed >= 1 : true);
   const continuePath = hasMatches ? MATCHES_PATH : RESEARCH_PATH;
 
   const headRef = useRef<HTMLDivElement>(null);
@@ -72,11 +108,12 @@ export function LaunchScreen({ role, city }: { role: string; city: string }) {
     return () => window.clearTimeout(timer);
   }, [revealed, matchCount, isStill]);
 
+  // Matches open on their own. Nothing found does not: the user decides what next.
   useEffect(() => {
-    if (!isSettled) return;
+    if (!isSettled || !hasMatches) return;
     const timer = window.setTimeout(() => router.push(continuePath), AUTO_CONTINUE_MS);
     return () => window.clearTimeout(timer);
-  }, [isSettled, continuePath, router]);
+  }, [isSettled, hasMatches, continuePath, router]);
 
   const rise = (delay: number) => ({
     initial: isStill ? false : { opacity: 0, y: 18 },
@@ -107,13 +144,15 @@ export function LaunchScreen({ role, city }: { role: string; city: string }) {
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-page pb-12 pt-2 text-center">
         <motion.div ref={headRef} className="flex max-w-2xl flex-col items-center" {...rise(0)}>
-          <Eyebrow dot={isSettled ? "static" : "live"}>First run</Eyebrow>
+          <Eyebrow
+            dot={scan.status === "searching" || scan.status === "timedOut" ? "live" : "static"}
+          >
+            First run
+          </Eyebrow>
           <h1 className="mt-5 text-balance font-display text-title font-sans-semibold tracking-display text-ink">
-            Researching your first matches
+            {copy.title}
           </h1>
-          <p className="mt-4 max-w-md text-base text-ink-muted sm:text-lg">
-            {launchSubline(role, city)}
-          </p>
+          <p className="mt-4 max-w-md text-base text-ink-muted sm:text-lg">{copy.line}</p>
         </motion.div>
 
         <motion.div ref={cardRef} className="mt-9 w-full max-w-xl" {...rise(0.1)}>
@@ -121,13 +160,27 @@ export function LaunchScreen({ role, city }: { role: string; city: string }) {
         </motion.div>
 
         <div ref={footRef} className="mt-7 flex min-h-12 flex-col items-center gap-2">
-          {isSettled ? (
+          {isSettled && hasMatches ? (
             <>
               <Button href={continuePath} size="lg" icon={<ArrowRightIcon />} iconPosition="end">
-                {hasMatches ? "Open your matches" : "Go to Research"}
+                Open your matches
               </Button>
-              <span className="utility-label text-ink-faint">Opening automatically</span>
+              <span className="utility-label text-ink-faint">
+                Opening now. The rest keep researching in the background.
+              </span>
             </>
+          ) : isSettled ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button type="button" size="lg" onClick={retry}>
+                Search again
+              </Button>
+              <Button href={RESEARCH_PATH} variant="quiet" size="lg">
+                Research a company
+              </Button>
+              <Button href="/profile" variant="ghost" size="lg">
+                Change your preferences
+              </Button>
+            </div>
           ) : (
             <Button href={RESEARCH_PATH} variant="ghost">
               Skip to Research

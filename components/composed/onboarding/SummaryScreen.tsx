@@ -5,15 +5,20 @@ import { ArrowRightIcon } from "@/components/ui/icons/app-icons";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { hasContent, storyCount } from "@/lib/career-arc";
 import { plural } from "@/lib/format";
-import { linkLabels, workPreferenceLabels, type WorkPreferenceOption } from "@/lib/onboarding";
+import {
+  REGION_OPTIONS,
+  linkLabels,
+  workPreferenceLabels,
+  type RegionOption,
+  type WorkPreferenceOption,
+} from "@/lib/onboarding";
 import type { FieldSourceKey, FieldSourceMap } from "@/lib/types";
 
 import { StepFooter } from "./StepFooter";
 import { StepHeading } from "./StepHeading";
 
-// Every row is one fixed-height line: a value and at most one chip. Anything
-// longer goes in the chip ("+2") and the full text in the tooltip, so rows
-// never grow and the card keeps its shape.
+// One row per answer, with the value written out in full: a row grows to fit
+// it, because a summary that hides part of what was entered cannot be checked.
 interface SummaryRow {
   label: string;
   value: string;
@@ -27,16 +32,27 @@ interface SummaryRow {
   isEmpty?: boolean;
 }
 
-function firstOf(
+/** Every choice in full, relocation regions included: a "+2" hid what was picked. */
+function workPreferenceRow(
+  workPreference: WorkPreferenceOption[],
+  regions: RegionOption[],
+): Pick<SummaryRow, "value" | "more" | "full" | "isEmpty"> {
+  const labels = workPreferenceLabels(workPreference);
+  if (labels.length === 0) return { value: "Not set", isEmpty: true };
+  const places = regions.map(
+    (region) => REGION_OPTIONS.find((option) => option.value === region)?.label ?? region,
+  );
+  const relocating = workPreference.includes("relocation") && places.length > 0;
+  return { value: `${labels.join(", ")}${relocating ? ` (to ${places.join(", ")})` : ""}` };
+}
+
+/** Every value, written out: a "+1" badge hid what the person had entered. */
+function allOf(
   items: string[],
   empty: string,
 ): Pick<SummaryRow, "value" | "more" | "full" | "isEmpty"> {
   if (items.length === 0) return { value: empty, isEmpty: true };
-  return {
-    value: items[0],
-    more: items.length > 1 ? `+${items.length - 1}` : undefined,
-    full: items.join(", "),
-  };
+  return { value: items.join(", ") };
 }
 
 interface SummarySection {
@@ -56,6 +72,7 @@ export function SummaryScreen({
   skills,
   resumeFileName,
   workPreference,
+  regions,
   targetRoles,
   careerArc,
   fieldSource,
@@ -84,6 +101,7 @@ export function SummaryScreen({
   skills: string[];
   resumeFileName: string | null;
   workPreference: WorkPreferenceOption[];
+  regions: RegionOption[];
   targetRoles: string[];
   careerArc: CareerArcDocument | null;
   fieldSource: FieldSourceMap;
@@ -130,7 +148,7 @@ export function SummaryScreen({
         },
         {
           label: "Links",
-          ...firstOf(links, "None"),
+          ...allOf(links, "None"),
           onEdit: onEditLinks,
           fromResume: fromResume("linkedinUrl", "githubUrl", "portfolioUrl"),
         },
@@ -163,13 +181,13 @@ export function SummaryScreen({
       rows: [
         {
           label: "Work preference",
-          ...firstOf(workPreferenceLabels(workPreference), "Not set"),
+          ...workPreferenceRow(workPreference, regions),
           onEdit: onEditWorkPreference,
           fromResume: false,
         },
         {
           label: "Target roles",
-          ...firstOf(targetRoles, "Not set"),
+          ...allOf(targetRoles, "Not set"),
           onEdit: onEditTargetRole,
           fromResume: false,
         },
@@ -205,7 +223,7 @@ export function SummaryScreen({
                   type="button"
                   onClick={row.onEdit}
                   aria-label={`Change ${row.label.toLowerCase()}`}
-                  className="group flex h-16 w-full items-center gap-3 px-4 text-left transition-colors duration-fast first:rounded-t-nest last:rounded-b-nest hover:bg-ink/5 sm:h-14 sm:gap-4"
+                  className="group flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-fast first:rounded-t-nest last:rounded-b-nest hover:bg-ink/5 sm:min-h-14 sm:gap-4"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
                     <span className="utility-label shrink-0 whitespace-nowrap text-ink-faint sm:w-36">
@@ -213,7 +231,7 @@ export function SummaryScreen({
                     </span>
                     <span
                       title={row.full ?? row.value}
-                      className={`min-w-0 flex-1 truncate text-sm ${
+                      className={`min-w-0 flex-1 break-words text-sm ${
                         row.isEmpty ? "text-ink-faint" : "font-sans-semibold text-ink"
                       }`}
                     >
