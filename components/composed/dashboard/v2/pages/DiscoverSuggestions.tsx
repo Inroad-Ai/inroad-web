@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 
-import type { Profile } from "@/lib/api-client/client";
+import type { DiscoverQuery, Profile } from "@/lib/api-client/client";
 import { companyDisplayName } from "@/lib/company-brief";
+import { cardForRoles } from "@/lib/discover-queries";
 import type { Company } from "@/lib/types";
 
 import { Ic } from "../kit";
@@ -14,13 +15,18 @@ export function DiscoverSuggestions({
   recent,
   matchBusy,
   onFindMatches,
+  queries,
 }: {
   profile: Profile | null;
   recent: Company[] | null;
   matchBusy: boolean;
   onFindMatches: () => void;
+  queries: DiscoverQuery[];
 }) {
   const role = profile?.target_roles[0];
+  const roleCard = cardForRoles(queries, profile?.target_roles ?? []);
+  const idea = roleCard ?? queries.find((query) => query.category === "signal") ?? null;
+  const fitsRole = roleCard !== null;
   const hiring = recent?.find((company) => (company.open_roles ?? 0) > 0) ?? recent?.[0];
 
   return (
@@ -40,17 +46,20 @@ export function DiscoverSuggestions({
         </span>
       </span>
 
-      <span className="suggest">
-        <Link href="/research/results" className="pill">
-          <Ic n="spark" size="xs" />
-          Companies that hire from open source
-        </Link>
-        <span className="why" role="tooltip">
-          <b>Why this suggestion</b>
-          Teams that hire from open source can be reached through your work. Opens an example
-          result.
+      {idea ? (
+        <span className="suggest">
+          <Link href={`/research/results?slug=${encodeURIComponent(idea.slug)}`} className="pill">
+            <Ic n="spark" size="xs" />
+            {idea.label}
+          </Link>
+          <span className="why" role="tooltip">
+            <b>Why this suggestion</b>
+            {fitsRole
+              ? `Matches your target role. Shows companies ranked for your profile.`
+              : "A popular search idea. Shows companies ranked for you."}
+          </span>
         </span>
-      </span>
+      ) : null}
 
       {hiring ? (
         <span className="suggest">

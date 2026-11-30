@@ -1,24 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
-import { companyDisplayName } from "@/lib/company-brief";
-import { formatRelativeDays } from "@/lib/format";
-import { USUAL_SCAN_SENTENCE, USUAL_SCAN_TIMING } from "@/lib/match-scan";
-import { groupQueries } from "@/lib/discover-queries";
+import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
+
 import { useResearchRuns } from "@/lib/research-runs";
-import { useDiscoverQueries } from "@/hooks/useDiscoverQueries";
+
 import { useProfile } from "@/hooks/useProfile";
-import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { useDiscoverQueries } from "@/hooks/useDiscoverQueries";
+
 import { Notice } from "@/components/ui/Notice";
 
-import { MatchScanRow } from "../../research/MatchScanRow";
 import { ResearchSteps } from "../../research/ResearchSteps";
 import { ScanTimer } from "../../research/ScanTimer";
 import { isMatchInFlight, useMatchScans } from "../../research/useMatchScans";
 import { useRecentCompanies } from "../../research/useRecentCompanies";
-import { Btn, Ic, Section } from "../kit";
+import { Btn, Ic } from "../kit";
+import { DiscoverIdeas } from "./DiscoverIdeas";
+import { RecentChips, ScanHistory } from "./DiscoverSections";
 import { DiscoverSuggestions } from "./DiscoverSuggestions";
 
 export function DiscoverPage() {
@@ -34,15 +33,13 @@ export function DiscoverPage() {
   const finished = runs.filter((run) => run.state === "done").length;
   const recent = useRecentCompanies(finished);
   const scanning = matchRuns.find(isMatchInFlight);
+  const ideas = useDiscoverQueries();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = domain.trim();
     if (next && !active) startResearch(next);
   }
-
-  const { queries, loading: queriesLoading, error: queriesError } = useDiscoverQueries();
-  const groups = groupQueries(queries);
 
   return (
     <div style={{ maxWidth: 1040 }}>
@@ -115,114 +112,49 @@ export function DiscoverPage() {
         )}
       </div>
 
+      <RecentChips recent={recent} />
+
       <DiscoverSuggestions
         profile={profile}
         recent={recent}
         matchBusy={matchBusy}
         onFindMatches={runMatch}
+        queries={ideas.queries}
       />
 
-      <Section title="Start from a search idea" style={{ marginTop: 44 }}>
-        {queriesLoading ? (
-          <p className="sm muted">Loading search ideas...</p>
-        ) : queriesError ? (
-          <Notice boxed>{queriesError}</Notice>
-        ) : groups.length === 0 ? (
-          <p className="sm muted">No search ideas yet.</p>
-        ) : (
-          <div
-            className="row split"
-            style={{ gap: 40, alignItems: "flex-start", flexWrap: "wrap" }}
-          >
-            {groups.map((group) => (
-              <div key={group.category} style={{ flex: "1 1 280px", minWidth: 0 }}>
-                <div className="sm faint" style={{ marginBottom: 8 }}>
-                  {group.title}
-                </div>
-                {group.queries.map((query) => (
-                  <Link
-                    key={query.slug}
-                    href={`/research/results?slug=${encodeURIComponent(query.slug)}`}
-                    className="row"
-                    style={{ gap: 10, padding: "9px 10px", margin: "0 -10px", borderRadius: 10 }}
-                  >
-                    <span className="m" style={{ flex: 1, minWidth: 0 }}>
-                      {query.label}
-                    </span>
-                    <span className="faint">
-                      <Ic n="chev" size="s" />
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
+      <DiscoverIdeas {...ideas} />
 
-      <div
-        className="row wrap"
-        style={{
-          gap: 18,
-          marginTop: 30,
-          paddingTop: 18,
-          borderTop: "1px solid rgb(var(--color-line))",
-        }}
-      >
-        <span className="muted sm">Running now</span>
-        {active ? (
-          <span className="st teal sm">
-            <i />
-            {active.domain}
-          </span>
-        ) : null}
-        {scanning ? (
-          <span className="st teal sm">
-            <i />
-            Company match scan
-          </span>
-        ) : null}
-        {!active && !scanning ? <span className="sm faint">Nothing is running.</span> : null}
-        <span className="sp" />
-        {scanning ? (
-          <ScanTimer startedAt={scanning.startedAt} />
-        ) : (
-          <span className="sm faint">Match scan: {USUAL_SCAN_TIMING}</span>
-        )}
-      </div>
+      <ScanHistory runs={matchRuns} onRetry={retryMatchPoll} />
 
-      {matchRuns.length > 0 ? (
-        <Section title="Your scans" style={{ marginTop: 36 }}>
-          <ul style={{ listStyle: "none" }} className="divide-y divide-line">
-            {matchRuns.map((scan) => (
-              <MatchScanRow key={scan.id} run={scan} onRetry={retryMatchPoll} />
-            ))}
-          </ul>
-        </Section>
+      {active || scanning ? (
+        <div
+          className="row wrap"
+          style={{
+            gap: 18,
+            marginTop: 30,
+            paddingTop: 18,
+            borderTop: "1px solid rgb(var(--color-line))",
+          }}
+        >
+          <span className="muted sm">Running now</span>
+          {active ? (
+            <span className="st teal sm">
+              <i />
+              {active.domain}
+            </span>
+          ) : null}
+          {scanning ? (
+            <>
+              <span className="st teal sm">
+                <i />
+                Company match scan
+              </span>
+              <span className="sp" />
+              <ScanTimer startedAt={scanning.startedAt} />
+            </>
+          ) : null}
+        </div>
       ) : null}
-
-      <Section title="Recently researched" style={{ marginTop: 36 }}>
-        {recent === null ? null : recent.length === 0 ? (
-          <p className="sm muted">Companies you research show up here.</p>
-        ) : (
-          <div className="list">
-            {recent.map((company) => (
-              <Link key={company.id} href={`/companies/${company.id}`}>
-                <CompanyLogo logoUrl={company.logo_url} seed={company.domain} size="sm" />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="m">{companyDisplayName(company)}</div>
-                  <div className="xs faint">
-                    {company.domain} · {formatRelativeDays(company.updated_at)}
-                  </div>
-                </div>
-                <span className="faint">
-                  <Ic n="chev" size="s" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </Section>
     </div>
   );
 }
