@@ -13,9 +13,28 @@ import { Bar, Btn, Ic, Lm } from "../kit";
 
 const SIGNAL_LABELS: Record<string, string> = {
   hiring: "Hiring",
+  hiring_announcement: "Hiring",
   funding: "Funding",
   launch: "Launch",
 };
+
+const PHASE_LABELS: Record<string, string> = {
+  verified: "Verifying...",
+  gathering: "Gathering...",
+  creating_brief: "Writing brief...",
+  saving: "Saving...",
+};
+
+// The link already goes to the URL, so drop a trailing one from the title.
+function cleanTitle(title: string): string {
+  return title.replace(/\s*\|?\s*https?:\/\/\S+\s*$/i, "").trim() || title;
+}
+
+const CELL_CLIP = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
 
 function signalLabel(type: string): string {
   return SIGNAL_LABELS[type] ?? type.replace(/_/g, " ");
@@ -44,9 +63,13 @@ function RowAction({
   const id = run?.state === "done" ? (run.companyId ?? companyId) : companyId;
   if (run?.state === "pending") {
     return (
-      <Btn kind="sm" disabled>
-        Researching...
-      </Btn>
+      <span className="sm muted row" style={{ gap: 6 }} role="status">
+        <span
+          className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-hidden="true"
+        />
+        {(run.phase && PHASE_LABELS[run.phase]) || "Starting..."}
+      </span>
     );
   }
   if (id) {
@@ -138,15 +161,15 @@ export function DiscoverResultsPage() {
             </p>
           ) : (
             <div className="tablewrap">
-              <table className="t">
+              <table className="t" style={{ tableLayout: "fixed", width: "100%" }}>
                 <thead>
                   <tr>
-                    <th style={{ width: 230 }}>Company</th>
-                    <th>Signal</th>
+                    <th style={{ width: 180 }}>Company</th>
+                    <th style={{ width: 90 }}>Signal</th>
                     <th>Title</th>
-                    <th>Fit</th>
-                    <th>Why it showed up</th>
-                    <th aria-label="Actions" />
+                    <th style={{ width: 100 }}>Fit</th>
+                    <th style={{ width: 180 }}>Why it showed up</th>
+                    <th style={{ width: 120 }} aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
@@ -163,12 +186,17 @@ export function DiscoverResultsPage() {
                         <td>
                           {signalLabel(item.signal_type)}
                           {item.signal_count > 1 ? (
-                            <span className="faint xs"> · {item.signal_count} signals</span>
+                            <span className="faint xs"> ({item.signal_count} signals)</span>
                           ) : null}
                         </td>
-                        <td>
-                          <a href={item.url} target="_blank" rel="noopener noreferrer">
-                            {item.title}
+                        <td style={CELL_CLIP}>
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={item.title}
+                          >
+                            {cleanTitle(item.title)}
                           </a>
                         </td>
                         <td className="num">
@@ -179,7 +207,9 @@ export function DiscoverResultsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="sm muted">{item.reasons.join(". ")}</td>
+                        <td className="sm muted" style={CELL_CLIP} title={item.reasons.join(". ")}>
+                          {item.reasons.join(". ")}
+                        </td>
                         <td>
                           <RowAction
                             domain={item.domain}
