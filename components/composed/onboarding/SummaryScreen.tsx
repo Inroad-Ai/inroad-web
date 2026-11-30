@@ -1,13 +1,58 @@
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { WORK_PREFERENCE_OPTIONS, type WorkPreferenceOption } from "@/lib/onboarding";
+import { Card } from "@/components/ui/Card";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { ArrowRightIcon } from "@/components/ui/icons/app-icons";
+import type { CareerArcDocument } from "@/lib/api-client/client";
+import { hasContent, storyCount } from "@/lib/career-arc";
+import { plural } from "@/lib/format";
+import {
+  REGION_OPTIONS,
+  linkLabels,
+  workPreferenceLabels,
+  type RegionOption,
+  type WorkPreferenceOption,
+} from "@/lib/onboarding";
 import type { FieldSourceKey, FieldSourceMap } from "@/lib/types";
 
+import { StepFooter } from "./StepFooter";
+import { StepHeading } from "./StepHeading";
+
+// One row per answer, with the value written out in full: a row grows to fit
+// it, because a summary that hides part of what was entered cannot be checked.
 interface SummaryRow {
   label: string;
   value: string;
+  /** Short extra, such as "+2" or "55 skills". */
+  more?: string;
+  /** The whole text, for the tooltip, when `value` shows only part of it. */
+  full?: string;
   onEdit: () => void;
   fromResume: boolean;
+  /** Skipped or not set: shown quieter than a real value. */
+  isEmpty?: boolean;
+}
+
+/** Every choice in full, relocation regions included: a "+2" hid what was picked. */
+function workPreferenceRow(
+  workPreference: WorkPreferenceOption[],
+  regions: RegionOption[],
+): Pick<SummaryRow, "value" | "more" | "full" | "isEmpty"> {
+  const labels = workPreferenceLabels(workPreference);
+  if (labels.length === 0) return { value: "Not set", isEmpty: true };
+  const places = regions.map(
+    (region) => REGION_OPTIONS.find((option) => option.value === region)?.label ?? region,
+  );
+  const relocating = workPreference.includes("relocation") && places.length > 0;
+  return { value: `${labels.join(", ")}${relocating ? ` (to ${places.join(", ")})` : ""}` };
+}
+
+/** Every value, written out: a "+1" badge hid what the person had entered. */
+function allOf(
+  items: string[],
+  empty: string,
+): Pick<SummaryRow, "value" | "more" | "full" | "isEmpty"> {
+  if (items.length === 0) return { value: empty, isEmpty: true };
+  return { value: items.join(", ") };
 }
 
 interface SummarySection {
@@ -27,7 +72,9 @@ export function SummaryScreen({
   skills,
   resumeFileName,
   workPreference,
+  regions,
   targetRoles,
+  careerArc,
   fieldSource,
   onEditName,
   onEditEmail,
@@ -37,7 +84,9 @@ export function SummaryScreen({
   onEditResume,
   onEditWorkPreference,
   onEditTargetRole,
+  onEditCareerArc,
   onSubmit,
+  onBack,
   submitting,
   submitError,
 }: {
@@ -52,7 +101,9 @@ export function SummaryScreen({
   skills: string[];
   resumeFileName: string | null;
   workPreference: WorkPreferenceOption[];
+  regions: RegionOption[];
   targetRoles: string[];
+  careerArc: CareerArcDocument | null;
   fieldSource: FieldSourceMap;
   onEditName: () => void;
   onEditEmail: () => void;
@@ -62,23 +113,14 @@ export function SummaryScreen({
   onEditResume: () => void;
   onEditWorkPreference: () => void;
   onEditTargetRole: () => void;
+  onEditCareerArc: () => void;
   onSubmit: () => void;
+  onBack?: () => void;
   submitting: boolean;
   submitError: string | null;
 }) {
-  const workPreferenceLabel = workPreference
-    .map(
-      (value) => WORK_PREFERENCE_OPTIONS.find((option) => option.value === value)?.label ?? value,
-    )
-    .join(", ");
-
-  // Platform names, not the raw URLs - three full links joined together just
-  // truncates into an unreadable ellipsis on this row's single line.
-  const linkLabels = [
-    linkedinUrl ? "LinkedIn" : null,
-    githubUrl ? "GitHub" : null,
-    portfolioUrl ? "Portfolio" : null,
-  ].filter((label): label is string => label !== null);
+  const links = linkLabels({ linkedinUrl, githubUrl, portfolioUrl });
+  const hasArc = hasContent(careerArc);
 
   // A row counts as resume-sourced if any of its underlying fields is - a
   // half-parsed row still deserves the "double check this" nudge.
@@ -100,42 +142,52 @@ export function SummaryScreen({
         {
           label: "Location",
           value: location || "Not set",
+          isEmpty: !location,
           onEdit: onEditLocation,
           fromResume: fromResume("location"),
         },
         {
           label: "Links",
-          value: linkLabels.join(", ") || "None",
+          ...allOf(links, "None"),
           onEdit: onEditLinks,
           fromResume: fromResume("linkedinUrl", "githubUrl", "portfolioUrl"),
         },
       ],
     },
     {
-      title: "Resume",
+      title: "Background",
       rows: [
         {
           label: "Resume",
-          value: resumeFileName
-            ? `${resumeFileName}${skills.length ? ` (${skills.length} skills read)` : ""}`
-            : "Not uploaded",
+          value: resumeFileName ?? "Not uploaded",
+          more:
+            resumeFileName && skills.length ? plural(skills.length, "skill", "skills") : undefined,
+          isEmpty: !resumeFileName,
           onEdit: onEditResume,
+          fromResume: false,
+        },
+        {
+          label: "Career arc",
+          value: hasArc ? plural(careerArc?.roles?.length ?? 0, "chapter", "chapters") : "Skipped",
+          more: hasArc ? plural(storyCount(careerArc), "story", "stories") : undefined,
+          isEmpty: !hasArc,
+          onEdit: onEditCareerArc,
           fromResume: false,
         },
       ],
     },
     {
-      title: "Job preferences",
+      title: "Preferences",
       rows: [
         {
           label: "Work preference",
-          value: workPreferenceLabel,
+          ...workPreferenceRow(workPreference, regions),
           onEdit: onEditWorkPreference,
           fromResume: false,
         },
         {
           label: "Target roles",
-          value: targetRoles.join(", "),
+          ...allOf(targetRoles, "Not set"),
           onEdit: onEditTargetRole,
           fromResume: false,
         },
@@ -149,58 +201,78 @@ export function SummaryScreen({
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-text-primary">Take a look before you submit</h1>
-      <p className="mt-2 text-sm text-text-secondary">Tap any row to jump back and change it.</p>
+      <StepHeading title="Take a look before you submit">
+        Tap any row to jump back and change it.
+      </StepHeading>
 
       {resumeSourcedCount > 0 ? (
-        <div className="mt-6 flex items-center gap-2 rounded-md border border-signal-teal/30 bg-signal-teal/5 px-4 py-3">
-          <Badge tone="teal">{resumeSourcedCount} from your resume</Badge>
-          <span className="text-sm text-text-secondary">
-            Worth a quick check before you submit.
-          </span>
-        </div>
+        <p className="mt-5 flex items-center gap-2 text-sm text-ink-muted">
+          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal-teal" />
+          {resumeSourcedCount} filled from your resume. Worth a quick check.
+        </p>
       ) : null}
 
-      <div className="mt-6 space-y-6">
+      <div className="mt-6 grid grid-cols-1 gap-5">
         {sections.map((section) => (
-          <div key={section.title}>
-            <p className="utility-label text-text-secondary">{section.title}</p>
-            <div className="mt-2 divide-y divide-line rounded-md border border-line bg-surface">
+          <section key={section.title} className="min-w-0">
+            <Eyebrow as="h2">{section.title}</Eyebrow>
+            <Card variant="nested" padding="none" className="mt-2 divide-y divide-line">
               {section.rows.map((row) => (
                 <button
                   key={row.label}
                   type="button"
                   onClick={row.onEdit}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-surface-raised"
+                  aria-label={`Change ${row.label.toLowerCase()}`}
+                  className="group flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-fast first:rounded-t-nest last:rounded-b-nest hover:bg-ink/5 sm:min-h-14 sm:gap-4"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="utility-label text-text-secondary">{row.label}</p>
-                      {row.fromResume ? <Badge tone="teal">From resume</Badge> : null}
-                    </div>
-                    <p className="mt-1 truncate text-sm text-text-primary">{row.value}</p>
-                  </div>
-                  <span className="utility-label shrink-0 text-signal-teal">Edit</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
+                    <span className="utility-label shrink-0 whitespace-nowrap text-ink-faint sm:w-36">
+                      {row.label}
+                    </span>
+                    <span
+                      title={row.full ?? row.value}
+                      className={`min-w-0 flex-1 break-words text-sm ${
+                        row.isEmpty ? "text-ink-faint" : "font-sans-semibold text-ink"
+                      }`}
+                    >
+                      {row.value}
+                    </span>
+                  </span>
+                  {row.more ? <Badge>{row.more}</Badge> : null}
+                  <span
+                    title={row.fromResume ? "Filled from your resume" : undefined}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      row.fromResume ? "bg-signal-teal" : ""
+                    }`}
+                  >
+                    {row.fromResume ? (
+                      <span className="sr-only">Filled from your resume</span>
+                    ) : null}
+                  </span>
+                  <ArrowRightIcon className="h-4 w-4 shrink-0 text-ink-faint transition-colors duration-fast group-hover:text-signal-teal" />
                 </button>
               ))}
-            </div>
-          </div>
+            </Card>
+          </section>
         ))}
       </div>
 
       {submitError ? (
-        <div className="mt-6 rounded-md border border-error/40 bg-error-subtle p-4" role="alert">
+        <div className="mt-6 rounded-nest bg-error-subtle p-4" role="alert">
           <Badge tone="rose">Could not save</Badge>
-          <p className="mt-2 text-sm text-text-primary">{submitError}</p>
-          <p className="mt-1 text-xs text-text-secondary">
+          <p className="mt-2 text-sm text-ink">{submitError}</p>
+          <p className="mt-1 text-xs text-ink-muted">
             Nothing you entered was lost. Try submitting again.
           </p>
         </div>
       ) : null}
 
-      <Button type="button" onClick={onSubmit} disabled={submitting} className="mt-8">
-        {submitting ? "Saving..." : "Complete setup"}
-      </Button>
+      <StepFooter
+        onBack={onBack}
+        onPrimary={onSubmit}
+        primaryLabel={submitting ? "Saving..." : "Save profile"}
+        isLoading={submitting}
+      />
     </div>
   );
 }

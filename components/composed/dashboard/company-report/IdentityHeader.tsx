@@ -4,21 +4,38 @@ import { useEffect, useRef, useState } from "react";
 
 import { fetchCompany, updateCompanyStage } from "@/lib/api-client/client";
 import { formatTimestamp } from "@/lib/format";
+import { companyFunding } from "@/lib/funding";
+import type { MatchRatings } from "@/lib/match-ratings";
 import { useResearchRuns } from "@/lib/research-runs";
+import type { CompanyBrief } from "@/lib/company-brief";
 import type { Company, CompanyDetail } from "@/lib/types";
-import { Button } from "@/components/ui/Button";
-import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { Menu } from "@/components/ui/Menu";
-import { PIPELINE_STAGES, StatusBadge, type PipelineStage } from "@/components/ui/StatusBadge";
+import { Notice } from "@/components/ui/Notice";
+import { describeHiring, describeVisa } from "@/lib/companies";
+import { StatusBadge, type PipelineStage } from "@/components/ui/StatusBadge";
+import { TextLink } from "@/components/ui/TextLink";
+
+import { StageMenu } from "../companies/StageMenu";
+import { MatchBadge } from "../match/MatchBadge";
+import Link from "next/link";
+
+import { Btn, Props, Status } from "../v2/kit";
+import { NEXT_STEP } from "../v2/next-step";
+import { RateMatch } from "../ratings/RateMatch";
+import { HeroBand } from "./HeroBand";
+import { RerunProgress } from "./RerunProgress";
 
 export function IdentityHeader({
   detail,
+  brief,
   accessToken,
   onCompanyChange,
+  ratings,
 }: {
   detail: CompanyDetail;
+  brief: CompanyBrief;
   accessToken: () => Promise<string>;
   onCompanyChange: (company: Company) => void;
+  ratings: MatchRatings;
 }) {
   const [movingStage, setMovingStage] = useState(false);
   const [stageError, setStageError] = useState("");
@@ -70,69 +87,133 @@ export function IdentityHeader({
 
   function rerunResearch() {
     setRerunError("");
-    setActiveRunId(startResearch(detail.domain));
+    // Asks for new research, not the shared copy that is still fresh.
+    setActiveRunId(startResearch(detail.domain, { refresh: true }));
+  }
+
+  const errors = [stageError, rerunError].filter(Boolean);
+  const hiring = describeHiring(detail);
+  const funding = companyFunding(detail);
+  const visa = describeVisa(detail.latest_research?.hiring?.role_postings ?? []);
+  const contact = detail.primary_contact_id ?? detail.people[0]?.id ?? null;
+
+  const rows: [string, React.ReactNode, string?][] = [
+    [
+      "Fit",
+      detail.match ? (
+        <MatchBadge band={detail.match.band} score={detail.match.score} />
+      ) : (
+        <span className="muted">No open role matched yet</span>
+      ),
+      "target",
+    ],
+    [
+      "Stage",
+      <span key="stage" className="row wrap" style={{ gap: 12 }}>
+        <StatusBadge stage={detail.stage} />
+        <StageMenu
+          label={`Change the stage for ${detail.domain}`}
+          trigger={movingStage ? "Changing..." : "Change stage"}
+          current={detail.stage}
+          disabled={movingStage}
+          align="left"
+          onSelect={moveToStage}
+        />
+      </span>,
+      "kanban",
+    ],
+    [
+      "Hiring",
+      <span key="hiring" className={hiring.muted ? "muted" : "m"}>
+        {hiring.label}
+      </span>,
+      "briefcase",
+    ],
+    [
+      "Funding",
+      funding ? (
+        <span key="funding">
+          {funding.label}
+          {funding.month ? <span className="muted"> · {funding.month}</span> : null}
+        </span>
+      ) : (
+        <span key="funding" className="muted">
+          Not tracked yet
+        </span>
+      ),
+      "dollar",
+    ],
+    [
+      "Visa",
+      <span key="visa" className={visa.stated ? "m" : "muted"}>
+        {visa.label}
+      </span>,
+      "shield",
+    ],
+    ["Last researched", formatTimestamp(detail.updated_at), "clock"],
+    [
+      "Next step",
+      <Link
+        key="next"
+        href={detail.primary_contact_id ? `/contacts/${detail.primary_contact_id}` : "#people"}
+        className="amber m"
+      >
+        {NEXT_STEP[detail.stage]}
+        {detail.stage === "responded" || detail.stage === "contacted" ? ", due today" : ""}
+      </Link>,
+      "arrow",
+    ],
+    [
+      "Right for you?",
+      <RateMatch key="rate" ratings={ratings} companyId={detail.id} subject={brief.name} />,
+      "flag",
+    ],
+  ];
+  if (detail.backed_by && detail.backed_by.length > 0) {
+    rows.splice(3, 0, [
+      "Backed by",
+      <span key="backed">
+        {detail.backed_by.map((backer, index) => (
+          <span key={backer.portfolio_url}>
+            {index > 0 ? ", " : null}
+            <TextLink href={backer.portfolio_url} external>
+              {backer.name}
+            </TextLink>
+          </span>
+        ))}
+        <span className="faint xs"> (listed on their portfolio page)</span>
+      </span>,
+      "dollar",
+    ]);
   }
 
   return (
-    <section className="rounded-md border border-line bg-surface p-7 shadow-overlay">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="flex min-w-0 gap-4">
-          <CompanyLogo logoUrl={detail.logo_url} domain={detail.domain} className="h-12 w-12" />
-          <div className="min-w-0">
-            <p className="utility-label text-text-secondary">Domain</p>
-            <p className="mt-1 font-display text-2xl text-ink">{detail.domain}</p>
-            {detail.homepage_title ? (
-              <p className="mt-2 max-w-xl text-sm leading-snug text-text-secondary">
-                {detail.homepage_title}
-              </p>
-            ) : null}
-            {detail.homepage_url ? (
-              <a
-                href={detail.homepage_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block text-sm text-signal-teal underline decoration-signal-teal/30 underline-offset-4"
-              >
-                {detail.homepage_url}
-              </a>
-            ) : null}
-          </div>
+    <section aria-label={detail.domain}>
+      <div className="row wrap" style={{ gap: 16, alignItems: "flex-start" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <HeroBand detail={detail} brief={brief} />
         </div>
-
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <div className="flex flex-wrap items-center gap-3">
-            <StatusBadge stage={detail.stage} />
-            <Menu
-              label={`Change the stage for ${detail.domain}`}
-              trigger={movingStage ? "Changing..." : "Change stage"}
-              disabled={movingStage}
-              items={PIPELINE_STAGES.map((stage) => ({
-                key: stage,
-                label: <StatusBadge stage={stage} />,
-                disabled: stage === detail.stage,
-                onSelect: () => moveToStage(stage),
-              }))}
-            />
-          </div>
-          <Button size="sm" onClick={rerunResearch} disabled={rerunning}>
-            {rerunning ? "Checking again..." : "Run research again"}
-          </Button>
-          <p className="utility-label text-text-secondary/70">
-            Last researched {formatTimestamp(detail.updated_at)}
-          </p>
+        <div className="row wrap">
+          <Btn kind="t" icon="history" onClick={rerunResearch} disabled={rerunning}>
+            {rerunning ? "Checking again..." : "Re-research"}
+          </Btn>
+          {contact ? (
+            <Btn kind="p" icon="send" href={`/contacts/${contact}`}>
+              Reach out
+            </Btn>
+          ) : null}
         </div>
       </div>
 
-      {stageError ? (
-        <p className="mt-4 text-sm text-error" role="alert">
-          {stageError}
-        </p>
-      ) : null}
-      {rerunError ? (
-        <p className="mt-4 text-sm text-error" role="alert">
-          {rerunError}
-        </p>
-      ) : null}
+      <div style={{ margin: "24px 0 8px" }}>
+        <Props rows={rows} />
+      </div>
+
+      {rerunning && activeRun ? <RerunProgress run={activeRun} /> : null}
+
+      {errors.map((message) => (
+        <Notice key={message}>{message}</Notice>
+      ))}
     </section>
   );
 }

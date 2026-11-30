@@ -1,10 +1,5 @@
-import { PageShell } from "@/components/composed/dashboard/PageShell";
-import { PipelineBoard } from "@/components/composed/dashboard/PipelineBoard";
+import { StagesPage } from "@/components/composed/dashboard/v2/pages/StagesPage";
 
 export default function PipelinePage() {
-  return (
-    <PageShell title="Pipeline" description="Companies by stage, from first look to offer.">
-      <PipelineBoard />
-    </PageShell>
-  );
+  return <StagesPage />;
 }

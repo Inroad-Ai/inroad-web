@@ -1,27 +1,28 @@
 import type { ReactNode } from "react";
 
 interface PageShellProps {
-  eyebrow?: string;
   title: string;
   description?: string;
   action?: ReactNode;
+  /** Narrower reading width, for pages that are mostly one column of text. */
+  maxWidth?: number;
   children: ReactNode;
 }
 
-/** Same width, padding and header layout for every dashboard page. */
-export function PageShell({ eyebrow, title, description, action, children }: PageShellProps) {
+/** The page header every dashboard screen shares: a title, one line under it
+ * and the page's primary action opposite. The shell owns the gutters. */
+export function PageShell({ title, description, action, maxWidth, children }: PageShellProps) {
   return (
-    <main className="mx-auto max-w-7xl px-8 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          {eyebrow ? <p className="utility-label mb-2 text-signal-teal">{eyebrow}</p> : null}
-          <h1 className="text-2xl text-ink">{title}</h1>
-          {description ? <p className="mt-1 text-sm text-text-secondary">{description}</p> : null}
+    <div style={maxWidth ? { maxWidth } : undefined}>
+      <div className="row head wrap">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="t">{title}</h1>
+          {description ? <div className="sub">{description}</div> : null}
         </div>
-        {action ? <div className="w-full sm:w-auto">{action}</div> : null}
+        <span className="sp" />
+        {action ? <div className="row wrap">{action}</div> : null}
       </div>
-
-      {children}
-    </main>
+      <div style={{ marginTop: 24 }}>{children}</div>
+    </div>
   );
 }

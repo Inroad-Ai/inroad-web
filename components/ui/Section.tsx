@@ -1,22 +1,23 @@
 import type { ReactNode } from "react";
 
-/** A titled card. `meta` sits opposite the title in the header row. */
 export function Section({
   title,
-  meta,
+  action,
   children,
+  className = "",
 }: {
   title: string;
-  meta?: ReactNode;
+  action?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="rounded-md border border-line bg-surface shadow-card">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
-        <span className="utility-label text-text-secondary">{title}</span>
-        {meta}
-      </header>
-      <div className="px-6 py-5">{children}</div>
+    <section className={className}>
+      <div className="mb-1 flex items-baseline gap-3">
+        <h2 className="text-sm font-sans-semibold text-ink">{title}</h2>
+        {action ? <div className="ml-auto text-sm text-ink-muted">{action}</div> : null}
+      </div>
+      {children}
     </section>
   );
 }

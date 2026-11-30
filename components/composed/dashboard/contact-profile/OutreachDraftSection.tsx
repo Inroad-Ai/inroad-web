@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import { saveOutreachDraft, type OutreachDraft } from "@/lib/api-client/client";
-import { ensureValidAccessToken } from "@/lib/auth-native/browser";
+import { requireAccessToken } from "@/lib/auth-native/browser";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Section } from "@/components/ui/Section";
-import { Textarea } from "@/components/ui/Textarea";
+import { LinkedinIcon, MailIcon } from "@/components/ui/Icons";
+import { Notice } from "@/components/ui/Notice";
+import { Ic } from "../v2/kit";
 import { GmailDraftButton } from "./GmailDraftButton";
 import { SendOutreachButton } from "./SendOutreachButton";
 
@@ -33,6 +33,8 @@ export function OutreachDraftSection({
   const [subject, setSubject] = useState(draft.subject ?? "");
   const [body, setBody] = useState(draft.body);
   const [saving, setSaving] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const [slot, setSlot] = useState("Thursday 09:10");
   const [status, setStatus] = useState<{ text: string; isError: boolean } | null>(null);
 
   // A save is the other reason this row changes, and it must not wipe the
@@ -67,8 +69,7 @@ export function OutreachDraftSection({
     setSaving(true);
     setStatus(null);
     try {
-      const token = await ensureValidAccessToken();
-      if (!token) throw new Error("Your session expired. Sign in again.");
+      const token = await requireAccessToken();
       savedItself.current = true;
       onSaved(
         await saveOutreachDraft(
@@ -105,41 +106,122 @@ export function OutreachDraftSection({
   }
 
   return (
-    <Section
-      title={title}
-      meta={
-        <Button variant="quiet" size="sm" type="button" onClick={copy}>
+    <section aria-label={title} style={{ marginTop: 26 }}>
+      <div
+        className="row"
+        style={{ paddingBottom: 10, borderBottom: "1px solid rgb(var(--color-line))" }}
+      >
+        <span className="muted">{draft.channel === "email" ? <MailIcon /> : <LinkedinIcon />}</span>
+        <h3 className="m">{title}</h3>
+        <span className="xs faint" style={{ minWidth: 0 }}>
+          {hint}
+        </span>
+        <span className="sp" />
+        <Button variant="ghost" size="sm" type="button" onClick={copy}>
           Copy
         </Button>
-      }
-    >
-      <p className="text-xs text-text-secondary/70">{hint}</p>
+      </div>
 
       {draft.channel === "email" ? (
-        <label className="mt-4 block">
-          <span className="utility-label text-text-secondary">Subject</span>
-          <Input
-            className="mt-2"
+        <label
+          className="row"
+          style={{ gap: 12, padding: "12px 0", borderBottom: "1px solid rgb(var(--color-line))" }}
+        >
+          <span className="faint sm" style={{ width: 56 }}>
+            Subject
+          </span>
+          <input
+            className="m"
             value={subject}
             onChange={(event) => setSubject(event.target.value)}
             readOnly={readOnly}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              background: "none",
+              border: 0,
+              outline: 0,
+              color: "inherit",
+              font: "inherit",
+            }}
           />
         </label>
       ) : null}
 
-      <label className="mt-4 block">
-        <span className="utility-label text-text-secondary">Message</span>
-        <Textarea
-          className="mt-2"
+      <label className="block">
+        <span className="sr-only">Message</span>
+        <textarea
           rows={BODY_ROWS}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           readOnly={readOnly}
+          style={{
+            width: "100%",
+            minHeight: 260,
+            marginTop: 16,
+            background: "none",
+            border: 0,
+            outline: 0,
+            resize: "vertical",
+            color: "inherit",
+            font: "inherit",
+            fontSize: 16.5,
+            lineHeight: 1.85,
+          }}
         />
       </label>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {readOnly ? null : (
+      <div className="row wrap" style={{ gap: 10, margin: "4px 0 14px" }}>
+        <span className="xs faint">{body.length} characters</span>
+        {status ? (
+          <Notice tone={status.isError ? "error" : "neutral"} size="xs">
+            {status.text}
+          </Notice>
+        ) : null}
+      </div>
+
+      {scheduling ? (
+        <div
+          className="note"
+          style={{ margin: "0 0 12px", alignItems: "center", flexWrap: "wrap" }}
+        >
+          <Ic n="clock" size="s" />
+          <span>Send at</span>
+          <select
+            value={slot}
+            onChange={(event) => setSlot(event.target.value)}
+            aria-label="Send time"
+            style={{
+              background: "transparent",
+              color: "inherit",
+              border: 0,
+              font: "inherit",
+              fontWeight: 600,
+            }}
+          >
+            {["Thursday 09:10", "Thursday 14:00", "Friday 09:10", "Monday 09:10"].map((option) => (
+              <option key={option} value={option} style={{ color: "initial" }}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <span className="faint">
+            Preview only: nothing is queued, so send or save a Gmail draft yourself.
+          </span>
+        </div>
+      ) : null}
+
+      {readOnly ? null : (
+        <div className="row wrap" style={{ gap: 12 }}>
+          {draft.channel === "email" ? (
+            <SendOutreachButton
+              personId={personId}
+              draft={draft}
+              recipientEmail={recipientEmail}
+              subject={subject}
+              onEnsureSaved={persist}
+            />
+          ) : null}
           <Button
             variant="quiet"
             size="sm"
@@ -149,34 +231,27 @@ export function OutreachDraftSection({
           >
             {saving ? "Saving..." : "Save"}
           </Button>
-        )}
-        {!readOnly && draft.channel === "email" ? (
-          <>
-            <SendOutreachButton
-              personId={personId}
-              draft={draft}
-              recipientEmail={recipientEmail}
-              subject={subject}
-              onEnsureSaved={persist}
-            />
+          {draft.channel === "email" ? (
             <GmailDraftButton
               personId={personId}
               sequenceIndex={draft.sequence_index}
               recipientEmail={recipientEmail}
               onEnsureSaved={persist}
             />
-          </>
-        ) : null}
-        <span className="text-xs text-text-secondary/70">{body.length} characters</span>
-        {status ? (
-          <p
-            className={`text-xs ${status.isError ? "text-muted-rose" : "text-text-secondary"}`}
-            role={status.isError ? "alert" : undefined}
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            icon={<Ic n="clock" size="s" />}
+            onClick={() => setScheduling((open) => !open)}
           >
-            {status.text}
-          </p>
-        ) : null}
-      </div>
-    </Section>
+            Schedule
+          </Button>
+          <span className="sp" />
+          <span className="xs faint">Nothing sends without you.</span>
+        </div>
+      )}
+    </section>
   );
 }

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { placeMenu } from "@/lib/menu-placement";
+import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 
 export interface MenuItem {
   key: string;
@@ -10,39 +14,123 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
+const TRIGGER_SIZES = {
+  sm: "h-8 px-3 text-xs",
+  md: "h-10 px-4 text-sm",
+  icon: "h-10 w-10 justify-center text-sm",
+} as const;
+
 interface MenuProps {
   trigger: ReactNode;
   label: string;
   items: MenuItem[];
   disabled?: boolean;
   align?: "left" | "right";
+  /** `md` and `icon` match IconButton and the other 40px top-bar controls. */
+  size?: keyof typeof TRIGGER_SIZES;
 }
 
 /**
  * Not a `<select>`: options render their own visuals (stage badges). Events
- * stop propagating so this can sit inside a clickable card.
+ * stop propagating so this can sit inside a clickable card. The list is drawn
+ * in a portal with fixed positioning, so a scrolling or overflow-hidden
+ * ancestor (a table wrapper) cannot clip it; it flips above the trigger near
+ * the bottom of the viewport and closes on scroll, resize, Escape or an
+ * outside click.
  */
-export function Menu({ trigger, label, items, disabled = false, align = "right" }: MenuProps) {
+export function Menu({
+  trigger,
+  label,
+  items,
+  disabled = false,
+  align = "right",
+  size = "sm",
+}: MenuProps) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<CSSProperties | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  function close(restoreFocus = false) {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  }
+
+  // Measure once the list is in the DOM, before it paints, then place it.
+  useIsomorphicLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    const list = menuRef.current;
+    if (!open || !trigger || !list) {
+      setStyle(null);
+      return;
+    }
+    const { top, left } = placeMenu({
+      trigger: trigger.getBoundingClientRect(),
+      menu: { width: list.offsetWidth, height: list.offsetHeight },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      align,
+    });
+    setStyle({ top, left });
+    list.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+  }, [open, align]);
 
   useEffect(() => {
     if (!open) return;
 
+    function inside(target: EventTarget | null) {
+      return (
+        triggerRef.current?.contains(target as Node) || menuRef.current?.contains(target as Node)
+      );
+    }
     function onPointerDown(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!inside(event.target)) setOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") close(true);
+    }
+    function onScroll(event: Event) {
+      // The list scrolling itself is not the page moving away from it.
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onResize() {
+      setOpen(false);
     }
 
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
+
+  // The list lives outside the trigger in the tab order, so arrows move
+  // between items and Tab hands focus back to the trigger and closes.
+  function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'),
+    );
+    const at = buttons.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      buttons[(at + 1) % buttons.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      buttons[(at - 1 + buttons.length) % buttons.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      buttons[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      buttons[buttons.length - 1]?.focus();
+    } else if (event.key === "Tab") {
+      close(true);
+    }
+  }
 
   useEffect(() => {
     if (disabled) setOpen(false);
@@ -50,48 +138,53 @@ export function Menu({ trigger, label, items, disabled = false, align = "right" 
 
   return (
     <div
-      ref={containerRef}
       className="relative"
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="utility-label inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-text-secondary transition-colors hover:border-signal-teal hover:text-signal-teal disabled:cursor-not-allowed disabled:text-text-secondary/40"
+        className={`inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-ink/5 ${TRIGGER_SIZES[size]} font-sans-semibold text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink aria-expanded:bg-ink/10 aria-expanded:text-ink disabled:pointer-events-none disabled:opacity-50`}
       >
         {trigger}
       </button>
 
-      {open ? (
-        <div
-          role="menu"
-          aria-label={label}
-          className={`absolute z-10 mt-1 min-w-[11rem] rounded-md border border-line bg-surface p-1 shadow-overlay ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
-        >
-          {items.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              disabled={item.disabled}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors hover:bg-surface-raised disabled:cursor-default disabled:opacity-40 disabled:hover:bg-surface"
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              role="menu"
+              aria-label={label}
+              onKeyDown={onMenuKeyDown}
+              // Hidden until placed, so it never flashes at the page corner.
+              style={style ?? { top: 0, left: 0, visibility: "hidden" }}
+              className="fixed z-50 min-w-56 animate-pop-in rounded-card bg-surface p-2 shadow-pop"
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  onClick={() => {
+                    close(true);
+                    item.onSelect();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-nest px-3 py-2.5 text-left text-sm font-sans-semibold text-ink transition-colors duration-fast hover:bg-ink/10 focus-visible:bg-ink/10 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

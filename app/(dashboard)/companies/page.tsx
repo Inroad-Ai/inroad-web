@@ -1,10 +1,5 @@
-import { CompaniesTable } from "@/components/composed/dashboard/CompaniesTable";
-import { PageShell } from "@/components/composed/dashboard/PageShell";
+import { CompaniesPage } from "@/components/composed/dashboard/v2/pages/CompaniesPage";
 
-export default function CompaniesPage() {
-  return (
-    <PageShell title="Companies" description="Every company you've looked into, in one table.">
-      <CompaniesTable />
-    </PageShell>
-  );
+export default function Page() {
+  return <CompaniesPage />;
 }

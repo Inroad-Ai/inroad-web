@@ -7,19 +7,31 @@ import type {
   CompanyDetail,
   CompanyListResponse,
   CompanySort,
+  MatchRating,
   MatchRunResult,
+  OutreachDraftRunResult,
   OverviewStats,
   Person,
   PersonDetail,
   PersonListResponse,
+  PersonOutcome,
   PersonStage,
   PipelineRunOut,
   PipelineStage,
+  RatingReason,
+  RatingVerdict,
 } from "@/lib/types";
+import type { ClientPaths } from "./pending-paths";
 import type { components, paths } from "./schema";
 
 export type TokenPair = components["schemas"]["TokenPair"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
+export type NextStep = components["schemas"]["NextStep"];
+export type OverviewInsights = components["schemas"]["OverviewInsights"];
+export type RecentlyFunded = components["schemas"]["RecentlyFundedOut"];
+export type FundedCompany = components["schemas"]["FundedCompanyOut"];
+export type HiringPoint = components["schemas"]["HiringPoint"];
+export type SkillDemand = components["schemas"]["SkillDemand"];
 export type Profile = components["schemas"]["ProfileOut"];
 export type ProfileUpsert = components["schemas"]["ProfileUpsert"];
 export type Connection = components["schemas"]["ConnectionOut"];
@@ -34,19 +46,45 @@ export type GmailDraft = components["schemas"]["GmailDraftOut"];
 export type GmailSend = components["schemas"]["GmailSendOut"];
 export type UserSettings = components["schemas"]["UserSettingsOut"];
 export type FollowUpCadence = components["schemas"]["FollowUpCadence"];
+export type UserSettingsUpdate = components["schemas"]["UserSettingsUpdate"];
+export type Notification = components["schemas"]["NotificationOut"];
+export type NotificationPage = components["schemas"]["NotificationPage"];
+export type NotificationAction = components["schemas"]["NotificationAction"];
+export type LlmAssignment = components["schemas"]["LLMAssignmentOut"];
+export type Learning = components["schemas"]["LearningOut"];
+export type LearnedItem = components["schemas"]["LearnedItem"];
+/** The two request-scoped features a user may point at their own key. Read
+ * off the route's path param, same way as OAuthProvider. */
+export type LlmPurpose =
+  paths["/api/settings/llm/{purpose}"]["put"]["parameters"]["path"]["purpose"];
+/** The providers a user may bring a key for - narrower than
+ * ConnectionProvider, which also covers apollo/gmail/hunter. */
+export type LlmAssignmentProvider = components["schemas"]["LLMAssignmentUpsert"]["provider"];
 /** The providers that connect by redirect rather than a pasted key -
  * narrower than ConnectionProvider, and read off the route the same way. */
 export type OAuthProvider =
   paths["/api/connections/{provider}/oauth/start"]["post"]["parameters"]["path"]["provider"];
+/** Which page an OAuth connect lands back on. */
+export type OAuthReturnTo = NonNullable<
+  paths["/api/connections/{provider}/oauth/start"]["post"]["parameters"]["query"]
+>["return_to"];
 export type WorkHistoryEntry = components["schemas"]["WorkHistoryEntry"];
 export type EducationEntry = components["schemas"]["EducationEntry"];
 export type ProjectEntry = components["schemas"]["ProjectEntry"];
 export type CertificateEntry = components["schemas"]["CertificateEntry"];
 export type LanguageEntry = components["schemas"]["LanguageEntry"];
+export type CareerArcDocument = components["schemas"]["CareerArcDocument"];
+export type CareerArcRole = components["schemas"]["CareerArcRole"];
+export type CareerArcStory = components["schemas"]["CareerArcStory"];
+export type CareerArcStrength = components["schemas"]["CareerArcStrength"];
+export type CareerArcRecognition = components["schemas"]["CareerArcRecognition"];
+export type CareerArcParseRun = components["schemas"]["CareerArcParseRun"];
+export type CareerArcParseResult = components["schemas"]["CareerArcParseResult"];
+export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-const client = createClient<paths>({ baseUrl: BASE_URL });
+const client = createClient<ClientPaths>({ baseUrl: BASE_URL });
 
 /** Transport failures and 4xx/5xx. A partial dossier is a 200 and never lands here. */
 export class ApiError extends Error {
@@ -116,6 +154,7 @@ const COMPANIES_UNREACHABLE =
 const AUTH_UNREACHABLE = "Could not reach the auth service.";
 const PROFILE_UNREACHABLE = "Could not reach the profile service.";
 const RESUME_UNREACHABLE = "Could not reach the resume service.";
+const CAREER_ARC_UNREACHABLE = "Could not reach the career arc service.";
 
 function authHeaders(accessToken: string): Record<string, string> {
   return { Authorization: `Bearer ${accessToken}` };
@@ -169,10 +208,14 @@ export async function fetchCompany(
 }
 
 export type ResearchPhase = "verified" | "gathering" | "creating_brief" | "saving";
-export type ResearchSource = "homepage" | "news" | "hiring";
+export type ResearchSource = "homepage" | "news" | "hiring" | "people";
+/** What a running research is doing right now, with a count once done. */
+export type ResearchStep = "site" | "jobs" | "facts" | "news" | "people";
+export const RESEARCH_STEPS: readonly ResearchStep[] = ["site", "jobs", "facts", "news", "people"];
 export type ResearchProgressEvent =
   | { type: "phase"; phase: ResearchPhase }
-  | { type: "source"; source: ResearchSource; status: "done" | "failed" };
+  | { type: "source"; source: ResearchSource; status: "done" | "failed" | "not_collected" }
+  | { type: "step"; step: ResearchStep; status: "running" | "done"; count: number | null };
 
 type ResearchStreamEvent =
   | ResearchProgressEvent
@@ -207,10 +250,25 @@ function parseResearchStreamEvent(data: string): ResearchStreamEvent {
   }
   if (
     event.type === "source" &&
-    (event.source === "homepage" || event.source === "news" || event.source === "hiring") &&
-    (event.status === "done" || event.status === "failed")
+    (event.source === "homepage" ||
+      event.source === "news" ||
+      event.source === "hiring" ||
+      event.source === "people") &&
+    (event.status === "done" || event.status === "failed" || event.status === "not_collected")
   ) {
     return { type: "source", source: event.source, status: event.status };
+  }
+  if (
+    event.type === "step" &&
+    RESEARCH_STEPS.includes(event.step as ResearchStep) &&
+    (event.status === "running" || event.status === "done")
+  ) {
+    return {
+      type: "step",
+      step: event.step as ResearchStep,
+      status: event.status,
+      count: typeof event.count === "number" ? event.count : null,
+    };
   }
   throw new ApiError("The research progress response was invalid.", 0);
 }
@@ -221,11 +279,13 @@ export async function streamResearchCompanyDomain(
   domain: string,
   accessToken: string,
   onProgress: (event: ResearchProgressEvent) => void,
+  options: { refresh?: boolean; onResumable?: () => void } = {},
 ): Promise<string> {
+  const refresh = options.refresh ? "&refresh=true" : "";
   let response: Response;
   try {
     response = await fetch(
-      `${BASE_URL}/api/companies/research/stream?domain=${encodeURIComponent(domain.trim())}`,
+      `${BASE_URL}/api/companies/research/stream?domain=${encodeURIComponent(domain.trim())}${refresh}`,
       {
         method: "POST",
         headers: { ...authHeaders(accessToken), Accept: "text/event-stream" },
@@ -244,6 +304,7 @@ export async function streamResearchCompanyDomain(
     );
   }
   if (!response.body) throw new ApiError("Research progress is unavailable.", 0);
+  if (response.headers.get("X-Inroad-Research-Resumable") === "1") options.onResumable?.();
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -293,6 +354,34 @@ export async function startMatchRun(
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as PipelineRunOut;
+}
+
+export async function getLatestMatchRun(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MatchRunResult> {
+  const result = await client.GET("/api/companies/match/latest", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE) as MatchRunResult;
+}
+
+/** The caller's recent match runs, newest first, in the same shape as getMatchRun. */
+export async function listMatchRuns(
+  accessToken: string,
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<MatchRunResult[]> {
+  const result = await client.GET("/api/companies/match", {
+    params: { query: { limit } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  const { items } = unwrap(result, COMPANIES_UNREACHABLE) as { items: MatchRunResult[] };
+  return items;
 }
 
 export async function getMatchRun(
@@ -361,6 +450,81 @@ export async function setPrimaryContact(
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as Company;
+}
+
+/** One Hunter search with the user's own key, then who to contact is chosen
+ * again. Spends the user's Hunter credits, so only on a click. */
+export async function searchMoreContacts(
+  companyId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<CompanyDetail> {
+  const result = await client.POST("/api/companies/{company_id}/contacts/search", {
+    params: { path: { company_id: companyId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE) as CompanyDetail;
+}
+
+/** Good fit or not for me, on the company (empty roleKey) or one of its
+ * fitting roles. Rating it again replaces the earlier verdict. */
+export async function rateMatch(
+  companyId: string,
+  roleKey: string,
+  verdict: RatingVerdict,
+  reasons: RatingReason[],
+  accessToken: string,
+): Promise<MatchRating> {
+  const result = await client.PUT("/api/companies/{company_id}/ratings", {
+    params: { path: { company_id: companyId } },
+    body: { role_key: roleKey, verdict, reasons },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+export async function withdrawRating(
+  companyId: string,
+  roleKey: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE("/api/companies/{company_id}/ratings", {
+    params: { path: { company_id: companyId }, query: { role_key: roleKey } },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+/** The Overview's view of the user's companies: next steps, roles that fit,
+ * hiring momentum and skills in demand. */
+export async function fetchOverviewInsights(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<OverviewInsights> {
+  const result = await client.GET("/api/companies/insights", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+/** Companies that raised money in the last year with an open role that fits
+ * the user, newest money first. */
+export async function fetchRecentlyFunded(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<RecentlyFunded> {
+  const result = await client.GET("/api/companies/recently-funded", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE);
 }
 
 /** Aggregates for the Overview page. */
@@ -443,6 +607,25 @@ export async function enrichPerson(
   return unwrap(result, PEOPLE_UNREACHABLE) as Person;
 }
 
+/** Marks how reaching this person went: it bounced, they were the wrong
+ * person, or they never replied. null clears it. Marking wrong_person makes
+ * the server re-pick the company's contacts, so refetch the company after. */
+export async function postPersonOutcome(
+  personId: string,
+  outcome: PersonOutcome | null,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Person> {
+  const result = await client.POST("/api/people/{person_id}/outcome", {
+    params: { path: { person_id: personId } },
+    body: { outcome },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, PEOPLE_UNREACHABLE) as Person;
+}
+
 /** A first move into "contacted" also stamps contacted_at, same rule as
  * updateCompanyStage - render the row this returns, not just the stage. */
 export async function updatePersonStage(
@@ -482,23 +665,54 @@ export async function fetchOutreachDrafts(
   return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft[];
 }
 
-/** Replaces whatever was at this sequence position, saved edits included -
- * asking for a new draft is asking for the old one to go. sequenceIndex 0
- * is the initial message; higher is a follow-up, drafted with the earlier
- * steps in the sequence as context. */
-export async function draftOutreach(
+/** Queues a draft and returns its run (the one already in flight, if any);
+ * poll getOutreachDraftRun for the drafts. Once it completes it replaces
+ * whatever was at this sequence position, saved edits included.
+ * sequenceIndex 0 is the initial message; higher is a follow-up. */
+export async function startOutreachDraftRun(
   personId: string,
   sequenceIndex: number,
   accessToken: string,
   signal?: AbortSignal,
-): Promise<OutreachDraft[]> {
+): Promise<PipelineRunOut> {
   const result = await client.POST("/api/people/{person_id}/outreach/{sequence_index}", {
     params: { path: { person_id: personId, sequence_index: sequenceIndex } },
     headers: authHeaders(accessToken),
     signal,
   });
 
-  return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft[];
+  return unwrap(result, OUTREACH_UNREACHABLE) as PipelineRunOut;
+}
+
+export async function getOutreachDraftRun(
+  personId: string,
+  runId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<OutreachDraftRunResult> {
+  const result = await client.GET("/api/people/{person_id}/outreach/runs/{run_id}", {
+    params: { path: { person_id: personId, run_id: runId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraftRunResult;
+}
+
+/** Draft runs still pending or running for this person, newest first, so a
+ * page opened mid-draft can keep following one. */
+export async function fetchActiveOutreachDraftRuns(
+  personId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<OutreachDraftRunResult[]> {
+  const result = await client.GET("/api/people/{person_id}/outreach/runs", {
+    params: { path: { person_id: personId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraftRunResult[];
 }
 
 export async function saveOutreachDraft(
@@ -564,7 +778,7 @@ export async function sendOutreachEmail(
 const SETTINGS_UNREACHABLE = "Could not reach the settings service.";
 
 /** Always returns a row, even for an account that never saved one - the
- * backend reads that as the default cadence rather than a 404. */
+ * backend reads that as the defaults rather than a 404. */
 export async function fetchSettings(
   accessToken: string,
   signal?: AbortSignal,
@@ -577,18 +791,144 @@ export async function fetchSettings(
   return unwrap(result, SETTINGS_UNREACHABLE);
 }
 
+/** Only the fields given change. */
 export async function updateSettings(
-  followUpCadence: FollowUpCadence,
+  changes: UserSettingsUpdate,
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<UserSettings> {
   const result = await client.PUT("/api/settings", {
-    body: { follow_up_cadence: followUpCadence },
+    body: changes,
     headers: authHeaders(accessToken),
     signal,
   });
 
   return unwrap(result, SETTINGS_UNREACHABLE);
+}
+
+/** What Inroad has learned from the user's ratings. */
+export async function fetchLearning(accessToken: string, signal?: AbortSignal): Promise<Learning> {
+  const result = await client.GET("/api/settings/learning", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE);
+}
+
+/** Forgets every rating and everything learned from them. */
+export async function resetLearning(accessToken: string): Promise<Learning> {
+  const result = await client.DELETE("/api/settings/learning", {
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE);
+}
+
+// --- notifications ---
+
+const NOTIFICATIONS_UNREACHABLE = "Could not reach the notifications service.";
+
+/** Newest first; pass `nextCursor` back for the next, older page. */
+export async function fetchNotifications(
+  cursor: string | null,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<NotificationPage> {
+  const result = await client.GET("/api/notifications", {
+    params: { query: cursor ? { cursor } : {} },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, NOTIFICATIONS_UNREACHABLE);
+}
+
+export async function fetchUnreadNotificationCount(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<number> {
+  const result = await client.GET("/api/notifications/unread-count", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, NOTIFICATIONS_UNREACHABLE).unread_count;
+}
+
+export async function markNotificationsSeen(accessToken: string): Promise<number> {
+  const result = await client.POST("/api/notifications/seen", {
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, NOTIFICATIONS_UNREACHABLE).unread_count;
+}
+
+export async function recordNotificationAction(
+  notificationId: string,
+  action: NotificationAction,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/notifications/{notification_id}/actions", {
+    params: { path: { notification_id: notificationId } },
+    body: { action },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, NOTIFICATIONS_UNREACHABLE);
+}
+
+// --- llm assignments: which feature uses a user's own provider key ---
+
+/** Returns one row per purpose the user has pointed at their own key. A
+ * purpose that's absent means the platform default is in use. No key or any
+ * part of one is ever on these rows - keys are write-only, stored through
+ * the connections routes. */
+export async function fetchLlmAssignments(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<LlmAssignment[]> {
+  const result = await client.GET("/api/settings/llm", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE);
+}
+
+/** Points one purpose at a connected provider and model; no model means the
+ * one Inroad runs on that provider. A 422 with code "provider_not_connected"
+ * means the user must save that provider's key first. */
+export async function setLlmAssignment(
+  purpose: LlmPurpose,
+  provider: LlmAssignmentProvider,
+  model: string | null,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<LlmAssignment> {
+  const result = await client.PUT("/api/settings/llm/{purpose}", {
+    params: { path: { purpose } },
+    body: { provider, model },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE);
+}
+
+/** Drops the assignment so the purpose falls back to the platform default. */
+export async function clearLlmAssignment(
+  purpose: LlmPurpose,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const result = await client.DELETE("/api/settings/llm/{purpose}", {
+    params: { path: { purpose } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  if (result.response.status !== 204) unwrap(result, SETTINGS_UNREACHABLE);
 }
 
 // --- auth ---
@@ -634,6 +974,22 @@ export async function forgotPassword(email: string): Promise<string> {
  * revoked, this one included, so it is issued after that sweep. */
 export async function resetPassword(token: string, password: string): Promise<TokenPair> {
   const result = await client.POST("/api/auth/reset-password", { body: { token, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+/** Sets the first password of a Google-only account (no current one), or
+ * changes it. Every other session is signed out; the pair returned keeps
+ * this one. */
+export async function changePassword(
+  currentPassword: string | null,
+  newPassword: string,
+  accessToken: string,
+): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/password", {
+    body: { current_password: currentPassword, new_password: newPassword },
+    headers: authHeaders(accessToken),
+  });
 
   return unwrap(result, AUTH_UNREACHABLE);
 }
@@ -728,6 +1084,72 @@ export async function saveProfile(
   return unwrap(result, PROFILE_UNREACHABLE);
 }
 
+// --- career arc ---
+
+/** Starts reading a file. The read runs in the background: poll the run id
+ * with fetchCareerArcParseRun. */
+export async function parseCareerArc(
+  file: File,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const result = await client.POST("/api/career-arc/parse", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, CAREER_ARC_UNREACHABLE).run_id;
+}
+
+export async function fetchCareerArcParseRun(
+  runId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<CareerArcParseRun> {
+  const result = await client.GET("/api/career-arc/parse/{run_id}", {
+    params: { path: { run_id: runId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, CAREER_ARC_UNREACHABLE);
+}
+
+/** Null when the user has a profile but no career arc yet. */
+export async function fetchCareerArc(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<CareerArcDocument | null> {
+  const result = await client.GET("/api/career-arc", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, CAREER_ARC_UNREACHABLE);
+}
+
+/** Replaces the whole saved document. */
+export async function saveCareerArc(
+  document: CareerArcDocument,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<CareerArcDocument> {
+  const result = await client.PUT("/api/career-arc", {
+    body: document,
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, CAREER_ARC_UNREACHABLE);
+}
+
 // --- connections ---
 
 const CONNECTIONS_UNREACHABLE = "Could not reach the connections service.";
@@ -783,10 +1205,11 @@ export async function deleteConnection(
 export async function startOAuth(
   provider: OAuthProvider,
   accessToken: string,
+  returnTo: OAuthReturnTo = "integrations",
   signal?: AbortSignal,
 ): Promise<string> {
   const result = await client.POST("/api/connections/{provider}/oauth/start", {
-    params: { path: { provider } },
+    params: { path: { provider }, query: { return_to: returnTo } },
     headers: authHeaders(accessToken),
     signal,
   });
