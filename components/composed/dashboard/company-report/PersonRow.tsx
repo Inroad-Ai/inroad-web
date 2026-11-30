@@ -1,12 +1,15 @@
 import Link from "next/link";
 
 import { PERSON_ROLE_LABEL } from "@/lib/types";
-import type { Person } from "@/lib/types";
+import type { Person, PersonOutcome } from "@/lib/types";
 import { Av, Tag } from "../v2/kit";
 import { Button } from "@/components/ui/Button";
 import { PersonStageBadge, type PersonStage } from "@/components/ui/PersonStageBadge";
 import { TextLink } from "@/components/ui/TextLink";
 
+import { EmailTrust } from "../people/EmailTrust";
+import { OutcomeBadge } from "../people/OutcomeBadge";
+import { OutcomeControl } from "../people/OutcomeControl";
 import { PersonStageMenu } from "../people/PersonStageMenu";
 import { ExternalLink } from "./ExternalLink";
 
@@ -20,12 +23,14 @@ export function PersonRow({
   pending,
   onStageChange,
   onToggleContact,
+  onMarkOutcome,
 }: {
   person: Person;
   isPrimary: boolean;
   pending: boolean;
   onStageChange: (stage: PersonStage) => void;
   onToggleContact: () => void;
+  onMarkOutcome: (outcome: PersonOutcome | null) => void;
 }) {
   const initials = person.name
     .split(" ")
@@ -53,7 +58,12 @@ export function PersonRow({
       </td>
       <td>
         {person.email ? (
-          <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
+          <>
+            <TextLink href={`mailto:${person.email}`}>{person.email}</TextLink>
+            <div style={{ marginTop: 4 }}>
+              <EmailTrust person={person} />
+            </div>
+          </>
         ) : (
           <span className="faint">No email</span>
         )}
@@ -68,6 +78,7 @@ export function PersonRow({
       <td>
         <span className="row" style={{ gap: 10 }}>
           <PersonStageBadge stage={person.stage} />
+          <OutcomeBadge outcome={person.outcome} />
           <PersonStageMenu
             name={person.name}
             stage={person.stage}
@@ -77,14 +88,17 @@ export function PersonRow({
         </span>
       </td>
       <td style={{ textAlign: "right" }}>
-        <Button
-          variant={isPrimary ? "ghost" : "quiet"}
-          size="sm"
-          disabled={pending}
-          onClick={onToggleContact}
-        >
-          {isPrimary ? "Unset contact" : "Set as contact"}
-        </Button>
+        <span className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+          <OutcomeControl person={person} disabled={pending} onMark={onMarkOutcome} />
+          <Button
+            variant={isPrimary ? "ghost" : "quiet"}
+            size="sm"
+            disabled={pending}
+            onClick={onToggleContact}
+          >
+            {isPrimary ? "Unset contact" : "Set as contact"}
+          </Button>
+        </span>
       </td>
     </tr>
   );

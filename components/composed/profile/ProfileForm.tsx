@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { PageNotice, SetupNotice } from "@/components/composed/dashboard/PageNotice";
+import { PageNotice } from "@/components/composed/dashboard/PageNotice";
 import {
   AuthorityTab,
   ProjectInsights,
@@ -25,7 +25,12 @@ import { ProjectsEditor } from "./ProjectsEditor";
 import { ResumeManager } from "./ResumeManager";
 import { SearchPreferencesFields } from "./SearchPreferencesFields";
 import { WorkHistoryEditor } from "./WorkHistoryEditor";
-import { completionPercent, hasResumeData } from "./profile-form-state";
+import {
+  completionPercent,
+  hasResumeData,
+  missingRequiredFields,
+  saveStatus,
+} from "./profile-form-state";
 import { useProfileForm } from "./useProfileForm";
 
 const SECTIONS = {
@@ -81,7 +86,7 @@ export function ProfileForm() {
     if (target) setTab(target);
   }, []);
 
-  if (controller.loading) {
+  if (controller.loading || (!controller.error && !form)) {
     return (
       <div role="status" className="space-y-6" aria-label="Loading your profile">
         <Skeleton className="h-16 w-72" />
@@ -94,9 +99,7 @@ export function ProfileForm() {
     return <PageNotice isError>{controller.error}</PageNotice>;
   }
 
-  if (!profile || !form) {
-    return <SetupNotice subject="profile" />;
-  }
+  if (!form) return null;
 
   const name = `${form.firstName} ${form.lastName}`.trim();
   const initials = name
@@ -107,7 +110,7 @@ export function ProfileForm() {
     .toUpperCase();
   const subtitle = [form.targetRoles.join(", "), form.location].filter(Boolean).join(" · ");
   const completion = completionPercent(form);
-  const careerArc = savedArc === undefined ? (profile.career_arc ?? null) : savedArc;
+  const careerArc = savedArc === undefined ? (profile?.career_arc ?? null) : savedArc;
   const editing = tab !== "authority" && !previewing;
 
   function editFromPreview(target: EditTarget) {
@@ -261,16 +264,26 @@ export function ProfileForm() {
                 </ProfileSection>
 
                 <ProfileSection section={SECTIONS.careerArc} meta="Optional">
-                  <CareerArcManager initial={careerArc} onSaved={setSavedArc} />
+                  {profile ? (
+                    <CareerArcManager initial={careerArc} onSaved={setSavedArc} />
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      Save your profile first, then add a career arc document here.
+                    </p>
+                  )}
                 </ProfileSection>
               </>
             ) : null}
 
             {editing ? (
               <ProfileSaveBar
-                isDirty={controller.isDirty}
+                status={saveStatus({
+                  hasProfile: Boolean(profile),
+                  isDirty: controller.isDirty,
+                  saved: controller.saved,
+                  missing: missingRequiredFields(form),
+                })}
                 saving={controller.saving}
-                saved={controller.saved}
                 saveError={controller.saveError}
                 onSave={controller.save}
               />

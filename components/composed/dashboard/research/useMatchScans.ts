@@ -1,27 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { ApiError, startMatchRun } from "@/lib/api-client/client";
+import { ApiError, listMatchRuns, startMatchRun } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { followMatchRun, isMatchRunActive } from "@/lib/match-scan";
-import type { MatchRunResult, PipelineRunStatus } from "@/lib/types";
 
-export interface MatchRun {
-  id: string;
-  status: PipelineRunStatus;
-  startedAt: number;
-  error: string | null;
-  matchedCompanyIds: string[];
-  timedOut: boolean;
-  /** Openings the scan checked, and why it left the rest out. */
-  checked: number;
-  leftOut: { reason: string; count: number }[];
-  /** Why the list may be incomplete (searches that did not answer). */
-  notes: string[];
-}
+import {
+  activeRunIds,
+  fromResult,
+  isMissingProfile,
+  mergeRuns,
+  runFromResult,
+  type MatchRun,
+} from "./match-run";
 
-function failedRun(error: string): MatchRun {
+export type { MatchRun };
+
+const HISTORY_LIMIT = 20;
+
+function failedRun(error: string, needsProfile = false): MatchRun {
   return {
     id: `local-${Date.now()}`,
     status: "failed",
@@ -32,26 +30,20 @@ function failedRun(error: string): MatchRun {
     checked: 0,
     leftOut: [],
     notes: [],
-  };
-}
-
-function fromResult(result: MatchRunResult): Partial<MatchRun> {
-  return {
-    status: result.status,
-    error: result.error,
-    matchedCompanyIds: result.matched_company_ids,
-    checked: result.checked ?? 0,
-    leftOut: result.left_out ?? [],
-    notes: result.notes ?? [],
+    needsProfile,
   };
 }
 
 /** Starts profile match scans and follows each until it settles or the poll
- * budget runs out, newest first. State lives with the caller, so leaving
- * the page drops the list (the backend run carries on regardless). */
+ * budget runs out, newest first. On mount it loads the server's recent scans,
+ * so leaving the page and coming back keeps the list, and it picks up any
+ * scan that is still running. */
 export function useMatchScans() {
   const [matchBusy, setMatchBusy] = useState(false);
   const [matchRuns, setMatchRuns] = useState<MatchRun[]>([]);
+  const runsRef = useRef<MatchRun[]>([]);
+  runsRef.current = matchRuns;
+  const abortRef = useRef<AbortController | null>(null);
 
   function settleMatch(runId: string, update: Partial<MatchRun>) {
     setMatchRuns((previous) =>
@@ -60,18 +52,49 @@ export function useMatchScans() {
   }
 
   async function followMatch(runId: string, token: string) {
+    const signal = abortRef.current?.signal;
     try {
       const settled = await followMatchRun(runId, token, {
+        signal,
         onPoll: (result) => settleMatch(runId, fromResult(result)),
       });
       if (!settled) settleMatch(runId, { timedOut: true });
     } catch (error) {
+      if (signal?.aborted) return;
       settleMatch(runId, {
         status: "failed",
         error: error instanceof ApiError ? error.message : "Lost track of this run's progress.",
       });
     }
   }
+
+  // followMatch reads only refs and a state setter, so the effect need not re-run when it changes.
+  const followMatchRef = useRef(followMatch);
+  followMatchRef.current = followMatch;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    async function hydrate() {
+      try {
+        const token = await ensureValidAccessToken();
+        if (!token) return;
+        const history = (await listMatchRuns(token, HISTORY_LIMIT, controller.signal)).map(
+          runFromResult,
+        );
+        if (controller.signal.aborted) return;
+        const resume = activeRunIds(history, runsRef.current);
+        setMatchRuns((previous) => mergeRuns(previous, history));
+        for (const runId of resume) void followMatchRef.current(runId, token);
+      } catch {
+        // History is a convenience: without it the page still starts and shows new scans.
+      }
+    }
+
+    void hydrate();
+    return () => controller.abort();
+  }, []);
 
   async function retryMatchPoll(runId: string) {
     settleMatch(runId, { timedOut: false });
@@ -119,6 +142,7 @@ export function useMatchScans() {
           error instanceof ApiError
             ? error.message
             : "Something went wrong before the match could start.",
+          isMissingProfile(error),
         ),
         ...previous,
       ]);

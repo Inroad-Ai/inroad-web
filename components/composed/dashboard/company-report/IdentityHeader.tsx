@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fetchCompany, updateCompanyStage } from "@/lib/api-client/client";
 import { formatTimestamp } from "@/lib/format";
+import { companyFunding } from "@/lib/funding";
 import type { MatchRatings } from "@/lib/match-ratings";
 import { useResearchRuns } from "@/lib/research-runs";
 import type { CompanyBrief } from "@/lib/company-brief";
@@ -92,6 +93,7 @@ export function IdentityHeader({
 
   const errors = [stageError, rerunError].filter(Boolean);
   const hiring = describeHiring(detail);
+  const funding = companyFunding(detail);
   const visa = describeVisa(detail.latest_research?.hiring?.role_postings ?? []);
   const contact = detail.primary_contact_id ?? detail.people[0]?.id ?? null;
 
@@ -129,11 +131,14 @@ export function IdentityHeader({
     ],
     [
       "Funding",
-      detail.profile?.funding ? (
-        <span key="funding">{detail.profile.funding}</span>
+      funding ? (
+        <span key="funding">
+          {funding.label}
+          {funding.month ? <span className="muted"> · {funding.month}</span> : null}
+        </span>
       ) : (
         <span key="funding" className="muted">
-          Not found on their site
+          Not tracked yet
         </span>
       ),
       "dollar",

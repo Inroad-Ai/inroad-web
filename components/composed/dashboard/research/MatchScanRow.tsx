@@ -6,6 +6,7 @@ import { plural } from "@/lib/format";
 import type { CardState } from "@/lib/types";
 
 import { MatchElapsedStatus } from "./MatchElapsedStatus";
+import { MissingProfileNotice } from "./MissingProfileNotice";
 import { StatusIcon } from "./StatusIcon";
 import { isMatchInFlight, type MatchRun } from "./useMatchScans";
 
@@ -72,7 +73,9 @@ export function MatchScanRow({
               </Button>
             </div>
           ) : null}
-          {error ? (
+          {error && run.needsProfile ? (
+            <MissingProfileNotice className="mt-3" />
+          ) : error ? (
             <Notice boxed className="mt-3">
               {error}
             </Notice>

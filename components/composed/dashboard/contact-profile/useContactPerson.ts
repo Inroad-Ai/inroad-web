@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { ApiError, enrichPerson, fetchPerson, updatePersonStage } from "@/lib/api-client/client";
+import {
+  enrichPerson,
+  fetchCompany,
+  fetchPerson,
+  updatePersonStage,
+} from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import type { PersonDetail, PersonStage } from "@/lib/types";
+import { enrichErrorMessage, enrichResultMessage, type EnrichMessage } from "@/lib/enrich";
+import type { CompanyDetail, PersonDetail, PersonStage } from "@/lib/types";
+
+import { useOutcomeAction } from "../people/useOutcomeAction";
 
 const SESSION_EXPIRED = "Your session expired. Sign in again to see this contact.";
 
@@ -22,10 +30,11 @@ function providerLabelFromSource(source: string | null | undefined): string | nu
   return tag ? (PROVIDER_LABEL[tag] ?? null) : null;
 }
 
-export interface StatusMessage {
-  text: string;
-  isError: boolean;
+function providerLabelFromProvider(person: { email_provider?: string | null }): string | null {
+  return person.email_provider ? (PROVIDER_LABEL[person.email_provider] ?? null) : null;
 }
+
+export type StatusMessage = EnrichMessage;
 
 type LoadState = "loading" | "error" | "ready";
 
@@ -37,6 +46,9 @@ export function useContactPerson(personId: string) {
   const [moveError, setMoveError] = useState("");
   const [enriching, setEnriching] = useState(false);
   const [enrichMessage, setEnrichMessage] = useState<StatusMessage | null>(null);
+  // The company's picks and why it has them: context for the profile, loaded
+  // after the person so the page never waits on it.
+  const [company, setCompany] = useState<CompanyDetail | null>(null);
 
   const accessToken = useCallback(async () => {
     const token = await ensureValidAccessToken();
@@ -63,6 +75,35 @@ export function useContactPerson(personId: string) {
     return () => controller.abort();
   }, [personId, accessToken]);
 
+  const companyId = detail?.company_id;
+
+  const loadCompany = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!companyId) return;
+      try {
+        setCompany(await fetchCompany(companyId, await accessToken(), signal));
+      } catch {
+        // The profile is complete without it; the alternatives list just stays empty.
+      }
+    },
+    [companyId, accessToken],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadCompany(controller.signal);
+    return () => controller.abort();
+  }, [loadCompany]);
+
+  // A wrong person changes the company's picks, so every outcome reloads them.
+  const outcome = useOutcomeAction({
+    getToken: accessToken,
+    onApplied: async (updated) => {
+      setDetail((current) => (current === null ? current : { ...current, ...updated }));
+      await loadCompany();
+    },
+  });
+
   async function moveStage(stage: PersonStage) {
     if (!detail || stage === detail.stage) return;
     setMoving(true);
@@ -85,23 +126,15 @@ export function useContactPerson(personId: string) {
       const before = detail;
       const updated = await enrichPerson(detail.id, await accessToken());
       setDetail((current) => (current === null ? current : { ...current, ...updated }));
-      const foundSomething =
-        (!before.email && updated.email) || (!before.linkedin_url && updated.linkedin_url);
-      const providerLabel = foundSomething ? providerLabelFromSource(updated.source) : null;
-      setEnrichMessage({
-        text: foundSomething
-          ? `Found new info${providerLabel ? ` via ${providerLabel}` : ""}.`
-          : "No connected provider had anything new for this person.",
-        isError: false,
-      });
+      setEnrichMessage(
+        enrichResultMessage(
+          before,
+          updated,
+          providerLabelFromProvider(updated) ?? providerLabelFromSource(updated.source),
+        ),
+      );
     } catch (err) {
-      const text =
-        err instanceof ApiError && err.code === "no_enrichment_provider_connected"
-          ? "Connect an enrichment connector on the Integrations page first."
-          : err instanceof Error
-            ? err.message
-            : "Could not reach any connected provider.";
-      setEnrichMessage({ text, isError: true });
+      setEnrichMessage({ text: enrichErrorMessage(err), isError: true });
     } finally {
       setEnriching(false);
     }
@@ -109,6 +142,8 @@ export function useContactPerson(personId: string) {
 
   return {
     detail,
+    company,
+    outcome,
     loadState,
     loadError,
     moving,

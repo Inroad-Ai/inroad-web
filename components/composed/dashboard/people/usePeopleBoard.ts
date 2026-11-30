@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fetchPeople, updatePersonStage } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { PERSON_STAGES, type PersonListItem, type PersonStage } from "@/lib/types";
+import { PERSON_STAGES, type Person, type PersonListItem, type PersonStage } from "@/lib/types";
 
 import { emptyLane, type LaneState } from "../lane-state";
 
@@ -44,6 +44,8 @@ export interface PeopleBoard {
   moveErrors: Record<string, string>;
   loadMore: (stage: PersonStage) => Promise<void>;
   movePerson: (person: PersonListItem, to: PersonStage) => Promise<void>;
+  /** Puts a server-updated person (an outcome, say) into whichever lane holds them. */
+  applyPerson: (updated: Person) => void;
 }
 
 export function usePeopleBoard(): PeopleBoard {
@@ -188,5 +190,22 @@ export function usePeopleBoard(): PeopleBoard {
     }
   }
 
-  return { board, pendingIds, moveErrors, loadMore, movePerson };
+  function applyPerson(updated: Person) {
+    setBoard(
+      (prev) =>
+        Object.fromEntries(
+          PERSON_STAGES.map((stage) => [
+            stage,
+            {
+              ...prev[stage],
+              items: prev[stage].items.map((item) =>
+                item.id === updated.id ? { ...item, ...updated } : item,
+              ),
+            },
+          ]),
+        ) as BoardState,
+    );
+  }
+
+  return { board, pendingIds, moveErrors, loadMore, movePerson, applyPerson };
 }

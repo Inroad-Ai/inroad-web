@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { saveProfile } from "@/lib/api-client/client";
+import { fetchMe, saveProfile } from "@/lib/api-client/client";
 import { ensureValidAccessToken, SESSION_EXPIRED } from "@/lib/auth-native/browser";
 import type { WorkPreferenceOption } from "@/lib/onboarding";
 import type { ParsedFields } from "@/lib/resume";
 import { useProfile } from "@/hooks/useProfile";
 import {
+  emptyFormState,
   toFormState,
   toProfileUpsert,
   validateProfile,
@@ -26,10 +27,29 @@ export function useProfileForm() {
 
   useEffect(() => {
     if (profile) setForm(toFormState(profile));
-  }, [profile]);
+    // No profile yet: start from a blank form so it can be created here.
+    else if (!loading && !error) setForm((previous) => previous ?? emptyFormState());
+  }, [profile, loading, error]);
+
+  // A new profile starts with the account's own email, unless typed over.
+  const needsEmail = !profile && !loading && !error && form !== null;
+  useEffect(() => {
+    if (!needsEmail) return;
+    const controller = new AbortController();
+    ensureValidAccessToken()
+      .then((token) => (token ? fetchMe(token, controller.signal) : null))
+      .then((me) => {
+        if (me) setForm((prev) => (prev && !prev.email ? { ...prev, email: me.email } : prev));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [needsEmail]);
 
   const isDirty = useMemo(
-    () => (profile && form ? JSON.stringify(form) !== JSON.stringify(toFormState(profile)) : false),
+    () =>
+      form
+        ? JSON.stringify(form) !== JSON.stringify(profile ? toFormState(profile) : emptyFormState())
+        : false,
     [profile, form],
   );
 
@@ -100,7 +120,7 @@ export function useProfileForm() {
   }
 
   async function save() {
-    if (!profile || !form) return;
+    if (!form) return;
 
     const errors = validateProfile(form);
     setValidationErrors(errors);

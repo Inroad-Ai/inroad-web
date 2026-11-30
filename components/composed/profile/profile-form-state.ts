@@ -104,6 +104,32 @@ export function toFormState(profile: Profile): FormState {
   };
 }
 
+/** The form for an account that has no profile yet. */
+export function emptyFormState(): FormState {
+  return {
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    location: "",
+    linkedinUrl: "",
+    githubUrl: "",
+    portfolioUrl: "",
+    xUrl: "",
+    summary: "",
+    skills: [],
+    workHistory: [],
+    education: [],
+    projects: [],
+    certificates: [],
+    languages: [],
+    workPreference: [],
+    regions: [],
+    excludedPlaces: [],
+    targetRoles: [],
+  };
+}
+
 /** Empty means "not set" on the way out. Sending "" would store a blank
  * string that reads as a real value everywhere downstream. */
 function orNull(value: string): string | null {
@@ -116,8 +142,10 @@ function withoutBlanks<T extends object>(entries: T[]): T[] {
   );
 }
 
-export function toProfileUpsert(profile: Profile, form: FormState): ProfileUpsert {
-  return toUpsert(profile, {
+/** `profile` is null when the account has none yet: the form then carries
+ * every field, so nothing needs filling in from a saved row. */
+export function toProfileUpsert(profile: Profile | null, form: FormState): ProfileUpsert {
+  const changes: ProfileUpsert = {
     first_name: form.firstName.trim(),
     last_name: form.lastName.trim(),
     email: form.email.trim(),
@@ -138,7 +166,8 @@ export function toProfileUpsert(profile: Profile, form: FormState): ProfileUpser
     regions: regionsToSave(form.workPreference, form.regions),
     excluded_places: form.excludedPlaces,
     target_roles: form.targetRoles,
-  });
+  };
+  return profile ? toUpsert(profile, changes) : changes;
 }
 
 export function completionPercent(form: FormState): number {
@@ -169,4 +198,59 @@ export function hasResumeData(form: FormState): boolean {
     form.certificates.length ||
     form.languages.length,
   );
+}
+
+const REQUIRED_FIELDS: { key: "firstName" | "lastName" | "email" | "phone"; label: string }[] = [
+  { key: "firstName", label: "first name" },
+  { key: "lastName", label: "last name" },
+  { key: "email", label: "email" },
+  { key: "phone", label: "phone" },
+];
+
+/** The fields a new profile cannot be saved without, still blank. */
+export function missingRequiredFields(form: FormState): string[] {
+  const missing = REQUIRED_FIELDS.filter(({ key }) => !form[key].trim()).map(({ label }) => label);
+  // These two live on the Search preferences tab, so name the tab: the person
+  // cannot see them from the details tab they start on.
+  if (!form.targetRoles.length) missing.push("a target role (Search preferences)");
+  if (!form.workPreference.length) missing.push("a work preference (Search preferences)");
+  return missing;
+}
+
+export interface SaveStatus {
+  message: string;
+  /** What is still blank, as a short sentence; null when nothing is. */
+  note: string | null;
+  canSave: boolean;
+  tone: "done" | "pending";
+}
+
+export function saveStatus({
+  hasProfile,
+  isDirty,
+  saved,
+  missing,
+}: {
+  hasProfile: boolean;
+  isDirty: boolean;
+  saved: boolean;
+  missing: string[];
+}): SaveStatus {
+  if (!hasProfile) {
+    return {
+      message: "Add your details to create your profile",
+      note: missing.length ? `Still needed: ${missing.join(", ")}.` : null,
+      canSave: missing.length === 0,
+      tone: "pending",
+    };
+  }
+  if (saved || !isDirty) {
+    return { message: "Your profile is up to date.", note: null, canSave: false, tone: "done" };
+  }
+  return {
+    message: "Save changes to update your matching profile.",
+    note: null,
+    canSave: true,
+    tone: "pending",
+  };
 }

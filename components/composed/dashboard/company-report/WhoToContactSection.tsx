@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { searchMoreContacts } from "@/lib/api-client/client";
 import { contactPicks, contactSourceLabel, linkedInSearchUrl } from "@/lib/contacts";
+import { enrichErrorMessage } from "@/lib/enrich";
 import { plural } from "@/lib/format";
 import type { CompanyDetail, Person } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
@@ -13,6 +14,8 @@ import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 
 import { DashboardPanel } from "../DashboardPanel";
+import { EmailTrust } from "../people/EmailTrust";
+import { AbsenceNotice } from "./AbsenceNotice";
 import { ExternalLink } from "./ExternalLink";
 
 export function WhoToContactSection({
@@ -38,7 +41,7 @@ export function WhoToContactSection({
     try {
       onDetailChange(await searchMoreContacts(detail.id, await accessToken()));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not search for more people.");
+      setError(enrichErrorMessage(err, "Could not search for more people."));
     } finally {
       setSearching(false);
     }
@@ -47,11 +50,14 @@ export function WhoToContactSection({
   return (
     <DashboardPanel title="Who to contact">
       {picks.length === 0 ? (
-        <p className="text-sm text-ink-muted">
-          {people.length === 0
-            ? "No named people came back from their site."
-            : `We found ${plural(people.length, "person", "people")} on their site, but none look like they handle hiring for this role.`}
-        </p>
+        <AbsenceNotice
+          status={people.length === 0 ? detail.people_status : null}
+          fallback={
+            people.length === 0
+              ? "No named people came back from their site."
+              : `We found ${plural(people.length, "person", "people")} on their site, but none look like they handle hiring for this role.`
+          }
+        />
       ) : (
         <>
           {onlyWaysIn ? (
@@ -116,7 +122,12 @@ function ContactCard({ person }: { person: Person }) {
         <p className="text-sm leading-relaxed text-ink">{person.contact_reason}</p>
       ) : null}
       <p className="text-xs text-ink-faint">Found on {contactSourceLabel(person.source)}</p>
-      {person.email ? <p className="break-all text-xs text-ink-muted">{person.email}</p> : null}
+      {person.email ? (
+        <div className="flex flex-col gap-1.5">
+          <p className="break-all text-xs text-ink-muted">{person.email}</p>
+          <EmailTrust person={person} />
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button href={`/contacts/${person.id}`} size="sm">
           Draft outreach

@@ -58,6 +58,8 @@ export function ContactProfile({ personId }: { personId: string }) {
           enrichMessage={contact.enrichMessage}
           onMoveStage={contact.moveStage}
           onEnrich={contact.enrichContact}
+          company={contact.company}
+          outcome={contact.outcome}
         />
         <div style={{ marginTop: 28 }}>
           <EngagementHistory detail={detail} drafts={outreach.drafts} />
