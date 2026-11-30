@@ -57,6 +57,7 @@ export interface Person {
   contact_rank: number | null;
   /** Why they were picked, shown next to them. */
   contact_reason: string | null;
+  contact_fallback: boolean;
   stage: PersonStage;
   contacted_at: string | null;
   created_at: string;

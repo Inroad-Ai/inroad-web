@@ -40,7 +40,7 @@ export function ContactDetailsScreen({
         <Field
           label="Phone"
           htmlFor="phone"
-          hint="For account recovery only, nobody calls you unprompted."
+          hint="Kept on your profile. We never call or text, and it is never put in a message."
           error={phoneError}
           errorId="phone-error"
         >

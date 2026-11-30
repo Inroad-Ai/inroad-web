@@ -9,7 +9,7 @@ import { useResearchRuns } from "@/lib/research-runs";
 import type { CompanyBrief } from "@/lib/company-brief";
 import type { Company, CompanyDetail } from "@/lib/types";
 import { Notice } from "@/components/ui/Notice";
-import { describeHiring } from "@/lib/companies";
+import { describeHiring, describeVisa } from "@/lib/companies";
 import { StatusBadge, type PipelineStage } from "@/components/ui/StatusBadge";
 import { TextLink } from "@/components/ui/TextLink";
 
@@ -19,7 +19,6 @@ import Link from "next/link";
 
 import { Btn, Props, Status } from "../v2/kit";
 import { NEXT_STEP } from "../v2/next-step";
-import { sampleFit, sampleFunding } from "../v2/sample";
 import { RateMatch } from "../ratings/RateMatch";
 import { HeroBand } from "./HeroBand";
 import { RerunProgress } from "./RerunProgress";
@@ -93,6 +92,7 @@ export function IdentityHeader({
 
   const errors = [stageError, rerunError].filter(Boolean);
   const hiring = describeHiring(detail);
+  const visa = describeVisa(detail.latest_research?.hiring?.role_postings ?? []);
   const contact = detail.primary_contact_id ?? detail.people[0]?.id ?? null;
 
   const rows: [string, React.ReactNode, string?][] = [
@@ -101,10 +101,7 @@ export function IdentityHeader({
       detail.match ? (
         <MatchBadge band={detail.match.band} score={detail.match.score} />
       ) : (
-        <span>
-          <b className="green">{sampleFit(detail.id)}%</b>{" "}
-          <span className="faint">sample score, no open role matched yet</span>
-        </span>
+        <span className="muted">No open role matched yet</span>
       ),
       "target",
     ],
@@ -130,11 +127,21 @@ export function IdentityHeader({
       </span>,
       "briefcase",
     ],
-    ["Funding", sampleFunding(detail.id), "dollar"],
+    [
+      "Funding",
+      detail.profile?.funding ? (
+        <span key="funding">{detail.profile.funding}</span>
+      ) : (
+        <span key="funding" className="muted">
+          Not found on their site
+        </span>
+      ),
+      "dollar",
+    ],
     [
       "Visa",
-      <span key="visa">
-        <Status>Sponsors, verified</Status> <span className="faint xs">Bundesagentur register</span>
+      <span key="visa" className={visa.stated ? "m" : "muted"}>
+        {visa.label}
       </span>,
       "shield",
     ],

@@ -13,7 +13,6 @@ import type { PipelineStage } from "@/components/ui/StatusBadge";
 import { StageMenu } from "../companies/StageMenu";
 import { Ic, Lm } from "../v2/kit";
 import { boardNote, isQuiet, nextStepHint, nextStepHref } from "../v2/next-step";
-import { sampleFit } from "../v2/sample";
 
 // Seconds; the same as --motion-duration-base.
 const MOVE_TRANSITION = { duration: 0.36, ease: LANDING_EASE_STANDARD };
@@ -45,7 +44,6 @@ export function PipelineCard({
 }) {
   const reduceMotion = useReducedMotion() ?? false;
   const name = companyDisplayName(company);
-  const fit = sampleFit(company.id);
   const quiet = isQuiet(company);
 
   // framer-motion claims the onDrag* props for its own gesture, so the native
@@ -84,9 +82,6 @@ export function PipelineCard({
             <Lm i={name.charAt(0).toUpperCase()} c={tintOf(company.domain)} size="xs" />
           )}
           <span className="m sm stage-name">{name}</span>
-          <span className={`xs m ${fit > 85 ? "green" : "faint"}`} title="Sample fit score">
-            {fit}
-          </span>
         </div>
 
         <div className="row" style={{ marginTop: 7, gap: 6 }}>

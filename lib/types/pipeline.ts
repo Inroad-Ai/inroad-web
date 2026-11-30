@@ -29,6 +29,10 @@ export interface MatchRunResult extends PipelineRunOut {
   /** Openings checked, and why the rest were left out, most common first. */
   checked?: number;
   left_out?: { reason: string; count: number }[];
+  /** Why the list may be incomplete, e.g. web searches that did not answer. */
+  notes?: string[];
+  /** Where the scan is: "searching" | "ranking" | "researching" | "done". */
+  stage?: "searching" | "ranking" | "researching" | "done";
 }
 
 /** GET /api/people/{person_id}/outreach/runs/{run_id}. Empty drafts until

@@ -23,9 +23,10 @@ export function CareerArcReview({
   warnings?: readonly CareerArcWarning[];
   onChange: (next: CareerArcDocument) => void;
 }) {
-  const [tab, setTab] = useState<TabId>("experience");
-  const general = warnings.filter((warning) => !warning.item_id);
   const suggested = (document.strengths ?? []).filter((item) => item.source === "suggested").length;
+  // Opens where the user has something to decide.
+  const [tab, setTab] = useState<TabId>(suggested > 0 ? "strengths" : "experience");
+  const general = warnings.filter((warning) => !warning.item_id);
   const tabs: { id: TabId; label: string; badge?: string }[] = [
     { id: "experience", label: "Experience" },
     {

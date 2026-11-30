@@ -17,6 +17,8 @@ export interface MatchRun {
   /** Openings the scan checked, and why it left the rest out. */
   checked: number;
   leftOut: { reason: string; count: number }[];
+  /** Why the list may be incomplete (searches that did not answer). */
+  notes: string[];
 }
 
 function failedRun(error: string): MatchRun {
@@ -29,6 +31,7 @@ function failedRun(error: string): MatchRun {
     timedOut: false,
     checked: 0,
     leftOut: [],
+    notes: [],
   };
 }
 
@@ -39,6 +42,7 @@ function fromResult(result: MatchRunResult): Partial<MatchRun> {
     matchedCompanyIds: result.matched_company_ids,
     checked: result.checked ?? 0,
     leftOut: result.left_out ?? [],
+    notes: result.notes ?? [],
   };
 }
 
@@ -104,6 +108,7 @@ export function useMatchScans() {
           timedOut: false,
           checked: 0,
           leftOut: [],
+          notes: [],
         },
         ...previous,
       ]);

@@ -64,6 +64,9 @@ export interface RolePosting {
   availability?: string | null;
   workplace_type?: string | null;
   country?: string | null;
+  /** What the posting says: "offered" | "not_offered" | "not_stated". */
+  visa_sponsorship?: string;
+  relocation_support?: string;
   /** Technologies the posting names. */
   skills?: string[];
 }

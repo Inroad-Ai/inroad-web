@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { searchMoreContacts } from "@/lib/api-client/client";
 import { contactPicks, contactSourceLabel, linkedInSearchUrl } from "@/lib/contacts";
+import { plural } from "@/lib/format";
 import type { CompanyDetail, Person } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -27,7 +28,9 @@ export function WhoToContactSection({
 }) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
-  const picks = contactPicks(detail.people ?? []);
+  const people = detail.people ?? [];
+  const picks = contactPicks(people);
+  const onlyWaysIn = picks.length > 0 && picks.every((person) => person.contact_fallback);
 
   async function searchMore() {
     setSearching(true);
@@ -45,14 +48,24 @@ export function WhoToContactSection({
     <DashboardPanel title="Who to contact">
       {picks.length === 0 ? (
         <p className="text-sm text-ink-muted">
-          Nobody listed on their site looks right for this role yet.
+          {people.length === 0
+            ? "No named people came back from their site."
+            : `We found ${plural(people.length, "person", "people")} on their site, but none look like they handle hiring for this role.`}
         </p>
       ) : (
-        <ol className="flex flex-col gap-3">
-          {picks.map((person) => (
-            <ContactCard key={person.id} person={person} />
-          ))}
-        </ol>
+        <>
+          {onlyWaysIn ? (
+            <p className="mb-3 text-sm text-ink-muted">
+              Nobody we found is likely to run this hire. These are the most senior people listed,
+              as a way in.
+            </p>
+          ) : null}
+          <ol className="flex flex-col gap-3">
+            {picks.map((person) => (
+              <ContactCard key={person.id} person={person} />
+            ))}
+          </ol>
+        </>
       )}
 
       <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4">

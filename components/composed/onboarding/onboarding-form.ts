@@ -16,6 +16,7 @@ import {
   type RegionOption,
   type WorkPreferenceOption,
 } from "@/lib/onboarding";
+import { normalizeUrl } from "@/lib/onboarding-schema";
 import type { ParsedFields } from "@/lib/resume";
 import type { FieldSourceKey, FieldSourceMap } from "@/lib/types";
 
@@ -136,9 +137,9 @@ export function toProfileUpsert(form: FormState): ProfileUpsert {
     email: form.email.trim(),
     phone: form.phone.trim(),
     location: form.location.trim() || null,
-    linkedin_url: form.linkedinUrl.trim() || null,
-    github_url: form.githubUrl.trim() || null,
-    portfolio_url: form.portfolioUrl.trim() || null,
+    linkedin_url: normalizeUrl(form.linkedinUrl) || null,
+    github_url: normalizeUrl(form.githubUrl) || null,
+    portfolio_url: normalizeUrl(form.portfolioUrl) || null,
     // No onboarding screen asks for these; they ride through from the resume
     // parse so a confirmed parse isn't dropped at save.
     summary: form.summary.trim(),

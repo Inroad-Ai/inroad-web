@@ -68,7 +68,6 @@ export function PeopleSection({
               <tr>
                 <th style={{ width: 230 }}>Name</th>
                 <th>Role</th>
-                <th>Warmth</th>
                 <th>Contact</th>
                 <th>Stage</th>
                 <th />

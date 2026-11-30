@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { fetchCompanies } from "@/lib/api-client/client";
+import { cleanRoleTitle } from "@/lib/companies";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays } from "@/lib/format";
@@ -16,7 +17,6 @@ import { deriveOverviewMetrics } from "../../overview/overview-metrics";
 import { useOverviewData } from "../../overview/useOverviewData";
 import { Ic, Status, Views } from "../kit";
 import { NEXT_STEP, nextStepHint, nextStepHref } from "../next-step";
-import { sampleFit } from "../sample";
 
 type Mode = "board" | "table" | "timeline";
 
@@ -91,8 +91,7 @@ export function StagesPage() {
 
       {metrics && metrics.outreachBase > 0 ? (
         <div className="sm" style={{ marginTop: 18, color: "rgb(var(--color-ink-muted))" }}>
-          <b className="green">{metrics.responseRate}% reply rate</b> and{" "}
-          <span title="Sample value">3.1 days to reply</span>.{" "}
+          <b className="green">{metrics.responseRate}% reply rate</b>.{" "}
           {quiet > 0 ? (
             <>
               <span className="rose">
@@ -136,7 +135,7 @@ export function StagesPage() {
               <tr>
                 <th style={{ width: 280 }}>Company</th>
                 <th>Stage</th>
-                <th>Fit</th>
+                <th>Role it matched</th>
                 <th>Last researched</th>
                 <th>Next step</th>
               </tr>
@@ -153,7 +152,9 @@ export function StagesPage() {
                   <td>
                     <Status tone={STAGE_TONE[company.stage]}>{STAGE_LABEL[company.stage]}</Status>
                   </td>
-                  <td className="num">{sampleFit(company.id)}</td>
+                  <td className={company.matched_role_title ? "m" : "faint"}>
+                    {company.matched_role_title ? cleanRoleTitle(company.matched_role_title) : "-"}
+                  </td>
                   <td className="muted">{formatRelativeDays(company.updated_at)}</td>
                   <td>
                     <Link
