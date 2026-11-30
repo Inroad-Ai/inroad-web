@@ -5,9 +5,11 @@ import { useSearchParams } from "next/navigation";
 
 import { useDiscoverQueries, useDiscoverQueryResults } from "@/hooks/useDiscoverQueries";
 import { filterText } from "@/lib/discover-queries";
+import { useResearchRuns, type ResearchRun } from "@/lib/research-runs";
 import { Notice } from "@/components/ui/Notice";
 
-import { Bar, Ic, Lm } from "../kit";
+import { useCompanyIdsByDomain } from "../../research/useCompanyIdsByDomain";
+import { Bar, Btn, Ic, Lm } from "../kit";
 
 const SIGNAL_LABELS: Record<string, string> = {
   hiring: "Hiring",
@@ -28,10 +30,46 @@ function BackLink() {
   );
 }
 
+function RowAction({
+  domain,
+  companyId,
+  run,
+  onResearch,
+}: {
+  domain: string;
+  companyId: string | undefined;
+  run: ResearchRun | undefined;
+  onResearch: (domain: string) => void;
+}) {
+  const id = run?.state === "done" ? (run.companyId ?? companyId) : companyId;
+  if (run?.state === "pending") {
+    return (
+      <Btn kind="sm" disabled>
+        Researching...
+      </Btn>
+    );
+  }
+  if (id) {
+    return (
+      <Btn kind="sm" href={`/companies/${id}`}>
+        Open brief
+      </Btn>
+    );
+  }
+  return (
+    <Btn kind="p sm" onClick={() => onResearch(domain)}>
+      {run?.state === "failed" ? "Retry" : "Research"}
+    </Btn>
+  );
+}
+
 export function DiscoverResultsPage() {
   const slug = useSearchParams().get("slug");
   const { queries } = useDiscoverQueries();
   const { results, loading, error } = useDiscoverQueryResults(slug);
+  const { runs, startResearch } = useResearchRuns();
+  const finished = runs.filter((run) => run.state === "done").length;
+  const companyIds = useCompanyIdsByDomain(finished);
   const card = queries.find((query) => query.slug === slug);
 
   if (!slug) {
@@ -108,6 +146,7 @@ export function DiscoverResultsPage() {
                     <th>Title</th>
                     <th>Fit</th>
                     <th>Why it showed up</th>
+                    <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
@@ -141,6 +180,14 @@ export function DiscoverResultsPage() {
                           </div>
                         </td>
                         <td className="sm muted">{item.reasons.join(". ")}</td>
+                        <td>
+                          <RowAction
+                            domain={item.domain}
+                            companyId={companyIds.get(item.domain.toLowerCase())}
+                            run={runs.find((run) => run.domain === item.domain)}
+                            onResearch={startResearch}
+                          />
+                        </td>
                       </tr>
                     );
                   })}
