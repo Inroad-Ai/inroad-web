@@ -1,3 +1,4 @@
+import { companyFunding } from "@/lib/funding";
 import type { CompanyDetail, CompanySignal, RolePosting, SourcedFact } from "@/lib/types";
 
 /** The company page's content, cleaned once: names and labels made human,
@@ -103,6 +104,11 @@ const NOT_A_HOOK = new Set(["layoff"]);
 const OTHER_DEPARTMENT = "Other roles";
 const GENERIC_TITLE = /^(home|homepage|home page|welcome|index|official site|official website)$/i;
 
+function fundingText(detail: CompanyDetail): string | null {
+  const funding = companyFunding(detail);
+  return funding ? [funding.label, funding.month].filter(Boolean).join(" · ") : null;
+}
+
 export function buildBrief(detail: CompanyDetail): CompanyBrief {
   const research = detail.latest_research;
   const profile = detail.profile;
@@ -116,7 +122,7 @@ export function buildBrief(detail: CompanyDetail): CompanyBrief {
     entry(shown, "Problem they solve", profile?.problem_solved, null),
     entry(shown, "What they stand for", profile?.introduction, null),
     entry(shown, "Biggest challenge right now", profile?.biggest_challenge, null),
-    entry(shown, "Funding", profile?.funding, null),
+    entry(shown, "Funding", fundingText(detail), null),
   ].filter(isEntry);
 
   const name = companyName(detail, firstFact("company_name"));

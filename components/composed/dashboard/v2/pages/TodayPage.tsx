@@ -13,6 +13,7 @@ import { TodayFirstRunPage } from "./TodayFirstRunPage";
 import { TodaySkeleton } from "../../today/TodaySkeleton";
 import { formatToday, greetingFor } from "../../today/today-greeting";
 import { deriveMoves } from "../../today/today-moves";
+import { FindCompaniesActions } from "../../research/FindCompaniesActions";
 import { Btn, Ic, Lm, Section, Status, Tag } from "../kit";
 
 const SHOWN_STAGES = ["researched", "contacted", "responded", "interviewing"];
@@ -52,9 +53,12 @@ export function TodayPage() {
 
         <Section title="Today" style={{ marginTop: 28 }}>
           {moves.length === 0 ? (
-            <p className="sm muted" style={{ padding: "12px 0" }}>
-              You are caught up. Research a company or run a match to find your next one.
-            </p>
+            <div style={{ padding: "12px 0" }}>
+              <p className="sm muted" style={{ marginBottom: 14 }}>
+                You are caught up. Find companies that fit your profile, or research one yourself.
+              </p>
+              <FindCompaniesActions />
+            </div>
           ) : (
             <div className="list">
               {moves.map((move, index) => (

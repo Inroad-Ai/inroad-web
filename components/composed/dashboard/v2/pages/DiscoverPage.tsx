@@ -5,7 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays } from "@/lib/format";
-import { USUAL_SCAN_RANGE } from "@/lib/match-scan";
+import { USUAL_SCAN_SENTENCE, USUAL_SCAN_TIMING } from "@/lib/match-scan";
 import { useResearchRuns } from "@/lib/research-runs";
 import { useProfile } from "@/hooks/useProfile";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
@@ -124,7 +124,7 @@ export function DiscoverPage() {
 
   return (
     <div style={{ maxWidth: 1040 }}>
-      <h1 className="t">Discover</h1>
+      <h1 className="t">Find companies</h1>
       <div className="sub">
         Paste a company website to get a brief, or let your profile find companies for you.
       </div>
@@ -188,7 +188,7 @@ export function DiscoverPage() {
           </Notice>
         ) : (
           <div className="sm faint">
-            Usually 20 to 40 seconds. You can leave this page; it keeps going.{" "}
+            {USUAL_SCAN_SENTENCE}. You can leave this page; it keeps going.{" "}
             <Link href="/research/results" className="amber m">
               See an example search result
             </Link>
@@ -289,7 +289,7 @@ export function DiscoverPage() {
         {scanning ? (
           <ScanTimer startedAt={scanning.startedAt} />
         ) : (
-          <span className="sm faint">Match scan: {USUAL_SCAN_RANGE}</span>
+          <span className="sm faint">Match scan: {USUAL_SCAN_TIMING}</span>
         )}
       </div>
 

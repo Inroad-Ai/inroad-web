@@ -8,6 +8,7 @@ import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { SESSION_EXPIRED, cleanRoleTitle, describeHiring } from "@/lib/companies";
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays, plural } from "@/lib/format";
+import { companyFunding } from "@/lib/funding";
 import type { Company, CompanySort } from "@/lib/types";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Notice } from "@/components/ui/Notice";
@@ -15,6 +16,7 @@ import { PIPELINE_STAGES, STAGE_LABEL, type PipelineStage } from "@/components/u
 
 import { CompaniesEmpty } from "../../companies/CompaniesEmpty";
 import { MatchProgressNotice } from "../../companies/MatchProgressNotice";
+import { FindCompaniesActions } from "../../research/FindCompaniesActions";
 import { Btn, Ic, Status, Tag, Views } from "../kit";
 import { NEXT_STEP, nextStepHint, nextStepHref } from "../next-step";
 import { EXTRA_COLUMNS, type ExtraColumn } from "../sample";
@@ -248,7 +250,7 @@ export function CompaniesPage() {
   const rawItems = shown?.items ?? [];
   const items = rawItems.filter((company) => {
     if (view === "shortlist") return starred.has(company.id);
-    if (view === "funded") return Boolean(company.profile?.funding);
+    if (view === "funded") return Boolean(companyFunding(company));
     if (view === "hiring") return (company.open_roles ?? 0) > 0;
     return true;
   });
@@ -272,7 +274,7 @@ export function CompaniesPage() {
 
   const counts: Record<string, number> = {
     shortlist: rawItems.filter((c) => starred.has(c.id)).length,
-    funded: rawItems.filter((c) => Boolean(c.profile?.funding)).length,
+    funded: rawItems.filter((c) => Boolean(companyFunding(c))).length,
     hiring: rawItems.filter((c) => (c.open_roles ?? 0) > 0).length,
   };
 
@@ -296,12 +298,11 @@ export function CompaniesPage() {
           aria-label="Import companies from a CSV file"
           onChange={onImport}
         />
-        <Btn icon="up" onClick={() => fileInput.current?.click()}>
-          Import
-        </Btn>
-        <Btn kind="p" icon="search" href="/research">
-          Research a company
-        </Btn>
+        <FindCompaniesActions>
+          <Btn icon="up" onClick={() => fileInput.current?.click()}>
+            Import
+          </Btn>
+        </FindCompaniesActions>
       </div>
 
       {importNote ? (
@@ -542,6 +543,7 @@ export function CompaniesPage() {
               ) : (
                 items.map((company) => {
                   const hiring = describeHiring(company);
+                  const funding = companyFunding(company);
                   return (
                     <tr key={company.id}>
                       <td>
@@ -563,8 +565,17 @@ export function CompaniesPage() {
                           {STAGE_LABEL[company.stage]}
                         </Status>
                       </td>
-                      <td className={company.profile?.funding ? "" : "faint"}>
-                        {company.profile?.funding ?? "-"}
+                      <td className={funding ? "" : "faint"}>
+                        {funding ? (
+                          <>
+                            {funding.label}
+                            {funding.month ? (
+                              <span className="muted"> · {funding.month}</span>
+                            ) : null}
+                          </>
+                        ) : (
+                          "Not tracked"
+                        )}
                       </td>
                       <td className={hiring.muted ? "muted" : "m"}>{hiring.label}</td>
                       <td className="muted">{formatRelativeDays(company.updated_at)}</td>

@@ -29,7 +29,7 @@ const NAV: { group: string | null; items: NavEntry[] }[] = [
       { icon: "home", label: "Today", href: "/overview", match: (p) => p.startsWith("/overview") },
       {
         icon: "compass",
-        label: "Discover",
+        label: "Find companies",
         href: "/research",
         match: (p) => p.startsWith("/research"),
       },
@@ -100,7 +100,7 @@ function crumbFor(path: string): ReactNode {
   if (path.startsWith("/research/results")) {
     return (
       <>
-        Discover / <b>Funded fintechs in the EU</b>
+        Find companies / <b>Funded fintechs in the EU</b>
       </>
     );
   }

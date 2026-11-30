@@ -19,7 +19,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Workspace",
     items: [
       { href: DASHBOARD_HOME, label: "Today", icon: GridIcon },
-      { href: "/research", label: "Discover", icon: SearchIcon },
+      { href: "/research", label: "Find companies", icon: SearchIcon },
       { href: "/companies", label: "Companies", icon: BuildingIcon },
     ],
   },
@@ -45,7 +45,7 @@ export const NAV_SECTIONS: NavSection[] = [
 export const PAGE_TITLES: Record<string, string> = {
   "/overview": "Today",
   "/profile": "Profile",
-  "/research": "Discover",
+  "/research": "Find companies",
   "/companies/pipeline": "Pipeline",
   "/companies": "Companies",
   "/contacts": "People",

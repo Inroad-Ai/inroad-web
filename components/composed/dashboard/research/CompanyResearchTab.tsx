@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays } from "@/lib/format";
+import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
 import { useResearchRuns } from "@/lib/research-runs";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -81,7 +82,7 @@ export function CompanyResearchTab() {
             </Notice>
           ) : (
             <p className="text-sm text-ink-muted">
-              Usually 20 to 40 seconds. You can leave this page; it keeps going.
+              {USUAL_SCAN_SENTENCE}. You can leave this page; it keeps going.
             </p>
           )}
         </div>

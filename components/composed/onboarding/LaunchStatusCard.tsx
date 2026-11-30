@@ -11,7 +11,7 @@ import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
 import { cleanRoleTitle } from "@/lib/companies";
 import { plural } from "@/lib/format";
 import { LANDING_EASE } from "@/lib/landing-motion";
-import { USUAL_SCAN_RANGE } from "@/lib/match-scan";
+import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
 
 import type { FirstMatchScan } from "./useFirstMatchScan";
 
@@ -67,7 +67,7 @@ export function LaunchStatusCard({ scan, revealed }: { scan: FirstMatchScan; rev
         <StatusRow
           icon={spinner}
           title="Searching for companies that fit your profile"
-          line={`${STAGE_LINE[scan.stage ?? "searching"] ?? STAGE_LINE.searching} Usually ${USUAL_SCAN_RANGE}.`}
+          line={`${STAGE_LINE[scan.stage ?? "searching"] ?? STAGE_LINE.searching} ${USUAL_SCAN_SENTENCE}.`}
         />
       ) : null}
       {scan.status === "empty" ? (

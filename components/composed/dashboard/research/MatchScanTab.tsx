@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { TargetIcon } from "@/components/ui/Icons";
-import { USUAL_SCAN_RANGE } from "@/lib/match-scan";
+import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
 
 import { DashboardPanel } from "../DashboardPanel";
 import { MatchScanRow } from "./MatchScanRow";
@@ -25,7 +25,7 @@ export function MatchScanTab({ scans }: { scans: ReturnType<typeof useMatchScans
           <Button size="lg" onClick={runMatch} disabled={matchBusy} icon={<TargetIcon />}>
             {matchBusy ? "Starting..." : "Find companies"}
           </Button>
-          <p className="text-sm text-ink-muted">Usually ready in {USUAL_SCAN_RANGE}.</p>
+          <p className="text-sm text-ink-muted">{USUAL_SCAN_SENTENCE}.</p>
         </div>
         {running ? <ScanTimer startedAt={running.startedAt} /> : null}
       </DashboardPanel>
