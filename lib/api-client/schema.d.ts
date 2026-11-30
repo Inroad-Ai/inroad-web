@@ -187,7 +187,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Matches
+         * @description The caller's match runs, newest first, each in the shape of
+         *     GET /match/{run_id}. Empty list when they have never run one.
+         */
+        get: operations["list_matches_api_companies_match_get"];
         put?: never;
         /**
          * Start Match
@@ -213,7 +218,9 @@ export interface paths {
         /**
          * Get Latest Match
          * @description The caller's most recent match run: its saved matches and how many
-         *     are researched. 404 when they have never run one.
+         *     are researched. When that run failed or saved nothing, `last_with_matches`
+         *     is the id of the latest earlier run that saved matches (fetch it with
+         *     GET /match/{run_id}). 404 when they have never run one.
          */
         get: operations["get_latest_match_api_companies_match_latest_get"];
         put?: never;
@@ -396,8 +403,35 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Enrich Person */
+        /**
+         * Enrich Person
+         * @description Looks the person up with the caller's own connected providers. Counts
+         *     against the monthly lookup cap (429 enrichment_cap_reached once spent).
+         *     `found` is false when nothing new turned up.
+         */
         post: operations["enrich_person_api_people__person_id__enrich_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Person Outcome
+         * @description Records what happened reaching this person (bounced, wrong_person,
+         *     no_reply), or clears it with null. wrong_person re-picks who to contact
+         *     at the company: refetch the company for the new picks.
+         */
+        post: operations["set_person_outcome_api_people__person_id__outcome_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1069,6 +1103,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discover/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Queries */
+        get: operations["list_queries_api_discover_queries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discover/query-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query Results */
+        post: operations["query_results_api_discover_query_results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1367,6 +1435,7 @@ export interface components {
             careers_url?: string | null;
             /** Sample Roles */
             sample_roles?: string[];
+            funding_round?: components["schemas"]["FundingRoundOut"] | null;
             profile?: components["schemas"]["CompanyProfile"] | null;
             /** Primary Contact Id */
             primary_contact_id?: string | null;
@@ -1401,6 +1470,7 @@ export interface components {
             recent_research_runs?: components["schemas"]["ResearchRunSummary"][];
             /** People */
             people?: components["schemas"]["PersonOut"][];
+            people_status?: components["schemas"]["PeopleStatus"] | null;
             primary_contact?: components["schemas"]["PersonOut"] | null;
             /** Fitting Roles */
             fitting_roles?: components["schemas"]["FittingRoleOut"][];
@@ -1466,6 +1536,7 @@ export interface components {
             hiring?: components["schemas"]["HiringResult"] | null;
             linkedin?: components["schemas"]["LinkedInCompanyResult"] | null;
             people?: components["schemas"]["PeopleResult"] | null;
+            people_status?: components["schemas"]["PeopleStatus"] | null;
             profile?: components["schemas"]["CompanyProfile"] | null;
             /**
              * Errors
@@ -1546,6 +1617,7 @@ export interface components {
             careers_url?: string | null;
             /** Sample Roles */
             sample_roles?: string[];
+            funding_round?: components["schemas"]["FundingRoundOut"] | null;
             profile?: components["schemas"]["CompanyProfile"] | null;
             /** Primary Contact Id */
             primary_contact_id?: string | null;
@@ -1690,6 +1762,71 @@ export interface components {
              */
             has_password: boolean;
         };
+        /** DiscoverQueryOut */
+        DiscoverQueryOut: {
+            /** Slug */
+            slug: string;
+            /** Label */
+            label: string;
+            /** Category */
+            category: string;
+            /** Filters */
+            filters: {
+                [key: string]: string | number | string[];
+            };
+        };
+        /** DiscoverQueryResultsIn */
+        DiscoverQueryResultsIn: {
+            /** Slug */
+            slug: string;
+            /** Limit */
+            limit?: number | null;
+        };
+        /** DiscoverQueryResultsOut */
+        DiscoverQueryResultsOut: {
+            /** Personalized */
+            personalized: boolean;
+            /** Applied Filters */
+            applied_filters: {
+                [key: string]: string | number | string[];
+            };
+            /** Ignored Filters */
+            ignored_filters: string[];
+            /** Matched */
+            matched: number;
+            /** Truncated */
+            truncated: boolean;
+            /** Items */
+            items: components["schemas"]["DiscoverResultItem"][];
+        };
+        /** DiscoverResultItem */
+        DiscoverResultItem: {
+            /** Domain */
+            domain: string;
+            /**
+             * Signal Id
+             * Format: uuid
+             */
+            signal_id: string;
+            /** Signal Type */
+            signal_type: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Excerpt */
+            excerpt: string | null;
+            /** Event Start */
+            event_start?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons: string[];
+            /** Signal Count */
+            signal_count: number;
+        };
         /** EducationEntry */
         EducationEntry: {
             /** Institution */
@@ -1703,6 +1840,11 @@ export interface components {
             /** End Date */
             end_date?: string | null;
         };
+        /**
+         * EmailStatus
+         * @enum {string}
+         */
+        EmailStatus: "published" | "verified" | "accept_all" | "unverified" | "guessed" | "bounced" | "unknown";
         /** FittingRoleOut */
         FittingRoleOut: {
             /** Title */
@@ -1762,6 +1904,18 @@ export interface components {
             /** Fit Reason */
             fit_reason: string;
             match: components["schemas"]["RoleMatchOut"];
+        };
+        /**
+         * FundingRoundOut
+         * @description The company's latest funding, in plain English.
+         */
+        FundingRoundOut: {
+            /** Label */
+            label: string;
+            /** Announced On */
+            announced_on?: string | null;
+            /** Source */
+            source?: string | null;
         };
         /**
          * FundingSourceOut
@@ -1999,6 +2153,14 @@ export interface components {
             /** Value */
             value?: number | null;
         };
+        /**
+         * MatchRunListResponse
+         * @description The caller's match runs, newest first.
+         */
+        MatchRunListResponse: {
+            /** Items */
+            items: components["schemas"]["MatchRunResult"][];
+        };
         /** MatchRunResult */
         MatchRunResult: {
             /**
@@ -2031,6 +2193,16 @@ export interface components {
             checked: number;
             /** Left Out */
             left_out?: components["schemas"]["LeftOut"][];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Stage
+             * @default searching
+             * @enum {string}
+             */
+            stage: "searching" | "ranking" | "researching" | "done";
+            /** Last With Matches */
+            last_with_matches?: string | null;
         };
         /** MessageResponse */
         MessageResponse: {
@@ -2367,6 +2539,21 @@ export interface components {
             people?: components["schemas"]["Person"][];
         };
         /**
+         * PeopleState
+         * @enum {string}
+         */
+        PeopleState: "found" | "none_listed" | "no_page" | "not_collected" | "suppressed" | "failed";
+        /**
+         * PeopleStatus
+         * @description Why a company shows the people it shows, or none: nobody listed on the
+         *     pages read is not the same as no page to read, or collection being off.
+         */
+        PeopleStatus: {
+            state: components["schemas"]["PeopleState"];
+            /** Reason */
+            reason: string;
+        };
+        /**
          * Person
          * @description One named person found at the company. `email`/`linkedin_url` are
          *     only ever what a source actually published next to their name - never
@@ -2390,6 +2577,17 @@ export interface components {
              * @description company-site | job-posting | team-page | linkedin-search, possibly suffixed +apollo or +hunter
              */
             source: string;
+            email_status?: components["schemas"]["EmailStatus"] | null;
+            /** Email Confidence */
+            email_confidence?: number | null;
+            /** Email Provider */
+            email_provider?: string | null;
+            /** Email Checked At */
+            email_checked_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
         };
         /** PersonDetail */
         PersonDetail: {
@@ -2414,10 +2612,31 @@ export interface components {
             linkedin_url?: string | null;
             /** Source */
             source?: string | null;
+            email_status?: components["schemas"]["EmailStatus"] | null;
+            /** Email Confidence */
+            email_confidence?: number | null;
+            /** Email Provider */
+            email_provider?: string | null;
+            /** Email Checked At */
+            email_checked_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** First Found At */
+            first_found_at?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            outcome?: components["schemas"]["PersonOutcomeValue"] | null;
+            /** Outcome At */
+            outcome_at?: string | null;
             /** Contact Rank */
             contact_rank?: number | null;
             /** Contact Reason */
             contact_reason?: string | null;
+            /**
+             * Contact Fallback
+             * @default false
+             */
+            contact_fallback: boolean;
             stage: components["schemas"]["PersonStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -2435,6 +2654,74 @@ export interface components {
             company_domain: string;
             /** Company Homepage Title */
             company_homepage_title?: string | null;
+        };
+        /**
+         * PersonEnrichOut
+         * @description The person after a lookup. `found` is false when no connected provider
+         *     had anything new for them (the person comes back unchanged).
+         */
+        PersonEnrichOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Name */
+            name: string;
+            role_category: components["schemas"]["PersonRole"];
+            /** Title */
+            title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Linkedin Url */
+            linkedin_url?: string | null;
+            /** Source */
+            source?: string | null;
+            email_status?: components["schemas"]["EmailStatus"] | null;
+            /** Email Confidence */
+            email_confidence?: number | null;
+            /** Email Provider */
+            email_provider?: string | null;
+            /** Email Checked At */
+            email_checked_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** First Found At */
+            first_found_at?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            outcome?: components["schemas"]["PersonOutcomeValue"] | null;
+            /** Outcome At */
+            outcome_at?: string | null;
+            /** Contact Rank */
+            contact_rank?: number | null;
+            /** Contact Reason */
+            contact_reason?: string | null;
+            /**
+             * Contact Fallback
+             * @default false
+             */
+            contact_fallback: boolean;
+            stage: components["schemas"]["PersonStage"];
+            /** Contacted At */
+            contacted_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Found */
+            found: boolean;
         };
         /**
          * PersonListItem
@@ -2464,10 +2751,31 @@ export interface components {
             linkedin_url?: string | null;
             /** Source */
             source?: string | null;
+            email_status?: components["schemas"]["EmailStatus"] | null;
+            /** Email Confidence */
+            email_confidence?: number | null;
+            /** Email Provider */
+            email_provider?: string | null;
+            /** Email Checked At */
+            email_checked_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** First Found At */
+            first_found_at?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            outcome?: components["schemas"]["PersonOutcomeValue"] | null;
+            /** Outcome At */
+            outcome_at?: string | null;
             /** Contact Rank */
             contact_rank?: number | null;
             /** Contact Reason */
             contact_reason?: string | null;
+            /**
+             * Contact Fallback
+             * @default false
+             */
+            contact_fallback: boolean;
             stage: components["schemas"]["PersonStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -2518,10 +2826,31 @@ export interface components {
             linkedin_url?: string | null;
             /** Source */
             source?: string | null;
+            email_status?: components["schemas"]["EmailStatus"] | null;
+            /** Email Confidence */
+            email_confidence?: number | null;
+            /** Email Provider */
+            email_provider?: string | null;
+            /** Email Checked At */
+            email_checked_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** First Found At */
+            first_found_at?: string | null;
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            outcome?: components["schemas"]["PersonOutcomeValue"] | null;
+            /** Outcome At */
+            outcome_at?: string | null;
             /** Contact Rank */
             contact_rank?: number | null;
             /** Contact Reason */
             contact_reason?: string | null;
+            /**
+             * Contact Fallback
+             * @default false
+             */
+            contact_fallback: boolean;
             stage: components["schemas"]["PersonStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -2536,6 +2865,18 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * PersonOutcomeUpdate
+         * @description null clears the person's current outcome.
+         */
+        PersonOutcomeUpdate: {
+            outcome: components["schemas"]["PersonOutcomeValue"] | null;
+        };
+        /**
+         * PersonOutcomeValue
+         * @enum {string}
+         */
+        PersonOutcomeValue: "bounced" | "wrong_person" | "no_reply";
         /**
          * PersonRole
          * @enum {string}
@@ -3524,6 +3865,39 @@ export interface operations {
             };
         };
     };
+    list_matches_api_companies_match_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchRunListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_match_api_companies_match_post: {
         parameters: {
             query?: never;
@@ -3983,6 +4357,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonEnrichOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_person_outcome_api_people__person_id__outcome_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonOutcomeUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -5406,6 +5817,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_queries_api_discover_queries_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverQueryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_results_api_discover_query_results_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoverQueryResultsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverQueryResultsOut"];
+                };
             };
             /** @description Validation Error */
             422: {
