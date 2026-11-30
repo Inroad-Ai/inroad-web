@@ -6,7 +6,9 @@ import { useRef, useState, type FormEvent } from "react";
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays } from "@/lib/format";
 import { USUAL_SCAN_SENTENCE, USUAL_SCAN_TIMING } from "@/lib/match-scan";
+import { groupQueries } from "@/lib/discover-queries";
 import { useResearchRuns } from "@/lib/research-runs";
+import { useDiscoverQueries } from "@/hooks/useDiscoverQueries";
 import { useProfile } from "@/hooks/useProfile";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Notice } from "@/components/ui/Notice";
@@ -18,84 +20,6 @@ import { isMatchInFlight, useMatchScans } from "../../research/useMatchScans";
 import { useRecentCompanies } from "../../research/useRecentCompanies";
 import { Btn, Ic, Section } from "../kit";
 import { DiscoverSuggestions } from "./DiscoverSuggestions";
-
-type Action = "focus" | "match" | "link" | "soon";
-
-interface Item {
-  icon: string;
-  title: string;
-  desc: string;
-  action: Action;
-  href?: string;
-}
-
-const GROUPS: { title: string; items: Item[] }[] = [
-  {
-    title: "Companies",
-    items: [
-      {
-        icon: "target",
-        title: "Find companies for me",
-        desc: "Match companies to your profile, location and hiring signals.",
-        action: "match",
-      },
-      {
-        icon: "building",
-        title: "Deep-dive a company",
-        desc: "Site, news, funding, tech, people and open roles.",
-        action: "focus",
-      },
-      {
-        icon: "rocket",
-        title: "Funding and stealth startups",
-        desc: "Fresh rounds and filings, before they post a role.",
-        action: "soon",
-      },
-    ],
-  },
-  {
-    title: "People",
-    items: [
-      {
-        icon: "users",
-        title: "People and decision makers",
-        desc: "Who hires, who refers, and the best way in.",
-        action: "link",
-        href: "/contacts",
-      },
-      {
-        icon: "user",
-        title: "Research a person",
-        desc: "Background, writing, talks and common ground.",
-        action: "soon",
-      },
-    ],
-  },
-  {
-    title: "Opportunities",
-    items: [
-      {
-        icon: "layers",
-        title: "Boards and hidden roles",
-        desc: "Public, private and hidden sources, ranked for you.",
-        action: "link",
-        href: "/opportunities",
-      },
-      {
-        icon: "briefcase",
-        title: "Freelance and contracts",
-        desc: "Direct clients and platforms, with rates.",
-        action: "soon",
-      },
-      {
-        icon: "zap",
-        title: "Lead generation",
-        desc: "Clients or leads by region and size.",
-        action: "soon",
-      },
-    ],
-  },
-];
 
 export function DiscoverPage() {
   const [domain, setDomain] = useState("");
@@ -117,10 +41,8 @@ export function DiscoverPage() {
     if (next && !active) startResearch(next);
   }
 
-  function run(item: Item) {
-    if (item.action === "match") runMatch();
-    else if (item.action === "focus") inputRef.current?.focus();
-  }
+  const { queries, loading: queriesLoading, error: queriesError } = useDiscoverQueries();
+  const groups = groupQueries(queries);
 
   return (
     <div style={{ maxWidth: 1040 }}>
@@ -188,10 +110,7 @@ export function DiscoverPage() {
           </Notice>
         ) : (
           <div className="sm faint">
-            {USUAL_SCAN_SENTENCE}. You can leave this page; it keeps going.{" "}
-            <Link href="/research/results" className="amber m">
-              See an example search result
-            </Link>
+            {USUAL_SCAN_SENTENCE}. You can leave this page; it keeps going.
           </div>
         )}
       </div>
@@ -203,64 +122,43 @@ export function DiscoverPage() {
         onFindMatches={runMatch}
       />
 
-      <div className="row split" style={{ gap: 56, alignItems: "flex-start", marginTop: 44 }}>
-        {GROUPS.map((group) => (
-          <div key={group.title} style={{ flex: 1, minWidth: 0 }}>
-            <div className="sm faint" style={{ marginBottom: 8 }}>
-              {group.title}
-            </div>
-            {group.items.map((item) => {
-              const body = (
-                <>
-                  <span className="muted" style={{ marginTop: 2 }}>
-                    <Ic n={item.icon} />
-                  </span>
-                  <div>
-                    <div className="m" style={{ fontSize: 15 }}>
-                      {item.title}
-                      {item.action === "soon" ? (
-                        <span className="tag" style={{ marginLeft: 8 }}>
-                          Soon
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="sm muted" style={{ marginTop: 2, lineHeight: 1.45 }}>
-                      {item.desc}
-                    </div>
-                  </div>
-                </>
-              );
-              const style = {
-                gap: 14,
-                padding: "12px 10px",
-                margin: "0 -10px",
-                borderRadius: 10,
-                alignItems: "flex-start",
-                opacity: item.action === "soon" ? 0.55 : 1,
-              };
-              if (item.action === "link" && item.href) {
-                return (
-                  <Link key={item.title} href={item.href} className="row" style={style}>
-                    {body}
+      <Section title="Start from a search idea" style={{ marginTop: 44 }}>
+        {queriesLoading ? (
+          <p className="sm muted">Loading search ideas...</p>
+        ) : queriesError ? (
+          <Notice boxed>{queriesError}</Notice>
+        ) : groups.length === 0 ? (
+          <p className="sm muted">No search ideas yet.</p>
+        ) : (
+          <div
+            className="row split"
+            style={{ gap: 40, alignItems: "flex-start", flexWrap: "wrap" }}
+          >
+            {groups.map((group) => (
+              <div key={group.category} style={{ flex: "1 1 280px", minWidth: 0 }}>
+                <div className="sm faint" style={{ marginBottom: 8 }}>
+                  {group.title}
+                </div>
+                {group.queries.map((query) => (
+                  <Link
+                    key={query.slug}
+                    href={`/research/results?slug=${encodeURIComponent(query.slug)}`}
+                    className="row"
+                    style={{ gap: 10, padding: "9px 10px", margin: "0 -10px", borderRadius: 10 }}
+                  >
+                    <span className="m" style={{ flex: 1, minWidth: 0 }}>
+                      {query.label}
+                    </span>
+                    <span className="faint">
+                      <Ic n="chev" size="s" />
+                    </span>
                   </Link>
-                );
-              }
-              return (
-                <button
-                  key={item.title}
-                  type="button"
-                  className="row"
-                  style={{ ...style, width: "100%" }}
-                  disabled={item.action === "soon" || (item.action === "match" && matchBusy)}
-                  onClick={() => run(item)}
-                >
-                  {body}
-                </button>
-              );
-            })}
+                ))}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        )}
+      </Section>
 
       <div
         className="row wrap"

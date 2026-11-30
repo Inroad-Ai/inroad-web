@@ -1,248 +1,155 @@
 "use client";
 
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
-import { useState } from "react";
+import { useDiscoverQueries, useDiscoverQueryResults } from "@/hooks/useDiscoverQueries";
+import { filterText } from "@/lib/discover-queries";
+import { Notice } from "@/components/ui/Notice";
 
-import { Bar, Btn, Ic, Lm, Toggle, Views } from "../kit";
+import { Bar, Ic, Lm } from "../kit";
 
-type Row = [string, number, number, string, number, string, string, string, boolean?];
+const SIGNAL_LABELS: Record<string, string> = {
+  hiring: "Hiring",
+  funding: "Funding",
+  launch: "Launch",
+};
 
-const ROWS: Row[] = [
-  ["Ledgerline", 1, 91, "$42M B", 6, "Blue Card", "priya@ledgerline.io", "Hunter", true],
-  ["Fieldstone AI", 2, 88, "$18M A", 6, "Blue Card", "dana@fieldstone.ai", "Public site"],
-  ["Northwind Labs", 3, 84, "$60M B", 3, "IND register", "tom@northwind.com", "Apollo"],
-  ["Stealth fintech", 4, 84, "Seed", 1, "-", "Not found", ""],
-  ["Paperplane", 5, 79, "$9M A", 2, "Blue Card", "lara@paperplane.dev", "Hunter"],
-  ["Quill Health", 6, 77, "$120M C", 4, "Blue Card", "jo@quillhealth.com", "Public site"],
-  ["Helio Robotics", 1, 72, "$30M A", 2, "Unknown", "xi@helio.ai", "Apollo"],
-];
+function signalLabel(type: string): string {
+  return SIGNAL_LABELS[type] ?? type.replace(/_/g, " ");
+}
 
-const WATERFALL: [string, string, string, boolean][] = [
-  ["1", "Public company site", "Finds 41%", true],
-  ["2", "Hunter", "Finds 34%", true],
-  ["3", "Apollo", "Rate limited", false],
-];
-
-function Th({ icon, children }: { icon: string; children: ReactNode }) {
+function BackLink() {
   return (
-    <span className="ci">
-      <Ic n={icon} size="xs" />
-      {children}
-    </span>
+    <Link href="/research" className="sm muted row" style={{ gap: 6, marginBottom: 14 }}>
+      <Ic n="chev" size="xs" />
+      Back to search ideas
+    </Link>
   );
 }
 
 export function DiscoverResultsPage() {
-  const [view, setView] = useState("Table");
-  const [phase, setPhase] = useState<"preview" | "running" | "done">("preview");
-  const [watching, setWatching] = useState(false);
-  const [showSource, setShowSource] = useState(true);
-  const [enabled, setEnabled] = useState<Record<string, boolean>>(
-    Object.fromEntries(WATERFALL.map(([, name, , on]) => [name, on])),
-  );
+  const slug = useSearchParams().get("slug");
+  const { queries } = useDiscoverQueries();
+  const { results, loading, error } = useDiscoverQueryResults(slug);
+  const card = queries.find((query) => query.slug === slug);
 
-  function runAll() {
-    setPhase("running");
-    setTimeout(() => setPhase("done"), 1400);
+  if (!slug) {
+    return (
+      <div>
+        <BackLink />
+        <h1 className="t">Pick a search idea</h1>
+        <div className="sub">Choose one of the cards on the Find companies page.</div>
+      </div>
+    );
   }
 
   return (
-    <div style={{ position: "relative" }}>
+    <div>
+      <BackLink />
       <div className="row head">
         <div>
-          <h1 className="t">214 companies</h1>
-          <div className="sub">Funded fintechs in the EU with visa support. Finished 14:03.</div>
-        </div>
-        <span className="sp" />
-        <Btn icon="bell" onClick={() => setWatching((on) => !on)}>
-          {watching ? "Watching" : "Save as watchlist"}
-        </Btn>
-        <Btn kind="p" icon="send" href="/contacts">
-          Reach out
-        </Btn>
-      </div>
-
-      <div
-        className={`note ${phase === "done" ? "teal" : "amber"}`}
-        style={{ margin: "20px 0", alignItems: "center" }}
-      >
-        <Ic n={phase === "done" ? "check" : "eye"} size="s" />
-        <span style={{ flex: 1 }}>
-          {phase === "done" ? (
-            <>
-              <b>Done.</b> The email column ran on all 214 companies.
-            </>
-          ) : phase === "running" ? (
-            <>
-              <b>Running.</b> Looking up emails for the other 209 companies...
-            </>
-          ) : (
-            <>
-              <b>Preview.</b> The email column ran on 5 sample rows only. Check it, then run on all
-              214.
-            </>
-          )}
-        </span>
-        {phase === "preview" ? (
-          <>
-            <Btn kind="p sm" onClick={runAll}>
-              Run on all 214
-            </Btn>
-            <Btn kind="t sm" onClick={() => setShowSource(true)}>
-              Edit column
-            </Btn>
-          </>
-        ) : null}
-      </div>
-
-      <div className="row" style={{ gap: 0 }}>
-        <Views
-          className="grow"
-          items={[
-            ["Table", "layers"],
-            ["Board", "kanban"],
-            ["Gallery", "grid"],
-            ["Map", "mapp"],
-          ].map(([l, icon]) => ({ l, icon, on: view === l, onSelect: () => setView(l) }))}
-        />
-        <span className="sm muted" style={{ padding: "0 14px" }}>
-          Filter
-        </span>
-        <span className="sm muted" style={{ padding: "0 14px" }}>
-          Sort
-        </span>
-        <span className="muted">
-          <Ic n="search" size="s" />
-        </span>
-      </div>
-
-      {view !== "Table" ? (
-        <p className="sm muted" style={{ padding: "18px 0" }}>
-          The {view.toLowerCase()} view of these results is a preview. Switch back to Table.
-        </p>
-      ) : null}
-
-      <div className="tablewrap" hidden={view !== "Table"}>
-        <table className="t">
-          <thead>
-            <tr>
-              <th style={{ width: 230 }}>
-                <Th icon="building">Company</Th>
-              </th>
-              <th>
-                <Th icon="target">Fit</Th>
-              </th>
-              <th>
-                <Th icon="dollar">Funding</Th>
-              </th>
-              <th>
-                <Th icon="briefcase">Open roles</Th>
-              </th>
-              <th>
-                <Th icon="shield">Visa</Th>
-              </th>
-              <th>
-                <Th icon="mail">Contact email</Th>{" "}
-                <span className="amber">
-                  <Ic n="layers" size="xs" />
-                </span>
-              </th>
-              <th style={{ width: 40 }}>
-                <Ic n="plus" size="s" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ROWS.map(([name, c, fit, funding, roles, visa, email, source, sel]) => (
-              <tr key={name} className={sel ? "sel" : ""}>
-                <td>
-                  <div className="row">
-                    <Lm i={name[0]} c={c} size="xs" />
-                    <span className="m">{name}</span>
-                  </div>
-                </td>
-                <td className="num">
-                  <div className="row" style={{ gap: 10 }}>
-                    <span style={{ width: 22 }}>{fit}</span>
-                    <div style={{ width: 60 }}>
-                      <Bar v={fit} tone={fit > 85 ? "green" : ""} />
-                    </div>
-                  </div>
-                </td>
-                <td>{funding}</td>
-                <td className="num">{roles}</td>
-                <td>
-                  {visa === "-" || visa === "Unknown" ? (
-                    <span className="faint">{visa}</span>
-                  ) : (
-                    <>
-                      <span className="green">
-                        <Ic n="check" size="xs" />
-                      </span>{" "}
-                      {visa}
-                    </>
-                  )}
-                </td>
-                <td>
-                  {email === "Not found" ? (
-                    <span className="faint">{email}</span>
-                  ) : (
-                    <>
-                      {email}{" "}
-                      {showSource && source ? <span className="faint xs"> · {source}</span> : null}
-                    </>
-                  )}
-                </td>
-                <td />
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div
-        className="pop waterfall"
-        style={{ right: 40, top: 330, width: 330, padding: "16px 18px" }}
-      >
-        <div className="row" style={{ marginBottom: 4 }}>
-          <b>Contact email</b>
-          <span className="sp" />
-          <span className="xs faint">Waterfall</span>
-        </div>
-        <div className="xs muted" style={{ marginBottom: 12 }}>
-          Try each source in order. Stop at the first valid email.
-        </div>
-        {WATERFALL.map(([n, source, meta, on]) => (
-          <div
-            key={n}
-            className="row"
-            style={{ padding: "8px 0", borderTop: "1px solid rgb(var(--color-line))" }}
-          >
-            <span className="xs faint" style={{ width: 14 }}>
-              {n}
-            </span>
-            <div style={{ flex: 1 }}>
-              <div className="sm m">{source}</div>
-              <div className="xs faint">{meta}</div>
-            </div>
-            <Toggle
-              on={enabled[source]}
-              label={source}
-              onChange={(next) => setEnabled((c) => ({ ...c, [source]: next }))}
-            />
+          <h1 className="t">{card?.label ?? "Search results"}</h1>
+          <div className="sub">
+            {results
+              ? `${results.matched} matching ${results.matched === 1 ? "company" : "companies"}. ${
+                  results.personalized
+                    ? "Ranked for your profile."
+                    : "Add a profile to rank these for you."
+                }`
+              : "Ranked for your profile."}
           </div>
-        ))}
-        <div
-          className="row"
-          style={{ padding: "10px 0 0", borderTop: "1px solid rgb(var(--color-line))" }}
-        >
-          <span className="sm" style={{ flex: 1 }}>
-            Show the source that found it
-          </span>
-          <Toggle on={showSource} label="Show the source that found it" onChange={setShowSource} />
         </div>
       </div>
+
+      {loading ? (
+        <p className="sm muted" style={{ padding: "24px 0" }}>
+          Running this search...
+        </p>
+      ) : error ? (
+        <div style={{ margin: "20px 0" }}>
+          <Notice boxed>{error}</Notice>
+        </div>
+      ) : results ? (
+        <>
+          {results.ignored_filters.length > 0 ? (
+            <div className="sm faint" style={{ margin: "14px 0" }}>
+              Not applied yet: {results.ignored_filters.join(", ")}.
+            </div>
+          ) : null}
+          {!results.personalized ? (
+            <Notice boxed>
+              <Link href="/profile">Create a profile</Link> for personalized rankings.
+            </Notice>
+          ) : null}
+          {results.truncated ? (
+            <div className="sm faint" style={{ margin: "14px 0" }}>
+              Showing top {results.items.length} of {results.matched} results.
+            </div>
+          ) : null}
+
+          {results.items.length === 0 ? (
+            <p className="sm muted" style={{ padding: "24px 0" }}>
+              No results for this query yet
+              {Object.keys(results.applied_filters).length > 0
+                ? ` (${Object.entries(results.applied_filters)
+                    .map(([key, value]) => `${key}: ${filterText(value)}`)
+                    .join(", ")})`
+                : ""}
+              . Try another idea.
+            </p>
+          ) : (
+            <div className="tablewrap">
+              <table className="t">
+                <thead>
+                  <tr>
+                    <th style={{ width: 230 }}>Company</th>
+                    <th>Signal</th>
+                    <th>Title</th>
+                    <th>Fit</th>
+                    <th>Why it showed up</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.items.map((item, index) => {
+                    const fit = Math.round(item.score * 100);
+                    return (
+                      <tr key={item.signal_id}>
+                        <td>
+                          <div className="row">
+                            <Lm i={item.domain[0]?.toUpperCase()} c={(index % 6) + 1} size="xs" />
+                            <span className="m">{item.domain}</span>
+                          </div>
+                        </td>
+                        <td>
+                          {signalLabel(item.signal_type)}
+                          {item.signal_count > 1 ? (
+                            <span className="faint xs"> · {item.signal_count} signals</span>
+                          ) : null}
+                        </td>
+                        <td>
+                          <a href={item.url} target="_blank" rel="noopener noreferrer">
+                            {item.title}
+                          </a>
+                        </td>
+                        <td className="num">
+                          <div className="row" style={{ gap: 10 }}>
+                            <span style={{ width: 28 }}>{fit}</span>
+                            <div style={{ width: 60 }}>
+                              <Bar v={fit} tone={fit > 85 ? "green" : ""} />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="sm muted">{item.reasons.join(". ")}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }
