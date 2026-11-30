@@ -4,21 +4,25 @@ import { useState } from "react";
 
 import { setPrimaryContact, updatePersonStage } from "@/lib/api-client/client";
 import type { Company, CompanyDetail, Person } from "@/lib/types";
-import { EmptyState } from "@/components/ui/EmptyState";
 import type { PersonStage } from "@/components/ui/PersonStageBadge";
 import { Notice } from "@/components/ui/Notice";
 
+import { OutcomeUndoNotice } from "../people/OutcomeUndoNotice";
+import type { OutcomeAction } from "../people/useOutcomeAction";
 import { Section } from "../v2/kit";
+import { AbsenceNotice } from "./AbsenceNotice";
 import { PersonRow } from "./PersonRow";
 
 export function PeopleSection({
   detail,
   accessToken,
   onCompanyChange,
+  outcome,
 }: {
   detail: CompanyDetail;
   accessToken: () => Promise<string>;
   onCompanyChange: (company: Company) => void;
+  outcome: OutcomeAction;
 }) {
   const [people, setPeople] = useState<Person[]>(detail.people);
   const [primaryContactId, setPrimaryContactId] = useState(detail.primary_contact_id);
@@ -60,7 +64,10 @@ export function PeopleSection({
       right={people.length > 0 ? `${people.length} found` : undefined}
     >
       {people.length === 0 ? (
-        <EmptyState>No named people came back with the last run.</EmptyState>
+        <AbsenceNotice
+          status={detail.people_status}
+          fallback="No named people came back with the last run."
+        />
       ) : (
         <div className="tablewrap">
           <table className="t">
@@ -79,9 +86,10 @@ export function PeopleSection({
                   key={person.id}
                   person={person}
                   isPrimary={primaryContactId === person.id}
-                  pending={pendingId === person.id}
+                  pending={pendingId === person.id || outcome.busyId === person.id}
                   onStageChange={(stage) => changeStage(person, stage)}
                   onToggleContact={() => toggleContact(person)}
+                  onMarkOutcome={(next) => outcome.mark(person, next)}
                 />
               ))}
             </tbody>
@@ -89,6 +97,7 @@ export function PeopleSection({
         </div>
       )}
       {actionError ? <Notice className="mt-3">{actionError}</Notice> : null}
+      <OutcomeUndoNotice action={outcome} />
     </Section>
   );
 }

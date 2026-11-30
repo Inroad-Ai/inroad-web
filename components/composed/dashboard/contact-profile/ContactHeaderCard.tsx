@@ -1,13 +1,23 @@
 import { companyDisplayName } from "@/lib/company-brief";
-import { PERSON_ROLE_LABEL, type PersonDetail, type PersonStage } from "@/lib/types";
+import {
+  PERSON_ROLE_LABEL,
+  type CompanyDetail,
+  type PersonDetail,
+  type PersonStage,
+} from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { SearchIcon } from "@/components/ui/Icons";
 import { PersonStageBadge } from "@/components/ui/PersonStageBadge";
+import { OutcomeBadge } from "../people/OutcomeBadge";
+import { OutcomeControl } from "../people/OutcomeControl";
+import { OutcomeUndoNotice } from "../people/OutcomeUndoNotice";
 import { PersonStageMenu } from "../people/PersonStageMenu";
+import type { OutcomeAction } from "../people/useOutcomeAction";
 import { ContactFields } from "./ContactFields";
+import { ContactReason } from "./ContactReason";
 import type { StatusMessage } from "./useContactPerson";
 
 export function ContactHeaderCard({
@@ -18,6 +28,8 @@ export function ContactHeaderCard({
   enrichMessage,
   onMoveStage,
   onEnrich,
+  company,
+  outcome,
 }: {
   detail: PersonDetail;
   moving: boolean;
@@ -26,6 +38,8 @@ export function ContactHeaderCard({
   enrichMessage: StatusMessage | null;
   onMoveStage: (stage: PersonStage) => void;
   onEnrich: () => void;
+  company: CompanyDetail | null;
+  outcome: OutcomeAction;
 }) {
   const hasAllContactInfo = Boolean(detail.email) && Boolean(detail.linkedin_url);
 
@@ -56,12 +70,27 @@ export function ContactHeaderCard({
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="neutral">{PERSON_ROLE_LABEL[detail.role_category]}</Badge>
           <PersonStageBadge stage={detail.stage} />
+          <OutcomeBadge outcome={detail.outcome} />
+        </div>
+        <div className="mt-4">
+          <p className="utility-label mb-2 text-ink-faint">How did reaching them go?</p>
+          <OutcomeControl
+            variant="chips"
+            person={detail}
+            disabled={outcome.busyId === detail.id}
+            onMark={(next) => outcome.mark(detail, next)}
+          />
+          <OutcomeUndoNotice action={outcome} />
         </div>
         {moveError ? <Notice className="mt-3">{moveError}</Notice> : null}
       </div>
 
       <div className="border-t border-line pt-5">
         <ContactFields detail={detail} />
+      </div>
+
+      <div className="border-t border-line pt-5">
+        <ContactReason detail={detail} company={company} />
       </div>
 
       <div className="border-t border-line pt-5">

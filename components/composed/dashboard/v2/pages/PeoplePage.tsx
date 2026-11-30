@@ -9,8 +9,15 @@ import { PERSON_ROLE_LABEL, type PersonListItem, type PersonStage } from "@/lib/
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { PERSON_STAGES, PERSON_STAGE_LABEL } from "@/components/ui/PersonStageBadge";
+import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 
+import { AbsenceNotice } from "../../company-report/AbsenceNotice";
+import { EmailTrust } from "../../people/EmailTrust";
+import { OutcomeBadge } from "../../people/OutcomeBadge";
+import { OutcomeControl } from "../../people/OutcomeControl";
+import { OutcomeUndoNotice } from "../../people/OutcomeUndoNotice";
 import { PeopleLane } from "../../people/PeopleLane";
+import { useOutcomeAction } from "../../people/useOutcomeAction";
 import { usePeopleBoard } from "../../people/usePeopleBoard";
 import { Av, Btn, Ic, Status, Tag, Views } from "../kit";
 
@@ -77,7 +84,15 @@ function inList(person: PersonListItem, list: ListId): boolean {
 
 export function PeoplePage() {
   const router = useRouter();
-  const { board, pendingIds, moveErrors, loadMore, movePerson } = usePeopleBoard();
+  const { board, pendingIds, moveErrors, loadMore, movePerson, applyPerson } = usePeopleBoard();
+  const outcome = useOutcomeAction({
+    getToken: async () => {
+      const token = await ensureValidAccessToken();
+      if (!token) throw new Error("Your session expired. Sign in again to save this.");
+      return token;
+    },
+    onApplied: applyPerson,
+  });
   const [view, setView] = useState<View>("table");
   const [filter, setFilter] = useState<StageFilter>("all");
   const [list, setList] = useState<ListId>("everyone");
@@ -279,6 +294,7 @@ export function PeoplePage() {
       {errors.map((message) => (
         <Notice key={message}>{message}</Notice>
       ))}
+      <OutcomeUndoNotice action={outcome} />
 
       {view === "table" ? (
         <>
@@ -330,13 +346,21 @@ export function PeoplePage() {
                         </Tag>
                       </td>
                       <td>
-                        <Status tone={STAGE_TONE[person.stage]}>
-                          {PERSON_STAGE_LABEL[person.stage]}
-                        </Status>
+                        <span className="row" style={{ gap: 8 }}>
+                          <Status tone={STAGE_TONE[person.stage]}>
+                            {PERSON_STAGE_LABEL[person.stage]}
+                          </Status>
+                          <OutcomeBadge outcome={person.outcome} />
+                        </span>
                       </td>
                       <td>
                         {person.email ? (
-                          <span>{person.email}</span>
+                          <>
+                            <span>{person.email}</span>
+                            <div style={{ marginTop: 4 }}>
+                              <EmailTrust person={person} />
+                            </div>
+                          </>
                         ) : (
                           <span className="faint">Not found</span>
                         )}
@@ -348,14 +372,21 @@ export function PeoplePage() {
                         ) : null}
                       </td>
                       <td>
-                        <Link
-                          href={`/contacts/${person.id}`}
-                          className={`row ${person.stage === "replied" ? "amber m" : "muted"}`}
-                          style={{ gap: 6 }}
-                        >
-                          {NEXT_STEP[person.stage]}
-                          <Ic n="arrow" size="xs" />
-                        </Link>
+                        <span className="row" style={{ gap: 12 }}>
+                          <Link
+                            href={`/contacts/${person.id}`}
+                            className={`row ${person.stage === "replied" ? "amber m" : "muted"}`}
+                            style={{ gap: 6 }}
+                          >
+                            {NEXT_STEP[person.stage]}
+                            <Ic n="arrow" size="xs" />
+                          </Link>
+                          <OutcomeControl
+                            person={person}
+                            disabled={outcome.busyId === person.id}
+                            onMark={(next) => outcome.mark(person, next)}
+                          />
+                        </span>
                       </td>
                     </tr>
                   );
@@ -371,9 +402,17 @@ export function PeoplePage() {
             </table>
           </div>
           {!loading && rows.length === 0 && errors.length === 0 ? (
-            <EmptyState className="px-6 py-12 text-center">
-              {list === "everyone" ? "Nobody at this stage." : "Nobody on this list yet."}
-            </EmptyState>
+            total === 0 ? (
+              <AbsenceNotice
+                className="px-6 py-12 text-center"
+                status={null}
+                fallback="No people yet. Research a company, and the people it lists show up here."
+              />
+            ) : (
+              <EmptyState className="px-6 py-12 text-center">
+                {list === "everyone" ? "Nobody at this stage." : "Nobody on this list yet."}
+              </EmptyState>
+            )
           ) : null}
           {paged.length > 0 ? (
             <div className="row wrap" style={{ gap: 8, marginTop: 14 }}>

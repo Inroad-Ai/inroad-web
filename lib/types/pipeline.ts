@@ -33,6 +33,8 @@ export interface MatchRunResult extends PipelineRunOut {
   notes?: string[];
   /** Where the scan is: "searching" | "ranking" | "researching" | "done". */
   stage?: "searching" | "ranking" | "researching" | "done";
+  /** /match/latest only: the newest run that saved matches, when the latest has none. */
+  last_with_matches?: string | null;
 }
 
 /** GET /api/people/{person_id}/outreach/runs/{run_id}. Empty drafts until

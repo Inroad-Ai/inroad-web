@@ -7,6 +7,29 @@
 import type { components } from "@/lib/api-client/schema";
 import type { DossierPerson, Person } from "@/lib/types/person";
 
+/** Why a company has the people it has, or none. */
+export const PEOPLE_STATES = [
+  "found",
+  "none_listed",
+  "no_page",
+  "not_collected",
+  "suppressed",
+  "failed",
+] as const;
+export type PeopleState = (typeof PEOPLE_STATES)[number];
+
+export interface PeopleStatus {
+  state: PeopleState;
+  reason: string | null;
+}
+
+/** A funding round the backend tracked. */
+export interface FundingRound {
+  label: string;
+  announced_on: string | null;
+  source: string | null;
+}
+
 /** Mirrors the `companies.stage` CHECK constraint; update both together. */
 export const PIPELINE_STAGES = [
   "researched",
@@ -272,6 +295,8 @@ export interface Company {
   company_careers_url: string | null;
   sample_roles: string[];
   profile: CompanyProfile | null;
+  /** Absent or null on responses from an API that predates it. */
+  funding_round?: FundingRound | null;
   primary_contact_id: string | null;
   /** Set only when this company came from a Job Run match, not manual
    * domain research - null on everything researched by URL. */
@@ -302,6 +327,8 @@ export interface CompanyDetail extends Company {
   /** Newest first, capped by the backend, so this can be shorter than the count. */
   recent_research_runs: ResearchRunSummary[];
   people: Person[];
+  /** Absent or null on responses from an API that predates it. */
+  people_status?: PeopleStatus | null;
   primary_contact: Person | null;
   /** Open jobs here that fit the user, by matching's rules. */
   fitting_roles: FittingRole[];

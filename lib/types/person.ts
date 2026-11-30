@@ -29,6 +29,21 @@ export const PERSON_ROLE_LABEL: Record<PersonRole, string> = {
   employee: "Employee",
 };
 
+/** How far an email can be trusted, strongest first. */
+export const EMAIL_STATUSES = [
+  "published",
+  "verified",
+  "accept_all",
+  "unverified",
+  "guessed",
+  "bounced",
+  "unknown",
+] as const;
+export type EmailStatus = (typeof EMAIL_STATUSES)[number];
+
+export const PERSON_OUTCOMES = ["bounced", "wrong_person", "no_reply"] as const;
+export type PersonOutcome = (typeof PERSON_OUTCOMES)[number];
+
 /** Mirrors app/schemas/dossier.py Person - one research run's raw find, no
  * id and no pipeline stage. See `Person` below for the persisted row. */
 export interface DossierPerson {
@@ -62,6 +77,20 @@ export interface Person {
   contacted_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Trust and provenance fields. Optional so responses from an API that
+   * predates them still type-check; regenerate the client to make them
+   * required. */
+  email_status?: EmailStatus | null;
+  email_confidence?: number | null;
+  /** "hunter" | "apollo" */
+  email_provider?: string | null;
+  email_checked_at?: string | null;
+  first_found_at?: string | null;
+  last_seen_at?: string | null;
+  /** The page the person was found on. */
+  source_url?: string | null;
+  outcome?: PersonOutcome | null;
+  outcome_at?: string | null;
 }
 
 /** GET /api/people - one row per person, across every company, for the

@@ -11,12 +11,14 @@ import type { Company, CompanyDetail } from "@/lib/types";
 import { PageNotice } from "../PageNotice";
 import { AboutSection } from "./AboutSection";
 import { CompanyReportSkeleton } from "./CompanyReportSkeleton";
+import { DataQualityPanel } from "./DataQualityPanel";
 import { FittingRolesSection } from "./FittingRolesSection";
 import { HighlightsSection } from "./HighlightsSection";
 import { IdentityHeader } from "./IdentityHeader";
 import { NewsSection } from "./NewsSection";
 import { NotesSection } from "./NotesSection";
 import { OpenRolesSection } from "./OpenRolesSection";
+import { useOutcomeAction } from "../people/useOutcomeAction";
 import { PeopleSection } from "./PeopleSection";
 import { ProductsSection } from "./ProductsSection";
 import { Ic } from "../v2/kit";
@@ -80,6 +82,12 @@ export function CompanyReport({ companyId }: { companyId: string }) {
     setDetail((current) => (current === null ? current : { ...current, ...company }));
   }
 
+  // A wrong person changes who the picks are, so every outcome refetches the company.
+  const outcome = useOutcomeAction({
+    getToken: accessToken,
+    onApplied: async () => replaceDetail(await fetchCompany(companyId, await accessToken())),
+  });
+
   const brief = useMemo(() => (detail === null ? null : buildBrief(detail)), [detail]);
   // Keyed on the ratings list, not the detail: a stage or notes change
   // replaces the detail and must not drop ratings made on this page.
@@ -120,7 +128,9 @@ export function CompanyReport({ companyId }: { companyId: string }) {
         detail={detail}
         accessToken={accessToken}
         onCompanyChange={mergeCompany}
+        outcome={outcome}
       />
+      <DataQualityPanel dossier={detail.latest_research} peopleStatus={detail.people_status} />
       <section>
         <h2 className="sec-title" style={{ marginBottom: 6 }}>
           More

@@ -14,12 +14,14 @@ import type {
   Person,
   PersonDetail,
   PersonListResponse,
+  PersonOutcome,
   PersonStage,
   PipelineRunOut,
   PipelineStage,
   RatingReason,
   RatingVerdict,
 } from "@/lib/types";
+import type { ClientPaths } from "./pending-paths";
 import type { components, paths } from "./schema";
 
 export type TokenPair = components["schemas"]["TokenPair"];
@@ -82,7 +84,7 @@ export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-const client = createClient<paths>({ baseUrl: BASE_URL });
+const client = createClient<ClientPaths>({ baseUrl: BASE_URL });
 
 /** Transport failures and 4xx/5xx. A partial dossier is a 200 and never lands here. */
 export class ApiError extends Error {
@@ -366,6 +368,22 @@ export async function getLatestMatchRun(
   return unwrap(result, COMPANIES_UNREACHABLE) as MatchRunResult;
 }
 
+/** The caller's recent match runs, newest first, in the same shape as getMatchRun. */
+export async function listMatchRuns(
+  accessToken: string,
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<MatchRunResult[]> {
+  const result = await client.GET("/api/companies/match", {
+    params: { query: { limit } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  const { items } = unwrap(result, COMPANIES_UNREACHABLE) as { items: MatchRunResult[] };
+  return items;
+}
+
 export async function getMatchRun(
   runId: string,
   accessToken: string,
@@ -582,6 +600,25 @@ export async function enrichPerson(
 ): Promise<Person> {
   const result = await client.POST("/api/people/{person_id}/enrich", {
     params: { path: { person_id: personId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, PEOPLE_UNREACHABLE) as Person;
+}
+
+/** Marks how reaching this person went: it bounced, they were the wrong
+ * person, or they never replied. null clears it. Marking wrong_person makes
+ * the server re-pick the company's contacts, so refetch the company after. */
+export async function postPersonOutcome(
+  personId: string,
+  outcome: PersonOutcome | null,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Person> {
+  const result = await client.POST("/api/people/{person_id}/outcome", {
+    params: { path: { person_id: personId } },
+    body: { outcome },
     headers: authHeaders(accessToken),
     signal,
   });
