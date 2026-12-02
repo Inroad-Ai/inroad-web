@@ -1,42 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import type { Notification } from "@/lib/api-client/client";
-import { useNotifications } from "@/hooks/useNotifications";
+import type { Opportunity } from "@/lib/api-client/client";
+import { useOpportunities } from "@/hooks/useOpportunities";
 
-import { Btn, Ic, Lm, Props, Tag, Views } from "../kit";
+import { Ic, Lm, Props, Tag, Views } from "../kit";
 
-type Sort = "newest" | "company";
-
-const SIGNAL_LABELS: Record<string, string> = {
-  hiring_announcement: "Hiring",
-  funding: "Funding",
-  acquisition: "Acquisition",
-  leadership_change: "Leadership",
-  expansion: "Expansion",
-  partnership: "Partnership",
-  product_launch: "Launch",
-  layoff: "Layoff",
-};
+type Sort = "best" | "newest";
 
 const PROVIDER_LABELS: Record<string, string> = {
-  hn_hiring: "Hacker News",
-  hn_job_story: "Hacker News",
-  first_party: "Company site",
   greenhouse: "Greenhouse",
   lever: "Lever",
   ashby: "Ashby",
-  gdelt: "News",
+  workday: "Workday",
+  icims: "iCIMS",
+  smartrecruiters: "SmartRecruiters",
+  workable: "Workable",
+  recruitee: "Recruitee",
 };
 
-const PROVIDER_TONES: Record<string, "" | "teal" | "amber" | "green"> = {
-  hn_hiring: "amber",
-  hn_job_story: "amber",
-  first_party: "teal",
+const WORKPLACE_LABELS: Record<string, string> = {
+  remote: "Remote",
+  hybrid: "Hybrid",
+  onsite: "Onsite",
 };
 
-function label(map: Record<string, string>, key: string): string {
+function label(map: Record<string, string>, key: string | null | undefined): string | null {
+  if (!key) return null;
   return map[key] ?? key.replace(/_/g, " ");
 }
 
@@ -59,36 +50,15 @@ function company(domain: string): string {
   return domain.replace(/^www\./, "").replace(/\.[a-z.]+$/, "");
 }
 
-interface Posting {
-  company: string;
-  role: string;
-  where: string[];
-  pay: string | null;
-  visa: string | null;
+function wanted(item: Opportunity): number {
+  return item.relevance.matched.length + item.relevance.missing.length;
 }
 
-const PAY = /[$€£]\s?\d|\b\d+\s?k\b/i;
-const VISA = /visa|sponsor|relocation/i;
-
-/** Hiring posts arrive as one line in Hacker News's convention,
- * "Company | Role | Location | Type | Pay | URL". Intelligence stores it
- * whole, so the split happens here until it sends structured fields. */
-function posting(item: Notification): Posting {
-  const parts = item.title
-    .split("|")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const name = (parts[0] ?? "").replace(/\(\s*https?:\/\/[^)]*\)/i, "").trim();
-  const rest = parts.slice(2).filter((part) => !/^https?:\/\//i.test(part));
-  const pay = rest.find((part) => PAY.test(part)) ?? null;
-  const visa = rest.find((part) => part !== pay && VISA.test(part)) ?? null;
-  return {
-    company: name || company(item.domain),
-    role: parts[1] ?? item.title,
-    where: rest.filter((part) => part !== pay && part !== visa),
-    pay,
-    visa,
-  };
+function where(item: Opportunity): string {
+  const place = item.locations.join(" · ");
+  const workplace = label(WORKPLACE_LABELS, item.workplace_type);
+  if (place && workplace) return `${workplace} · ${place}`;
+  return place || workplace || "Not stated";
 }
 
 const CLAMP = {
@@ -99,39 +69,34 @@ const CLAMP = {
 } as const;
 
 export function OpportunitiesPage() {
-  const { items, hasMore, loading, loadingMore, error, loadMore, act } = useNotifications();
-  const [tab, setTab] = useState("all");
+  const { page, loading, error } = useOpportunities();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("newest");
+  const [sort, setSort] = useState<Sort>("best");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState("all");
 
-  const kinds = useMemo(() => {
-    const seen = new Map<string, number>();
-    for (const item of items) seen.set(item.signal_type, (seen.get(item.signal_type) ?? 0) + 1);
-    return [...seen.entries()].sort((a, b) => b[1] - a[1]);
-  }, [items]);
+  const items = useMemo(() => page?.items ?? [], [page]);
+  const rated = useMemo(() => items.filter((item) => item.relevance.stated), [items]);
+  const unrated = useMemo(() => items.filter((item) => !item.relevance.stated), [items]);
 
   const needle = query.trim().toLowerCase();
-  const shown = items
-    .filter((item) => tab === "all" || item.signal_type === tab)
+  const pool = tab === "rated" ? rated : tab === "unrated" ? unrated : items;
+  const shown = pool
     .filter(
       (item) =>
         !needle ||
-        `${item.title} ${item.domain} ${item.provider} ${item.reasons.join(" ")}`
+        `${item.title} ${item.domain} ${item.relevance.matched.join(" ")}`
           .toLowerCase()
           .includes(needle),
     )
     .slice()
     .sort((x, y) =>
-      sort === "company"
-        ? x.domain.localeCompare(y.domain)
-        : new Date(y.created_at).getTime() - new Date(x.created_at).getTime(),
+      sort === "newest"
+        ? new Date(y.first_seen_at).getTime() - new Date(x.first_seen_at).getTime()
+        : y.score - x.score,
     );
 
-  const hiddenCount = items.length - shown.length;
-  const selected = shown.find((item) => item.id === selectedId) ?? null;
-  const selectedIndex = selected ? shown.findIndex((item) => item.id === selected.id) : -1;
-  const selectedPost = selected ? posting(selected) : null;
+  const selected = shown.find((item) => item.job_id === selectedId) ?? null;
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -141,23 +106,6 @@ export function OpportunitiesPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  function open(item: Notification) {
-    setSelectedId(item.id);
-    if (!item.opened_at) void act(item, "opened");
-  }
-
-  function move(delta: number) {
-    const target = shown[selectedIndex + delta];
-    if (target) open(target);
-  }
-
-  function dismiss(item: Notification) {
-    const index = shown.findIndex((row) => row.id === item.id);
-    const fallback = shown[index + 1] ?? shown[index - 1] ?? null;
-    setSelectedId(fallback ? fallback.id : null);
-    void act(item, "dismissed");
-  }
-
   return (
     <>
       <div>
@@ -165,28 +113,23 @@ export function OpportunitiesPage() {
         <div className="sub">Everything that fits you, from every source, ranked.</div>
       </div>
 
-      {kinds.length > 0 ? (
+      {items.length > 0 ? (
         <div style={{ marginTop: 22 }}>
           <Views
             items={[
+              { l: "All", n: items.length, on: tab === "all", onSelect: () => setTab("all") },
               {
-                l: "All",
-                n: items.length,
-                on: tab === "all",
-                onSelect: () => {
-                  setTab("all");
-                  setSelectedId(null);
-                },
+                l: "Relevance shown",
+                n: rated.length,
+                on: tab === "rated",
+                onSelect: () => setTab("rated"),
               },
-              ...kinds.map(([kind, count]) => ({
-                l: label(SIGNAL_LABELS, kind),
-                n: count,
-                on: tab === kind,
-                onSelect: () => {
-                  setTab(kind);
-                  setSelectedId(null);
-                },
-              })),
+              {
+                l: "Not stated",
+                n: unrated.length,
+                on: tab === "unrated",
+                onSelect: () => setTab("unrated"),
+              },
             ]}
           />
         </div>
@@ -199,7 +142,7 @@ export function OpportunitiesPage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search roles, companies, sources"
+            placeholder="Search roles, companies, technologies"
             aria-label="Search opportunities"
             style={{
               background: "none",
@@ -224,18 +167,16 @@ export function OpportunitiesPage() {
               font: "inherit",
             }}
           >
+            <option value="best" style={{ color: "initial" }}>
+              Best match
+            </option>
             <option value="newest" style={{ color: "initial" }}>
               Newest
-            </option>
-            <option value="company" style={{ color: "initial" }}>
-              Company
             </option>
           </select>
         </label>
         <span className="sp" />
-        <span className="sm faint">
-          {shown.length} shown{hiddenCount > 0 ? `, ${hiddenCount} filtered out` : ""}
-        </span>
+        <span className="sm faint">{shown.length} shown</span>
       </div>
 
       {error ? (
@@ -250,74 +191,76 @@ export function OpportunitiesPage() {
             <tr>
               <th style={{ width: "34%" }}>Role</th>
               <th style={{ width: "26%" }}>Where</th>
-              <th style={{ width: "16%" }}>Pay</th>
-              <th style={{ width: "24%" }}>Why it matched</th>
+              <th style={{ width: "28%" }}>Your technologies</th>
+              <th style={{ width: "12%" }}>Found</th>
             </tr>
           </thead>
           <tbody>
-            {shown.map((item) => {
-              const post = posting(item);
-              return (
-                <tr
-                  key={item.id}
-                  className={item.id === selectedId ? "sel" : ""}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Open ${post.role} at ${post.company}`}
-                  onClick={() => open(item)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      open(item);
-                    }
-                  }}
-                  style={{ cursor: "pointer" }}
-                >
-                  <td>
-                    <div className="row" style={{ minWidth: 0 }}>
-                      <Lm i={post.company[0]} c={shade(item.domain)} size="xs" />
-                      <div style={{ minWidth: 0 }}>
-                        <span className="m" style={CLAMP} title={post.role}>
-                          {post.role}
-                        </span>
-                        <span className="faint xs" style={CLAMP}>
-                          {post.company} · {label(PROVIDER_LABELS, item.provider)} ·{" "}
-                          {since(item.created_at)}
-                        </span>
-                      </div>
+            {shown.map((item) => (
+              <tr
+                key={item.job_id}
+                className={item.job_id === selectedId ? "sel" : ""}
+                tabIndex={0}
+                role="button"
+                aria-label={`Open ${item.title} at ${company(item.domain)}`}
+                onClick={() => setSelectedId(item.job_id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedId(item.job_id);
+                  }
+                }}
+                style={{ cursor: "pointer" }}
+              >
+                <td>
+                  <div className="row" style={{ minWidth: 0 }}>
+                    <Lm i={company(item.domain)[0]} c={shade(item.domain)} size="xs" />
+                    <div style={{ minWidth: 0 }}>
+                      <span className="m" style={CLAMP} title={item.title}>
+                        {item.title}
+                      </span>
+                      <span className="faint xs" style={CLAMP}>
+                        {company(item.domain)}
+                        {label(PROVIDER_LABELS, item.provider)
+                          ? ` · ${label(PROVIDER_LABELS, item.provider)}`
+                          : ""}
+                      </span>
                     </div>
-                  </td>
-                  <td>
-                    <span className="xs" style={CLAMP} title={post.where.join(" · ")}>
-                      {post.where.join(" · ") || "Not stated"}
-                    </span>
-                    {post.visa ? (
-                      <Tag tone={/\bno\b/i.test(post.visa) ? "rose" : "green"}>{post.visa}</Tag>
-                    ) : null}
-                  </td>
-                  <td className={post.pay ? "m" : "faint"}>
-                    <span style={CLAMP} title={post.pay ?? ""}>
-                      {post.pay ?? "Not stated"}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="row wrap" style={{ gap: 6 }}>
-                      <Tag>{item.reasons[0] ?? "Matched your profile"}</Tag>
-                      {item.reasons.length > 1 ? (
-                        <span className="xs faint">+{item.reasons.length - 1}</span>
-                      ) : null}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
+                  </div>
+                </td>
+                <td>
+                  <span className="xs" style={CLAMP} title={where(item)}>
+                    {where(item)}
+                  </span>
+                </td>
+                <td>
+                  {item.relevance.stated ? (
+                    <div style={{ minWidth: 0 }}>
+                      <span className="m green">
+                        {item.relevance.matched.length} of {wanted(item)}
+                      </span>{" "}
+                      <span
+                        className="xs faint"
+                        style={CLAMP}
+                        title={item.relevance.matched.join(", ")}
+                      >
+                        {item.relevance.matched.join(", ") || "none of them"}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="xs faint">Not stated</span>
+                  )}
+                </td>
+                <td className="faint">{since(item.first_seen_at)}</td>
+              </tr>
+            ))}
             {shown.length === 0 ? (
               <tr>
                 <td colSpan={4} className="faint">
                   {loading
-                    ? "Loading your matches."
+                    ? "Loading your opportunities."
                     : items.length === 0
-                      ? "No matches yet. Turn on opportunity alerts in Settings and they appear here as companies start hiring."
+                      ? "Nothing yet. Add your target roles and skills to your profile, and jobs appear here as companies post them."
                       : "Nothing matches. Clear the search or pick another tab."}
                 </td>
               </tr>
@@ -326,15 +269,41 @@ export function OpportunitiesPage() {
         </table>
       </div>
 
-      {hasMore ? (
-        <div className="row" style={{ marginTop: 14 }}>
-          <Btn kind="t" onClick={() => void loadMore()} disabled={loadingMore}>
-            {loadingMore ? "Loading" : "Show older"}
-          </Btn>
+      {page && page.near_misses.length > 0 ? (
+        <div style={{ marginTop: 26 }}>
+          <div className="b" style={{ marginBottom: 4 }}>
+            Close, but not quite
+          </div>
+          <div className="sm faint" style={{ marginBottom: 10 }}>
+            These matched everything except one thing.
+          </div>
+          {page.near_misses.map((miss) => (
+            <a
+              key={miss.job_id}
+              className="row"
+              style={{ padding: "7px 0" }}
+              href={miss.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Lm i={company(miss.domain)[0]} c={shade(miss.domain)} size="xs" />
+              <span className="sm" style={{ flex: 1, minWidth: 0, ...CLAMP }}>
+                {miss.title} <span className="faint xs">{company(miss.domain)}</span>
+              </span>
+              <Tag tone="amber">{miss.reason}</Tag>
+            </a>
+          ))}
         </div>
       ) : null}
 
-      {selected && selectedPost ? (
+      {page ? (
+        <div className="xs faint" style={{ marginTop: 18 }}>
+          Looked at {page.considered} postings; {page.passed_gates} matched your role, location and
+          level.
+        </div>
+      ) : null}
+
+      {selected ? (
         <>
           <button
             type="button"
@@ -364,26 +333,6 @@ export function OpportunitiesPage() {
               <button
                 type="button"
                 className="faint"
-                aria-label="Previous opportunity"
-                disabled={selectedIndex <= 0}
-                onClick={() => move(-1)}
-                style={{ transform: "rotate(-90deg)" }}
-              >
-                <Ic n="chev" size="s" />
-              </button>
-              <button
-                type="button"
-                className="faint"
-                aria-label="Next opportunity"
-                disabled={selectedIndex >= shown.length - 1}
-                onClick={() => move(1)}
-                style={{ transform: "rotate(90deg)", marginRight: 8 }}
-              >
-                <Ic n="chev" size="s" />
-              </button>
-              <button
-                type="button"
-                className="faint"
                 aria-label="Close"
                 onClick={() => setSelectedId(null)}
               >
@@ -391,116 +340,77 @@ export function OpportunitiesPage() {
               </button>
             </div>
             <div className="row" style={{ gap: 16, marginBottom: 6 }}>
-              <Lm i={selectedPost.company[0]} c={shade(selected.domain)} size="xl" />
+              <Lm i={company(selected.domain)[0]} c={shade(selected.domain)} size="xl" />
               <div>
                 <h1 className="t" style={{ fontSize: 25 }}>
-                  {selectedPost.role}
+                  {selected.title}
                 </h1>
                 <div className="sm muted" style={{ marginTop: 3 }}>
-                  {selectedPost.company} · {selected.domain}
+                  {company(selected.domain)} · {selected.domain}
                 </div>
               </div>
             </div>
             <div style={{ margin: "24px 0 22px" }}>
               <Props
                 rows={[
-                  ...(selectedPost.where.length > 0
-                    ? ([
-                        [
-                          "Where",
-                          <span key="w" className="row wrap" style={{ gap: 6 }}>
-                            {selectedPost.where.map((detail) => (
-                              <Tag key={detail}>{detail}</Tag>
-                            ))}
-                          </span>,
-                          "pin",
-                        ],
-                      ] as [string, ReactNode, string?][])
+                  ["Where", where(selected), "pin"],
+                  ...(selected.place
+                    ? ([["Open to you", selected.place, "check"]] as [string, string, string][])
                     : []),
-                  ...(selectedPost.pay
-                    ? ([["Pay", selectedPost.pay, "dollar"]] as [string, ReactNode, string?][])
-                    : []),
-                  ...(selectedPost.visa
-                    ? ([
-                        [
-                          "Visa",
-                          <Tag key="v" tone={/\bno\b/i.test(selectedPost.visa) ? "rose" : "green"}>
-                            {selectedPost.visa}
-                          </Tag>,
-                          "flag",
-                        ],
-                      ] as [string, ReactNode, string?][])
-                    : []),
-                  ["Signal", label(SIGNAL_LABELS, selected.signal_type), "flag"],
-                  ["Source", label(PROVIDER_LABELS, selected.provider), "eye"],
-                  [
-                    "Dated",
-                    selected.event_start
-                      ? new Date(selected.event_start).toLocaleDateString(undefined, {
-                          month: "long",
-                          year: "numeric",
-                        })
-                      : since(selected.created_at),
-                    "clock",
-                  ],
+                  ["Source", label(PROVIDER_LABELS, selected.provider) ?? selected.provider, "eye"],
+                  ["Found", since(selected.first_seen_at), "clock"],
                 ]}
               />
             </div>
             <div className="hair" />
-            <div style={{ marginTop: 20 }}>
-              <div className="b" style={{ marginBottom: 10 }}>
-                Why it matched
-              </div>
-              {selected.reasons.map((reason) => (
-                <div key={reason} className="row" style={{ padding: "5px 0" }}>
-                  <span className="green">
-                    <Ic n="check" size="s" />
+            {selected.relevance.stated ? (
+              <>
+                <div style={{ marginTop: 20 }}>
+                  <div className="b" style={{ marginBottom: 10 }}>
+                    You have {selected.relevance.matched.length} of {wanted(selected)}
+                  </div>
+                  <span className="row wrap" style={{ gap: 6 }}>
+                    {selected.relevance.matched.map((skill) => (
+                      <Tag key={skill} tone="green" icon="check">
+                        {skill}
+                      </Tag>
+                    ))}
+                    {selected.relevance.matched.length === 0 ? (
+                      <span className="sm faint">None of them.</span>
+                    ) : null}
                   </span>
-                  <span className="sm">{reason}</span>
                 </div>
-              ))}
-            </div>
-            {selected.excerpt ? (
-              <div style={{ marginTop: 22 }}>
-                <div className="b" style={{ marginBottom: 10 }}>
-                  From the post
-                </div>
-                <div className="sm" style={{ lineHeight: 1.7 }}>
-                  {selected.excerpt}
-                </div>
-              </div>
-            ) : null}
-            {selected.evidence && selected.evidence.length > 0 ? (
-              <div style={{ marginTop: 22 }}>
-                <div className="b" style={{ marginBottom: 10 }}>
-                  Other signals about this company
-                </div>
-                {selected.evidence.map((signal) => (
-                  <a
-                    key={signal.url}
-                    className="row"
-                    style={{ padding: "6px 0" }}
-                    href={signal.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Tag>{label(SIGNAL_LABELS, signal.signal_type)}</Tag>
-                    <span className="sm" style={{ flex: 1 }}>
-                      {signal.title}
+                {selected.relevance.missing.length > 0 ? (
+                  <div style={{ marginTop: 20 }}>
+                    <div className="b" style={{ marginBottom: 10 }}>
+                      The posting also asks for
+                    </div>
+                    <span className="row wrap" style={{ gap: 6 }}>
+                      {selected.relevance.missing.map((skill) => (
+                        <Tag key={skill} tone="amber">
+                          {skill}
+                        </Tag>
+                      ))}
                     </span>
-                    <span className="xs faint">{signal.happened_on}</span>
-                  </a>
-                ))}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <div style={{ marginTop: 20 }}>
+                <div className="b" style={{ marginBottom: 6 }}>
+                  Relevance not stated
+                </div>
+                <div className="sm faint">
+                  This posting does not say which technologies it wants, so there is nothing to
+                  compare against your profile.
+                </div>
               </div>
-            ) : null}
+            )}
             <div className="row" style={{ marginTop: 24 }}>
               <a className="btn p" href={selected.url} target="_blank" rel="noreferrer">
-                Open the post
+                Open the posting
                 <Ic n="arrow" size="s" />
               </a>
-              <Btn kind="t" onClick={() => dismiss(selected)}>
-                Not interested
-              </Btn>
             </div>
           </aside>
         </>
