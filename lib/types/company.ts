@@ -4,7 +4,31 @@
  * serialises the key, so a missing one is a bug.
  */
 
+import type { components } from "@/lib/api-client/schema";
 import type { DossierPerson, Person } from "@/lib/types/person";
+
+/** Why a company has the people it has, or none. */
+export const PEOPLE_STATES = [
+  "found",
+  "none_listed",
+  "no_page",
+  "not_collected",
+  "suppressed",
+  "failed",
+] as const;
+export type PeopleState = (typeof PEOPLE_STATES)[number];
+
+export interface PeopleStatus {
+  state: PeopleState;
+  reason: string | null;
+}
+
+/** A funding round the backend tracked. */
+export interface FundingRound {
+  label: string;
+  announced_on: string | null;
+  source: string | null;
+}
 
 /** Mirrors the `companies.stage` CHECK constraint; update both together. */
 export const PIPELINE_STAGES = [
@@ -61,9 +85,18 @@ export interface RolePosting {
   /** Sourcing boards only: "listed_in_latest_complete_scan" |
    * "listed_in_latest_scan" | "not_seen_in_latest_scan". */
   availability?: string | null;
+  workplace_type?: string | null;
+  country?: string | null;
+  /** What the posting says: "offered" | "not_offered" | "not_stated". */
+  visa_sponsorship?: string;
+  relocation_support?: string;
+  /** Technologies the posting names. */
+  skills?: string[];
 }
 
 interface HiringResult {
+  /** The company's own name where a source states it. */
+  company_name?: string | null;
   /** null: unknown (a careers page, but nothing said whether roles are open). */
   is_hiring: boolean | null;
   /** null means "could not count", not 0 ("counted, none open"). */
@@ -262,6 +295,8 @@ export interface Company {
   company_careers_url: string | null;
   sample_roles: string[];
   profile: CompanyProfile | null;
+  /** Absent or null on responses from an API that predates it. */
+  funding_round?: FundingRound | null;
   primary_contact_id: string | null;
   /** Set only when this company came from a Job Run match, not manual
    * domain research - null on everything researched by URL. */
@@ -292,8 +327,61 @@ export interface CompanyDetail extends Company {
   /** Newest first, capped by the backend, so this can be shorter than the count. */
   recent_research_runs: ResearchRunSummary[];
   people: Person[];
+  /** Absent or null on responses from an API that predates it. */
+  people_status?: PeopleStatus | null;
   primary_contact: Person | null;
+  /** Open jobs here that fit the user, by matching's rules. */
+  fitting_roles: FittingRole[];
+  /** Open roles posted over 90 days ago, left out of fitting_roles. */
+  old_roles: number;
+  /** What to search LinkedIn for when nobody listed fits. */
+  contact_search_title: string | null;
+  /** How the user's skills meet the role's, or the company's stack. */
+  skill_match: SkillMatch | null;
+  /** The team the target role sits in. */
+  role_team: RoleTeam | null;
+  /** How well the company fits; null when no open role does. */
+  match: CompanyMatch | null;
+  /** The user's good fit / not for me verdicts here, newest first. */
+  ratings: MatchRating[];
+  /** Investors whose own portfolio page lists the company: a label only. */
+  backed_by?: { name: string; portfolio_url: string }[];
 }
+
+export interface SkillMatch {
+  role_title: string | null;
+  matched: string[];
+  missing: string[];
+  /** "posting" when the role's own posting named the skills, else "company". */
+  basis: string;
+}
+
+export interface RoleTeam {
+  role_title: string;
+  department: string | null;
+  reports_to: string | null;
+  team_size: number;
+}
+
+export interface FittingRole {
+  title: string;
+  url: string | null;
+  /** Why it fits, e.g. "remote, open to Pakistan". */
+  reason: string;
+  /** What a rating names this role by. */
+  key: string;
+  match: RoleMatch;
+}
+
+/** 0 to 100 with every part that made it; see inroad-api match_score.py. */
+export type RoleMatch = components["schemas"]["RoleMatchOut"];
+export type CompanyMatch = components["schemas"]["CompanyMatchOut"];
+export type MatchPart = components["schemas"]["MatchPartOut"];
+
+/** A good fit / not for me verdict; an empty role_key rates the company. */
+export type MatchRating = components["schemas"]["RatingOut"];
+export type RatingVerdict = components["schemas"]["RatingVerdict"];
+export type RatingReason = components["schemas"]["RatingReason"];
 
 export const COMPANY_SORTS = [
   "updated_desc",

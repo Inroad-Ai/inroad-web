@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 
 import { PageNotice } from "../PageNotice";
+import { FindCompaniesActions } from "../research/FindCompaniesActions";
 
 /** No rows, a failed load, or a filter that matched nothing. */
 export function CompaniesEmpty({
@@ -30,15 +31,8 @@ export function CompaniesEmpty({
   }
 
   return (
-    <PageNotice
-      title="Nothing here yet"
-      action={
-        <Button href="/research" size="sm">
-          Research a company
-        </Button>
-      }
-    >
-      Companies show up here once you research them.
+    <PageNotice title="Nothing here yet" action={<FindCompaniesActions centered />}>
+      Companies show up here once Inroad finds them for you or you research one.
     </PageNotice>
   );
 }

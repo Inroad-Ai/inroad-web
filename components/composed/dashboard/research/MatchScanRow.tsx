@@ -6,6 +6,7 @@ import { plural } from "@/lib/format";
 import type { CardState } from "@/lib/types";
 
 import { MatchElapsedStatus } from "./MatchElapsedStatus";
+import { MissingProfileNotice } from "./MissingProfileNotice";
 import { StatusIcon } from "./StatusIcon";
 import { isMatchInFlight, type MatchRun } from "./useMatchScans";
 
@@ -17,17 +18,29 @@ function scanState(run: MatchRun, inFlight: boolean): CardState {
 function scanTitle(run: MatchRun, inFlight: boolean): string {
   if (run.timedOut) return "Taking longer than expected";
   if (inFlight) return "Searching for relevant companies";
-  if (run.status === "failed") return "Match scan could not complete";
   const found = run.matchedCompanyIds.length;
-  if (found === 0) return "No new matches today";
+  if (run.status === "failed") {
+    return found > 0 ? "Match scan stopped early" : "Match scan could not complete";
+  }
+  if (found === 0) return run.notes.length > 0 ? "No matches yet" : "No new matches today";
   return `${plural(found, "company match", "company matches")} found`;
 }
 
 function scanDescription(run: MatchRun, inFlight: boolean): string {
   if (inFlight) return "Using your profile and current hiring signals";
   if (run.timedOut) return "The worker may still be processing this scan.";
-  if (run.status === "failed") return "No changes were made to your profile.";
-  return "Based on your saved preferences";
+  if (run.status === "failed") {
+    const found = run.matchedCompanyIds.length;
+    return found > 0
+      ? `${plural(found, "company", "companies")} found before it stopped, saved below.`
+      : "No changes were made to your profile.";
+  }
+  const notes = run.notes.length > 0 ? ` ${run.notes.join(" ")}` : "";
+  if (run.checked === 0) return `Based on your saved preferences.${notes}`;
+  // Why nothing (or little) was kept: an empty scan with no reason reads as broken.
+  const reasons = run.leftOut.map((item) => `${item.count} ${item.reason}`).join(", ");
+  const checked = `Checked ${plural(run.checked, "opening", "openings")}`;
+  return `${reasons ? `${checked}: ${reasons}.` : `${checked}.`}${notes}`;
 }
 
 export function MatchScanRow({
@@ -39,7 +52,9 @@ export function MatchScanRow({
 }) {
   const inFlight = isMatchInFlight(run);
   const error = !run.timedOut && run.status === "failed" ? run.error : null;
-  const matches = run.status === "completed" ? run.matchedCompanyIds : [];
+  // Matches are saved before their research runs, so a run that failed later keeps them.
+  const matches =
+    run.status === "completed" || run.status === "failed" ? run.matchedCompanyIds : [];
 
   return (
     <li className="px-2 py-3.5">
@@ -58,7 +73,9 @@ export function MatchScanRow({
               </Button>
             </div>
           ) : null}
-          {error ? (
+          {error && run.needsProfile ? (
+            <MissingProfileNotice className="mt-3" />
+          ) : error ? (
             <Notice boxed className="mt-3">
               {error}
             </Notice>

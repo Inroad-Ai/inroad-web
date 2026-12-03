@@ -38,7 +38,7 @@ export function EmailScreen({
         <p>Confirmations and password resets go here. We never share it.</p>
         {prefilled ? (
           <p className="mt-2 text-sm">
-            Pulled from your Google sign-in. Change it if you&apos;d rather use another.
+            This is the email you signed up with. Change it if you&apos;d rather use another.
           </p>
         ) : null}
       </StepHeading>

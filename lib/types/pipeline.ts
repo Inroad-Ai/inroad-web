@@ -19,11 +19,22 @@ export interface PipelineRunOut {
   finished_at: string | null;
 }
 
-/** GET /api/companies/match/{run_id}. Empty matched_company_ids until
- * status is "completed" - and it can stay empty on a completed run that
- * matched nothing, which is a valid outcome, not a failure. */
+/** GET /api/companies/match/{run_id} and /match/latest. matched_company_ids
+ * fills as soon as the matches are saved, while their research is still
+ * running; researched_company_ids grows as each one's research lands. Both
+ * can stay empty on a completed run that matched nothing, a valid outcome. */
 export interface MatchRunResult extends PipelineRunOut {
   matched_company_ids: string[];
+  researched_company_ids: string[];
+  /** Openings checked, and why the rest were left out, most common first. */
+  checked?: number;
+  left_out?: { reason: string; count: number }[];
+  /** Why the list may be incomplete, e.g. web searches that did not answer. */
+  notes?: string[];
+  /** Where the scan is: "searching" | "ranking" | "researching" | "done". */
+  stage?: "searching" | "ranking" | "researching" | "done";
+  /** /match/latest only: the newest run that saved matches, when the latest has none. */
+  last_with_matches?: string | null;
 }
 
 /** GET /api/people/{person_id}/outreach/runs/{run_id}. Empty drafts until

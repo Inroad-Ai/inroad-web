@@ -1,4 +1,6 @@
 import type {
+  CareerArcDocument,
+  CareerArcWarning,
   CertificateEntry,
   EducationEntry,
   LanguageEntry,
@@ -6,11 +8,15 @@ import type {
   ProjectEntry,
   WorkHistoryEntry,
 } from "@/lib/api-client/client";
+import { hasContent } from "@/lib/career-arc";
 import {
   RESUME_FILLABLE_FIELDS,
   type UploadState,
+  regionsToSave,
+  type RegionOption,
   type WorkPreferenceOption,
 } from "@/lib/onboarding";
+import { normalizeUrl } from "@/lib/onboarding-schema";
 import type { ParsedFields } from "@/lib/resume";
 import type { FieldSourceKey, FieldSourceMap } from "@/lib/types";
 
@@ -32,7 +38,10 @@ export interface FormState {
   certificates: CertificateEntry[];
   languages: LanguageEntry[];
   workPreference: WorkPreferenceOption[];
+  regions: RegionOption[];
   targetRoles: string[];
+  careerArc: CareerArcDocument | null;
+  careerArcWarnings: CareerArcWarning[];
   fieldSource: FieldSourceMap;
 }
 
@@ -54,7 +63,10 @@ export const INITIAL_FORM: FormState = {
   certificates: [],
   languages: [],
   workPreference: [],
+  regions: [],
   targetRoles: [],
+  careerArc: null,
+  careerArcWarnings: [],
   fieldSource: {},
 };
 
@@ -125,9 +137,9 @@ export function toProfileUpsert(form: FormState): ProfileUpsert {
     email: form.email.trim(),
     phone: form.phone.trim(),
     location: form.location.trim() || null,
-    linkedin_url: form.linkedinUrl.trim() || null,
-    github_url: form.githubUrl.trim() || null,
-    portfolio_url: form.portfolioUrl.trim() || null,
+    linkedin_url: normalizeUrl(form.linkedinUrl) || null,
+    github_url: normalizeUrl(form.githubUrl) || null,
+    portfolio_url: normalizeUrl(form.portfolioUrl) || null,
     // No onboarding screen asks for these; they ride through from the resume
     // parse so a confirmed parse isn't dropped at save.
     summary: form.summary.trim(),
@@ -138,6 +150,9 @@ export function toProfileUpsert(form: FormState): ProfileUpsert {
     certificates: form.certificates,
     languages: form.languages,
     work_preference: form.workPreference,
+    regions: regionsToSave(form.workPreference, form.regions),
     target_roles: form.targetRoles,
+    // Omitted when skipped, so the API leaves any saved arc alone.
+    ...(hasContent(form.careerArc) ? { career_arc: form.careerArc } : {}),
   };
 }

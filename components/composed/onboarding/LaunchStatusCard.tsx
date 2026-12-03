@@ -8,9 +8,10 @@ import { Card } from "@/components/ui/Card";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { AlertCircleIcon, CheckCircleIcon, SpinnerIcon } from "@/components/ui/Icons";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
+import { cleanRoleTitle } from "@/lib/companies";
 import { plural } from "@/lib/format";
 import { LANDING_EASE } from "@/lib/landing-motion";
-import { USUAL_SCAN_RANGE } from "@/lib/match-scan";
+import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
 
 import type { FirstMatchScan } from "./useFirstMatchScan";
 
@@ -21,6 +22,11 @@ function headline(scan: FirstMatchScan, elapsed: number): string {
   if (scan.status === "timedOut") return "Still running";
   return "Couldn't run";
 }
+
+const STAGE_LINE: Record<string, string> = {
+  searching: "Searching job boards for openings that fit you.",
+  ranking: "Checking that each opening is real and ranking them for you.",
+};
 
 function StatusRow({ icon, title, line }: { icon: ReactNode; title: string; line: string }) {
   return (
@@ -61,7 +67,7 @@ export function LaunchStatusCard({ scan, revealed }: { scan: FirstMatchScan; rev
         <StatusRow
           icon={spinner}
           title="Searching for companies that fit your profile"
-          line={`Using your profile and current hiring signals. Usually ${USUAL_SCAN_RANGE}.`}
+          line={`${STAGE_LINE[scan.stage ?? "searching"] ?? STAGE_LINE.searching} ${USUAL_SCAN_SENTENCE}.`}
         />
       ) : null}
       {scan.status === "empty" ? (
@@ -71,8 +77,12 @@ export function LaunchStatusCard({ scan, revealed }: { scan: FirstMatchScan; rev
               <CheckCircleIcon />
             </span>
           }
-          title="No new matches today"
-          line="Nothing new fit your profile this time. You can run another scan or research any company by its website from Research."
+          title={scan.notes.length > 0 ? "No matches yet" : "No new matches today"}
+          line={
+            scan.notes.length > 0
+              ? `${scan.notes.join(" ")} You can also research any company by its website from Research.`
+              : "Nothing new fit your profile this time. You can run another scan or research any company by its website from Research."
+          }
         />
       ) : null}
       {scan.status === "timedOut" ? (
@@ -106,9 +116,18 @@ export function LaunchStatusCard({ scan, revealed }: { scan: FirstMatchScan; rev
                 >
                   <CompanyLogo logoUrl={company.logoUrl} seed={company.domain} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-sans-bold text-ink">{company.domain}</p>
-                    <p className="truncate text-sm text-ink-muted">
-                      {company.roleTitle ?? "Matched to your profile"}
+                    <p className="truncate text-sm font-sans-bold text-ink">
+                      {company.name}
+                      {company.name !== company.domain ? (
+                        <span className="ml-2 font-sans text-xs text-ink-faint">
+                          {company.domain}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="line-clamp-2 text-sm text-ink-muted">
+                      {company.roleTitle
+                        ? cleanRoleTitle(company.roleTitle)
+                        : "Matched to your profile"}
                     </p>
                   </div>
                   <span className="shrink-0 text-signal-teal">

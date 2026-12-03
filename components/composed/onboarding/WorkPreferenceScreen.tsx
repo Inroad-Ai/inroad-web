@@ -4,19 +4,32 @@ import { useState } from "react";
 
 import { Notice } from "@/components/ui/Notice";
 import { SelectableCard } from "@/components/ui/SelectableCard";
-import { WORK_PREFERENCE_OPTIONS, type WorkPreferenceOption } from "@/lib/onboarding";
+import {
+  WORK_PREFERENCE_OPTIONS,
+  type RegionOption,
+  type WorkPreferenceOption,
+} from "@/lib/onboarding";
+
+import { RegionPicker } from "../profile/RegionPicker";
 
 import { StepFooter } from "./StepFooter";
 import { StepHeading } from "./StepHeading";
 
+/** The backend searches this many relocation regions per scan. */
+const MAX_SEARCHED_REGIONS = 4;
+
 export function WorkPreferenceScreen({
   selected,
   onChange,
+  regions,
+  onRegionsChange,
   onNext,
   onBack,
 }: {
   selected: WorkPreferenceOption[];
   onChange: (next: WorkPreferenceOption[]) => void;
+  regions: RegionOption[];
+  onRegionsChange: (next: RegionOption[]) => void;
   onNext: () => void;
   onBack?: () => void;
 }) {
@@ -60,6 +73,18 @@ export function WorkPreferenceScreen({
       </div>
 
       {touched && !valid ? <Notice className="mt-3">Pick at least one.</Notice> : null}
+
+      {selected.includes("relocation") ? (
+        <div className="mt-7">
+          <RegionPicker selected={regions} onChange={onRegionsChange} />
+          {regions.length > MAX_SEARCHED_REGIONS ? (
+            <p className="mt-3 text-sm text-ink-muted">
+              We search {MAX_SEARCHED_REGIONS} regions at a time, in the order you picked them. Pick
+              the ones that matter most first.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <StepFooter onBack={onBack} />
     </form>

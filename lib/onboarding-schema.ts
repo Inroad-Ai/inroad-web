@@ -50,7 +50,15 @@ export function validateLocation(value: string): string | null {
 // capped at 500 characters in ProfileUpsert.
 const urlSchema = z.url("Enter a valid URL").max(500, "Must be under 500 characters");
 
+/** Adds https:// to a link written without one ("linkedin.com/in/me"), the way
+ * most resumes print them. Anything that already has a scheme is left alone. */
+export function normalizeUrl(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === "" || /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 export function validateUrl(value: string): string | null {
   if (value.trim() === "") return null;
-  return validate(urlSchema, value);
+  return validate(urlSchema, normalizeUrl(value));
 }

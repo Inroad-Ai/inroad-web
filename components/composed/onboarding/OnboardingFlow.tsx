@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { saveProfile } from "@/lib/api-client/client";
+import { saveProfile, startMatchRun } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 
+import { CareerArcScreen } from "./CareerArcScreen";
 import { ContactDetailsScreen } from "./ContactDetailsScreen";
 import { EmailScreen } from "./EmailScreen";
 import { LinksScreen } from "./LinksScreen";
@@ -90,6 +91,10 @@ export function OnboardingFlow() {
 
       await saveProfile(toProfileUpsert(form), token);
       if (userId) clearDraft(userId);
+      // The first search runs while the optional connect screens are shown; the
+      // launch screen follows it. A failure here is not the user's problem: the
+      // launch screen starts one itself when there is none.
+      void startMatchRun(token).catch(() => undefined);
       router.push("/onboarding/connect");
     } catch (error) {
       setSubmitError(
@@ -224,6 +229,8 @@ export function OnboardingFlow() {
             <WorkPreferenceScreen
               selected={form.workPreference}
               onChange={(workPreference) => setForm((prev) => ({ ...prev, workPreference }))}
+              regions={form.regions}
+              onRegionsChange={(regions) => setForm((prev) => ({ ...prev, regions }))}
               onNext={next}
               onBack={onBack}
             />
@@ -233,6 +240,18 @@ export function OnboardingFlow() {
             <TargetRoleScreen
               targetRoles={form.targetRoles}
               onChange={(targetRoles) => setForm((prev) => ({ ...prev, targetRoles }))}
+              onNext={next}
+              onBack={onBack}
+            />
+          ) : null}
+
+          {step === "careerArc" ? (
+            <CareerArcScreen
+              careerArc={form.careerArc}
+              warnings={form.careerArcWarnings}
+              onChange={(careerArc, careerArcWarnings) =>
+                setForm((prev) => ({ ...prev, careerArc, careerArcWarnings }))
+              }
               onNext={next}
               onBack={onBack}
             />
@@ -251,7 +270,9 @@ export function OnboardingFlow() {
               skills={form.skills}
               resumeFileName={resume.state === "done" ? resume.fileName : null}
               workPreference={form.workPreference}
+              regions={form.regions}
               targetRoles={form.targetRoles}
+              careerArc={form.careerArc}
               fieldSource={form.fieldSource}
               onEditName={() => editFromSummary("name")}
               onEditEmail={() => editFromSummary("email")}
@@ -261,6 +282,7 @@ export function OnboardingFlow() {
               onEditResume={() => editFromSummary("resume")}
               onEditWorkPreference={() => editFromSummary("workPreference")}
               onEditTargetRole={() => editFromSummary("targetRole")}
+              onEditCareerArc={() => editFromSummary("careerArc")}
               onSubmit={handleSubmit}
               onBack={onBack}
               submitting={submitting}
