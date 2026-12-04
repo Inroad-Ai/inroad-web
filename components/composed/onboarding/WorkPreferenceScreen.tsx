@@ -15,9 +15,6 @@ import { RegionPicker } from "../profile/RegionPicker";
 import { StepFooter } from "./StepFooter";
 import { StepHeading } from "./StepHeading";
 
-/** The backend searches this many relocation regions per scan. */
-const MAX_SEARCHED_REGIONS = 4;
-
 export function WorkPreferenceScreen({
   selected,
   onChange,
@@ -77,12 +74,6 @@ export function WorkPreferenceScreen({
       {selected.includes("relocation") ? (
         <div className="mt-7">
           <RegionPicker selected={regions} onChange={onRegionsChange} />
-          {regions.length > MAX_SEARCHED_REGIONS ? (
-            <p className="mt-3 text-sm text-ink-muted">
-              We search {MAX_SEARCHED_REGIONS} regions at a time, in the order you picked them. Pick
-              the ones that matter most first.
-            </p>
-          ) : null}
         </div>
       ) : null}
 
