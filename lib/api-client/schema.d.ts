@@ -1120,6 +1120,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discover/chips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Chips */
+        get: operations["list_chips_api_discover_chips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/discover/query-results": {
         parameters: {
             query?: never;
@@ -1407,6 +1424,44 @@ export interface components {
             current_password?: string | null;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * ChipOut
+         * @description One Discover chip. Personalized chips have slug "p-<hash>"; starter chips
+         *     are catalog cards and keep their sourcing slug.
+         */
+        ChipOut: {
+            /** Slug */
+            slug: string;
+            /** Label */
+            label: string;
+            /** Category */
+            category: string;
+            /** Filters */
+            filters: {
+                [key: string]: string | number | string[];
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "role" | "location" | "workplace" | "region" | "skill" | "starter";
+            /** Reason */
+            reason: string;
+            /**
+             * Relevance
+             * @enum {string}
+             */
+            relevance: "best" | "good" | "explore";
+        };
+        /** ChipsOut */
+        ChipsOut: {
+            /** Chips */
+            chips: components["schemas"]["ChipOut"][];
+            /** Complete */
+            complete: boolean;
+            /** Missing Fields */
+            missing_fields: string[];
         };
         /** CompanyDetail */
         CompanyDetail: {
@@ -5849,6 +5904,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverQueryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_chips_api_discover_chips_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChipsOut"];
                 };
             };
             /** @description Validation Error */
