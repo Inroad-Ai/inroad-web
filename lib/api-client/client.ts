@@ -847,6 +847,21 @@ export async function fetchDiscoverQueries(
   return unwrap(result, DISCOVER_UNREACHABLE);
 }
 
+export type DiscoverChip = components["schemas"]["ChipOut"];
+export type DiscoverChips = components["schemas"]["ChipsOut"];
+
+/** Chips built from the signed-in user's profile. */
+export async function fetchDiscoverChips(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<DiscoverChips> {
+  const result = await client.GET("/api/discover/chips", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, DISCOVER_UNREACHABLE);
+}
 export async function fetchDiscoverQueryResults(
   slug: string,
   accessToken: string,
