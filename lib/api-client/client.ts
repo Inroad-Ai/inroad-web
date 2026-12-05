@@ -47,6 +47,9 @@ export type GmailSend = components["schemas"]["GmailSendOut"];
 export type UserSettings = components["schemas"]["UserSettingsOut"];
 export type FollowUpCadence = components["schemas"]["FollowUpCadence"];
 export type UserSettingsUpdate = components["schemas"]["UserSettingsUpdate"];
+export type Opportunities = components["schemas"]["OpportunitiesOut"];
+export type Opportunity = components["schemas"]["OpportunityItem"];
+export type OpportunityNearMiss = components["schemas"]["OpportunityNearMiss"];
 export type Notification = components["schemas"]["NotificationOut"];
 export type NotificationPage = components["schemas"]["NotificationPage"];
 export type NotificationAction = components["schemas"]["NotificationAction"];
@@ -884,6 +887,23 @@ export async function fetchDiscoverQueryResults(
     );
   }
   return unwrap(result, DISCOVER_UNREACHABLE);
+}
+
+const OPPORTUNITIES_UNREACHABLE = "Could not reach the opportunities service.";
+
+/** Open job postings ranked for the signed-in user, best first. */
+export async function fetchOpportunities(
+  limit: number,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Opportunities> {
+  const result = await client.GET("/api/opportunities", {
+    params: { query: { limit } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, OPPORTUNITIES_UNREACHABLE);
 }
 
 const NOTIFICATIONS_UNREACHABLE = "Could not reach the notifications service.";
