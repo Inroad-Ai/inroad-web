@@ -171,7 +171,7 @@ export function DiscoverResultsPage() {
                 <thead>
                   <tr>
                     <th style={{ width: 180 }}>Company</th>
-                    <th style={{ width: 90 }}>Signal</th>
+                    <th style={{ width: 130 }}>Signal</th>
                     <th>Title</th>
                     <th style={{ width: 100 }}>Fit</th>
                     <th style={{ width: 180 }}>Why it showed up</th>
@@ -192,7 +192,9 @@ export function DiscoverResultsPage() {
                         <td>
                           {signalLabel(item.signal_type)}
                           {item.signal_count > 1 ? (
-                            <span className="faint xs"> ({item.signal_count} signals)</span>
+                            <span className="faint xs" style={{ display: "block" }}>
+                              {item.signal_count} signals
+                            </span>
                           ) : null}
                         </td>
                         <td style={CELL_CLIP}>
