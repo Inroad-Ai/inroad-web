@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { useDiscoverQueries, useDiscoverQueryResults } from "@/hooks/useDiscoverQueries";
+import {
+  useDiscoverChips,
+  useDiscoverQueries,
+  useDiscoverQueryResults,
+} from "@/hooks/useDiscoverQueries";
 import { filterText } from "@/lib/discover-queries";
 import { useResearchRuns, type ResearchRun } from "@/lib/research-runs";
 import { Notice } from "@/components/ui/Notice";
@@ -88,12 +92,14 @@ function RowAction({
 
 export function DiscoverResultsPage() {
   const slug = useSearchParams().get("slug");
+  const { chips } = useDiscoverChips();
   const { queries } = useDiscoverQueries();
   const { results, loading, error } = useDiscoverQueryResults(slug);
   const { runs, startResearch } = useResearchRuns();
   const finished = runs.filter((run) => run.state === "done").length;
   const companyIds = useCompanyIdsByDomain(finished);
-  const card = queries.find((query) => query.slug === slug);
+  const card =
+    chips.find((chip) => chip.slug === slug) ?? queries.find((query) => query.slug === slug);
 
   if (!slug) {
     return (
@@ -151,7 +157,7 @@ export function DiscoverResultsPage() {
 
           {results.items.length === 0 ? (
             <p className="sm muted" style={{ padding: "24px 0" }}>
-              No results for this query yet
+              No matches yet. Try a broader search or widen your regions
               {Object.keys(results.applied_filters).length > 0
                 ? ` (${Object.entries(results.applied_filters)
                     .map(([key, value]) => `${key}: ${filterText(value)}`)

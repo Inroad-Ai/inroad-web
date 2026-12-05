@@ -7,7 +7,7 @@ import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
 import { useResearchRuns } from "@/lib/research-runs";
 
 import { useProfile } from "@/hooks/useProfile";
-import { useDiscoverQueries } from "@/hooks/useDiscoverQueries";
+import { useDiscoverChips, useDiscoverQueries } from "@/hooks/useDiscoverQueries";
 
 import { Notice } from "@/components/ui/Notice";
 
@@ -16,7 +16,7 @@ import { ScanTimer } from "../../research/ScanTimer";
 import { isMatchInFlight, useMatchScans } from "../../research/useMatchScans";
 import { useRecentCompanies } from "../../research/useRecentCompanies";
 import { Btn, Ic } from "../kit";
-import { DiscoverIdeas } from "./DiscoverIdeas";
+import { DiscoverChips } from "./DiscoverChips";
 import { RecentChips, ScanHistory } from "./DiscoverSections";
 import { DiscoverSuggestions } from "./DiscoverSuggestions";
 
@@ -34,6 +34,7 @@ export function DiscoverPage() {
   const recent = useRecentCompanies(finished);
   const scanning = matchRuns.find(isMatchInFlight);
   const ideas = useDiscoverQueries();
+  const chips = useDiscoverChips();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,7 +123,7 @@ export function DiscoverPage() {
         queries={ideas.queries}
       />
 
-      <DiscoverIdeas {...ideas} />
+      <DiscoverChips {...chips} />
 
       <ScanHistory runs={matchRuns} onRetry={retryMatchPoll} />
 
