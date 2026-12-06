@@ -1154,6 +1154,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Queue */
+        get: operations["get_queue_api_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/today/items/{kind}/{company_id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Snooze Item */
+        post: operations["snooze_item_api_today_items__kind___company_id__snooze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/today/items/{kind}/{company_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish Item */
+        post: operations["finish_item_api_today_items__kind___company_id__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/today/items/{kind}/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo Item */
+        delete: operations["undo_item_api_today_items__kind___company_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3439,6 +3507,14 @@ export interface components {
             /** Basis */
             basis: string;
         };
+        /** SnoozeIn */
+        SnoozeIn: {
+            /**
+             * Days
+             * @default 3
+             */
+            days: number;
+        };
         /** SourceDocumentRef */
         SourceDocumentRef: {
             /** Url */
@@ -3530,6 +3606,86 @@ export interface components {
         /** StageUpdate */
         StageUpdate: {
             stage: components["schemas"]["CompanyStage"];
+        };
+        /**
+         * TodayDraft
+         * @description The next message to send to the contact, as already drafted.
+         */
+        TodayDraft: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Channel */
+            channel: string;
+            /** Sequence Index */
+            sequence_index: number;
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body: string;
+        };
+        /** TodayItem */
+        TodayItem: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["TodayKind"];
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Domain */
+            domain: string;
+            /** Homepage Title */
+            homepage_title?: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Stage */
+            stage: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Last Contact At */
+            last_contact_at?: string | null;
+            /** Days Since Contact */
+            days_since_contact?: number | null;
+            role?: components["schemas"]["TodayRole"] | null;
+            contact?: components["schemas"]["NextStepContact"] | null;
+            draft?: components["schemas"]["TodayDraft"] | null;
+        };
+        /**
+         * TodayKind
+         * @enum {string}
+         */
+        TodayKind: "reply" | "interview" | "follow_up" | "reach_out";
+        /** TodayQueue */
+        TodayQueue: {
+            /** Items */
+            items?: components["schemas"]["TodayItem"][];
+            /**
+             * Snoozed
+             * @default 0
+             */
+            snoozed: number;
+        };
+        /** TodayRole */
+        TodayRole: {
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
+            /** Fit Reason */
+            fit_reason?: string | null;
+            /** Match Score */
+            match_score?: number | null;
+            /** Match Band */
+            match_band?: string | null;
         };
         /** TokenPair */
         TokenPair: {
@@ -5971,6 +6127,137 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DiscoverQueryResultsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_queue_api_today_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    snooze_item_api_today_items__kind___company_id__snooze_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                kind: components["schemas"]["TodayKind"];
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnoozeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_item_api_today_items__kind___company_id__done_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                kind: components["schemas"]["TodayKind"];
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_item_api_today_items__kind___company_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                kind: components["schemas"]["TodayKind"];
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
