@@ -50,7 +50,11 @@ const STATUS: Record<EmailStatus, Omit<EmailTrust, "detail">> = {
   },
 };
 
-const PROVIDER_LABEL: Record<string, string> = { hunter: "Hunter", apollo: "Apollo" };
+const PROVIDER_LABEL: Record<string, string> = {
+  hunter: "Hunter",
+  apollo: "Apollo",
+  prospeo: "Prospeo",
+};
 
 type TrustFields = Pick<
   Person,
