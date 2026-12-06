@@ -25,13 +25,13 @@ export const CONNECT_STEPS: Record<ConnectStepId, ConnectStepContent> = {
   contactData: {
     title: "Find verified emails",
     why:
-      "When research finds the right person at a company, Apollo or Hunter looks up their " +
-      "work email so your message reaches them. Connect either one, or both. Hunter's free " +
+      "When research finds the right person at a company, Apollo, Hunter or Prospeo looks up " +
+      "their work email so your message reaches them. Connect any of them. Hunter's free " +
       "plan covers 50 lookups a month.",
     later:
       "Everything else works without one, you'd just find emails yourself. Connect one any " +
       "time from Integrations in the sidebar.",
-    providers: ["apollo", "hunter"],
+    providers: ["apollo", "hunter", "prospeo"],
   },
 };
 

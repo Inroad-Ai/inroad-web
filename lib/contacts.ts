@@ -24,17 +24,22 @@ export function contactSourceLabel(source: string | null): string {
   if (source.startsWith("job-posting")) return "the job posting";
   if (source.startsWith("hunter")) return "your Hunter key";
   if (source.startsWith("apollo")) return "your Apollo key";
+  if (source.startsWith("prospeo")) return "your Prospeo key";
   if (source.startsWith("linkedin-search")) {
     return source.includes("+hunter")
       ? "a LinkedIn search, email from your Hunter key"
       : source.includes("+apollo")
         ? "a LinkedIn search, email from your Apollo key"
-        : "a LinkedIn search";
+        : source.includes("+prospeo")
+          ? "a LinkedIn search, email from your Prospeo key"
+          : "a LinkedIn search";
   }
   const enriched = source.includes("+hunter")
     ? ", email from your Hunter key"
     : source.includes("+apollo")
       ? ", email from your Apollo key"
-      : "";
+      : source.includes("+prospeo")
+        ? ", email from your Prospeo key"
+        : "";
   return `the company's site${enriched}`;
 }
