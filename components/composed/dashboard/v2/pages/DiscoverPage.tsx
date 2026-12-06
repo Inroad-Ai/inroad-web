@@ -48,6 +48,11 @@ export function DiscoverPage() {
       <div className="sub">
         Paste a company website to get a brief, or let your profile find companies for you.
       </div>
+      <div style={{ marginTop: 16 }}>
+        <Btn kind="p" icon="arrow" end onClick={runMatch} disabled={matchBusy}>
+          {matchBusy ? "Starting..." : "Find companies for me"}
+        </Btn>
+      </div>
 
       <form
         onSubmit={submit}
