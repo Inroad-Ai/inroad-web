@@ -1275,3 +1275,70 @@ export async function startOAuth(
 
   return unwrap(result, CONNECTIONS_UNREACHABLE).authorize_url;
 }
+
+// --- today ---
+
+export type TodayItem = components["schemas"]["TodayItem"];
+/** The schema marks defaulted fields optional; the client fills them in. */
+export interface TodayQueue {
+  items: TodayItem[];
+  snoozed: number;
+}
+export type TodayKind = components["schemas"]["TodayKind"];
+
+const TODAY_UNREACHABLE = "Could not reach your Today list.";
+
+export async function fetchTodayQueue(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<TodayQueue> {
+  const result = await client.GET("/api/today", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  const queue = unwrap(result, TODAY_UNREACHABLE);
+  return { items: queue.items ?? [], snoozed: queue.snoozed ?? 0 };
+}
+
+export async function snoozeTodayItem(
+  kind: TodayKind,
+  companyId: string,
+  days: number,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/today/items/{kind}/{company_id}/snooze", {
+    params: { path: { kind, company_id: companyId } },
+    body: { days },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
+}
+
+export async function finishTodayItem(
+  kind: TodayKind,
+  companyId: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/today/items/{kind}/{company_id}/done", {
+    params: { path: { kind, company_id: companyId } },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
+}
+
+/** Undoes a snooze or done. */
+export async function undoTodayItem(
+  kind: TodayKind,
+  companyId: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE("/api/today/items/{kind}/{company_id}", {
+    params: { path: { kind, company_id: companyId } },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
+}
