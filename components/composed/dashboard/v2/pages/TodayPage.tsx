@@ -50,6 +50,11 @@ export function TodayPage() {
             ? "Here is what is worth doing today. Everything else can wait."
             : "Nothing is waiting on you right now."}
         </div>
+        {moves.length > 0 ? (
+          <div style={{ marginTop: 18 }}>
+            <FindCompaniesActions />
+          </div>
+        ) : null}
 
         <Section title="Today" style={{ marginTop: 28 }}>
           {moves.length === 0 ? (

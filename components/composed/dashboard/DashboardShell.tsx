@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useState, type ReactNode } from "react";
 
+import { useDiscoverChips, useDiscoverQueries } from "@/hooks/useDiscoverQueries";
 import { useProfile } from "@/hooks/useProfile";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
@@ -96,12 +97,25 @@ const NAV: { group: string | null; items: NavEntry[] }[] = [
   },
 ];
 
+// The title of the search card the page was opened from, read from the URL.
+function ResultsCrumb() {
+  const slug = useSearchParams().get("slug");
+  const { chips } = useDiscoverChips();
+  const { queries } = useDiscoverQueries();
+  const card = chips.find((c) => c.slug === slug) ?? queries.find((q) => q.slug === slug);
+  return (
+    <>
+      Find companies / <b>{card?.label ?? "Results"}</b>
+    </>
+  );
+}
+
 function crumbFor(path: string): ReactNode {
   if (path.startsWith("/research/results")) {
     return (
-      <>
-        Find companies / <b>Funded fintechs in the EU</b>
-      </>
+      <Suspense fallback={<>Find companies</>}>
+        <ResultsCrumb />
+      </Suspense>
     );
   }
   if (path.startsWith("/companies/pipeline")) return <b>Stages</b>;
