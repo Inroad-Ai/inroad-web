@@ -192,6 +192,36 @@ export async function fetchCompanies(
   return unwrap(result, COMPANIES_UNREACHABLE) as CompanyListResponse;
 }
 
+/** Starts research for saved companies, one job each; returns how many started. */
+export async function startResearchBatch(
+  domains: string[],
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<{ started: number; skipped?: string[] }> {
+  const result = await client.POST("/api/companies/research-batch", {
+    body: { domains },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+/** State of the caller's latest research of a domain; null when there is none. */
+export async function fetchResearchStatus(
+  domain: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const result = await client.GET("/api/companies/research/status", {
+    params: { query: { domain } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  if (result.response.status === 404) return null;
+  return unwrap(result, COMPANIES_UNREACHABLE).status;
+}
+
 /** The saved row plus its latest dossier and research trail. */
 export async function fetchCompany(
   companyId: string,

@@ -7,9 +7,11 @@ import { fetchCompanies } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { SESSION_EXPIRED, cleanRoleTitle, describeHiring } from "@/lib/companies";
 import { companyDisplayName } from "@/lib/company-brief";
+import { fitTag } from "@/lib/fit";
 import { formatRelativeDays, plural } from "@/lib/format";
 import { companyFunding } from "@/lib/funding";
 import type { Company, CompanySort } from "@/lib/types";
+import { useBatchResearch } from "@/lib/use-batch-research";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Notice } from "@/components/ui/Notice";
 import { PIPELINE_STAGES, STAGE_LABEL, type PipelineStage } from "@/components/ui/StatusBadge";
@@ -90,6 +92,7 @@ export function CompaniesPage() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelQuery, setPanelQuery] = useState("");
   const [importNote, setImportNote] = useState("");
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const fileInput = useRef<HTMLInputElement>(null);
 
   // Results by query. A tab you have already opened shows instantly while a
@@ -99,6 +102,7 @@ export function CompaniesPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const refreshQuietly = useCallback(() => setRefreshKey((value) => value + 1), []);
+  const research = useBatchResearch(refreshQuietly);
 
   const key = `${stage}|${search}|${sort}|${page}`;
   const cached = cache.current.get(key) ?? null;
@@ -229,6 +233,15 @@ export function CompaniesPage() {
     });
   }
 
+  function toggleSelected(domain: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(domain)) next.delete(domain);
+      else next.add(domain);
+      return next;
+    });
+  }
+
   function addColumn(id: string) {
     setExtraIds((current) => (current.includes(id) ? current : [...current, id]));
     setPanelOpen(false);
@@ -265,7 +278,10 @@ export function CompaniesPage() {
   const extras = extraIds
     .map((id) => EXTRA_COLUMNS.find((column) => column.id === id))
     .filter((column): column is ExtraColumn => Boolean(column));
-  const colSpan = 8 + extras.length;
+  const colSpan = 9 + extras.length;
+  const shownDomains = items.map((company) => company.domain);
+  const chosenDomains = shownDomains.filter((domain) => selected.has(domain));
+  const researching = Object.values(research.progress).includes("running");
   const panelColumns = EXTRA_COLUMNS.filter(
     (column) =>
       !extraIds.includes(column.id) &&
@@ -298,6 +314,20 @@ export function CompaniesPage() {
           aria-label="Import companies from a CSV file"
           onChange={onImport}
         />
+        <Btn
+          icon="search"
+          disabled={chosenDomains.length === 0 || researching}
+          onClick={() => void research.start(chosenDomains)}
+        >
+          Research selected{chosenDomains.length > 0 ? ` (${chosenDomains.length})` : ""}
+        </Btn>
+        <Btn
+          icon="search"
+          disabled={shownDomains.length === 0 || researching}
+          onClick={() => void research.start(shownDomains)}
+        >
+          Research all
+        </Btn>
         <FindCompaniesActions>
           <Btn icon="up" onClick={() => fileInput.current?.click()}>
             Import
@@ -308,6 +338,12 @@ export function CompaniesPage() {
       {importNote ? (
         <div style={{ marginTop: 14 }}>
           <Notice boxed>{importNote}</Notice>
+        </div>
+      ) : null}
+
+      {research.error ? (
+        <div style={{ marginTop: 14 }}>
+          <Notice boxed>{research.error}</Notice>
         </div>
       ) : null}
 
@@ -463,6 +499,18 @@ export function CompaniesPage() {
           <table className="t">
             <thead>
               <tr>
+                <th style={{ width: 36 }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all companies on this page"
+                    checked={
+                      shownDomains.length > 0 && chosenDomains.length === shownDomains.length
+                    }
+                    onChange={(event) =>
+                      setSelected(event.target.checked ? new Set(shownDomains) : new Set())
+                    }
+                  />
+                </th>
                 <th style={{ width: 280 }}>
                   <Th icon="building">Company</Th>
                 </th>
@@ -544,8 +592,18 @@ export function CompaniesPage() {
                 items.map((company) => {
                   const hiring = describeHiring(company);
                   const funding = companyFunding(company);
+                  const fit = fitTag(company.fit_score);
+                  const state = research.progress[company.domain];
                   return (
                     <tr key={company.id}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${company.domain}`}
+                          checked={selected.has(company.domain)}
+                          onChange={() => toggleSelected(company.domain)}
+                        />
+                      </td>
                       <td>
                         <Link href={`/companies/${company.id}`} className="row">
                           <CompanyLogo logoUrl={company.logo_url} seed={company.domain} size="sm" />
@@ -555,10 +613,34 @@ export function CompaniesPage() {
                           </div>
                         </Link>
                       </td>
-                      <td className={company.matched_role_title ? "m" : "faint"}>
-                        {company.matched_role_title
-                          ? cleanRoleTitle(company.matched_role_title)
-                          : "-"}
+                      <td>
+                        <div className={company.matched_role_title ? "m" : "faint"}>
+                          {company.matched_role_title
+                            ? cleanRoleTitle(company.matched_role_title)
+                            : "-"}
+                        </div>
+                        {fit ? (
+                          <div className="row wrap" style={{ gap: 6, marginTop: 4 }}>
+                            <Tag tone={fit.tone}>
+                              {fit.label} · {company.fit_score}%
+                            </Tag>
+                            {company.matched_role_url ? (
+                              <a
+                                href={company.matched_role_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="xs"
+                              >
+                                View posting
+                              </a>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {company.fit_reasons?.length ? (
+                          <div className="xs faint" style={{ marginTop: 2 }}>
+                            {company.fit_reasons.join(" · ")}
+                          </div>
+                        ) : null}
                       </td>
                       <td>
                         <Status tone={STAGE_TONE[company.stage]}>
@@ -590,6 +672,23 @@ export function CompaniesPage() {
                         </Link>
                       </td>
                       <td>
+                        {state === "running" ? (
+                          <span className="xs muted" role="status">
+                            Researching...
+                          </span>
+                        ) : state === "done" ? (
+                          <span className="xs" role="status">
+                            Done
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn sm t"
+                            onClick={() => void research.start([company.domain])}
+                          >
+                            {state === "failed" ? "Retry" : "Research"}
+                          </button>
+                        )}{" "}
                         <button
                           type="button"
                           aria-pressed={starred.has(company.id)}
