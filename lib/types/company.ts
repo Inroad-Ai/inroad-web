@@ -303,6 +303,13 @@ export interface Company {
   matched_role_title: string | null;
   matched_role_url: string | null;
   matched_posted_text: string | null;
+  /** 0 to 100 from matching; absent or null on older rows and API versions. */
+  fit_score?: number | null;
+  fit_reasons?: string[] | null;
+  /** "ats_proof" | "domain_check" */
+  verified_via?: string | null;
+  /** "index" | "ats_search" | "register" */
+  match_source?: string | null;
   stage: PipelineStage;
   contacted_at: string | null;
   notes: string | null;

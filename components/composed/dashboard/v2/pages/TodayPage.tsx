@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useProfile } from "@/hooks/useProfile";
+import { useTodayQueue } from "@/hooks/useTodayQueue";
 import { formatAmountUsd, plural } from "@/lib/format";
 
 import { PageNotice } from "../../PageNotice";
@@ -12,9 +13,9 @@ import { useRecentlyFunded } from "../../overview/useRecentlyFunded";
 import { TodayFirstRunPage } from "./TodayFirstRunPage";
 import { TodaySkeleton } from "../../today/TodaySkeleton";
 import { formatToday, greetingFor } from "../../today/today-greeting";
-import { deriveMoves } from "../../today/today-moves";
 import { FindCompaniesActions } from "../../research/FindCompaniesActions";
-import { Btn, Ic, Lm, Section, Status, Tag } from "../kit";
+import { Btn, Ic, Lm, Section, Tag } from "../kit";
+import { TodayTriage } from "./TodayTriage";
 
 const SHOWN_STAGES = ["researched", "contacted", "responded", "interviewing"];
 const FUNDED_SHOWN = 4;
@@ -23,6 +24,7 @@ export function TodayPage() {
   const { state, stats, message, followUps, insights } = useOverviewData();
   const { profile } = useProfile();
   const funded = useRecentlyFunded();
+  const queue = useTodayQueue();
 
   if (state === "loading") return <TodaySkeleton />;
   if (state === "error") return <PageNotice isError>{message}</PageNotice>;
@@ -30,14 +32,14 @@ export function TodayPage() {
   if (!stats) return null;
 
   const metrics = deriveOverviewMetrics(stats);
-  const moves = deriveMoves(insights?.next_steps ?? [], followUps);
+  const waiting = queue.items.length;
   const funnel = metrics.funnel.filter((row) => SHOWN_STAGES.includes(row.stage));
   const now = new Date();
   const name = profile?.first_name;
 
   return (
-    <div className="split" style={{ display: "flex", gap: 44 }}>
-      <div style={{ flex: 1, minWidth: 0, maxWidth: 780 }}>
+    <div style={{ maxWidth: 1080 }}>
+      <div style={{ minWidth: 0 }}>
         <div className="muted sm" style={{ marginBottom: 10 }}>
           {formatToday(now)}
         </div>
@@ -46,46 +48,46 @@ export function TodayPage() {
           {name ? `, ${name}.` : "."}
         </h1>
         <div className="sub">
-          {moves.length > 0
+          {waiting > 0
             ? "Here is what is worth doing today. Everything else can wait."
             : "Nothing is waiting on you right now."}
         </div>
-        {moves.length > 0 ? (
+        {waiting > 0 ? (
           <div style={{ marginTop: 18 }}>
             <FindCompaniesActions />
           </div>
         ) : null}
 
         <Section title="Today" style={{ marginTop: 28 }}>
-          {moves.length === 0 ? (
+          {queue.loading ? (
+            <p className="sm muted">Loading what is waiting on you.</p>
+          ) : queue.error ? (
+            <p className="sm rose">{queue.error}</p>
+          ) : waiting === 0 ? (
             <div style={{ padding: "12px 0" }}>
               <p className="sm muted" style={{ marginBottom: 14 }}>
-                You are caught up. Find companies that fit your profile, or research one yourself.
+                You are caught up
+                {queue.snoozed > 0 ? `, with ${queue.snoozed} snoozed for later` : ""}. Find
+                companies that fit your profile, or research one yourself.
               </p>
               <FindCompaniesActions />
             </div>
           ) : (
-            <div className="list">
-              {moves.map((move, index) => (
-                <div key={move.companyId}>
-                  <Status tone={index === 0 ? "amber" : "teal"} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="m" style={{ fontSize: 15 }}>
-                      {move.title}
-                    </div>
-                    {move.detail ? (
-                      <div className="sm muted" style={{ marginTop: 2 }}>
-                        {move.detail}
-                      </div>
-                    ) : null}
-                  </div>
-                  <Btn kind={index === 0 ? "p sm" : "sm"} href={`/companies/${move.companyId}`}>
-                    Open
-                  </Btn>
-                </div>
-              ))}
-            </div>
+            <TodayTriage items={queue.items} onChange={queue.change} />
           )}
+          {queue.actionError ? (
+            <p className="sm rose" style={{ marginTop: 10 }}>
+              {queue.actionError}
+            </p>
+          ) : null}
+          {queue.undo ? (
+            <div className="sm muted row" style={{ marginTop: 10, gap: 10 }}>
+              {queue.undo.change === "snoozed" ? "Snoozed." : "Marked done."}
+              <Btn kind="sm" onClick={() => void queue.undoLast()}>
+                Undo
+              </Btn>
+            </div>
+          ) : null}
         </Section>
 
         {funded.length > 0 ? (
@@ -154,45 +156,16 @@ export function TodayPage() {
             ) : (
               "Reach out to your first company to start tracking replies. "
             )}
+            {`${plural(stats.total_companies, "company", "companies")} saved${
+              insights?.fitting_roles
+                ? `, ${plural(insights.fitting_roles, "role fits", "roles fit")} you`
+                : ""
+            }. `}
             {followUps.length > 0
               ? `${plural(followUps.length, "company is", "companies are")} waiting on you.`
               : null}
           </div>
         </Section>
-      </div>
-
-      <div
-        className="aside"
-        style={{
-          width: 270,
-          paddingLeft: 36,
-          borderLeft: "1px solid rgb(var(--color-line))",
-          marginTop: 6,
-        }}
-      >
-        <div className="xs faint">Companies saved</div>
-        <div
-          style={{
-            fontSize: 52,
-            fontWeight: 600,
-            letterSpacing: "-.05em",
-            lineHeight: 1,
-            margin: "6px 0 4px",
-          }}
-        >
-          {stats.total_companies}
-        </div>
-        <div className="sm muted">
-          {metrics.added > 0
-            ? `${metrics.added} added in the last 12 weeks`
-            : "Nothing added in the last 12 weeks"}
-        </div>
-        {insights?.fitting_roles ? (
-          <div className="sm muted" style={{ marginTop: 14 }}>
-            <b style={{ color: "rgb(var(--color-ink))" }}>{insights.fitting_roles}</b> roles fit
-            you.
-          </div>
-        ) : null}
       </div>
     </div>
   );
