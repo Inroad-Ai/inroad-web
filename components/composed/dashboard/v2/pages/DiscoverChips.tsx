@@ -11,6 +11,20 @@ import { Ic, Section } from "../kit";
 
 const LINE = "1px solid rgb(var(--color-line))";
 
+// Clamp text to a few lines with an ellipsis instead of cutting mid-word.
+const CLAMP = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  overflow: "hidden",
+  overflowWrap: "anywhere",
+} as const;
+
+const DOT: Record<DiscoverChip["relevance"], string> = {
+  best: "rgb(34 197 94)",
+  good: "rgb(59 130 246)",
+  explore: "rgb(148 163 184)",
+};
+
 /** Search chips built from the user's profile: the best 8, then "Show more". */
 export function DiscoverChips({
   chips,
@@ -55,7 +69,7 @@ export function DiscoverChips({
               style={{
                 display: "grid",
                 gap: 10,
-                gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
               }}
             >
               {shown.map((chip) => (
@@ -64,6 +78,7 @@ export function DiscoverChips({
                   href={`/research/results?slug=${encodeURIComponent(chip.slug)}`}
                   className="row"
                   data-relevance={chip.relevance}
+                  title={`${chip.label}. ${chip.reason}`}
                   style={{
                     gap: 10,
                     padding: "12px 14px",
@@ -73,10 +88,23 @@ export function DiscoverChips({
                   }}
                 >
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span className="m" style={{ display: "block" }}>
+                    <span className="m" style={{ ...CLAMP, WebkitLineClamp: 2 }}>
                       {chip.label}
                     </span>
-                    <span className="xs faint">
+                    <span className="xs faint" style={{ ...CLAMP, WebkitLineClamp: 1 }}>
+                      {isPersonal(chip) ? (
+                        <span
+                          aria-hidden
+                          style={{
+                            display: "inline-block",
+                            width: 7,
+                            height: 7,
+                            borderRadius: "50%",
+                            marginRight: 6,
+                            background: DOT[chip.relevance],
+                          }}
+                        />
+                      ) : null}
                       {isPersonal(chip) ? `${relevanceLabel(chip.relevance)} · ` : ""}
                       {chip.reason}
                     </span>

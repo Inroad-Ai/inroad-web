@@ -192,6 +192,36 @@ export async function fetchCompanies(
   return unwrap(result, COMPANIES_UNREACHABLE) as CompanyListResponse;
 }
 
+/** Starts research for saved companies, one job each; returns how many started. */
+export async function startResearchBatch(
+  domains: string[],
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<{ started: number; skipped?: string[] }> {
+  const result = await client.POST("/api/companies/research-batch", {
+    body: { domains },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+/** State of the caller's latest research of a domain; null when there is none. */
+export async function fetchResearchStatus(
+  domain: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const result = await client.GET("/api/companies/research/status", {
+    params: { query: { domain } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  if (result.response.status === 404) return null;
+  return unwrap(result, COMPANIES_UNREACHABLE).status;
+}
+
 /** The saved row plus its latest dossier and research trail. */
 export async function fetchCompany(
   companyId: string,
@@ -1274,4 +1304,71 @@ export async function startOAuth(
   });
 
   return unwrap(result, CONNECTIONS_UNREACHABLE).authorize_url;
+}
+
+// --- today ---
+
+export type TodayItem = components["schemas"]["TodayItem"];
+/** The schema marks defaulted fields optional; the client fills them in. */
+export interface TodayQueue {
+  items: TodayItem[];
+  snoozed: number;
+}
+export type TodayKind = components["schemas"]["TodayKind"];
+
+const TODAY_UNREACHABLE = "Could not reach your Today list.";
+
+export async function fetchTodayQueue(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<TodayQueue> {
+  const result = await client.GET("/api/today", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  const queue = unwrap(result, TODAY_UNREACHABLE);
+  return { items: queue.items ?? [], snoozed: queue.snoozed ?? 0 };
+}
+
+export async function snoozeTodayItem(
+  kind: TodayKind,
+  companyId: string,
+  days: number,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/today/items/{kind}/{company_id}/snooze", {
+    params: { path: { kind, company_id: companyId } },
+    body: { days },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
+}
+
+export async function finishTodayItem(
+  kind: TodayKind,
+  companyId: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/today/items/{kind}/{company_id}/done", {
+    params: { path: { kind, company_id: companyId } },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
+}
+
+/** Undoes a snooze or done. */
+export async function undoTodayItem(
+  kind: TodayKind,
+  companyId: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE("/api/today/items/{kind}/{company_id}", {
+    params: { path: { kind, company_id: companyId } },
+    headers: authHeaders(accessToken),
+  });
+
+  if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
 }
