@@ -26,6 +26,8 @@ function headline(scan: FirstMatchScan, elapsed: number): string {
 const STAGE_LINE: Record<string, string> = {
   searching: "Searching job boards for openings that fit you.",
   ranking: "Checking that each opening is real and ranking them for you.",
+  researching:
+    "Reading each company's site, open roles, people and news, so your first look is complete.",
 };
 
 function StatusRow({ icon, title, line }: { icon: ReactNode; title: string; line: string }) {
@@ -66,7 +68,11 @@ export function LaunchStatusCard({ scan, revealed }: { scan: FirstMatchScan; rev
       {scan.status === "searching" ? (
         <StatusRow
           icon={spinner}
-          title="Searching for companies that fit your profile"
+          title={
+            scan.stage === "researching" && scan.found
+              ? `${scan.found === 1 ? "1 company fits" : `${scan.found} companies fit`} you. Researching now`
+              : "Searching for companies that fit your profile"
+          }
           line={`${STAGE_LINE[scan.stage ?? "searching"] ?? STAGE_LINE.searching} ${USUAL_SCAN_SENTENCE}.`}
         />
       ) : null}
@@ -84,6 +90,16 @@ export function LaunchStatusCard({ scan, revealed }: { scan: FirstMatchScan; rev
               : "Nothing new fit your profile this time. You can run another scan or research any company by its website from Research."
           }
         />
+      ) : null}
+      {scan.status === "empty" && scan.suggestions.length > 0 ? (
+        <div className="mt-0.5 rounded-nest bg-surface-raised px-4 py-4">
+          <p className="text-sm font-sans-bold text-ink">What would help</p>
+          <ul className="mt-2 grid gap-1.5 text-sm text-ink-muted">
+            {scan.suggestions.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {scan.status === "timedOut" ? (
         <StatusRow

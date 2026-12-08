@@ -1,27 +1,24 @@
 "use client";
 
 import { SelectableCard } from "@/components/ui/SelectableCard";
-import { REGION_OPTIONS, type RegionOption } from "@/lib/onboarding";
+import {
+  REGION_OPTIONS,
+  normalizeRegions,
+  toggleRegion,
+  type RegionOption,
+} from "@/lib/onboarding";
 
 /** Click-only relocation regions, shown once "Open to relocation" is picked. */
 export function RegionPicker({
-  selected,
+  selected: chosen,
   onChange,
 }: {
   selected: RegionOption[];
   onChange: (next: RegionOption[]) => void;
 }) {
+  const selected = normalizeRegions(chosen);
   const anywhere = selected.includes("worldwide");
-
-  // "Anywhere" replaces the specific regions, and a specific region replaces it.
-  function toggle(region: RegionOption) {
-    if (region === "worldwide") {
-      onChange(anywhere ? [] : ["worldwide"]);
-      return;
-    }
-    const rest = selected.filter((value) => value !== "worldwide");
-    onChange(rest.includes(region) ? rest.filter((value) => value !== region) : [...rest, region]);
-  }
+  const toggle = (region: RegionOption) => onChange(toggleRegion(selected, region));
 
   return (
     <div role="group" aria-labelledby="relocation-regions-label">

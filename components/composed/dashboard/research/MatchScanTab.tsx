@@ -19,7 +19,7 @@ export function MatchScanTab({ scans }: { scans: ReturnType<typeof useMatchScans
     <div className="flex flex-col gap-6">
       <DashboardPanel
         title="Find companies for me"
-        description="Searches current openings against your target roles, skills, location and work preference, checks each company is real and hiring, and saves up to 5 that fit."
+        description="Searches current openings against your target roles, skills, location and work preference, checks each company is real and hiring, and saves up to 3 that fit."
       >
         <div className="flex flex-wrap items-center gap-4">
           <Button size="lg" onClick={runMatch} disabled={matchBusy} icon={<TargetIcon />}>

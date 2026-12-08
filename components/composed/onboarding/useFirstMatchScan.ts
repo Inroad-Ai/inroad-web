@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ApiError, fetchCompany, getLatestMatchRun, startMatchRun } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { companyDisplayName } from "@/lib/company-brief";
-import { followMatchRun } from "@/lib/match-scan";
+import { followMatchRun, isFirstRunReady } from "@/lib/match-scan";
 
 const MAX_SHOWN_MATCHES = 5;
 
@@ -18,9 +18,9 @@ export interface MatchedCompany {
 }
 
 export type FirstMatchScan =
-  | { status: "searching"; startedAt: number; stage?: string }
+  | { status: "searching"; startedAt: number; stage?: string; found?: number }
   | { status: "matched"; total: number; companies: MatchedCompany[] }
-  | { status: "empty"; notes: string[] }
+  | { status: "empty"; notes: string[]; suggestions: string[] }
   | { status: "timedOut" }
   | { status: "failed"; message: string };
 
@@ -82,12 +82,20 @@ export function useFirstMatchScan(): { scan: FirstMatchScan; retry: () => void }
         return { status: "failed", message: "Your session expired. Sign in again to run this." };
 
       const started = await runToFollow(token, signal, attempt > 0);
+      let firstMatchAt: number | null = null;
       const result = await followMatchRun(started.id, token, {
         signal,
-        until: (run) => run.matched_company_ids.length > 0,
+        until: (run) => {
+          if (firstMatchAt === null && run.matched_company_ids.length > 0) {
+            firstMatchAt = Date.now();
+          }
+          return isFirstRunReady(run, firstMatchAt, Date.now());
+        },
         onPoll: (run) =>
           setScan((current) =>
-            current.status === "searching" ? { ...current, stage: run.stage } : current,
+            current.status === "searching"
+              ? { ...current, stage: run.stage, found: run.matched_company_ids.length }
+              : current,
           ),
       });
       if (!result) return { status: "timedOut" };
@@ -95,7 +103,12 @@ export function useFirstMatchScan(): { scan: FirstMatchScan; retry: () => void }
       if (result.status === "failed" && ids.length === 0) {
         return { status: "failed", message: result.error ?? "The match scan could not complete." };
       }
-      if (ids.length === 0) return { status: "empty", notes: result.notes ?? [] };
+      if (ids.length === 0)
+        return {
+          status: "empty",
+          notes: result.notes ?? [],
+          suggestions: result.suggestions ?? [],
+        };
       return {
         status: "matched",
         total: ids.length,

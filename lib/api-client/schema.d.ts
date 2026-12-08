@@ -2357,6 +2357,8 @@ export interface components {
             left_out?: components["schemas"]["LeftOut"][];
             /** Notes */
             notes?: string[];
+            /** Suggestions */
+            suggestions?: string[];
             /**
              * Stage
              * @default searching

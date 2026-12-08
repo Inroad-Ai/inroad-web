@@ -11,16 +11,15 @@ import { applyResumeFields, type FormState, type ResumeState } from "./onboardin
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_RESUME_TYPES = new Set([
   "application/pdf",
-  "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
 export const DOCUMENT_ACCEPT =
-  ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 function validateResumeFile(file: File): string | null {
   const extension = file.name.split(".").pop()?.toLowerCase();
-  const acceptedExtension = extension === "pdf" || extension === "doc" || extension === "docx";
+  const acceptedExtension = extension === "pdf" || extension === "docx";
   if (!ACCEPTED_RESUME_TYPES.has(file.type) && !acceptedExtension) {
     return "File must be PDF or DOCX.";
   }

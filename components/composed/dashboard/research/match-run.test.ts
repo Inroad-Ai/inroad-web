@@ -42,6 +42,7 @@ describe("runFromResult", () => {
       checked: 0,
       leftOut: [],
       notes: [],
+      suggestions: [],
       timedOut: false,
       matchedCompanyIds: ["c1"],
     });
