@@ -862,6 +862,11 @@ export async function resetLearning(accessToken: string): Promise<Learning> {
 export type DiscoverQuery = components["schemas"]["DiscoverQueryOut"];
 export type DiscoverResultItem = components["schemas"]["DiscoverResultItem"];
 export type DiscoverQueryResults = components["schemas"]["DiscoverQueryResultsOut"];
+export type ScoreBreakdown = components["schemas"]["ScoreBreakdown"];
+export type AvailableFilters = components["schemas"]["AvailableFilters"];
+export type LiveSearch = components["schemas"]["LiveSearchOut"];
+export type SaveDiscoverItem = components["schemas"]["SaveResultItem"];
+export type SaveDiscoverResult = components["schemas"]["SaveResultsOut"];
 
 const DISCOVER_UNREACHABLE = "Could not reach the discover service.";
 
@@ -896,9 +901,10 @@ export async function fetchDiscoverQueryResults(
   slug: string,
   accessToken: string,
   signal?: AbortSignal,
+  refresh = false,
 ): Promise<DiscoverQueryResults> {
   const result = await client.POST("/api/discover/query-results", {
-    body: { slug },
+    body: { slug, refresh },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -913,6 +919,49 @@ export async function fetchDiscoverQueryResults(
       "discover_unavailable",
     );
   }
+  return unwrap(result, DISCOVER_UNREACHABLE);
+}
+
+/** Starts the slower background search for a chip; returns its run id. */
+export async function startChipLiveSearch(
+  slug: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const result = await client.POST("/api/discover/query-results/live-search", {
+    body: { slug },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, DISCOVER_UNREACHABLE).run_id;
+}
+
+/** Where a live search is, and its companies once done. */
+export async function fetchChipLiveSearch(
+  runId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<LiveSearch> {
+  const result = await client.GET("/api/discover/query-results/live-search/{run_id}", {
+    params: { path: { run_id: runId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, DISCOVER_UNREACHABLE);
+}
+
+/** Saves chosen results to the user's companies, and can start their research. */
+export async function saveDiscoverResults(
+  items: SaveDiscoverItem[],
+  research: boolean,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SaveDiscoverResult> {
+  const result = await client.POST("/api/discover/query-results/save", {
+    body: { items, research },
+    headers: authHeaders(accessToken),
+    signal,
+  });
   return unwrap(result, DISCOVER_UNREACHABLE);
 }
 

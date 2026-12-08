@@ -41,13 +41,14 @@ export function useDiscoverChips() {
   };
 }
 
-/** Results for one card, ranked for the signed-in user. Reloads when the slug changes. */
-export function useDiscoverQueryResults(slug: string | null) {
+/** Results for one card, ranked for the signed-in user. Reloads when the slug changes;
+ * a refreshKey above 0 skips the saved answer and searches again. */
+export function useDiscoverQueryResults(slug: string | null, refreshKey = 0) {
   const { data, loading, error } = useAsyncResource<DiscoverQueryResults | null>(
     null,
     (token, signal) =>
-      slug ? fetchDiscoverQueryResults(slug, token, signal) : Promise.resolve(null),
-    [slug],
+      slug ? fetchDiscoverQueryResults(slug, token, signal, refreshKey > 0) : Promise.resolve(null),
+    [slug, refreshKey],
     "Could not run this search.",
   );
 

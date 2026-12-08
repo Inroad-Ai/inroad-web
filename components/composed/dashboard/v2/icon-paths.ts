@@ -13,6 +13,7 @@ export const ICON_PATHS: Record<string, string> = {
   sliders: String.raw`<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>`,
   bell: String.raw`<path d="M6 17v-6a6 6 0 1 1 12 0v6l1.6 2H4.4z"/><path d="M10 21.5h4"/>`,
   plus: String.raw`<path d="M12 5v14M5 12h14"/>`,
+  refresh: String.raw`<path d="M20 12a8 8 0 1 1-2.400-5.700"/><path d="M20 4v4.500h-4.500"/>`,
   check: String.raw`<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
   arrow: String.raw`<path d="M5 12h14M13 6l6 6-6 6"/>`,
   chev: String.raw`<path d="m9 6 6 6-6 6"/>`,
