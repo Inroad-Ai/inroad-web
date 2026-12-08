@@ -135,6 +135,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/research-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Research Batch
+         * @description Starts research for companies already in the caller's list, one job each.
+         *
+         *     Only saved domains are accepted, so this cannot spend research on
+         *     arbitrary domains. Others come back in skipped.
+         */
+        post: operations["research_batch_api_companies_research_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/research/status": {
         parameters: {
             query?: never;
@@ -1513,7 +1536,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "role" | "location" | "workplace" | "region" | "skill" | "starter";
+            kind: "role" | "location" | "workplace" | "region" | "skill" | "starter" | "ai";
             /** Reason */
             reason: string;
             /**
@@ -1568,6 +1591,14 @@ export interface components {
             matched_role_url?: string | null;
             /** Matched Posted Text */
             matched_posted_text?: string | null;
+            /** Fit Score */
+            fit_score?: number | null;
+            /** Fit Reasons */
+            fit_reasons?: string[] | null;
+            /** Verified Via */
+            verified_via?: string | null;
+            /** Match Source */
+            match_source?: string | null;
             stage: components["schemas"]["CompanyStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -1750,6 +1781,14 @@ export interface components {
             matched_role_url?: string | null;
             /** Matched Posted Text */
             matched_posted_text?: string | null;
+            /** Fit Score */
+            fit_score?: number | null;
+            /** Fit Reasons */
+            fit_reasons?: string[] | null;
+            /** Verified Via */
+            verified_via?: string | null;
+            /** Match Source */
+            match_source?: string | null;
             stage: components["schemas"]["CompanyStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -3295,6 +3334,18 @@ export interface components {
          * @enum {string}
          */
         RegionOption: "pakistan" | "middle_east" | "gulf_saudi" | "uae" | "europe" | "uk" | "us" | "canada" | "worldwide";
+        /** ResearchBatchIn */
+        ResearchBatchIn: {
+            /** Domains */
+            domains: string[];
+        };
+        /** ResearchBatchOut */
+        ResearchBatchOut: {
+            /** Started */
+            started: number;
+            /** Skipped */
+            skipped?: string[];
+        };
         /**
          * ResearchCoverage
          * @description What research did for one category - never a claim about the
@@ -3996,6 +4047,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    research_batch_api_companies_research_batch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchBatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchBatchOut"];
                 };
             };
             /** @description Validation Error */
