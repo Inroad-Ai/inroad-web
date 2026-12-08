@@ -26,21 +26,40 @@ export const USUAL_SCAN_TIMING = usualScanTiming();
 export const USUAL_SCAN_SENTENCE = `${USUAL_SCAN_TIMING.charAt(0).toUpperCase()}${USUAL_SCAN_TIMING.slice(1)}`;
 
 // The poll budget outlasts the slowest scans: p90 plus a margin, but never less than the
-// API's own ceiling (discovery up to 180 s plus queue time), so a scan the API still allows is
+// API's own ceiling (two discoveries of up to 180 s each, plus queue time), so a scan the API still allows is
 // not abandoned. The first match is saved before its research, so a short interval shows it
 // promptly.
 const MATCH_POLL_INTERVAL_MS = 1500;
 const MATCH_POLL_MARGIN_SECONDS = 60;
-const API_SCAN_CEILING_SECONDS = 210;
+const API_SCAN_CEILING_SECONDS = 400;
+/** After the first match is saved, how long the first run waits for one company to finish
+ * its research before showing the matches anyway. Nobody waits on a slow site forever. */
+export const FIRST_RESEARCH_WAIT_MS = 150_000;
 const MATCH_POLL_MAX_ATTEMPTS = Math.ceil(
-  (Math.max(API_SCAN_CEILING_SECONDS, SCAN_TIMING.p90Seconds + MATCH_POLL_MARGIN_SECONDS) * 1000) /
+  (Math.max(API_SCAN_CEILING_SECONDS, SCAN_TIMING.p90Seconds + MATCH_POLL_MARGIN_SECONDS) * 1000 +
+    FIRST_RESEARCH_WAIT_MS) /
     MATCH_POLL_INTERVAL_MS,
 );
-// Research of five companies runs in parallel, a few minutes at most.
+// Research of the matched companies runs in parallel, a few minutes at most.
 const RESEARCH_PROGRESS_INTERVAL_MS = 3000;
 const RESEARCH_PROGRESS_MAX_ATTEMPTS = 120;
 
 export const isMatchRunActive = isRunActive;
+
+/** The first run is worth showing once a matched company has its research (people, news,
+ * jobs), so the user opens a full page, not a bare card. Past the wait, matches are shown
+ * as they are and the research carries on in the background. */
+export function isFirstRunReady(
+  run: Pick<MatchRunResult, "matched_company_ids" | "researched_company_ids">,
+  firstMatchAt: number | null,
+  now: number,
+  waitMs = FIRST_RESEARCH_WAIT_MS,
+): boolean {
+  if (run.researched_company_ids.length > 0) return true;
+  return (
+    run.matched_company_ids.length > 0 && firstMatchAt !== null && now - firstMatchAt >= waitMs
+  );
+}
 
 export function elapsedTimingLabel(elapsedSeconds: number): string {
   return elapsedSeconds > SCAN_TIMING.p90Seconds

@@ -14,7 +14,7 @@ import type { UploadState } from "@/lib/onboarding";
 import { toFormFields, type ParsedFields } from "@/lib/resume";
 
 const ACCEPTED_RESUME_FILES =
-  ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export function ResumeManager({
   hasResume,
