@@ -4,9 +4,9 @@ import { Logo } from "@/components/ui/Logo";
 import { SECTION_IDS } from "@/lib/landing/sections";
 
 const PRODUCT_LINKS = [
-  { label: "The story", id: SECTION_IDS.story },
-  { label: "Features", id: SECTION_IDS.features },
-  { label: "Pricing", id: SECTION_IDS.pricing },
+  { label: "Journeys", id: SECTION_IDS.journeys },
+  { label: "How it works", id: SECTION_IDS.how },
+  { label: "What you can trust", id: SECTION_IDS.trust },
   { label: "FAQ", id: SECTION_IDS.faq },
 ] as const;
 
@@ -31,8 +31,7 @@ export function Footer() {
             <Logo />
           </a>
           <p className="mt-4 max-w-xs text-ink-muted">
-            Get an inroad, not a rejection email. A research and outreach copilot for the
-            candidate&apos;s side of hiring.
+            Tell us what you want. We will find the right people.
           </p>
         </div>
         <nav aria-label="Product">
