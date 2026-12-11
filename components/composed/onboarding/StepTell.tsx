@@ -43,6 +43,11 @@ export function StepTell({
             value={about}
             onChange={(e) => onChange({ about: e.target.value })}
           />
+          {unreadable ? (
+            <Notice boxed className="mt-3">
+              We did not understand that. Write a few words about what you do.
+            </Notice>
+          ) : null}
         </div>
         <div>
           <label htmlFor="goal" className="text-base font-sans-semibold text-ink">
@@ -72,9 +77,6 @@ export function StepTell({
             ))}
           </div>
         </div>
-        {unreadable ? (
-          <Notice boxed>We did not understand that. Try again or pick a starter below.</Notice>
-        ) : null}
         {error ? <Notice boxed>{error}</Notice> : null}
       </div>
     </div>

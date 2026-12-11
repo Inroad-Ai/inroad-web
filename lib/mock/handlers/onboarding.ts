@@ -72,7 +72,8 @@ route("POST", "/api/onboarding/understand", ({ body, user }) => {
   if (!user) return unauthorized();
   const { about = "", goal = "" } = (body ?? {}) as { about?: string; goal?: string };
   const letters = about.replace(/[^a-z]/gi, "");
-  if (about.trim().split(/\s+/).length < 2 || letters.length < 8) {
+  // Only gibberish (too short or no vowels, e.g. "asdf") is unreadable.
+  if (letters.length < 3 || !/[aeiou]/i.test(letters)) {
     return fail(422, "unreadable", "We did not understand that.");
   }
 
