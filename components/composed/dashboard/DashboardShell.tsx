@@ -13,7 +13,7 @@ import { ResearchRunsProvider } from "@/lib/research-runs";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { ThemeMenu } from "./ThemeMenu";
-import { Av, Ic } from "./v2/kit";
+import { Av, Ic } from "@/components/ui/kit";
 
 interface NavEntry {
   icon: string;
@@ -158,7 +158,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <ResearchRunsProvider>
-      <div className="v2 ui-quiet">
+      <div className="dash ui-quiet">
         <div className="shell">
           {navOpen ? (
             <button

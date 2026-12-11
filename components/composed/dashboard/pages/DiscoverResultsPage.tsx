@@ -12,8 +12,8 @@ import { filterText } from "@/lib/discover-queries";
 import { useResearchRuns, type ResearchRun } from "@/lib/research-runs";
 import { Notice } from "@/components/ui/Notice";
 
-import { useCompanyIdsByDomain } from "../../research/useCompanyIdsByDomain";
-import { Bar, Btn, Ic, Lm } from "../kit";
+import { useCompanyIdsByDomain } from "../research/useCompanyIdsByDomain";
+import { Bar, Btn, Ic, Lm } from "@/components/ui/kit";
 
 const SIGNAL_LABELS: Record<string, string> = {
   hiring: "Hiring",

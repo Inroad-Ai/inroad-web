@@ -21,7 +21,7 @@ import { OpenRolesSection } from "./OpenRolesSection";
 import { useOutcomeAction } from "../people/useOutcomeAction";
 import { PeopleSection } from "./PeopleSection";
 import { ProductsSection } from "./ProductsSection";
-import { Ic } from "../v2/kit";
+import { Ic } from "@/components/ui/kit";
 import { WhoToContactSection } from "./WhoToContactSection";
 import { YouAndThemCard } from "./YouAndThemCard";
 

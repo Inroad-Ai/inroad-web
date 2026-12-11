@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { Btn, Hair, Ic, Lm } from "../kit";
+import { Btn, Hair, Ic, Lm } from "@/components/ui/kit";
 
 // The coach has no backend yet: the questions, what an answer changes, the
 // headline and the streak are all sample values kept on this page.

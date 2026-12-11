@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Toggle } from "../v2/kit";
+import { Toggle } from "@/components/ui/kit";
 
 const CATEGORIES: [string, string, boolean, boolean, boolean][] = [
   ["Replies and messages", "When someone answers you", true, true, true],

@@ -6,7 +6,7 @@ import { cleanFailures, qualityChips } from "@/lib/data-quality";
 import { plural } from "@/lib/format";
 import type { CompanyDossier, PeopleStatus } from "@/lib/types";
 
-import { Section, Tag } from "../v2/kit";
+import { Section, Tag } from "@/components/ui/kit";
 
 /** What research did for each category (found, uncertain, not found, not
  * researched, failed), with the reason one tap away, and any step that failed

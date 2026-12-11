@@ -16,10 +16,10 @@ import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Notice } from "@/components/ui/Notice";
 import { PIPELINE_STAGES, STAGE_LABEL, type PipelineStage } from "@/components/ui/StatusBadge";
 
-import { CompaniesEmpty } from "../../companies/CompaniesEmpty";
-import { MatchProgressNotice } from "../../companies/MatchProgressNotice";
-import { FindCompaniesActions } from "../../research/FindCompaniesActions";
-import { Btn, Ic, Status, Tag, Views } from "../kit";
+import { CompaniesEmpty } from "../companies/CompaniesEmpty";
+import { MatchProgressNotice } from "../companies/MatchProgressNotice";
+import { FindCompaniesActions } from "../research/FindCompaniesActions";
+import { Btn, Ic, Status, Tag, Views } from "@/components/ui/kit";
 import { NEXT_STEP, nextStepHint, nextStepHref } from "../next-step";
 import { EXTRA_COLUMNS, type ExtraColumn } from "../sample";
 

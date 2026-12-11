@@ -5,14 +5,14 @@ import { useState } from "react";
 
 import { companyDisplayName } from "@/lib/company-brief";
 import { formatRelativeDays } from "@/lib/format";
-import type { MatchRun } from "../../research/useMatchScans";
+import type { MatchRun } from "../research/useMatchScans";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 
-import { MatchScanRow } from "../../research/MatchScanRow";
-import { Section } from "../kit";
+import { MatchScanRow } from "../research/MatchScanRow";
+import { Section } from "@/components/ui/kit";
 
 type Recent = NonNullable<
-  ReturnType<typeof import("../../research/useRecentCompanies").useRecentCompanies>
+  ReturnType<typeof import("../research/useRecentCompanies").useRecentCompanies>
 >;
 
 const LINE = "1px solid rgb(var(--color-line))";

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Views } from "@/components/composed/dashboard/v2/kit";
+import { Views } from "@/components/ui/kit";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { describeSize, hasContent } from "@/lib/career-arc";
 import { REGION_OPTIONS } from "@/lib/onboarding";

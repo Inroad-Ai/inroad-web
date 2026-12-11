@@ -1,4 +1,4 @@
-import { DiscoverPage } from "@/components/composed/dashboard/v2/pages/DiscoverPage";
+import { DiscoverPage } from "@/components/composed/dashboard/pages/DiscoverPage";
 
 export default function ResearchPage() {
   return <DiscoverPage />;

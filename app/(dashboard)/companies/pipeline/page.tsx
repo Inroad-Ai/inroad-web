@@ -1,4 +1,4 @@
-import { StagesPage } from "@/components/composed/dashboard/v2/pages/StagesPage";
+import { StagesPage } from "@/components/composed/dashboard/pages/StagesPage";
 
 export default function PipelinePage() {
   return <StagesPage />;

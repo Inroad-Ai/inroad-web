@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Btn, Ic, Lm, Props, Status, Tag, Views } from "../kit";
+import { Btn, Ic, Lm, Props, Status, Tag, Views } from "@/components/ui/kit";
 
 type Kind = "jobs" | "contracts" | "funded" | "stealth" | "leads";
 type Tone = "" | "teal" | "amber" | "green";

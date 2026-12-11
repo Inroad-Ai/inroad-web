@@ -12,7 +12,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useResearchRuns } from "@/lib/research-runs";
 
 import { DashboardPanel } from "../DashboardPanel";
-import { Views } from "../v2/kit";
+import { Views } from "@/components/ui/kit";
 import { NotificationItem } from "./NotificationItem";
 
 const SKELETON_ROWS = 3;

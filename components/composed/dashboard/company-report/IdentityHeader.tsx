@@ -18,8 +18,8 @@ import { StageMenu } from "../companies/StageMenu";
 import { MatchBadge } from "../match/MatchBadge";
 import Link from "next/link";
 
-import { Btn, Props, Status } from "../v2/kit";
-import { NEXT_STEP } from "../v2/next-step";
+import { Btn, Props, Status } from "@/components/ui/kit";
+import { NEXT_STEP } from "../next-step";
 import { RateMatch } from "../ratings/RateMatch";
 import { HeroBand } from "./HeroBand";
 import { RerunProgress } from "./RerunProgress";

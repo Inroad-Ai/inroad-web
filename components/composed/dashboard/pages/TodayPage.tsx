@@ -6,15 +6,15 @@ import { useProfile } from "@/hooks/useProfile";
 import { useTodayQueue } from "@/hooks/useTodayQueue";
 import { formatAmountUsd, plural } from "@/lib/format";
 
-import { PageNotice } from "../../PageNotice";
-import { deriveOverviewMetrics } from "../../overview/overview-metrics";
-import { useOverviewData } from "../../overview/useOverviewData";
-import { useRecentlyFunded } from "../../overview/useRecentlyFunded";
+import { PageNotice } from "../PageNotice";
+import { deriveOverviewMetrics } from "../overview/overview-metrics";
+import { useOverviewData } from "../overview/useOverviewData";
+import { useRecentlyFunded } from "../overview/useRecentlyFunded";
 import { TodayFirstRunPage } from "./TodayFirstRunPage";
-import { TodaySkeleton } from "../../today/TodaySkeleton";
-import { formatToday, greetingFor } from "../../today/today-greeting";
-import { FindCompaniesActions } from "../../research/FindCompaniesActions";
-import { Btn, Ic, Lm, Section, Tag } from "../kit";
+import { TodaySkeleton } from "../today/TodaySkeleton";
+import { formatToday, greetingFor } from "../today/today-greeting";
+import { FindCompaniesActions } from "../research/FindCompaniesActions";
+import { Btn, Ic, Lm, Section, Tag } from "@/components/ui/kit";
 import { TodayTriage } from "./TodayTriage";
 
 const SHOWN_STAGES = ["researched", "contacted", "responded", "interviewing"];

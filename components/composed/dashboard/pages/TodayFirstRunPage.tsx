@@ -2,7 +2,7 @@
 
 import { USUAL_SCAN_SENTENCE } from "@/lib/match-scan";
 
-import { FindCompaniesActions } from "../../research/FindCompaniesActions";
+import { FindCompaniesActions } from "../research/FindCompaniesActions";
 
 export function TodayFirstRunPage({ name }: { name?: string | null }) {
   return (

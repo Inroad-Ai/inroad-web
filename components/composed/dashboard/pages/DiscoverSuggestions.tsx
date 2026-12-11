@@ -7,7 +7,7 @@ import { companyDisplayName } from "@/lib/company-brief";
 import { cardForRoles } from "@/lib/discover-queries";
 import type { Company } from "@/lib/types";
 
-import { Ic } from "../kit";
+import { Ic } from "@/components/ui/kit";
 
 /** Three things worth searching for, each saying why it was picked. */
 export function DiscoverSuggestions({

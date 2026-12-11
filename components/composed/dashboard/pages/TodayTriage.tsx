@@ -9,7 +9,7 @@ import { companyDisplayName } from "@/lib/company-brief";
 import { plural } from "@/lib/format";
 import { SNOOZE_DAYS, type TodayChange } from "@/hooks/useTodayQueue";
 
-import { Btn, Lm, Tag } from "../kit";
+import { Btn, Lm, Tag } from "@/components/ui/kit";
 
 const FEW = 2;
 

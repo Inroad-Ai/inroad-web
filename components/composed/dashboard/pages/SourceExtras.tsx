@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Bar, Btn, Ic, Lm, Section, Status, Toggle } from "../kit";
+import { Bar, Btn, Ic, Lm, Section, Status, Toggle } from "@/components/ui/kit";
 
 const ACCOUNTS: [string, number, string, string][] = [
   ["github", 3, "GitHub", "Authority score, open-source hiring, project ideas"],

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { PERSON_ROLE_LABEL } from "@/lib/types";
 import type { Person, PersonOutcome } from "@/lib/types";
-import { Av, Tag } from "../v2/kit";
+import { Av, Tag } from "@/components/ui/kit";
 import { Button } from "@/components/ui/Button";
 import { PersonStageBadge, type PersonStage } from "@/components/ui/PersonStageBadge";
 import { TextLink } from "@/components/ui/TextLink";

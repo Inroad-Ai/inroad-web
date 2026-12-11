@@ -11,11 +11,11 @@ import { useDiscoverChips, useDiscoverQueries } from "@/hooks/useDiscoverQueries
 
 import { Notice } from "@/components/ui/Notice";
 
-import { ResearchSteps } from "../../research/ResearchSteps";
-import { ScanTimer } from "../../research/ScanTimer";
-import { isMatchInFlight, useMatchScans } from "../../research/useMatchScans";
-import { useRecentCompanies } from "../../research/useRecentCompanies";
-import { Btn, Ic } from "../kit";
+import { ResearchSteps } from "../research/ResearchSteps";
+import { ScanTimer } from "../research/ScanTimer";
+import { isMatchInFlight, useMatchScans } from "../research/useMatchScans";
+import { useRecentCompanies } from "../research/useRecentCompanies";
+import { Btn, Ic } from "@/components/ui/kit";
 import { DiscoverChips } from "./DiscoverChips";
 import { RecentChips, ScanHistory } from "./DiscoverSections";
 import { DiscoverSuggestions } from "./DiscoverSuggestions";

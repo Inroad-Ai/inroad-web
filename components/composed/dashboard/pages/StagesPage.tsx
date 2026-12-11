@@ -12,10 +12,10 @@ import type { Company } from "@/lib/types";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { STAGE_LABEL } from "@/components/ui/StatusBadge";
 
-import { PipelineBoard } from "../../PipelineBoard";
-import { deriveOverviewMetrics } from "../../overview/overview-metrics";
-import { useOverviewData } from "../../overview/useOverviewData";
-import { Ic, Status, Views } from "../kit";
+import { PipelineBoard } from "../PipelineBoard";
+import { deriveOverviewMetrics } from "../overview/overview-metrics";
+import { useOverviewData } from "../overview/useOverviewData";
+import { Ic, Status, Views } from "@/components/ui/kit";
 import { NEXT_STEP, nextStepHint, nextStepHref } from "../next-step";
 
 type Mode = "board" | "table" | "timeline";

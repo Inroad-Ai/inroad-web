@@ -20,7 +20,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Notice } from "@/components/ui/Notice";
 import { KeyIcon, LockIcon } from "@/components/ui/Icons";
 import { MONOGRAM_FACE, monogramFill } from "@/components/ui/monogram";
-import { Status } from "../v2/kit";
+import { Status } from "@/components/ui/kit";
 import { ApiKeyModal } from "./ApiKeyModal";
 
 interface ConnectorCardProps {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Av, Bar, Btn, Ic, Lm, Section, Spark, Tag, Views } from "../kit";
+import { Av, Bar, Btn, Ic, Lm, Section, Spark, Tag, Views } from "@/components/ui/kit";
 
 function Part({
   label,

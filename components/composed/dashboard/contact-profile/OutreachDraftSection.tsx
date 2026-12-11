@@ -7,7 +7,7 @@ import { requireAccessToken } from "@/lib/auth-native/browser";
 import { Button } from "@/components/ui/Button";
 import { LinkedinIcon, MailIcon } from "@/components/ui/Icons";
 import { Notice } from "@/components/ui/Notice";
-import { Ic } from "../v2/kit";
+import { Ic } from "@/components/ui/kit";
 import { GmailDraftButton } from "./GmailDraftButton";
 import { SendOutreachButton } from "./SendOutreachButton";
 

@@ -3,11 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { PageNotice } from "@/components/composed/dashboard/PageNotice";
-import {
-  AuthorityTab,
-  ProjectInsights,
-} from "@/components/composed/dashboard/v2/pages/ProfilePage";
-import { Av, Bar, Btn, Views } from "@/components/composed/dashboard/v2/kit";
+import { AuthorityTab, ProjectInsights } from "@/components/composed/dashboard/pages/ProfilePage";
+import { Av, Bar, Btn, Views } from "@/components/ui/kit";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { plural } from "@/lib/format";

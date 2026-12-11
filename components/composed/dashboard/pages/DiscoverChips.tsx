@@ -7,7 +7,7 @@ import { isPersonal, missingText, relevanceLabel, visibleChips } from "@/lib/dis
 import type { DiscoverChip } from "@/lib/api-client/client";
 import { Notice } from "@/components/ui/Notice";
 
-import { Ic, Section } from "../kit";
+import { Ic, Section } from "@/components/ui/kit";
 
 const LINE = "1px solid rgb(var(--color-line))";
 

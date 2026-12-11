@@ -11,8 +11,8 @@ import { Notice } from "@/components/ui/Notice";
 import type { PipelineStage } from "@/components/ui/StatusBadge";
 
 import { StageMenu } from "../companies/StageMenu";
-import { Ic, Lm } from "../v2/kit";
-import { boardNote, isQuiet, nextStepHint, nextStepHref } from "../v2/next-step";
+import { Ic, Lm } from "@/components/ui/kit";
+import { boardNote, isQuiet, nextStepHint, nextStepHref } from "../next-step";
 
 // Seconds; the same as --motion-duration-base.
 const MOVE_TRANSITION = { duration: 0.36, ease: LANDING_EASE_STANDARD };

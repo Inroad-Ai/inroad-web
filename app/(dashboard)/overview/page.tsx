@@ -1,4 +1,4 @@
-import { TodayPage } from "@/components/composed/dashboard/v2/pages/TodayPage";
+import { TodayPage } from "@/components/composed/dashboard/pages/TodayPage";
 
 export default function Page() {
   return <TodayPage />;

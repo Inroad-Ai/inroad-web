@@ -11,15 +11,15 @@ import { Notice } from "@/components/ui/Notice";
 import { PERSON_STAGES, PERSON_STAGE_LABEL } from "@/components/ui/PersonStageBadge";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 
-import { AbsenceNotice } from "../../company-report/AbsenceNotice";
-import { EmailTrust } from "../../people/EmailTrust";
-import { OutcomeBadge } from "../../people/OutcomeBadge";
-import { OutcomeControl } from "../../people/OutcomeControl";
-import { OutcomeUndoNotice } from "../../people/OutcomeUndoNotice";
-import { PeopleLane } from "../../people/PeopleLane";
-import { useOutcomeAction } from "../../people/useOutcomeAction";
-import { usePeopleBoard } from "../../people/usePeopleBoard";
-import { Av, Btn, Ic, Status, Tag, Views } from "../kit";
+import { AbsenceNotice } from "../company-report/AbsenceNotice";
+import { EmailTrust } from "../people/EmailTrust";
+import { OutcomeBadge } from "../people/OutcomeBadge";
+import { OutcomeControl } from "../people/OutcomeControl";
+import { OutcomeUndoNotice } from "../people/OutcomeUndoNotice";
+import { PeopleLane } from "../people/PeopleLane";
+import { useOutcomeAction } from "../people/useOutcomeAction";
+import { usePeopleBoard } from "../people/usePeopleBoard";
+import { Av, Btn, Ic, Status, Tag, Views } from "@/components/ui/kit";
 
 type StageFilter = PersonStage | "all";
 type View = "table" | "board";

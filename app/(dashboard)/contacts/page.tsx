@@ -1,4 +1,4 @@
-import { PeoplePage } from "@/components/composed/dashboard/v2/pages/PeoplePage";
+import { PeoplePage } from "@/components/composed/dashboard/pages/PeoplePage";
 
 export default function ContactsPage() {
   return <PeoplePage />;

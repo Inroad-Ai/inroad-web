@@ -1,6 +1,6 @@
 import { IntegrationsBoard } from "@/components/composed/dashboard/integrations/IntegrationsBoard";
 import { PageShell } from "@/components/composed/dashboard/PageShell";
-import { SourceExtras } from "@/components/composed/dashboard/v2/pages/SourceExtras";
+import { SourceExtras } from "@/components/composed/dashboard/pages/SourceExtras";
 
 export default function IntegrationsPage() {
   return (
