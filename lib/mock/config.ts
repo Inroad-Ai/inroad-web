@@ -1,5 +1,5 @@
-/** Mock mode swaps the network for an in-browser API. Never on in production. */
-export const MOCK_MODE = process.env.NEXT_PUBLIC_MOCK_MODE === "1";
+/** This branch runs on in-browser mock data only. There is no backend. */
+export const MOCK_MODE = true;
 
-/** Same throwaway value as JWT_SECRET, so middleware accepts mock tokens. */
-export const MOCK_JWT_SECRET = process.env.NEXT_PUBLIC_MOCK_JWT_SECRET ?? "";
+/** Signs mock sessions so the route guards can read them. Not a secret. */
+export const MOCK_JWT_SECRET = "inroad-mock-session-key-not-a-secret";

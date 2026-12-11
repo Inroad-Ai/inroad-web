@@ -21,7 +21,6 @@ import type {
   RatingReason,
   RatingVerdict,
 } from "@/lib/types";
-import { MOCK_MODE } from "@/lib/mock/config";
 import type {
   ClientPaths,
   GoalOut,
@@ -90,16 +89,13 @@ export type CareerArcParseRun = components["schemas"]["CareerArcParseRun"];
 export type CareerArcParseResult = components["schemas"]["CareerArcParseResult"];
 export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
-const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+/** Placeholder origin. The mock API answers before any request leaves the browser. */
+const BASE_URL = "http://mock.inroad.test";
 
-/** The mock router in mock mode, the network otherwise. Loaded on demand so
- * the mock code stays out of a normal bundle. */
+/** Every request is answered by the in-browser mock API. */
 async function apiFetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
-  if (MOCK_MODE) {
-    const { mockFetch } = await import("@/lib/mock/transport");
-    return mockFetch(input, init);
-  }
-  return fetch(input, init);
+  const { mockFetch } = await import("@/lib/mock/transport");
+  return mockFetch(input, init);
 }
 
 const client = createClient<ClientPaths>({
@@ -1057,12 +1053,6 @@ export async function changePassword(
   });
 
   return unwrap(result, AUTH_UNREACHABLE);
-}
-
-/** Full page navigation, not fetch: the backend redirects to Google, and a
- * cross-origin redirect can't be followed by an XHR. */
-export function googleSignInUrl(): string {
-  return `${BASE_URL}/api/auth/google/start`;
 }
 
 /** Throws on an invalid/expired/revoked refresh token; callers treat that

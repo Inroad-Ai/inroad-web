@@ -7,9 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
-import { googleSignInUrl, requestMagicLink } from "@/lib/api-client/client";
+import { requestMagicLink } from "@/lib/api-client/client";
 import { PENDING_EMAIL_KEY } from "@/lib/auth-flow";
-import { MOCK_MODE } from "@/lib/mock/config";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 
@@ -52,8 +51,7 @@ export function EmailEntry({
   }
 
   function google() {
-    if (MOCK_MODE) router.push("/auth/google");
-    else window.location.href = googleSignInUrl();
+    router.push("/auth/google");
   }
 
   return (

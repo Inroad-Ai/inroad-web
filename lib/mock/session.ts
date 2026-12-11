@@ -5,9 +5,6 @@ import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS } from "@/lib/auth-
 import { MOCK_JWT_SECRET } from "./config";
 
 function key(): Uint8Array {
-  if (!MOCK_JWT_SECRET) {
-    throw new Error("Set NEXT_PUBLIC_MOCK_JWT_SECRET to the same value as JWT_SECRET.");
-  }
   return new TextEncoder().encode(MOCK_JWT_SECRET);
 }
 
