@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { clearTokens } from "@/lib/auth-native/browser";
 import { MOCK_MODE } from "@/lib/mock/config";
-import { PERSONAS } from "@/lib/mock/fixtures/personas";
+import { PERSONAS, TEST_NOTES } from "@/lib/mock/fixtures/personas";
 import { ALL_ACTIONS } from "@/lib/workspace/actions";
 import { resetWorkspace } from "@/lib/workspace/store";
 import { loadState, resetState, saveState, type MockFlags } from "@/lib/mock/store";
@@ -63,9 +63,11 @@ export function MockPanel() {
                 <button
                   type="button"
                   onClick={() => switchTo(p.email)}
-                  className="w-full truncate rounded-sm px-1.5 py-1 text-left text-ink hover:bg-surface-raised"
+                  title={TEST_NOTES[p.email]}
+                  className="w-full rounded-sm px-1.5 py-1 text-left text-ink hover:bg-surface-raised"
                 >
-                  {p.email}
+                  <span className="block truncate">{p.email}</span>
+                  <span className="block text-2xs text-ink-muted">{TEST_NOTES[p.email]}</span>
                 </button>
               </li>
             ))}

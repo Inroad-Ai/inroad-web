@@ -202,3 +202,22 @@ export function findPersona(email: string): Persona | undefined {
 export function userIdFor(email: string): string {
   return `mock-${email.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
+
+/** What each test email is for, shown on the entry screens and in the mock panel. */
+export const TEST_NOTES: Record<string, string> = {
+  "ayesha@greenlogistics.test":
+    "Job seeker. Companies, fit scores, Stages, tailor, prep, messages.",
+  "bilal@slotwise.test": "Founder. Product, dental customers, competitors, project.",
+  "lena@example.test": "No goal yet. Explore, Saved, and Add your goal on Home.",
+  "sara@paktech.test": "Meet people. Her introduction request waits for a match.",
+  "david@helper.test": "Helper. Sees Sara's request after Match the helper request.",
+  "nothing@acme.test": "Onboarding: no public information found.",
+  "wrong@acme.test": "Onboarding: the found profile is the wrong person.",
+  "half@acme.test": "Onboarding: left halfway, resumes at step 2.",
+};
+
+/** Any other address works too. These show different public-profile results. */
+export const OTHER_EMAIL_NOTES = [
+  ["you@gmail.com", "Any Gmail address: name, role, GitHub and LinkedIn found, company unknown."],
+  ["you@yourcompany.com", "A work address: company and city found as well."],
+] as const;

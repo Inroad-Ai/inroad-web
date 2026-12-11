@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { requestMagicLink } from "@/lib/api-client/client";
 import { PENDING_EMAIL_KEY } from "@/lib/auth-flow";
-import { PERSONAS } from "@/lib/mock/fixtures/personas";
+import { OTHER_EMAIL_NOTES, PERSONAS, TEST_NOTES } from "@/lib/mock/fixtures/personas";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 
@@ -84,25 +84,34 @@ export function EmailEntry({
         Continue with Google
       </Button>
       <div className="rounded-md bg-surface-raised p-3 text-xs text-ink-muted">
-        <p className="font-sans-semibold text-ink">Test emails</p>
-        <p className="mt-1">
-          {isSignup
-            ? "New people go through onboarding. Any other address, including Gmail, finds a public profile."
-            : "Returning people land on their own dashboard."}
-        </p>
-        <ul className="mt-2 space-y-0.5">
+        <p className="font-sans-semibold text-ink">Test emails (click to fill in)</p>
+        <ul className="mt-2 space-y-2">
           {PERSONAS.filter((p) => p.returning === !isSignup).map((p) => (
             <li key={p.email}>
               <button
                 type="button"
-                className="underline underline-offset-2"
+                className="font-mono text-ink underline underline-offset-2"
                 onClick={() => setEmail(p.email)}
               >
                 {p.email}
               </button>
+              <span className="block">{TEST_NOTES[p.email]}</span>
             </li>
           ))}
+          {isSignup
+            ? OTHER_EMAIL_NOTES.map(([address, note]) => (
+                <li key={address}>
+                  <span className="font-mono text-ink">{address}</span>
+                  <span className="block">{note}</span>
+                </li>
+              ))
+            : null}
         </ul>
+        <p className="mt-2">
+          {isSignup
+            ? "Returning users are on the sign-in page."
+            : "New people and onboarding cases are on the sign-up page."}
+        </p>
       </div>
       <AuthFooterNote>
         {isSignup ? (
