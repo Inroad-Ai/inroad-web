@@ -694,6 +694,74 @@ export const explorePeople: Person[] = [
     warmPaths: [],
     goals: ["Explore climate tech"],
   },
+  {
+    id: "hana-l",
+    name: "Hana L.",
+    headline: "Co-founder of Rebatt, recycles grid batteries",
+    kind: "Founder",
+    companyId: "rebatt",
+    companyName: "Rebatt",
+    city: "Rotterdam",
+    why: [
+      s("She runs the recycling side of a company in your saved list", "public", 4, "High"),
+      s("She wrote about second-life batteries failing at the pack level", "public", 9, "Medium"),
+    ],
+    talksAbout: [
+      {
+        daysAgo: 9,
+        text: "Explained why packs, not cells, decide second-life value",
+        source: "public",
+      },
+    ],
+    warmPaths: [],
+    goals: ["Explore climate tech"],
+  },
+  {
+    id: "tomasz-w",
+    name: "Tomasz W.",
+    headline: "Founder of VoltBridge, grid interconnection software",
+    kind: "Founder",
+    companyId: "voltbridge",
+    companyName: "VoltBridge",
+    city: "Warsaw",
+    why: [
+      s("He started VoltBridge after a decade at a transmission operator", "public", 8, "High"),
+      s("He posts weekly notes on interconnection queue delays", "public", 3, "Medium"),
+    ],
+    talksAbout: [
+      { daysAgo: 3, text: "Posted a note on queue delays in three countries", source: "public" },
+    ],
+    warmPaths: [],
+    goals: ["Explore climate tech"],
+  },
+  {
+    id: "jonas-e",
+    name: "Jonas E.",
+    headline: "Angel investor, former operator at a solar developer",
+    kind: "Investor",
+    city: "Copenhagen",
+    why: [
+      s("He backs seed rounds in grid software, which matches GridMind", "public", 10, "Medium"),
+    ],
+    talksAbout: [
+      { daysAgo: 10, text: "Wrote what he looks for in a first climate cheque", source: "public" },
+    ],
+    warmPaths: [],
+    goals: ["Explore climate tech"],
+  },
+  {
+    id: "dr-lucia-p",
+    name: "Dr. Lucia P.",
+    headline: "Researcher in grid forecasting at a technical university",
+    kind: "Researcher",
+    city: "Delft",
+    why: [s("Her forecasting model is cited by GridMind and PeakShift", "public", 14, "High")],
+    talksAbout: [
+      { daysAgo: 14, text: "Published results on day-ahead load forecasting", source: "public" },
+    ],
+    warmPaths: [],
+    goals: ["Explore climate tech"],
+  },
 ];
 
 /* Industry data for the Explore journey. */
@@ -1439,4 +1507,8 @@ export const PERSON_TAB: Record<string, PeopleTab> = {
   "marco-s": "Founders",
   "priya-t": "Investors",
   "dr-amira-h": "Researchers",
+  "hana-l": "Founders",
+  "tomasz-w": "Founders",
+  "jonas-e": "Investors",
+  "dr-lucia-p": "Researchers",
 };

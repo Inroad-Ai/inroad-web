@@ -185,6 +185,8 @@ export interface Goal {
   text: string;
   journey: JourneyKey;
   paused: boolean;
+  /** Finished goals stay in the list but no longer count toward the limit of active goals. */
+  done?: boolean;
   createdAt: number;
 }
 

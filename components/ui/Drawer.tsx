@@ -18,12 +18,15 @@ export function Drawer({
   onClose,
   label,
   side = "left",
+  wide = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   label: string;
   side?: "left" | "right";
+  /** A right drawer that holds a workspace of its own, such as a conversation with a history rail. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -54,7 +57,7 @@ export function Drawer({
         onClick={(event) => event.stopPropagation()}
         className={
           right
-            ? "h-full w-full max-w-panel animate-slide-in-right rounded-l-card bg-surface shadow-pop outline-none"
+            ? `h-full w-full ${wide ? "max-w-5xl" : "max-w-panel"} animate-slide-in-right rounded-l-card bg-surface shadow-pop outline-none`
             : "h-full w-72 max-w-drawer animate-slide-in-left rounded-r-card bg-surface shadow-pop outline-none"
         }
       >

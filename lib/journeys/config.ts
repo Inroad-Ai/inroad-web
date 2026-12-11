@@ -63,10 +63,7 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
 };
 
 /** The same areas in the same order for every journey. */
-export function navFor(
-  journey: JourneyKey,
-  hasProject: boolean,
-): { main: NavItem[]; you: NavItem[] } {
+export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] } {
   const cfg = JOURNEY_CONFIG[journey];
   const main: NavItem[] = [
     { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
@@ -95,14 +92,12 @@ export function navFor(
     },
     { label: "Messages", href: "/messages", icon: "mail", match: (p) => p.startsWith("/messages") },
   ];
-  if (hasProject) {
-    main.push({
-      label: "Projects",
-      href: "/projects/p-1",
-      icon: "kanban",
-      match: (p) => p.startsWith("/projects"),
-    });
-  }
+  main.push({
+    label: "Projects",
+    href: "/projects",
+    icon: "kanban",
+    match: (p) => p.startsWith("/projects"),
+  });
   const you: NavItem[] = [
     {
       label: "Profile",

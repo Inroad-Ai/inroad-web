@@ -119,9 +119,6 @@ export function ProfileForm() {
           {subtitle ? <p className="mt-1 text-sm text-ink-muted">{subtitle}</p> : null}
         </div>
         <span className="flex-1" />
-        <Button variant="quiet" size="sm" href="/coach">
-          Open Coach
-        </Button>
         <Button variant="quiet" size="sm" onClick={() => setPreviewing((on) => !on)}>
           {previewing ? "Back to editing" : "Preview profile"}
         </Button>

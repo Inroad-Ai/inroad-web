@@ -7,6 +7,7 @@ import { Ic } from "@/components/ui/kit";
 import { THEME_OPTIONS } from "@/components/ui/ThemeToggle";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
+import { useAsk } from "@/components/composed/ask/AskProvider";
 import { navFor } from "@/lib/journeys/config";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -18,9 +19,10 @@ export function usePaletteCommands(): PaletteCommand[] {
   const { preference, setPreference } = useTheme();
   const { signOut } = useSignOut();
   const { journey } = useGoals();
+  const { show } = useAsk();
 
   return useMemo(() => {
-    const { main, you } = navFor(journey, false);
+    const { main, you } = navFor(journey);
     const pages: PaletteCommand[] = [...main, ...you].map(({ href, label, icon }) => ({
       id: `go:${href}`,
       group: "Go to",
@@ -39,6 +41,14 @@ export function usePaletteCommands(): PaletteCommand[] {
     }));
 
     return [
+      {
+        id: "action:ask",
+        group: "Actions",
+        label: "Ask Inroad",
+        hint: "Ctrl J",
+        icon: <Ic n="spark" size="s" />,
+        run: () => show(),
+      },
       ...pages,
       ...themes,
       {
@@ -49,5 +59,5 @@ export function usePaletteCommands(): PaletteCommand[] {
         run: () => void signOut(),
       },
     ];
-  }, [router, preference, setPreference, signOut, journey]);
+  }, [router, preference, setPreference, signOut, journey, show]);
 }

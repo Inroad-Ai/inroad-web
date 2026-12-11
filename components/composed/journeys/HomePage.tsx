@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -50,62 +51,8 @@ const NO_FLAG = false;
 const NO_DISMISSED: string[] = [];
 
 function AddGoalCard() {
-  const { addGoal } = useGoals();
-  const router = useRouter();
-  const [text, setText] = useState("");
-  const [picked, setPicked] = useState<JourneyKey | null>(null);
-
-  const suggestion = text.trim() ? (picked ?? suggestJourney(text)) : null;
-
   return (
-    <section className="rounded-md border border-line-strong p-5">
-      <h2 className="font-serif text-xl text-ink">Add your goal</h2>
-      <p className="mt-1 text-sm text-ink-muted">
-        One sentence is enough. You can change it later.
-      </p>
-      <div className="mt-4">
-        <Field label="What do you want to do?" htmlFor="goal-text">
-          <Textarea
-            id="goal-text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="For example: find a backend role at a climate company"
-          />
-        </Field>
-      </div>
-      {suggestion ? (
-        <div className="mt-4">
-          <p className="text-sm text-ink">
-            This looks like <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(Object.keys(JOURNEYS) as JourneyKey[])
-              .filter((j) => j !== suggestion)
-              .map((j) => (
-                <button
-                  key={j}
-                  type="button"
-                  className="text-xs text-ink-muted underline underline-offset-4"
-                  onClick={() => setPicked(j)}
-                >
-                  Use {JOURNEYS[j].name} instead
-                </button>
-              ))}
-          </div>
-        </div>
-      ) : null}
-      <Button
-        className="mt-4"
-        disabled={!suggestion}
-        onClick={() => {
-          if (!suggestion) return;
-          addGoal(text.trim(), suggestion);
-          router.replace("/overview");
-        }}
-      >
-        Save goal
-      </Button>
-    </section>
+    <GoalForm title="Add your goal" intro="One sentence is enough. You can change it later." />
   );
 }
 
@@ -132,7 +79,7 @@ function HomeBody() {
           </Button>
         </div>
       ) : null}
-      {user?.draft ? (
+      {user?.draft && !user.profile ? (
         <div className="mb-5 flex items-center justify-between gap-3 rounded-md border border-line-strong px-4 py-3">
           <p className="text-sm text-ink">Pick up where you left off.</p>
           <Button href="/onboarding" variant="quiet" size="xs">
@@ -151,15 +98,15 @@ function HomeBody() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <ol className="divide-y divide-line rounded-md border border-line">
           {rows.map((row) => (
-            <li key={row.title} className="flex flex-wrap items-start justify-between gap-3 p-4">
-              <div className="min-w-0 max-w-xl">
+            <li key={row.title} className="flex items-center justify-between gap-4 p-4">
+              <div className="min-w-0 flex-1">
                 <p className="font-sans-semibold text-ink">{row.title}</p>
                 <p className="mt-1 text-sm text-ink-muted">{row.why}</p>
                 <div className="mt-2">
                   <Provenance kind={row.source} />
                 </div>
               </div>
-              <Button href={row.href} variant="quiet" size="sm">
+              <Button href={row.href} variant="quiet" size="sm" className="shrink-0">
                 {row.cta}
               </Button>
             </li>

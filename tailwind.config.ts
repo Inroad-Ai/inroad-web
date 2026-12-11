@@ -37,6 +37,10 @@ const config: Config = {
         "on-amber": withOpacity("--color-on-amber"),
         "on-ink": withOpacity("--color-on-ink"),
         "amber-ink": withOpacity("--color-amber-ink"),
+        blue: withOpacity("--color-blue"),
+        "blue-subtle": withOpacity("--color-blue-subtle"),
+        violet: withOpacity("--color-violet"),
+        "violet-subtle": withOpacity("--color-violet-subtle"),
         "line-strong": withOpacity("--color-line-strong"),
         chalk: withOpacity("--color-chalk"),
         "monogram-1": withOpacity("--color-monogram-1"),
@@ -176,6 +180,10 @@ const config: Config = {
           "0%, 100%": { opacity: "1", transform: "scale(1)" },
           "50%": { opacity: "0.45", transform: "scale(0.82)" },
         },
+        "fade-in": {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
         "fade-up": {
           "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
@@ -212,6 +220,7 @@ const config: Config = {
       },
       animation: {
         "pulse-dot": "pulse-dot 1.4s ease-in-out infinite",
+        "fade-in": "fade-in var(--motion-duration-fast) var(--motion-ease-standard) both",
         "fade-up": "fade-up 0.35s ease-out both",
         "pop-in": "pop-in var(--motion-duration-fast) var(--motion-ease-emphasized) both",
         "slide-in-left":

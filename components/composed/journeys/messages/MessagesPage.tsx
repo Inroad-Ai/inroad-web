@@ -7,7 +7,10 @@ import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
+import { usePagination } from "@/hooks/usePagination";
 import { ago } from "@/lib/workspace/dates";
 import { useMessages } from "@/lib/workspace/messages";
 import { matchesFilter, sortThreads, type ThreadFilter } from "@/lib/workspace/messages-machine";
@@ -19,6 +22,16 @@ const FILTERS: ThreadFilter[] = ["All", "Replied", "Waiting", "Needs you"];
 function MessagesBody() {
   const { threads } = useMessages();
   const [filter, setFilter] = useState<ThreadFilter>("All");
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = sortThreads(
+    threads.filter(
+      (t) =>
+        matchesFilter(t, filter) &&
+        (!needle || `${t.personName} ${t.personRole} ${t.subject}`.toLowerCase().includes(needle)),
+    ),
+  );
+  const paging = usePagination(shown, 10);
 
   if (threads.length === 0) {
     return (
@@ -35,7 +48,6 @@ function MessagesBody() {
     );
   }
 
-  const shown = sortThreads(threads.filter((t) => matchesFilter(t, filter)));
   const review = threads.filter((t) => t.status === "Ready for review").length;
 
   return (
@@ -56,11 +68,27 @@ function MessagesBody() {
           </Button>
         ) : null}
       </div>
+      <div className="mb-3 max-w-xs">
+        <Input
+          type="search"
+          aria-label="Search messages"
+          placeholder="Search by person or subject"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
       {shown.length === 0 ? (
         <EmptyBlock
-          title={`Nothing under ${filter}`}
+          title={needle ? "No messages match" : `Nothing under ${filter}`}
           action={
-            <Button variant="quiet" size="sm" onClick={() => setFilter("All")}>
+            <Button
+              variant="quiet"
+              size="sm"
+              onClick={() => {
+                setFilter("All");
+                setQuery("");
+              }}
+            >
               Show all
             </Button>
           }
@@ -68,61 +96,64 @@ function MessagesBody() {
           Try another filter.
         </EmptyBlock>
       ) : (
-        <ul className="divide-y divide-line rounded-md border border-line">
-          {shown.map((t) => {
-            const last = t.events[t.events.length - 1];
-            return (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Avatar name={t.personName} />
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/messages/${t.personId}`}
-                    className="font-sans-semibold text-ink hover:underline"
-                  >
-                    {t.personName}
-                  </Link>
-                  <p className="truncate text-sm text-ink-muted">{t.personRole}</p>
-                  <p className="truncate text-sm text-ink">{t.subject}</p>
-                  {last ? (
-                    <p className="text-xs text-ink-faint">
-                      {last.text} {ago(last.daysAgo)}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <StatusTag status={t.status} />
-                  {t.status === "Replied" ? (
-                    <span className="flex gap-3 text-sm">
-                      <Link
-                        href={`/messages/${t.personId}?do=times`}
-                        className="underline underline-offset-4"
-                      >
-                        Suggest times
-                      </Link>
-                      <Link
-                        href={`/messages/${t.personId}?do=reply`}
-                        className="underline underline-offset-4"
-                      >
-                        Write my own reply
-                      </Link>
-                    </span>
-                  ) : (
+        <>
+          <ul className="divide-y divide-line rounded-md border border-line">
+            {paging.pageItems.map((t) => {
+              const last = t.events[t.events.length - 1];
+              return (
+                <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <Avatar name={t.personName} />
+                  <div className="min-w-0 flex-1">
                     <Link
-                      href={
-                        t.status === "Ready for review"
-                          ? "/messages/review"
-                          : `/messages/${t.personId}`
-                      }
-                      className="text-sm underline underline-offset-4"
+                      href={`/messages/${t.personId}`}
+                      className="font-sans-semibold text-ink hover:underline"
                     >
-                      {t.status === "Ready for review" ? "Review" : "Open thread"}
+                      {t.personName}
                     </Link>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    <p className="truncate text-sm text-ink-muted">{t.personRole}</p>
+                    <p className="truncate text-sm text-ink">{t.subject}</p>
+                    {last ? (
+                      <p className="text-xs text-ink-faint">
+                        {last.text} {ago(last.daysAgo)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <StatusTag status={t.status} />
+                    {t.status === "Replied" ? (
+                      <span className="flex gap-3 text-sm">
+                        <Link
+                          href={`/messages/${t.personId}?do=times`}
+                          className="underline underline-offset-4"
+                        >
+                          Suggest times
+                        </Link>
+                        <Link
+                          href={`/messages/${t.personId}?do=reply`}
+                          className="underline underline-offset-4"
+                        >
+                          Write my own reply
+                        </Link>
+                      </span>
+                    ) : (
+                      <Link
+                        href={
+                          t.status === "Ready for review"
+                            ? "/messages/review"
+                            : `/messages/${t.personId}`
+                        }
+                        className="text-sm underline underline-offset-4"
+                      >
+                        {t.status === "Ready for review" ? "Review" : "Open thread"}
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination {...paging} onChange={paging.setPage} />
+        </>
       )}
     </div>
   );

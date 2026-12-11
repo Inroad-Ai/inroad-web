@@ -47,7 +47,15 @@ export function useSaved() {
   const [stored, setStored] = useUserState<string[] | null>(JS_KEYS.saved, NO_SAVED);
   const saved = stored ?? (journey === "job_seeker" ? SAVED_SEED : EMPTY_SAVED);
   const flip = useCallback((id: string) => setStored(toggle(saved, id)), [saved, setStored]);
-  return { saved, isSaved: (id: string) => saved.includes(id), toggle: flip };
+  /** Saves or unsaves several companies in one step, for the bulk bar. */
+  const setMany = useCallback(
+    (ids: string[], on: boolean) =>
+      setStored(
+        on ? Array.from(new Set([...saved, ...ids])) : saved.filter((id) => !ids.includes(id)),
+      ),
+    [saved, setStored],
+  );
+  return { saved, isSaved: (id: string) => saved.includes(id), toggle: flip, setMany };
 }
 
 export function useSkipped() {

@@ -6,11 +6,13 @@ import { useState } from "react";
 import { Block, FilterChip, Fit, HiringTag } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Provenance } from "@/components/ui/Provenance";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { Input } from "@/components/ui/Input";
 import { Menu } from "@/components/ui/Menu";
+import { Pagination } from "@/components/ui/Pagination";
+import { usePagination } from "@/hooks/usePagination";
 import { Modal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Tabs } from "@/components/ui/Tabs";
@@ -53,6 +55,7 @@ function CompaniesTab() {
   const [remote, setRemote] = useState(false);
   const [stage, setStage] = useState(false);
   const [extras, setExtras] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [reason, setReason] = useState(SKIP_REASONS[0]);
@@ -67,11 +70,17 @@ function CompaniesTab() {
         (!verified || c.hiring.level === "verified") &&
         (!remote || isRemoteEu(c)) &&
         (!stage || isSeedToB(c)) &&
-        extras.every((k) => EXTRA_FILTERS[k].test(c)),
+        extras.every((k) => EXTRA_FILTERS[k].test(c)) &&
+        (!query.trim() ||
+          `${c.name} ${c.oneLiner} ${c.city}`.toLowerCase().includes(query.trim().toLowerCase())),
     ),
     "fit",
   );
-  const selected = all.find((c) => c.id === selectedId) ?? null;
+  // A phone shows the list until something is picked. A desktop always shows a detail,
+  // so the first company is open without a click.
+  const paging = usePagination(visible, 8);
+  const picked = all.find((c) => c.id === selectedId) ?? null;
+  const selected = picked ?? visible[0] ?? null;
   const askingCompany = all.find((c) => c.id === asking) ?? null;
 
   function clear() {
@@ -93,6 +102,15 @@ function CompaniesTab() {
 
   const list = (
     <div>
+      <div className="mb-3">
+        <Input
+          type="search"
+          aria-label="Search companies"
+          placeholder="Search by name or place"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <FilterChip active={fits} onClick={() => setFits(!fits)}>
           Fits my goal
@@ -169,34 +187,37 @@ function CompaniesTab() {
           </EmptyBlock>
         </div>
       ) : (
-        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-          {visible.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedId(c.id)}
-                aria-current={selectedId === c.id}
-                className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-raised ${
-                  selectedId === c.id ? "bg-surface-raised" : ""
-                }`}
-              >
-                <CompanyLogo logoUrl={null} seed={c.name} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-sans-semibold text-ink">{c.name}</span>
-                    <HiringTag company={c} roles={rolesFor(c, newRoles)} />
-                    {isSaved(c.id) ? <Badge tone="neutral">Saved</Badge> : null}
+        <>
+          <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+            {paging.pageItems.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(c.id)}
+                  aria-current={selected?.id === c.id}
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-raised ${
+                    selected?.id === c.id ? "bg-surface-raised" : ""
+                  }`}
+                >
+                  <CompanyLogo logoUrl={null} seed={c.name} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-sans-semibold text-ink">{c.name}</span>
+                      <HiringTag company={c} roles={rolesFor(c, newRoles)} />
+                      {isSaved(c.id) ? <Badge tone="neutral">Saved</Badge> : null}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-ink-muted">
+                      {c.oneLiner} {c.size}, {c.city}.
+                    </span>
+                    <span className="mt-1 block text-xs text-ink">{c.reasons[0]?.text}</span>
                   </span>
-                  <span className="mt-0.5 block text-xs text-ink-muted">
-                    {c.oneLiner} {c.size}, {c.city}.
-                  </span>
-                  <span className="mt-1 block text-xs text-ink">{c.reasons[0]?.text}</span>
-                </span>
-                <Fit value={c.score} />
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <Fit value={c.score} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Pagination {...paging} onChange={paging.setPage} />
+        </>
       )}
 
       {skipped.length > 0 ? (
@@ -331,8 +352,8 @@ function CompaniesTab() {
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className={selected ? "hidden lg:block" : ""}>{list}</div>
-        <div className={selected ? "" : "hidden lg:block"}>{detail}</div>
+        <div className={picked ? "hidden lg:block" : ""}>{list}</div>
+        <div className={picked ? "" : "hidden lg:block"}>{detail}</div>
       </div>
       <Modal
         open={askingCompany !== null}
@@ -375,12 +396,7 @@ export function JobSeekerDiscover() {
     <Screen what="Discover">
       <PageTitle
         title="Discover"
-        sub={
-          <>
-            Companies researched for your goal. <Provenance kind="told" /> Scores use what you told
-            us.
-          </>
-        }
+        sub="Companies researched for your goal, scored from what you told us."
       />
       <div className="mb-5">
         <Tabs

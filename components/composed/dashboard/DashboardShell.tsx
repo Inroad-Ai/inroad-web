@@ -10,11 +10,14 @@ import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { ResearchRunsProvider } from "@/lib/research-runs";
 
+import { AskButton } from "@/components/composed/ask/AskButton";
+import { AskProvider } from "@/components/composed/ask/AskProvider";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
 import { ThemeMenu } from "./ThemeMenu";
 import { Av, Ic } from "@/components/ui/kit";
+import { Logo } from "@/components/ui/Logo";
 
 const TITLES: [string, string][] = [
   ["/overview", "Home"],
@@ -28,7 +31,7 @@ const TITLES: [string, string][] = [
   ["/companies/pipeline", "Stages"],
   ["/companies", "Companies"],
   ["/messages", "Messages"],
-  ["/projects", "Project"],
+  ["/projects", "Projects"],
   ["/profile", "Profile"],
   ["/coach", "Coach"],
   ["/settings", "Settings"],
@@ -46,7 +49,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const { fullName } = useCurrentUser();
   const { journey } = useGoals();
-  const nav = navFor(journey, journey === "founder");
+  const nav = navFor(journey);
   const unread = useUnreadNotifications();
   const initials = fullName
     ? fullName
@@ -59,102 +62,105 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <ResearchRunsProvider>
-      <div className="dash ui-quiet">
-        <div className="shell">
-          {navOpen ? (
-            <button
-              type="button"
-              aria-label="Close menu"
-              className="scrim"
-              onClick={() => setNavOpen(false)}
-            />
-          ) : null}
-          <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
-            <Link href="/overview" className="brand">
-              <i>i</i>inroad
-            </Link>
-            <GoalSwitcher />
-            <button
-              type="button"
-              className="ni"
-              style={{ marginBottom: 6, color: "rgb(var(--color-ink-faint))" }}
-              onClick={() => {
-                setNavOpen(false);
-                palette.openPalette();
-              }}
-            >
-              <Ic n="search" size="s" />
-              Search
-              <span className="kbd" style={{ marginLeft: "auto" }}>
-                Ctrl K
-              </span>
-            </button>
-            <nav>
-              {[nav.main, nav.you].map((items, group) => (
-                <div key={group}>
-                  <div style={{ height: 6 }} />
-                  {items.map((item) => (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      className={`ni ${item.match(path) ? "on" : ""}`}
-                      aria-current={item.match(path) ? "page" : undefined}
-                      onClick={() => setNavOpen(false)}
-                    >
-                      <Ic n={item.icon} size="s" />
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </nav>
-            <div className="me">
-              <Av i={initials} c={2} size="xs" />
-              <Link href="/profile" className="sm m">
-                {fullName || "Your profile"}
+      <AskProvider>
+        <div className="dash ui-quiet">
+          <div className="shell">
+            {navOpen ? (
+              <button
+                type="button"
+                aria-label="Close menu"
+                className="scrim"
+                onClick={() => setNavOpen(false)}
+              />
+            ) : null}
+            <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
+              <Link href="/overview" className="brand" aria-label="Inroad home">
+                <Logo />
               </Link>
-              <span className="sp" />
+              <GoalSwitcher />
               <button
                 type="button"
-                className="xs faint"
-                onClick={signOut}
-                disabled={signingOut}
-                style={{ cursor: "pointer" }}
+                className="ni"
+                style={{ marginBottom: 6, color: "rgb(var(--color-ink-faint))" }}
+                onClick={() => {
+                  setNavOpen(false);
+                  palette.openPalette();
+                }}
               >
-                {signingOut ? "Signing out..." : "Sign out"}
+                <Ic n="search" size="s" />
+                Search
+                <span className="kbd" style={{ marginLeft: "auto" }}>
+                  Ctrl K
+                </span>
               </button>
-            </div>
-          </aside>
-
-          <div className="main">
-            <header className="top">
-              <button
-                type="button"
-                className="iconb menu"
-                aria-label="Open menu"
-                onClick={() => setNavOpen(true)}
-              >
-                <Ic n="more" />
-              </button>
-              <div className="crumb">
-                <b>{titleFor(path)}</b>
+              <nav>
+                {[nav.main, nav.you].map((items, group) => (
+                  <div key={group}>
+                    <div style={{ height: 6 }} />
+                    {items.map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        className={`ni ${item.match(path) ? "on" : ""}`}
+                        aria-current={item.match(path) ? "page" : undefined}
+                        onClick={() => setNavOpen(false)}
+                      >
+                        <Ic n={item.icon} size="s" />
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </nav>
+              <div className="me">
+                <Av i={initials} c={2} size="xs" />
+                <Link href="/profile" className="sm m">
+                  {fullName || "Your profile"}
+                </Link>
+                <span className="sp" />
+                <button
+                  type="button"
+                  className="xs faint"
+                  onClick={signOut}
+                  disabled={signingOut}
+                  style={{ cursor: "pointer" }}
+                >
+                  {signingOut ? "Signing out..." : "Sign out"}
+                </button>
               </div>
-              <span className="sp" />
-              <ThemeMenu />
-              <Link
-                href="/notifications"
-                className="iconb"
-                aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-              >
-                <Ic n="bell" />
-                {unread > 0 ? <span className="bd">{unread > 99 ? "99+" : unread}</span> : null}
-              </Link>
-            </header>
-            <main className="content">{children}</main>
+            </aside>
+
+            <div className="main">
+              <header className="top">
+                <button
+                  type="button"
+                  className="iconb menu"
+                  aria-label="Open menu"
+                  onClick={() => setNavOpen(true)}
+                >
+                  <Ic n="more" />
+                </button>
+                <div className="crumb">
+                  <b>{titleFor(path)}</b>
+                </div>
+                <span className="sp" />
+                <AskButton />
+                <ThemeMenu />
+                <Link
+                  href="/notifications"
+                  className="iconb"
+                  aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+                >
+                  <Ic n="bell" />
+                  {unread > 0 ? <span className="bd">{unread > 99 ? "99+" : unread}</span> : null}
+                </Link>
+              </header>
+              <main className="content">{children}</main>
+            </div>
           </div>
         </div>
-      </div>
-      <CommandPalette open={palette.open} onClose={palette.closePalette} />
+        <CommandPalette open={palette.open} onClose={palette.closePalette} />
+      </AskProvider>
     </ResearchRunsProvider>
   );
 }

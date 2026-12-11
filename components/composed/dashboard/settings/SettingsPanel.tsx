@@ -4,7 +4,8 @@ import { ThemeControl } from "@/components/composed/ThemeControl";
 import { CareerArcStatus } from "@/components/composed/profile/CareerArcStatus";
 import { OutreachSettings } from "@/components/composed/journeys/messages/OutreachSettings";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Suspense } from "react";
+import { Tabs } from "@/components/ui/Tabs";
+import { Suspense, useEffect, useState } from "react";
 
 import { useProfile } from "@/hooks/useProfile";
 
@@ -15,30 +16,68 @@ import { PageNotice, SetupNotice } from "../PageNotice";
 import { CadenceOptions } from "./CadenceOptions";
 import { NotificationMatrix } from "./NotificationMatrix";
 import { LearningSection } from "./LearningSection";
+import { AssistantSection } from "./AssistantSection";
+import { GoalsSection } from "./GoalsSection";
 import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
 
 import { SettingRow } from "./SettingRow";
 
 const SKELETON_SECTIONS = 3;
 
-const SECTIONS: [string, string][] = [
-  ["notifications", "Notifications"],
-  ["account", "Account"],
-  ["appearance", "Appearance"],
-  ["connections", "Connections"],
-  ["cadence", "Follow-up cadence"],
-  ["alerts", "Opportunity alerts"],
-  ["learning", "Learning"],
-  ["career-arc", "Career arc"],
-];
+const TABS = [
+  { id: "general", label: "General" },
+  { id: "goals", label: "Goals" },
+  { id: "notifications", label: "Notifications" },
+  { id: "connections", label: "Connections" },
+  { id: "outreach", label: "Outreach" },
+  { id: "assistant", label: "Ask Inroad" },
+  { id: "learning", label: "Learning and data" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+/** Old in-page anchors still land on the right tab, so links from other screens keep working. */
+const HASH_TO_TAB: Record<string, TabId> = {
+  general: "general",
+  goals: "goals",
+  assistant: "assistant",
+  account: "general",
+  appearance: "general",
+  notifications: "notifications",
+  alerts: "notifications",
+  connections: "connections",
+  outreach: "outreach",
+  cadence: "outreach",
+  learning: "learning",
+  "career-arc": "learning",
+};
+
+function tabFromHash(): TabId {
+  if (typeof window === "undefined") return "general";
+  return HASH_TO_TAB[window.location.hash.slice(1)] ?? "general";
+}
 
 /**
  * Account-level only. Everything about the person - name, contact, links,
  * skills, history, what they're looking for - lives on the Profile page and
- * is not duplicated here.
+ * is not duplicated here. Five tabs keep each part short enough to see at once.
  */
 export function SettingsPanel() {
   const { profile, loading, error } = useProfile();
+  const [tab, setTab] = useState<TabId>("general");
+
+  // Read the hash after mount so the server and first client render agree.
+  useEffect(() => {
+    setTab(tabFromHash());
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  function choose(id: string) {
+    setTab(id as TabId);
+    window.history.replaceState(null, "", `#${id}`);
+  }
 
   if (loading) {
     return (
@@ -59,86 +98,107 @@ export function SettingsPanel() {
   }
 
   return (
-    <div className="flex gap-14">
-      <nav aria-label="Settings sections" className="hidden w-48 flex-none md:block">
-        <div className="sticky top-20 flex flex-col">
-          {SECTIONS.map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="rounded-md px-2 py-1.5 text-sm text-ink-muted hover:bg-surface-raised hover:text-ink"
-            >
-              {label}
-            </a>
-          ))}
-        </div>
-      </nav>
-      <div className="min-w-0 max-w-3xl flex-1 space-y-8">
-        <DashboardPanel
-          id="notifications"
-          title="Notifications"
-          description="Calm by default. You decide what is allowed to interrupt you. These choices are kept in this browser for now."
-        >
-          <NotificationMatrix />
-        </DashboardPanel>
+    <div>
+      <Tabs variant="underline" items={[...TABS]} activeId={tab} onChange={choose} />
+      <div key={tab} className="max-w-3xl animate-fade-in space-y-6 pt-6">
+        {tab === "general" ? (
+          <>
+            <DashboardPanel id="account" title="Account">
+              <SettingRow
+                label="Email"
+                hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
+              >
+                <p className="break-all font-mono text-sm text-ink">{profile.email}</p>
+              </SettingRow>
+            </DashboardPanel>
+            <DashboardPanel id="appearance" title="Appearance">
+              <SettingRow label="Theme" hint="Light by default. Night is easier in a dim room.">
+                <ThemeControl />
+              </SettingRow>
+            </DashboardPanel>
+          </>
+        ) : null}
 
-        <DashboardPanel id="account" title="Account">
-          <SettingRow
-            label="Email"
-            hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
-          >
-            <p className="break-all font-mono text-sm text-ink">{profile.email}</p>
-          </SettingRow>
-        </DashboardPanel>
-
-        <DashboardPanel id="appearance" title="Appearance">
-          <SettingRow label="Theme" hint="Light by default. Night is easier in a dim room.">
-            <ThemeControl />
-          </SettingRow>
-        </DashboardPanel>
-
-        <DashboardPanel
-          id="connections"
-          title="Connections"
-          description="Accounts and keys you can connect. Each one is optional and used only when you ask."
-        >
-          <Suspense fallback={<IntegrationsSkeleton />}>
-            <IntegrationsBoard />
-          </Suspense>
-        </DashboardPanel>
-
-        <div id="outreach" className="scroll-mt-24">
-          <OutreachSettings />
-        </div>
-
-        <DashboardPanel
-          id="cadence"
-          title="Follow-up cadence"
-          description="How many follow-ups get drafted after the initial outreach, for both email and LinkedIn. Each one is drafted on demand from its tab on a contact's page."
-        >
-          <CadenceOptions />
-        </DashboardPanel>
-
-        <DashboardPanel
-          id="alerts"
-          title="Opportunity alerts"
-          description="Public posts that fit you: a hiring post for one of your target roles, or news from a company you saved. Matched on your target roles, skills, location, work preference and saved companies, each with the reasons it was picked. Your resume text, history and contact details are never used."
-        >
-          <OpportunityAlertsToggle />
-        </DashboardPanel>
-
-        <section id="learning" className="scroll-mt-24">
+        {tab === "goals" ? (
           <DashboardPanel
-            title="Learning from your ratings"
-            description="Inroad learns from your ratings. When you mark a role or company as a good fit or not for me, that rating changes which roles and companies you see. Only the rated job's facts are used: its company, role type, technologies, location and level. Never your resume or contact details."
+            id="goals"
+            title="Your goals"
+            description="Up to three at a time. Switch between them from the top of the sidebar."
           >
-            <LearningSection />
+            <GoalsSection />
           </DashboardPanel>
-        </section>
+        ) : null}
 
-        <DashboardPanel id="career-arc" title="Career arc document">
-          <CareerArcStatus careerArc={profile.career_arc} />
-        </DashboardPanel>
+        {tab === "assistant" ? (
+          <DashboardPanel
+            id="assistant"
+            title="Ask Inroad"
+            description="What the assistant knows, how long it keeps conversations, and its limits."
+          >
+            <AssistantSection />
+          </DashboardPanel>
+        ) : null}
+
+        {tab === "notifications" ? (
+          <>
+            <DashboardPanel
+              id="notifications"
+              title="Notifications"
+              description="Calm by default. You decide what is allowed to interrupt you. These choices are kept in this browser for now."
+            >
+              <NotificationMatrix />
+            </DashboardPanel>
+            <DashboardPanel
+              id="alerts"
+              title="Opportunity alerts"
+              description="Public posts that fit you: a hiring post for one of your target roles, or news from a company you saved. Matched on your target roles, skills, location, work preference and saved companies, each with the reasons it was picked. Your resume text, history and contact details are never used."
+            >
+              <OpportunityAlertsToggle />
+            </DashboardPanel>
+          </>
+        ) : null}
+
+        {tab === "connections" ? (
+          <DashboardPanel
+            id="connections"
+            title="Connections"
+            description="Accounts and keys you can connect. Each one is optional and used only when you ask."
+          >
+            <Suspense fallback={<IntegrationsSkeleton />}>
+              <IntegrationsBoard />
+            </Suspense>
+          </DashboardPanel>
+        ) : null}
+
+        {tab === "outreach" ? (
+          <>
+            <div id="outreach">
+              <OutreachSettings />
+            </div>
+            <DashboardPanel
+              id="cadence"
+              title="Follow-up cadence"
+              description="How many follow-ups get drafted after the initial outreach, for both email and LinkedIn. Each one is drafted on demand from its tab on a contact's page."
+            >
+              <CadenceOptions />
+            </DashboardPanel>
+          </>
+        ) : null}
+
+        {tab === "learning" ? (
+          <>
+            <DashboardPanel
+              id="learning"
+              title="Learning from your ratings"
+              description="Inroad learns from your ratings. When you mark a role or company as a good fit or not for me, that rating changes which roles and companies you see. Only the rated job's facts are used: its company, role type, technologies, location and level. Never your resume or contact details."
+            >
+              <LearningSection />
+            </DashboardPanel>
+            <DashboardPanel id="career-arc" title="Career arc document">
+              <CareerArcStatus careerArc={profile.career_arc} />
+            </DashboardPanel>
+          </>
+        ) : null}
       </div>
     </div>
   );

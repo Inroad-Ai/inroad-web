@@ -9,24 +9,50 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Input } from "@/components/ui/Input";
+import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
+import { BulkBar } from "@/components/composed/workspace/BulkBar";
+import { usePagination } from "@/hooks/usePagination";
+import { useSelection } from "@/hooks/useSelection";
 import { Tabs } from "@/components/ui/Tabs";
 import { JOURNEYS } from "@/lib/journeys/suggest";
-import { ALL_PEOPLE } from "@/lib/workspace/fixtures";
+import { ALL_PEOPLE, suggestedPeopleFor } from "@/lib/workspace/fixtures";
 import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
 import { bestWarm, useNotRelevant, useSaved } from "@/lib/workspace/people-state";
 import { useRequests } from "@/lib/workspace/requests";
 import type { JourneyKey, Person, PersonKind } from "@/lib/workspace/types";
 
+const PAGE_SIZE = 10;
+
 type Tab = "suggested" | "saved" | "talking";
 
 const goalLabel = (g: string) => JOURNEYS[g as JourneyKey]?.name ?? g;
 
-function Row({ p, saved, onSave }: { p: Person; saved: boolean; onSave: () => void }) {
+function Row({
+  p,
+  saved,
+  checked,
+  onCheck,
+  onSave,
+}: {
+  p: Person;
+  saved: boolean;
+  checked: boolean;
+  onCheck: () => void;
+  onSave: () => void;
+}) {
   const warm = bestWarm(p);
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-4">
+      <Checkbox
+        aria-label={`Select ${p.name}`}
+        className="mt-3"
+        checked={checked}
+        onChange={onCheck}
+      />
       <Avatar name={p.name} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -64,10 +90,11 @@ function PeopleBody() {
   const { requests } = useRequests();
   const { email } = useMessages();
   const [saved, setSaved] = useSaved();
-  const [dismissed] = useNotRelevant();
+  const [dismissed, setDismissed] = useNotRelevant();
   const [tab, setTab] = useState<Tab>("suggested");
   const [kind, setKind] = useState<PersonKind | "All">("All");
   const [goalId, setGoalId] = useState("all");
+  const [query, setQuery] = useState("");
 
   const talking = new Set<string>([
     ...threads.filter((t) => t.status !== "Draft").map((t) => t.personId),
@@ -76,6 +103,7 @@ function PeopleBody() {
       .map((r) => r.toPersonId as string),
   ]);
 
+  const suggested = suggestedPeopleFor(journey);
   const goal = goals.find((g) => g.id === goalId);
   const fitsGoal = (p: Person) =>
     !goal ||
@@ -92,11 +120,19 @@ function PeopleBody() {
       ? ALL_PEOPLE.filter((p) => saved.includes(p.id))
       : tab === "talking"
         ? ALL_PEOPLE.filter((p) => talking.has(p.id))
-        : ALL_PEOPLE.filter(
-            (p) => !saved.includes(p.id) && !dismissed.includes(p.id) && !talking.has(p.id),
-          ).sort((a, b) => mine(a) - mine(b));
-  const shown = pool.filter((p) => (kind === "All" || p.kind === kind) && fitsGoal(p));
-  const kinds = Array.from(new Set(ALL_PEOPLE.map((p) => p.kind)));
+        : suggested
+            .filter((p) => !saved.includes(p.id) && !dismissed.includes(p.id) && !talking.has(p.id))
+            .sort((a, b) => mine(a) - mine(b));
+  const needle = query.trim().toLowerCase();
+  const shown = pool.filter(
+    (p) =>
+      (kind === "All" || p.kind === kind) &&
+      fitsGoal(p) &&
+      (!needle || `${p.name} ${p.headline} ${p.companyName ?? ""}`.toLowerCase().includes(needle)),
+  );
+  const paging = usePagination(shown, PAGE_SIZE);
+  const selection = useSelection(paging.pageItems.map((p) => p.id));
+  const kinds = Array.from(new Set(suggested.map((p) => p.kind)));
 
   const empty = {
     suggested: [
@@ -149,17 +185,49 @@ function PeopleBody() {
           </Select>
         </div>
       </div>
+      <div className="mb-3 max-w-xs">
+        <Input
+          type="search"
+          aria-label="Search people"
+          placeholder="Search by name, role or company"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      <BulkBar count={selection.selected.length} onClear={selection.clear}>
+        <Button
+          size="xs"
+          variant="quiet"
+          onClick={() => {
+            setSaved(Array.from(new Set([...saved, ...selection.selected])));
+            selection.clear();
+          }}
+        >
+          Save
+        </Button>
+        <Button
+          size="xs"
+          variant="quiet"
+          onClick={() => {
+            setDismissed(Array.from(new Set([...dismissed, ...selection.selected])));
+            selection.clear();
+          }}
+        >
+          Not relevant
+        </Button>
+      </BulkBar>
       {shown.length === 0 ? (
         <EmptyBlock
           title={empty[0]}
           action={
-            kind !== "All" || goalId !== "all" ? (
+            kind !== "All" || goalId !== "all" || needle ? (
               <Button
                 variant="quiet"
                 size="sm"
                 onClick={() => {
                   setKind("All");
                   setGoalId("all");
+                  setQuery("");
                 }}
               >
                 Clear filters
@@ -174,18 +242,33 @@ function PeopleBody() {
           {empty[1]}
         </EmptyBlock>
       ) : (
-        <ul className="divide-y divide-line rounded-md border border-line">
-          {shown.map((p) => (
-            <Row
-              key={p.id}
-              p={p}
-              saved={saved.includes(p.id)}
-              onSave={() =>
-                setSaved(saved.includes(p.id) ? saved.filter((x) => x !== p.id) : [...saved, p.id])
-              }
+        <>
+          <div className="flex items-center gap-3 rounded-t-md border border-b-0 border-line bg-surface-raised px-4 py-2 text-xs text-ink-muted">
+            <Checkbox
+              aria-label="Select all people on this page"
+              checked={selection.allSelected}
+              onChange={selection.toggleAll}
             />
-          ))}
-        </ul>
+            Select all on this page
+          </div>
+          <ul className="divide-y divide-line rounded-b-md border border-line">
+            {paging.pageItems.map((p) => (
+              <Row
+                key={p.id}
+                p={p}
+                checked={selection.isSelected(p.id)}
+                onCheck={() => selection.toggle(p.id)}
+                saved={saved.includes(p.id)}
+                onSave={() =>
+                  setSaved(
+                    saved.includes(p.id) ? saved.filter((x) => x !== p.id) : [...saved, p.id],
+                  )
+                }
+              />
+            ))}
+          </ul>
+          <Pagination {...paging} onChange={paging.setPage} />
+        </>
       )}
       <p className="mt-4 text-sm text-ink-muted">
         <Link href="/contacts/requests" className="underline underline-offset-4">

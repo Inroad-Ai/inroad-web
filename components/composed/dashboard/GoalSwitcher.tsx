@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 
 import { Menu, type MenuItem } from "@/components/ui/Menu";
+import { statusOf } from "@/lib/journeys/goals";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
-import { useGoals } from "@/lib/workspace/goals";
+import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 
 const NO_COUNTS: Record<string, number> = {};
@@ -12,11 +13,12 @@ const NO_COUNTS: Record<string, number> = {};
 /** Active goal on top of the rail. Switching changes the journey, not the layout. */
 export function GoalSwitcher() {
   const router = useRouter();
+  const { id: userId } = useCurrentUser();
   const { goals, active, setActive, pause, resume } = useGoals();
   const [counts] = useUserState<Record<string, number>>("goalNew", NO_COUNTS);
 
-  const others = goals.filter((g) => g.id !== active?.id && !g.paused);
-  const paused = goals.filter((g) => g.paused);
+  const others = goals.filter((g) => g.id !== active?.id && statusOf(g) === "active");
+  const paused = goals.filter((g) => statusOf(g) === "paused");
 
   const items: MenuItem[] = [
     ...others.map((g) => ({
@@ -43,7 +45,19 @@ export function GoalSwitcher() {
       onSelect: () => resume(g.id),
     })),
     { key: "new", label: <>New goal</>, onSelect: () => router.push("/overview?goal=new") },
+    ...(goals.length > 0
+      ? [
+          {
+            key: "manage",
+            label: <>Manage goals</>,
+            onSelect: () => router.push("/settings#goals"),
+          },
+        ]
+      : []),
   ];
+
+  // Until the signed-in user is read, show nothing rather than a flash of "No goal yet".
+  if (userId === "anon") return <div className="goalsw" aria-hidden style={{ minHeight: 58 }} />;
 
   return (
     <div className="goalsw">

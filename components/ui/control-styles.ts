@@ -1,11 +1,11 @@
 // Shared by every text-entry control so Input, Textarea, Select and TagInput
 // cannot drift apart. TagInput styles a wrapper, hence the focus-within set.
 const CONTROL_SURFACE =
-  "w-full rounded-nest border border-ink/15 bg-ink/5 font-sans text-base font-sans-medium text-ink transition duration-fast ease-standard placeholder:text-ink-faint";
+  "w-full rounded-nest border border-line-strong bg-surface font-sans text-sm text-ink transition duration-fast ease-standard placeholder:text-ink-faint";
 
 const INVALID =
-  "aria-[invalid=true]:border-muted-rose aria-[invalid=true]:ring-4 aria-[invalid=true]:ring-muted-rose/15";
+  "aria-[invalid=true]:border-muted-rose aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-muted-rose/20";
 
-export const CONTROL_CLASSES = `${CONTROL_SURFACE} px-4 py-3 focus:border-signal-teal focus:bg-ink/10 focus:outline-none focus:ring-4 focus:ring-signal-teal/15 disabled:cursor-not-allowed disabled:opacity-50 ${INVALID}`;
+export const CONTROL_CLASSES = `${CONTROL_SURFACE} px-3 py-2.5 hover:border-ink-faint focus:border-ink focus:outline-none focus:ring-2 focus:ring-signal-teal/30 disabled:cursor-not-allowed disabled:opacity-50 ${INVALID}`;
 
-export const CONTROL_WRAPPER_CLASSES = `${CONTROL_SURFACE} px-3 py-2 focus-within:border-signal-teal focus-within:bg-ink/10 focus-within:ring-4 focus-within:ring-signal-teal/15`;
+export const CONTROL_WRAPPER_CLASSES = `${CONTROL_SURFACE} px-3 py-2 focus-within:border-ink focus-within:ring-2 focus-within:ring-signal-teal/30`;

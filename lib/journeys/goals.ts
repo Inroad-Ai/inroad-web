@@ -1,0 +1,95 @@
+import type { Goal } from "@/lib/workspace/types";
+
+export const MAX_ACTIVE_GOALS = 3;
+export const MIN_GOAL_LENGTH = 10;
+export const MAX_GOAL_LENGTH = 160;
+
+/** Words that carry no meaning for comparing two goals. */
+const FILLER = new Set(["a", "an", "the", "my", "i", "want", "to", "find", "get", "for", "in"]);
+
+/** The meaningful words of a goal: lowercase, no punctuation, no plural "s", no filler. */
+export function goalWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((w) => !FILLER.has(w))
+    .map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+}
+
+/** Shared words divided by all words used by either goal, from 0 to 1. */
+export function overlap(a: string[], b: string[]): number {
+  const left = new Set(a);
+  const right = new Set(b);
+  const union = new Set([...left, ...right]);
+  if (union.size === 0) return 0;
+  let shared = 0;
+  left.forEach((w) => {
+    if (right.has(w)) shared += 1;
+  });
+  return shared / union.size;
+}
+
+export const statusOf = (g: Goal): "active" | "paused" | "done" =>
+  g.done ? "done" : g.paused ? "paused" : "active";
+
+export const activeGoals = (goals: Goal[]) => goals.filter((g) => statusOf(g) === "active");
+
+export type GoalCheck =
+  | { ok: true }
+  | { ok: false; reason: "short" | "long" | "limit"; message: string }
+  /** The same goal, which cannot be added again. */
+  | { ok: false; reason: "duplicate"; message: string; existing: Goal }
+  /** A close match. The person may still add it. */
+  | { ok: false; reason: "similar"; message: string; existing: Goal; canOverride: true };
+
+const SIMILAR_AT = 0.6;
+
+/** Whether a new goal may be added. `ignoreId` skips the goal being edited. */
+export function checkGoal(text: string, goals: Goal[], ignoreId?: string): GoalCheck {
+  const trimmed = text.trim();
+  if (trimmed.length < MIN_GOAL_LENGTH) {
+    return {
+      ok: false,
+      reason: "short",
+      message: "Write a little more, so we can find the right path.",
+    };
+  }
+  if (trimmed.length > MAX_GOAL_LENGTH) {
+    return { ok: false, reason: "long", message: `Keep it under ${MAX_GOAL_LENGTH} characters.` };
+  }
+  const words = goalWords(trimmed);
+  const others = goals.filter((g) => g.id !== ignoreId);
+
+  const same = others.find((g) => {
+    const theirs = goalWords(g.text);
+    return theirs.length === words.length && overlap(theirs, words) === 1;
+  });
+  if (same) {
+    return {
+      ok: false,
+      reason: "duplicate",
+      message: "You already have this goal.",
+      existing: same,
+    };
+  }
+  const close = others.find((g) => overlap(goalWords(g.text), words) >= SIMILAR_AT);
+  if (close) {
+    return {
+      ok: false,
+      reason: "similar",
+      message: `This looks like "${close.text}".`,
+      existing: close,
+      canOverride: true,
+    };
+  }
+  return { ok: true };
+}
+
+/** Whether another goal may be active, for adding, resuming or reopening. */
+export function hasRoom(goals: Goal[]): boolean {
+  return activeGoals(goals).length < MAX_ACTIVE_GOALS;
+}
+
+export const LIMIT_MESSAGE = `You have ${MAX_ACTIVE_GOALS} active goals. Pause or finish one to add another.`;
