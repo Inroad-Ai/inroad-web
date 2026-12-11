@@ -4,7 +4,7 @@ import type { SourceState } from "@/lib/types";
 export function StatusIcon({ state }: { state: SourceState }) {
   if (state === "pending") {
     return (
-      <span className="inline-flex text-signal-amber">
+      <span className="inline-flex text-amber-ink">
         <SpinnerIcon />
       </span>
     );

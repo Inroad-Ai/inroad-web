@@ -6,6 +6,6 @@ const CONTROL_SURFACE =
 const INVALID =
   "aria-[invalid=true]:border-muted-rose aria-[invalid=true]:ring-4 aria-[invalid=true]:ring-muted-rose/15";
 
-export const CONTROL_CLASSES = `${CONTROL_SURFACE} px-4 py-3 focus:border-signal-amber focus:bg-ink/10 focus:outline-none focus:ring-4 focus:ring-signal-amber/15 disabled:cursor-not-allowed disabled:opacity-50 ${INVALID}`;
+export const CONTROL_CLASSES = `${CONTROL_SURFACE} px-4 py-3 focus:border-signal-teal focus:bg-ink/10 focus:outline-none focus:ring-4 focus:ring-signal-teal/15 disabled:cursor-not-allowed disabled:opacity-50 ${INVALID}`;
 
-export const CONTROL_WRAPPER_CLASSES = `${CONTROL_SURFACE} px-3 py-2 focus-within:border-signal-amber focus-within:bg-ink/10 focus-within:ring-4 focus-within:ring-signal-amber/15`;
+export const CONTROL_WRAPPER_CLASSES = `${CONTROL_SURFACE} px-3 py-2 focus-within:border-signal-teal focus-within:bg-ink/10 focus-within:ring-4 focus-within:ring-signal-teal/15`;

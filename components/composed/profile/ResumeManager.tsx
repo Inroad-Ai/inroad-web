@@ -77,7 +77,7 @@ export function ResumeManager({
         }}
       />
       <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-nest bg-signal-amber-subtle text-signal-amber">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-nest bg-signal-amber-subtle text-amber-ink">
           <DocumentSearchIcon />
         </span>
         <div className="min-w-0 flex-1">

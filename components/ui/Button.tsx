@@ -8,9 +8,8 @@ type Size = "xs" | "sm" | "md" | "lg";
 type IconPosition = "start" | "end";
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-signal-amber text-on-amber shadow-amber hover:bg-signal-amber-hover hover:shadow-amber-hover",
-  quiet: "border border-ink/15 bg-ink/5 text-ink hover:bg-ink/10",
+  primary: "bg-ink text-on-ink hover:bg-ink/85",
+  quiet: "border border-line-strong bg-surface text-ink hover:bg-surface-raised",
   ghost: "text-ink-muted hover:bg-ink/5 hover:text-ink",
 };
 
@@ -23,7 +22,7 @@ const SIZES: Record<Size, string> = {
 };
 
 const BASE_CLASSES =
-  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full font-sans font-sans-bold transition duration-fast ease-standard active:translate-y-px disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0";
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-sm font-sans font-sans-semibold transition duration-fast ease-standard active:translate-y-px disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0";
 
 interface SharedProps {
   variant?: Variant;

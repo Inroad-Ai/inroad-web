@@ -39,7 +39,7 @@ export function ChapterText({
         variants={LINE_VARIANTS}
         className="utility-label mb-4 flex items-center gap-3 text-ink-muted after:h-px after:w-12 after:bg-ink/20 md:mb-6"
       >
-        <span className="text-signal-amber">0{number}</span> {chapter.kicker}
+        <span className="text-amber-ink">0{number}</span> {chapter.kicker}
       </motion.p>
       <h2
         className={`text-balance font-display font-sans-semibold tracking-display text-ink ${

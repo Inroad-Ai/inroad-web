@@ -32,7 +32,7 @@ export function HowItWorks() {
               className={`grid items-center gap-6 p-6 md:sticky md:min-h-96 md:grid-cols-2 md:gap-10 md:p-11 ${STICKY_TOPS[i]}`}
             >
               <div>
-                <span className="text-lg font-sans-semibold text-signal-amber">0{i + 1}</span>
+                <span className="text-lg font-sans-semibold text-amber-ink">0{i + 1}</span>
                 <h3 className="mb-4 mt-3.5 text-2xl font-sans-semibold leading-tight tracking-heading text-ink md:text-3xl lg:text-4xl">
                   {step.title}
                 </h3>

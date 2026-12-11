@@ -5,14 +5,15 @@
  */
 
 /*
- * Night is the default theme and lives on :root, so a visitor with no stored
+ * Light is the default theme and lives on :root, so a visitor with no stored
  * choice (or with storage blocked) still gets it. The init script in
- * app/layout.tsx always sets data-theme, and daylight overrides the colour
- * and elevation tokens below. Every text and background pair used by the UI
- * clears WCAG AA (4.5:1) in both themes.
+ * app/layout.tsx always sets data-theme, and the night block at the bottom
+ * overrides the colour and elevation tokens. Text and background pairs used
+ * by the UI clear WCAG AA (4.5:1) in both themes. Amber is a mark (progress,
+ * current item), so amber text uses --color-amber-ink instead.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* ---- Color: raw palette ----
      Values are "R G B" channel triplets, not hex or rgb(). This lets
@@ -20,53 +21,59 @@
      rgb(var(--color-x) / <alpha-value>) in tailwind.config.ts. Any raw-CSS
      usage must wrap the variable the same way: rgb(var(--color-x)). */
 
-  /* ink — text, three steps of emphasis */
-  --color-ink: 244 236 226;
-  --color-ink-muted: 160 146 132;
+  /* ink: text, three steps of emphasis */
+  --color-ink: 28 26 23;
+  --color-ink-muted: 82 77 70;
   /* The quietest text that still clears AA on every surface: meta, hints, placeholders. */
-  --color-ink-faint: 148 135 122;
+  --color-ink-faint: 111 104 94;
 
-  /* paper — page background */
-  --color-paper: 14 12 11;
+  /* paper: page background */
+  --color-paper: 245 242 236;
 
-  /* surfaces — cards (surface) and cards nested inside them (surface-raised) */
-  --color-surface: 26 23 21;
-  --color-surface-raised: 36 32 29;
+  /* surfaces: panels (surface) and wells inside them (surface-raised) */
+  --color-surface: 255 255 255;
+  --color-surface-raised: 239 235 228;
 
-  /* hairline dividers inside cards and tables. Cards themselves have no border. */
-  --color-line: 44 39 35;
+  /* hairline dividers and panel borders; line-strong for secondary buttons and inputs */
+  --color-line: 227 221 210;
+  --color-line-strong: 206 198 184;
 
-  /* amber — primary accent / CTA */
-  --color-signal-amber: 242 169 28;
-  --color-signal-amber-hover: 255 198 90;
-  --color-signal-amber-subtle: 54 41 17;
+  /* amber: a mark for progress and the current item, never a normal button */
+  --color-signal-amber: 212 144 15;
+  --color-signal-amber-hover: 230 166 50;
+  --color-signal-amber-subtle: 251 241 220;
+  /* amber used as text */
+  --color-amber-ink: 138 88 0;
 
-  /* teal — secondary accent / links / focus */
-  --color-signal-teal: 109 190 180;
-  --color-signal-teal-hover: 143 208 199;
-  --color-signal-teal-subtle: 30 48 45;
+  /* teal: public source, links, focus */
+  --color-signal-teal: 30 94 89;
+  --color-signal-teal-hover: 22 72 68;
+  --color-signal-teal-subtle: 227 240 238;
 
-  /* error — muted rose */
-  --color-muted-rose: 233 147 130;
-  --color-muted-rose-subtle: 56 36 32;
+  /* risk */
+  --color-muted-rose: 162 59 42;
+  --color-muted-rose-subtle: 246 229 225;
 
-  /* success — muted green */
-  --color-success: 147 207 160;
-  --color-success-subtle: 34 50 38;
+  /* verified */
+  --color-success: 46 107 71;
+  --color-success-subtle: 227 239 231;
 
-  /* warning — ochre, distinct from amber (amber is already the CTA color) */
-  --color-warning: 214 170 82;
-  --color-warning-subtle: 52 42 22;
+  /* warning: ochre, distinct from amber */
+  --color-warning: 126 87 16;
+  --color-warning-subtle: 244 234 214;
 
-  /* blue and violet — category tags only (recruiter, founder) */
-  --color-blue: 122 162 224;
-  --color-blue-subtle: 30 40 58;
-  --color-violet: 176 150 235;
-  --color-violet-subtle: 42 36 64;
+  /* you told us, connected account */
+  --color-blue: 47 85 151;
+  --color-blue-subtle: 229 235 245;
+  /* inferred by InRoad */
+  --color-violet: 91 71 150;
+  --color-violet-subtle: 236 232 245;
 
-  /* text and glyphs sitting on an amber fill. Fixed in both themes: ink flips
-     light at night and would leave light-on-amber. */
+  /* text and glyphs sitting on an amber fill. Fixed in both themes. */
   --color-on-amber: 43 33 29;
+
+  /* Text on an ink fill (the primary button). Flips with ink. */
+  --color-on-ink: 255 255 255;
 
   /* Fixed white in both themes: monogram letters, and the tile behind company
      logos, which are almost always drawn for a white background. */
@@ -82,106 +89,109 @@
 
   /* Fixed dark shade at the far end of a company's tinted band, so chalk text
      on the band clears AA in both themes. */
-  --color-hero-shade: 14 12 11;
+  --color-hero-shade: 28 26 23;
 
   /* modal and drawer backdrop, applied at 50% opacity. */
-  --color-scrim: 8 6 5;
+  --color-scrim: 28 26 23;
 
   /* NodeField canvas: ambient nodes, nodes that fit, and the bright core of
      the centre node and fit nodes. */
-  --color-node: 255 226 190;
-  --color-node-fit: 242 169 28;
-  --color-node-core: 255 243 223;
+  --color-node: 110 82 58;
+  --color-node-fit: 212 144 15;
+  --color-node-core: 212 144 15;
 
-  /* ---- Color: semantic aliases — reach for these when the choice is about
+  /* ---- Color: semantic aliases. Reach for these when the choice is about
      role, not palette family. ---- */
 
   --color-error: var(--color-muted-rose);
   --color-error-subtle: var(--color-muted-rose-subtle);
 
-  /* ---- Translucent surfaces ----
-     Pre-mixed with alpha, like the glows below, so they read the same on any
-     page colour. The auth panel swaps its fill and chip shades by theme. */
+  /* ---- Translucent surfaces ---- */
 
-  --surface-lane: rgba(255, 236, 214, 0.028);
+  --surface-lane: rgba(28, 26, 23, 0.03);
   --surface-panel: rgb(var(--color-surface));
   --surface-panel-chip: rgb(var(--color-surface-raised));
 
   /* ---- Background glows ----
-     Soft colour washes behind heroes, auth and onboarding. Effects, like the
-     shadows below, so they carry their own alpha. */
+     Only the landing page still reads these; they are removed with it. */
 
-  --glow-amber: rgba(242, 169, 28, 0.3);
-  --glow-teal: rgba(109, 190, 180, 0.17);
-  --glow-ember: rgba(226, 112, 64, 0.16);
+  --glow-amber: rgba(212, 144, 15, 0.12);
+  --glow-teal: rgba(30, 94, 89, 0.08);
+  --glow-ember: rgba(212, 144, 15, 0.08);
 
   /* ---- Type ---- */
 
-  /* DM Sans for everything readable, DM Mono for eyebrows, data and meta.
-     The --font-dm-* variables are set by next/font in app/layout.tsx. */
-  --font-display:
-    var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-body: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Newsreader for page titles and reading text, Schibsted Grotesk for the
+     interface, IBM Plex Mono for data. The --font-* variables on the right are
+     set by next/font in app/layout.tsx. */
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-body:
+    var(--font-schibsted), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Chart axis labels and inline tags only - never body copy. */
+  /* Meta: captions and counts. */
   --text-2xs-size: 0.6875rem;
-  --text-2xs-line-height: 1.3;
+  --text-2xs-line-height: 1.4;
 
-  /* Mono uppercase eyebrows, badges and table headers (.utility-label). */
-  --text-eyebrow-size: 0.71875rem;
-  --text-eyebrow-line-height: 1.2;
+  /* Data: sources, timestamps, table headers (.utility-label). */
+  --text-eyebrow-size: 0.65625rem;
+  --text-eyebrow-line-height: 1.4;
 
-  --text-xs-size: 0.75rem;
-  --text-xs-line-height: 1.4;
+  /* Small: dense lists. */
+  --text-xs-size: 0.78125rem;
+  --text-xs-line-height: 1.45;
 
+  /* Body. */
   --text-sm-size: 0.875rem;
   --text-sm-line-height: 1.5;
 
+  /* Reading: dossiers and primers. */
   --text-base-size: 1rem;
   --text-base-line-height: 1.6;
 
   --text-lg-size: 1.125rem;
-  --text-lg-line-height: 1.6;
+  --text-lg-line-height: 1.5;
 
+  /* Title 2: insight headlines, dossier sections. */
   --text-xl-size: 1.375rem;
-  --text-xl-line-height: 1.3;
+  --text-xl-line-height: 1.15;
 
   --text-2xl-size: 1.75rem;
-  --text-2xl-line-height: 1.25;
+  --text-2xl-line-height: 1.15;
 
-  --text-3xl-size: 2.25rem;
-  --text-3xl-line-height: 1.15;
+  /* Title 1: page titles. */
+  --text-3xl-size: 2.125rem;
+  --text-3xl-line-height: 1.1;
 
-  --text-4xl-size: 3rem;
-  --text-4xl-line-height: 1.1;
+  --text-4xl-size: 2.75rem;
+  --text-4xl-line-height: 1.08;
 
-  /* Display sizes. Fluid, so they live apart from the fixed reading scale above.
-     title: every page, auth and onboarding heading. section: landing section
-     heads. chapter / chapter-xl: the pinned story's titles. hero: landing hero. */
-  --text-title-size: clamp(2.5rem, 4.4vw, 4.125rem);
-  --text-title-line-height: 0.98;
+  /* Display sizes. Title: every page, auth and onboarding heading. Hero: the
+     landing hero, 56px at full width. Section and chapter sizes are kept for
+     landing sections that still use them. */
+  --text-title-size: clamp(2rem, 3.4vw, 2.125rem);
+  --text-title-line-height: 1.1;
   /* Dashboard page titles: a label for where you are, not a poster. */
-  --text-page-title-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-page-title-size: 2.125rem;
   --text-page-title-line-height: 1.1;
 
-  --text-section-size: clamp(2.375rem, 5vw, 4.5rem);
-  --text-section-line-height: 0.98;
+  --text-section-size: clamp(1.75rem, 3vw, 2.125rem);
+  --text-section-line-height: 1.1;
 
-  --text-chapter-size: clamp(2.5rem, 5.4vw, 5.5rem);
-  --text-chapter-line-height: 0.98;
+  --text-chapter-size: clamp(1.75rem, 3vw, 2.125rem);
+  --text-chapter-line-height: 1.1;
 
-  --text-chapter-xl-size: clamp(5.5rem, 16vw, 14.375rem);
-  --text-chapter-xl-line-height: 0.9;
+  --text-chapter-xl-size: clamp(3rem, 8vw, 5rem);
+  --text-chapter-xl-line-height: 1;
 
-  --text-hero-size: clamp(2.625rem, 7.2vw, 5.375rem);
-  --text-hero-line-height: 0.98;
+  --text-hero-size: clamp(2.5rem, 5vw, 3.5rem);
+  --text-hero-line-height: 1.04;
 
-  /* Display headings: DM Sans pulled tight, the signature of the Cinema type. */
-  --tracking-display: -0.045em;
-  --tracking-heading: -0.025em;
-  --tracking-utility: 0.06em;
-  --leading-display: 0.98;
+  /* Serif headings sit close to normal tracking. */
+  --tracking-display: -0.015em;
+  --tracking-heading: -0.01em;
+  --tracking-utility: 0.04em;
+  --leading-display: 1.1;
 
   --font-weight-sans-regular: 400;
   --font-weight-sans-medium: 500;
@@ -203,6 +213,9 @@
   --size-bubble: 88%; /* console message bubbles */
   --size-drawer: 85vw;
   --size-panel: 44rem; /* right-hand editing panel */
+  --size-reading: 42.5rem; /* reading column: dossiers and primers */
+  --size-rail: 13.375rem; /* app navigation rail */
+  --size-topbar: 2.875rem; /* app top bar */
   /* Dashboard content width: fills a laptop, stays readable on a wide monitor. */
   --size-page: 100rem;
   --size-popover: calc(100vw - 1.5rem);
@@ -220,35 +233,27 @@
   --grid-checklist: 4.5rem minmax(0, 1fr) auto;
 
   /* ---- Border radius ---- */
-  /* Cards 14px, anything nested inside a card 10px, pills full. */
+  /* Controls 7px, panels 10px, pills full. */
 
-  --radius-sm: 8px;
-  --radius-nest: 10px;
-  --radius-card: 14px;
+  --radius-sm: 7px;
+  --radius-nest: 7px;
+  --radius-card: 10px;
   --radius-full: 999px;
 
   /* ---- Elevation ----
-     "Soft elevated": solid surfaces with no border, separated from the page
-     by layered shadow alone. Pure black at night, warm ink by day. The 1px
-     inset top highlight at night keeps a dark card's edge from dissolving
-     into a dark page. */
+     Thin borders, drawn as a 1px ring so they never shift layout. Shadows are
+     for things that float: menus, drawers and dialogs. */
 
-  --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 2px 6px rgba(0, 0, 0, 0.22), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
-  --shadow-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 2px 4px rgba(0, 0, 0, 0.4),
-    0 8px 18px -4px rgba(0, 0, 0, 0.35), 0 22px 46px -14px rgba(0, 0, 0, 0.72);
+  --shadow-card: 0 0 0 1px rgb(var(--color-line));
+  --shadow-card-hover: 0 0 0 1px rgb(var(--color-line-strong));
   --shadow-pop:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 4px rgba(0, 0, 0, 0.45),
-    0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 40px 80px -24px rgba(0, 0, 0, 0.65);
-  --shadow-nest: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.25);
+    0 0 0 1px rgb(var(--color-line)), 0 2px 4px rgba(28, 26, 23, 0.06),
+    0 16px 40px -8px rgba(28, 26, 23, 0.18);
+  --shadow-nest: 0 0 0 1px rgb(var(--color-line));
 
-  /* Primary button: an amber glow under the pill plus a lit top edge. Same in
-     both themes, so daylight does not redefine it. */
-  --shadow-amber: 0 10px 30px -10px var(--glow-amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  --shadow-amber-hover:
-    0 14px 40px -10px var(--glow-amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  /* The amber button glow is gone with the amber button. */
+  --shadow-amber: none;
+  --shadow-amber-hover: none;
 
   /* ---- Motion ---- */
   /* Motion is restrained and communicates a change in state or hierarchy.
@@ -262,65 +267,62 @@
   --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Daylight. Keep this block after :root: both match <html>, and the attribute
+/* Night. Keep this block after :root: both match <html>, and the attribute
    selector's higher specificity is what lets it win. */
-[data-theme="light"] {
-  color-scheme: light;
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  --color-ink: 43 33 29;
-  --color-ink-muted: 107 95 87;
-  --color-ink-faint: 120 108 98;
+  --color-ink: 237 232 224;
+  --color-ink-muted: 179 172 162;
+  --color-ink-faint: 143 136 126;
 
-  --color-paper: 250 246 241;
+  --color-paper: 22 21 19;
 
-  --color-surface: 255 255 255;
-  --color-surface-raised: 247 242 235;
+  --color-surface: 31 29 26;
+  --color-surface-raised: 42 40 37;
 
-  --color-line: 236 228 218;
+  --color-line: 42 40 37;
+  --color-line-strong: 58 55 51;
 
-  --color-signal-amber: 242 169 28;
-  --color-signal-amber-hover: 247 188 74;
-  --color-signal-amber-subtle: 253 238 210;
+  --color-signal-amber: 230 166 50;
+  --color-signal-amber-hover: 240 188 90;
+  --color-signal-amber-subtle: 46 36 18;
+  --color-amber-ink: 230 166 50;
 
-  --color-signal-teal: 43 118 110;
-  --color-signal-teal-hover: 32 88 80;
-  --color-signal-teal-subtle: 227 240 238;
+  --color-signal-teal: 124 193 184;
+  --color-signal-teal-hover: 156 212 205;
+  --color-signal-teal-subtle: 28 46 43;
 
-  --color-muted-rose: 169 68 47;
-  --color-muted-rose-subtle: 247 234 231;
+  --color-muted-rose: 232 140 120;
+  --color-muted-rose-subtle: 52 30 26;
 
-  --color-success: 45 116 67;
-  --color-success-subtle: 230 240 233;
+  --color-success: 130 200 155;
+  --color-success-subtle: 24 40 30;
 
-  --color-warning: 126 87 16;
-  --color-warning-subtle: 244 234 214;
+  --color-warning: 214 170 82;
+  --color-warning-subtle: 52 42 22;
 
-  --color-blue: 40 82 150;
-  --color-blue-subtle: 229 236 247;
-  --color-violet: 92 66 168;
-  --color-violet-subtle: 237 232 247;
+  --color-blue: 140 170 230;
+  --color-blue-subtle: 28 36 56;
+  --color-violet: 180 160 235;
+  --color-violet-subtle: 40 34 60;
 
-  --color-scrim: 106 96 91;
+  --color-on-ink: 22 21 19;
 
-  --surface-lane: rgba(43, 33, 29, 0.035);
-  --surface-panel: rgb(var(--color-surface-raised));
-  --surface-panel-chip: rgb(var(--color-surface));
+  --color-hero-shade: 14 12 11;
+  --color-scrim: 8 6 5;
 
-  --color-node: 110 82 58;
-  --color-node-fit: 221 146 12;
-  --color-node-core: 221 146 12;
+  --color-node: 255 226 190;
+  --color-node-fit: 230 166 50;
+  --color-node-core: 255 243 223;
 
-  --glow-teal: rgba(43, 118, 110, 0.11);
-  --glow-ember: rgba(240, 140, 70, 0.16);
+  --surface-lane: rgba(255, 236, 214, 0.03);
 
-  --shadow-card:
-    0 1px 2px rgba(43, 33, 29, 0.04), 0 2px 6px rgba(43, 33, 29, 0.04),
-    0 12px 32px -12px rgba(43, 33, 29, 0.1);
-  --shadow-card-hover:
-    0 1px 2px rgba(43, 33, 29, 0.05), 0 4px 12px rgba(43, 33, 29, 0.06),
-    0 20px 44px -14px rgba(43, 33, 29, 0.17);
+  --glow-amber: rgba(230, 166, 50, 0.16);
+  --glow-teal: rgba(124, 193, 184, 0.1);
+  --glow-ember: rgba(226, 112, 64, 0.1);
+
   --shadow-pop:
-    0 2px 4px rgba(43, 33, 29, 0.06), 0 16px 40px -8px rgba(43, 33, 29, 0.18),
-    0 40px 80px -24px rgba(43, 33, 29, 0.16);
-  --shadow-nest: 0 1px 2px rgba(43, 33, 29, 0.06), 0 2px 6px -2px rgba(43, 33, 29, 0.06);
+    0 0 0 1px rgb(var(--color-line-strong)), 0 2px 4px rgba(0, 0, 0, 0.45),
+    0 16px 40px -8px rgba(0, 0, 0, 0.6);
 }
