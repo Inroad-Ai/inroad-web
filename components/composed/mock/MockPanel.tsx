@@ -52,9 +52,9 @@ export function MockPanel() {
   }
 
   return (
-    <div className="fixed bottom-3 right-3 z-50 text-xs">
+    <div className="fixed right-0 top-16 z-50 flex items-start gap-1 text-xs">
       {open ? (
-        <div className="mb-2 w-72 rounded-md border border-line-strong bg-surface p-3 shadow-card">
+        <div className="max-h-[calc(100vh-5rem)] w-72 overflow-auto rounded-md border border-line-strong bg-surface p-3 shadow-card">
           <p className="font-mono text-2xs uppercase tracking-wide text-ink-muted">Mock mode</p>
           <p className="mt-2 font-sans-semibold text-ink">Test accounts</p>
           <ul className="mt-1 max-h-40 overflow-auto">
@@ -123,7 +123,7 @@ export function MockPanel() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="rounded-full bg-ink px-3 py-1.5 font-mono text-on-ink"
+        className="rounded-l-md bg-ink px-2 py-3 font-mono text-on-ink [writing-mode:vertical-rl]"
       >
         Mock
       </button>
