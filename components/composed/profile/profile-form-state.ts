@@ -97,10 +97,10 @@ export function toFormState(profile: Profile): FormState {
     projects: profile.projects ?? [],
     certificates: profile.certificates ?? [],
     languages: profile.languages ?? [],
-    workPreference: profile.work_preference,
+    workPreference: profile.work_preference ?? [],
     regions: profile.regions ?? [],
     excludedPlaces: profile.excluded_places ?? [],
-    targetRoles: profile.target_roles,
+    targetRoles: profile.target_roles ?? [],
   };
 }
 
