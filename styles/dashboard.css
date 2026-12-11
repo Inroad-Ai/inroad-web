@@ -1075,3 +1075,10 @@
     display: none;
   }
 }
+
+.dash .goalsw {
+  padding: 4px 8px 12px;
+}
+.dash .goalsw .gl {
+  margin: 0 0 4px;
+}

@@ -6,12 +6,15 @@ import { useEffect, useState } from "react";
 import { clearTokens } from "@/lib/auth-native/browser";
 import { MOCK_MODE } from "@/lib/mock/config";
 import { PERSONAS } from "@/lib/mock/fixtures/personas";
+import { ALL_ACTIONS } from "@/lib/workspace/actions";
+import { resetWorkspace } from "@/lib/workspace/store";
 import { loadState, resetState, saveState, type MockFlags } from "@/lib/mock/store";
 
 const FLAGS: [keyof MockFlags, string][] = [
   ["linkExpired", "Next link is expired"],
   ["lookupDown", "Lookup service down"],
   ["slow", "Slow network"],
+  ["dataError", "Screens fail to load"],
 ];
 
 /** Floating tester controls. Only rendered while the API is mocked. */
@@ -35,6 +38,7 @@ export function MockPanel() {
 
   function reset() {
     resetState();
+    resetWorkspace();
     clearTokens();
     window.localStorage.removeItem("inroad:last-user");
     window.sessionStorage.clear();
@@ -75,6 +79,22 @@ export function MockPanel() {
                 </label>
               ))
             : null}
+          {ALL_ACTIONS.length > 0 ? (
+            <>
+              <p className="mt-3 font-sans-semibold text-ink">Scenarios</p>
+              {ALL_ACTIONS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  title={a.hint}
+                  onClick={() => a.run()}
+                  className="mt-1 block w-full rounded-sm border border-line-strong px-2 py-1 text-left text-ink hover:bg-surface-raised"
+                >
+                  {a.label}
+                </button>
+              ))}
+            </>
+          ) : null}
           <p className="mt-3 font-sans-semibold text-ink">Jump to onboarding</p>
           <div className="mt-1 flex gap-1">
             {[1, 2, 3, 4, 5].map((n) => (

@@ -1,5 +1,11 @@
-import { TodayPage } from "@/components/composed/dashboard/pages/TodayPage";
+import { Suspense } from "react";
+
+import { HomePage } from "@/components/composed/journeys/HomePage";
 
 export default function Page() {
-  return <TodayPage />;
+  return (
+    <Suspense>
+      <HomePage />
+    </Suspense>
+  );
 }

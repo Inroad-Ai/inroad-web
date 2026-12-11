@@ -3,31 +3,31 @@
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
-import { SearchIcon, SignOutIcon } from "@/components/ui/Icons";
+import { Ic } from "@/components/ui/kit";
 import { THEME_OPTIONS } from "@/components/ui/ThemeToggle";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
+import { navFor } from "@/lib/journeys/config";
+import { useGoals } from "@/lib/workspace/goals";
 
-import { NAV_SECTIONS } from "../nav/nav.constants";
 import type { PaletteCommand } from "./palette.types";
 
-/** Every app page, plus the actions that make sense from anywhere. */
+/** Every area for the active goal, plus the actions that make sense anywhere. */
 export function usePaletteCommands(): PaletteCommand[] {
   const router = useRouter();
   const { preference, setPreference } = useTheme();
   const { signOut } = useSignOut();
+  const { journey } = useGoals();
 
   return useMemo(() => {
-    const pages: PaletteCommand[] = NAV_SECTIONS.flatMap((section) =>
-      section.items.map(({ href, label, icon: Icon }) => ({
-        id: `go:${href}`,
-        group: "Go to",
-        label,
-        hint: section.label,
-        icon: <Icon />,
-        run: () => router.push(href),
-      })),
-    );
+    const { main, you } = navFor(journey, false);
+    const pages: PaletteCommand[] = [...main, ...you].map(({ href, label, icon }) => ({
+      id: `go:${href}`,
+      group: "Go to",
+      label,
+      icon: <Ic n={icon} size="s" />,
+      run: () => router.push(href),
+    }));
 
     const themes: PaletteCommand[] = THEME_OPTIONS.map(({ value, label, Icon }) => ({
       id: `theme:${value}`,
@@ -40,22 +40,14 @@ export function usePaletteCommands(): PaletteCommand[] {
 
     return [
       ...pages,
-      {
-        id: "action:research",
-        group: "Actions",
-        label: "Research a company",
-        hint: "Paste a domain",
-        icon: <SearchIcon />,
-        run: () => router.push("/research"),
-      },
       ...themes,
       {
         id: "action:sign-out",
         group: "Actions",
         label: "Sign out",
-        icon: <SignOutIcon />,
+        icon: <Ic n="arrow" size="s" />,
         run: () => void signOut(),
       },
     ];
-  }, [router, preference, setPreference, signOut]);
+  }, [router, preference, setPreference, signOut, journey]);
 }

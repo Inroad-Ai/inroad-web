@@ -1,152 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
 
-import { useDiscoverChips, useDiscoverQueries } from "@/hooks/useDiscoverQueries";
-import { useProfile } from "@/hooks/useProfile";
+import { navFor } from "@/lib/journeys/config";
+import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { ResearchRunsProvider } from "@/lib/research-runs";
 
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
+import { GoalSwitcher } from "./GoalSwitcher";
 import { ThemeMenu } from "./ThemeMenu";
 import { Av, Ic } from "@/components/ui/kit";
 
-interface NavEntry {
-  icon: string;
-  label: string;
-  href: string;
-  badge?: string;
-  match: (path: string) => boolean;
-}
-
-const NAV: { group: string | null; items: NavEntry[] }[] = [
-  {
-    group: null,
-    items: [
-      { icon: "home", label: "Today", href: "/overview", match: (p) => p.startsWith("/overview") },
-      {
-        icon: "compass",
-        label: "Find companies",
-        href: "/research",
-        match: (p) => p.startsWith("/research"),
-      },
-      {
-        icon: "radar",
-        label: "Opportunities",
-        href: "/opportunities",
-        match: (p) => p.startsWith("/opportunities"),
-      },
-    ],
-  },
-  {
-    group: "Pipeline",
-    items: [
-      {
-        icon: "building",
-        label: "Companies",
-        href: "/companies",
-        match: (p) => p.startsWith("/companies") && !p.startsWith("/companies/pipeline"),
-      },
-      {
-        icon: "users",
-        label: "People",
-        href: "/contacts",
-        match: (p) => p.startsWith("/contacts"),
-      },
-      {
-        icon: "kanban",
-        label: "Stages",
-        href: "/companies/pipeline",
-        match: (p) => p.startsWith("/companies/pipeline"),
-      },
-    ],
-  },
-  {
-    group: "You",
-    items: [
-      { icon: "user", label: "Profile", href: "/profile", match: (p) => p.startsWith("/profile") },
-      {
-        icon: "spark",
-        label: "Coach",
-        href: "/coach",
-        badge: "dot",
-        match: (p) => p.startsWith("/coach"),
-      },
-    ],
-  },
-  {
-    group: "Setup",
-    items: [
-      {
-        icon: "plug",
-        label: "Sources",
-        href: "/integrations",
-        match: (p) => p.startsWith("/integrations"),
-      },
-      {
-        icon: "sliders",
-        label: "Settings",
-        href: "/settings",
-        match: (p) => p.startsWith("/settings"),
-      },
-    ],
-  },
+const TITLES: [string, string][] = [
+  ["/overview", "Home"],
+  ["/research", "Discover"],
+  ["/opportunities", "Discover"],
+  ["/explore", "Discover"],
+  ["/saved", "Saved"],
+  ["/product", "Your product"],
+  ["/contacts", "People"],
+  ["/people", "People"],
+  ["/companies/pipeline", "Stages"],
+  ["/companies", "Companies"],
+  ["/messages", "Messages"],
+  ["/projects", "Project"],
+  ["/profile", "Profile"],
+  ["/coach", "Coach"],
+  ["/settings", "Settings"],
+  ["/integrations", "Connections"],
+  ["/notifications", "Notifications"],
 ];
 
-// The title of the search card the page was opened from, read from the URL.
-function ResultsCrumb() {
-  const slug = useSearchParams().get("slug");
-  const { chips } = useDiscoverChips();
-  const { queries } = useDiscoverQueries();
-  const card = chips.find((c) => c.slug === slug) ?? queries.find((q) => q.slug === slug);
-  return (
-    <>
-      Find companies / <b>{card?.label ?? "Results"}</b>
-    </>
-  );
+function titleFor(path: string): string {
+  return TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "";
 }
-
-function crumbFor(path: string): ReactNode {
-  if (path.startsWith("/research/results")) {
-    return (
-      <Suspense fallback={<>Find companies</>}>
-        <ResultsCrumb />
-      </Suspense>
-    );
-  }
-  if (path.startsWith("/companies/pipeline")) return <b>Stages</b>;
-  if (/^\/companies\/.+/.test(path)) {
-    return (
-      <>
-        Companies / <b>Company</b>
-      </>
-    );
-  }
-  if (/^\/contacts\/.+/.test(path)) {
-    return (
-      <>
-        People / <b>Contact</b>
-      </>
-    );
-  }
-  const entry = NAV.flatMap((g) => g.items).find((item) => item.match(path));
-  if (entry) return <b>{entry.label}</b>;
-  if (path.startsWith("/notifications")) return <b>Notifications</b>;
-  return null;
-}
-
 export function DashboardShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const palette = useCommandPalette();
   const { signOut, signingOut } = useSignOut();
   const [navOpen, setNavOpen] = useState(false);
-  const { profile } = useProfile();
+  const { fullName } = useCurrentUser();
+  const { journey } = useGoals();
+  const nav = navFor(journey, journey === "founder");
   const unread = useUnreadNotifications();
-  const fullName = profile ? `${profile.first_name} ${profile.last_name}`.trim() : "";
   const initials = fullName
     ? fullName
         .split(" ")
@@ -172,6 +73,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <Link href="/overview" className="brand">
               <i>i</i>inroad
             </Link>
+            <GoalSwitcher />
             <button
               type="button"
               className="ni"
@@ -188,12 +90,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </span>
             </button>
             <nav>
-              {NAV.map(({ group, items }) => (
-                <div key={group ?? "top"}>
-                  {group ? <div className="gl">{group}</div> : <div style={{ height: 6 }} />}
+              {[nav.main, nav.you].map((items, group) => (
+                <div key={group}>
+                  <div style={{ height: 6 }} />
                   {items.map((item) => (
                     <Link
-                      key={item.href}
+                      key={item.label}
                       href={item.href}
                       className={`ni ${item.match(path) ? "on" : ""}`}
                       aria-current={item.match(path) ? "page" : undefined}
@@ -201,11 +103,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     >
                       <Ic n={item.icon} size="s" />
                       {item.label}
-                      {item.badge === "dot" ? (
-                        <span className="dotp" />
-                      ) : item.badge ? (
-                        <span className="n">{item.badge}</span>
-                      ) : null}
                     </Link>
                   ))}
                 </div>
@@ -239,7 +136,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               >
                 <Ic n="more" />
               </button>
-              <div className="crumb">{crumbFor(path)}</div>
+              <div className="crumb">
+                <b>{titleFor(path)}</b>
+              </div>
               <span className="sp" />
               <ThemeMenu />
               <Link

@@ -16,6 +16,8 @@ export interface MockFlags {
   slow: boolean;
   lookupDown: boolean;
   linkExpired: boolean;
+  /** Every Screen shows its error state. */
+  dataError: boolean;
 }
 
 export interface MockState {
@@ -70,7 +72,7 @@ export function seedState(): MockState {
     version: 1,
     users,
     link: null,
-    flags: { slow: false, lookupDown: false, linkExpired: false },
+    flags: { slow: false, lookupDown: false, linkExpired: false, dataError: false },
   };
 }
 

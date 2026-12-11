@@ -4,11 +4,10 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 
-import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { Ic } from "@/components/ui/kit";
 import { SearchIcon } from "@/components/ui/Icons";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { companyDisplayName } from "@/lib/company-brief";
 import { LANDING_EASE } from "@/lib/landing-motion";
 
 import { PaletteOption } from "./PaletteOption";
@@ -52,13 +51,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         `${command.label} ${command.hint ?? ""}`.toLowerCase().includes(term),
       )
     : commands;
-  const companyMatches: PaletteCommand[] = search.companies.map((company) => ({
-    id: `company:${company.id}`,
-    group: "Companies",
-    label: companyDisplayName(company),
-    hint: company.domain,
-    icon: <CompanyLogo logoUrl={company.logo_url} seed={company.domain} size="xs" />,
-    run: () => router.push(`/companies/${company.id}`),
+  const companyMatches: PaletteCommand[] = search.hits.map((hit) => ({
+    id: hit.id,
+    group: hit.group,
+    label: hit.label,
+    hint: hit.hint,
+    icon: <Ic n={hit.group === "People" ? "user" : "building"} size="s" />,
+    run: () => router.push(hit.href),
   }));
   const results = [...pageAndActionMatches, ...companyMatches];
   const selectedIndex = Math.min(activeIndex, results.length - 1);
@@ -88,8 +87,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   }
 
   const indexed = results.map((command, index) => ({ command, index }));
-  const groupLabel = (group: PaletteGroup) =>
-    group === "Companies" && !term ? "Recent companies" : group;
+  const groupLabel = (group: PaletteGroup) => group;
 
   return (
     <div
@@ -115,14 +113,14 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={results.length > 0 ? optionId(listId, selectedIndex) : undefined}
-            aria-label="Search companies and pages"
+            aria-label="Search companies, people and pages"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
               setActiveIndex(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="Search companies, or jump to a page"
+            placeholder="Search companies, people or pages"
             autoComplete="off"
             spellCheck={false}
             className="h-14 min-w-0 flex-1 bg-transparent text-lg font-sans-semibold text-ink placeholder:text-ink-faint focus:outline-none"
@@ -157,11 +155,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               </div>
             );
           })}
-          <PaletteStatus
-            searching={search.loading && companyMatches.length === 0}
-            error={search.error}
-            empty={results.length === 0 && !search.loading}
-          />
+          <PaletteStatus empty={results.length === 0} />
         </div>
 
         <div className="hidden items-center gap-4 border-t border-line px-5 py-3 sm:flex">
@@ -175,26 +169,14 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <p role="status" aria-live="polite" className="sr-only">
-          {search.loading ? "" : `${results.length} results`}
+          {`${results.length} results`}
         </p>
       </motion.div>
     </div>
   );
 }
 
-function PaletteStatus({
-  searching,
-  error,
-  empty,
-}: {
-  searching: boolean;
-  error: string | null;
-  empty: boolean;
-}) {
-  const message =
-    error ?? (searching ? "Searching your companies..." : empty ? "Nothing matches that." : null);
-  if (!message) return null;
-  return (
-    <p className={`px-3 py-3 text-sm ${error ? "text-error" : "text-ink-muted"}`}>{message}</p>
-  );
+function PaletteStatus({ empty }: { empty: boolean }) {
+  if (!empty) return null;
+  return <p className="px-3 py-3 text-sm text-ink-muted">Nothing matches that.</p>;
 }

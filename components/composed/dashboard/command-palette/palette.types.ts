@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const PALETTE_GROUPS = ["Go to", "Actions", "Companies"] as const;
+export const PALETTE_GROUPS = ["Go to", "Actions", "Companies", "People"] as const;
 
 export type PaletteGroup = (typeof PALETTE_GROUPS)[number];
 

@@ -1,0 +1,121 @@
+import type { JourneyKey } from "@/lib/workspace/types";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: string;
+  match: (path: string) => boolean;
+}
+
+export interface JourneyConfig {
+  key: JourneyKey;
+  label: string;
+  discoverHref: string;
+  peopleHref: string;
+  homeTitle: string;
+  homeSub: (goal: string) => string;
+  /** Labels for the Companies and People areas. */
+  companiesLabel: string;
+  peopleLabel: string;
+}
+
+export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
+  job_seeker: {
+    key: "job_seeker",
+    label: "Find a job",
+    discoverHref: "/research",
+    peopleHref: "/contacts",
+    homeTitle: "Three things for your goal",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
+  founder: {
+    key: "founder",
+    label: "Find customers",
+    discoverHref: "/research?view=market",
+    peopleHref: "/contacts?tab=founders",
+    homeTitle: "Your customer discovery this week",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
+  explore: {
+    key: "explore",
+    label: "Explore",
+    discoverHref: "/explore",
+    peopleHref: "/explore/people",
+    homeTitle: "What is new in your industries",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
+  meet_people: {
+    key: "meet_people",
+    label: "Meet people",
+    discoverHref: "/contacts",
+    peopleHref: "/contacts",
+    homeTitle: "People worth meeting",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
+};
+
+/** The same areas in the same order for every journey. */
+export function navFor(
+  journey: JourneyKey,
+  hasProject: boolean,
+): { main: NavItem[]; you: NavItem[] } {
+  const cfg = JOURNEY_CONFIG[journey];
+  const main: NavItem[] = [
+    { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
+    {
+      label: "Discover",
+      href: cfg.discoverHref,
+      icon: "compass",
+      match: (p) =>
+        p.startsWith("/research") ||
+        p.startsWith("/opportunities") ||
+        p.startsWith("/explore") ||
+        p.startsWith("/saved") ||
+        p.startsWith("/product"),
+    },
+    {
+      label: "People",
+      href: cfg.peopleHref,
+      icon: "users",
+      match: (p) => p.startsWith("/contacts") || p.startsWith("/people"),
+    },
+    {
+      label: "Companies",
+      href: journey === "founder" ? "/companies?segment=dental" : "/companies",
+      icon: "building",
+      match: (p) => p.startsWith("/companies"),
+    },
+    { label: "Messages", href: "/messages", icon: "mail", match: (p) => p.startsWith("/messages") },
+  ];
+  if (hasProject) {
+    main.push({
+      label: "Projects",
+      href: "/projects/p-1",
+      icon: "kanban",
+      match: (p) => p.startsWith("/projects"),
+    });
+  }
+  const you: NavItem[] = [
+    {
+      label: "Profile",
+      href: "/profile",
+      icon: "user",
+      match: (p) => p.startsWith("/profile") || p.startsWith("/coach"),
+    },
+    {
+      label: "Settings",
+      href: "/settings",
+      icon: "sliders",
+      match: (p) => p.startsWith("/settings") || p.startsWith("/integrations"),
+    },
+  ];
+  return { main, you };
+}

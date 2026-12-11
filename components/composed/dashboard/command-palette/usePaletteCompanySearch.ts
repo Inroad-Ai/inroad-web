@@ -1,57 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
-import { fetchCompanies } from "@/lib/api-client/client";
-import { ensureValidAccessToken, SESSION_EXPIRED } from "@/lib/auth-native/browser";
-import type { Company } from "@/lib/types";
+import { ALL_COMPANIES, ALL_PEOPLE } from "@/lib/workspace/fixtures";
 
-const SEARCH_DEBOUNCE_MS = 200;
 const RESULT_LIMIT = 6;
 
-interface CompanySearchState {
-  companies: Company[];
-  loading: boolean;
-  error: string | null;
+export interface PaletteHit {
+  id: string;
+  group: "Companies" | "People";
+  label: string;
+  hint: string;
+  href: string;
 }
 
-/** The user's own companies matching the query, newest activity first. An
- * empty query returns the most recently updated ones. */
-export function usePaletteCompanySearch(query: string): CompanySearchState {
-  const [state, setState] = useState<CompanySearchState>({
-    companies: [],
-    loading: true,
-    error: null,
-  });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setState((previous) => ({ ...previous, loading: true, error: null }));
-
-    const timer = window.setTimeout(async () => {
-      try {
-        const token = await ensureValidAccessToken();
-        if (!token) {
-          setState({ companies: [], loading: false, error: SESSION_EXPIRED });
-          return;
-        }
-        const result = await fetchCompanies(
-          { search: query.trim(), sort: "updated_desc", pageSize: RESULT_LIMIT },
-          token,
-          controller.signal,
-        );
-        setState({ companies: result.items, loading: false, error: null });
-      } catch {
-        if (controller.signal.aborted) return;
-        setState({ companies: [], loading: false, error: "Could not search your companies." });
-      }
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
+/** Companies and people from the mock workspace matching the query. */
+export function usePaletteCompanySearch(query: string): { hits: PaletteHit[] } {
+  return useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const companies: PaletteHit[] = ALL_COMPANIES.map((c) => ({
+      id: `company:${c.id}`,
+      group: "Companies",
+      label: c.name,
+      hint: c.domain,
+      href: `/companies/${c.id}`,
+    }));
+    const people: PaletteHit[] = ALL_PEOPLE.map((p) => ({
+      id: `person:${p.id}`,
+      group: "People",
+      label: p.name,
+      hint: p.headline,
+      href: `/contacts/${p.id}`,
+    }));
+    const all = [...companies, ...people];
+    const hits = term
+      ? all.filter((h) => `${h.label} ${h.hint}`.toLowerCase().includes(term))
+      : all.slice(0, 0);
+    return { hits: hits.slice(0, RESULT_LIMIT) };
   }, [query]);
-
-  return state;
 }
