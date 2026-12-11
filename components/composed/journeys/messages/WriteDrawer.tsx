@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -13,6 +14,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Ic } from "@/components/ui/kit";
+import { useLinkIntercept } from "@/hooks/useLinkIntercept";
 
 import { DraftEditor } from "./WritePage";
 
@@ -34,8 +36,7 @@ const WRITE_LINK = /^\/messages\/new\?person=([\w-]+)$/;
 
 /**
  * Writing to someone opens a drawer over the current page instead of a new screen. Every link to
- * `/messages/new?person=ID` is caught here, so each place that offers "Write" behaves the same. A
- * modified click (new tab) and a page load still reach the full writing page.
+ * `/messages/new?person=ID` is caught here, so each place that offers "Write" behaves the same.
  */
 export function WriteProvider({ children }: { children: ReactNode }) {
   const [personId, setPersonId] = useState<string | null>(null);
@@ -47,21 +48,11 @@ export function WriteProvider({ children }: { children: ReactNode }) {
   }, []);
   const close = useCallback(() => setPersonId(null), []);
 
-  useEffect(() => {
-    function onClick(event: MouseEvent) {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as Element | null)?.closest?.("a");
-      const match = WRITE_LINK.exec(link?.getAttribute("href") ?? "");
-      if (!match) return;
-      event.preventDefault();
-      event.stopPropagation();
-      open(match[1]);
-    }
-    // Capture phase, so the router never sees the click.
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [open]);
+  useLinkIntercept(WRITE_LINK, open);
+
+  // A link inside the drawer takes the person to another page, so the drawer closes behind them.
+  const pathname = usePathname();
+  useEffect(() => setPersonId(null), [pathname]);
 
   const controls = useMemo(() => ({ open }), [open]);
 

@@ -78,7 +78,8 @@ function AskMutual({ person, via, reason }: { person: Person; via: string; reaso
   );
 }
 
-function IntroduceBody({ id }: { id: string }) {
+/** The three ways to connect. On the page a sent request goes to Requests; in the drawer it stays put. */
+export function IntroduceBody({ id, onSent }: { id: string; onSent?: () => void }) {
   const person = personById(id);
   const router = useRouter();
   const { fullName } = useCurrentUser();
@@ -184,7 +185,8 @@ function IntroduceBody({ id }: { id: string }) {
                     toName: person.name,
                   });
                   setSent(true);
-                  router.push("/contacts/requests");
+                  if (onSent) onSent();
+                  else router.push("/contacts/requests");
                 }}
               >
                 Send request
