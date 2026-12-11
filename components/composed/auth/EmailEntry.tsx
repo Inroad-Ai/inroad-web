@@ -72,7 +72,8 @@ export function EmailEntry({
         </Field>
         {exists ? (
           <Notice tone="neutral" boxed>
-            Looks like you already have an account. <AuthLink href="/login">Sign in?</AuthLink>
+            Looks like you already have an account. <AuthLink href="/login">Sign in?</AuthLink> To
+            redo onboarding with this email, use Reset all mock data in the Mock panel.
           </Notice>
         ) : null}
         <Button type="submit" size="lg" loading={busy} disabled={!email.trim()}>

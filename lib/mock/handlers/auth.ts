@@ -14,7 +14,8 @@ route("POST", "/api/auth/magic-link", ({ body, state }) => {
   const address = (email ?? "").trim().toLowerCase();
   if (!EMAIL.test(address)) return fail(422, "invalid_email", "Enter a valid email address.");
 
-  const exists = Boolean(state.users[userIdFor(address)]);
+  // Only a finished account counts; a half-done signup resumes onboarding.
+  const exists = Boolean(state.users[userIdFor(address)]?.profile);
   if (mode === "signup" && exists) {
     return json({ status: "exists", detail: "You already have an account." });
   }
