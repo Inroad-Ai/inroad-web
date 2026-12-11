@@ -18,7 +18,19 @@ import { buildDraft, useMessages, windowText } from "@/lib/workspace/messages";
 import { edit, isLive, newDraft, submitForReview } from "@/lib/workspace/messages-machine";
 import { useLookups } from "@/lib/workspace/people-state";
 
-function Editor({ personId }: { personId: string }) {
+/**
+ * The draft editor. On the writing page it sends the person on to Review. Inside the quick-write
+ * drawer, `onSubmitted` keeps them where they were and `compact` stacks the sources underneath.
+ */
+export function DraftEditor({
+  personId,
+  onSubmitted,
+  compact = false,
+}: {
+  personId: string;
+  onSubmitted?: (personName: string) => void;
+  compact?: boolean;
+}) {
   const router = useRouter();
   const m = useMessages();
   const [lookups] = useLookups();
@@ -88,7 +100,9 @@ function Editor({ personId }: { personId: string }) {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div
+      className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
+    >
       <div className="space-y-4">
         <p className="text-sm text-ink">
           To <b>{person.name}</b>, {person.headline}.{" "}
@@ -144,7 +158,8 @@ function Editor({ personId }: { personId: string }) {
             disabled={blocked || !subject.trim() || !body.trim()}
             onClick={() => {
               upsert(true);
-              router.push("/messages/review");
+              if (onSubmitted) onSubmitted(person.name);
+              else router.push("/messages/review");
             }}
           >
             Send to review
@@ -181,7 +196,7 @@ function WriteBody() {
   const m = useMessages();
   const personId = params.get("person");
 
-  if (personId) return <Editor key={personId} personId={personId} />;
+  if (personId) return <DraftEditor key={personId} personId={personId} />;
 
   const options = ALL_PEOPLE.filter((p) => {
     const t = m.byPerson(p.id);

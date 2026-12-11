@@ -51,8 +51,14 @@ const NO_FLAG = false;
 const NO_DISMISSED: string[] = [];
 
 function AddGoalCard() {
+  const router = useRouter();
   return (
-    <GoalForm title="Add your goal" intro="One sentence is enough. You can change it later." />
+    <GoalForm
+      title="Add your goal"
+      intro="One sentence is enough. You can change it later."
+      // Drops ?goal=new so the card closes. The person stays on Home.
+      onAdded={() => router.replace("/overview")}
+    />
   );
 }
 

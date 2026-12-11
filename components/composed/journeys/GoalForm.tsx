@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -29,15 +28,20 @@ export function GoalForm({
   submitLabel = "Add goal",
   extraActions,
   onCancel,
+  onAdded,
+  plain = false,
 }: {
   title: string;
   intro: string;
+  /** Called after a goal is added or an existing one is opened, so the caller can close or refresh. */
+  onAdded?: () => void;
+  /** Drops the card frame and heading, for use inside a dialog that has its own. */
+  plain?: boolean;
   initial?: string;
   submitLabel?: string;
   extraActions?: ReactNode;
   onCancel?: () => void;
 }) {
-  const router = useRouter();
   const { goals, addGoal, setActive, resume, reopen } = useGoals();
   const [text, setText] = useState(initial);
   const [picked, setPicked] = useState<JourneyKey | null>(null);
@@ -51,7 +55,10 @@ export function GoalForm({
     if (!suggestion) return;
     const result = addGoal(trimmed, suggestion, force);
     if (result.ok) {
-      router.replace("/overview");
+      setText("");
+      setPicked(null);
+      setProblem(null);
+      onAdded?.();
       return;
     }
     setProblem(result);
@@ -69,7 +76,8 @@ export function GoalForm({
       if (!r.ok) return setProblem(r);
     }
     setActive(problem.existing.id);
-    router.replace("/overview");
+    setProblem(null);
+    onAdded?.();
   }
 
   const existingStatus =
@@ -79,11 +87,11 @@ export function GoalForm({
 
   return (
     <section
-      className="mb-8 rounded-md border border-line-strong bg-surface p-5"
+      className={plain ? "" : "mb-8 rounded-md border border-line-strong bg-surface p-5"}
       aria-label={title}
     >
-      <h2 className="font-serif text-xl text-ink">{title}</h2>
-      <p className="mt-1 text-sm text-ink-muted">{intro}</p>
+      {plain ? null : <h2 className="font-serif text-xl text-ink">{title}</h2>}
+      <p className={plain ? "text-sm text-ink-muted" : "mt-1 text-sm text-ink-muted"}>{intro}</p>
       <div className="mt-4">
         <Field label="What do you want to do?" htmlFor="goal-text">
           <Textarea

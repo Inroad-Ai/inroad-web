@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -166,6 +167,7 @@ function GoalRow({ goal }: { goal: Goal }) {
 /** Every goal with its status. The profile and saved items are shared by all of them. */
 export function GoalsSection() {
   const { goals } = useGoals();
+  const [adding, setAdding] = useState(false);
   const full = !hasRoom(goals);
 
   return (
@@ -183,13 +185,24 @@ export function GoalsSection() {
           ))}
         </ul>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {full ? null : (
-          <Button href="/overview?goal=new" size="sm">
-            New goal
-          </Button>
+      <div className="mt-4">
+        {adding ? (
+          <GoalForm
+            title="New goal"
+            intro="One sentence. We suggest a path, and you stay on this page."
+            onAdded={() => setAdding(false)}
+            onCancel={() => setAdding(false)}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            {full ? null : (
+              <Button size="sm" onClick={() => setAdding(true)}>
+                New goal
+              </Button>
+            )}
+            {full ? <span className="text-xs text-ink-muted">{LIMIT_MESSAGE}</span> : null}
+          </div>
         )}
-        {full ? <span className="text-xs text-ink-muted">{LIMIT_MESSAGE}</span> : null}
       </div>
     </div>
   );

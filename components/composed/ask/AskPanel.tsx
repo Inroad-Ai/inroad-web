@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { useWrite } from "@/components/composed/journeys/messages/WriteDrawer";
 import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
@@ -21,23 +21,44 @@ const THINK_MS = 650;
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 function AnswerView({ answer, onClose }: { answer: AskAnswer; onClose: () => void }) {
-  const router = useRouter();
   const { journey } = useGoals();
   const { add } = useProjects();
+  const { open: openWrite } = useWrite();
+  // Which plans were started here, by block index, so the card can say so without leaving the chat.
+  const [started, setStarted] = useState<Record<number, { id: string; name: string }>>({});
   return (
     <div className="grid gap-3">
       {answer.blocks.map((block, i) =>
         block.kind === "plan" ? (
-          <PlanCard
-            key={i}
-            journey={journey}
-            runLabel="Run as a project"
-            onRun={() => {
-              const project = add(block.sentence, journey);
-              onClose();
-              router.push(`/projects/${project.id}`);
-            }}
-          />
+          started[i] ? (
+            <div
+              key={i}
+              role="status"
+              className="rounded-md border border-line-strong bg-surface p-4"
+            >
+              <p className="text-sm font-sans-semibold text-ink">Started: {started[i].name}</p>
+              <p className="mt-1 text-xs text-ink-muted">
+                It runs in the background and waits for your approval before anything is sent.
+              </p>
+              <Link
+                href={`/projects/${started[i].id}`}
+                onClick={onClose}
+                className="mt-2 inline-block text-sm text-ink underline underline-offset-4"
+              >
+                Open the project
+              </Link>
+            </div>
+          ) : (
+            <PlanCard
+              key={i}
+              journey={journey}
+              runLabel="Run as a project"
+              onRun={() => {
+                const project = add(block.sentence, journey);
+                setStarted((prev) => ({ ...prev, [i]: { id: project.id, name: project.name } }));
+              }}
+            />
+          )
         ) : block.kind === "approval" ? (
           <div key={i} className="rounded-md border border-ink bg-surface p-4">
             <p className="flex items-center gap-2 text-sm font-sans-semibold text-ink">
@@ -46,11 +67,7 @@ function AnswerView({ answer, onClose }: { answer: AskAnswer; onClose: () => voi
             </p>
             <p className="mt-2 text-sm text-ink-muted">{block.approval.preview}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                href={`/messages/new?person=${block.approval.personId}`}
-                onClick={onClose}
-              >
+              <Button size="sm" onClick={() => openWrite(block.approval.personId)}>
                 Open the draft
               </Button>
               <span className="text-xs text-ink-muted">

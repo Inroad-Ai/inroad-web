@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
+import { GoalForm } from "@/components/composed/journeys/GoalForm";
+import { Modal } from "@/components/ui/Modal";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { statusOf } from "@/lib/journeys/goals";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
@@ -15,6 +18,7 @@ export function GoalSwitcher() {
   const router = useRouter();
   const { id: userId } = useCurrentUser();
   const { goals, active, setActive, pause, resume } = useGoals();
+  const [creating, setCreating] = useState(false);
   const [counts] = useUserState<Record<string, number>>("goalNew", NO_COUNTS);
 
   const others = goals.filter((g) => g.id !== active?.id && statusOf(g) === "active");
@@ -44,7 +48,7 @@ export function GoalSwitcher() {
       label: <span className="truncate">Resume: {g.text}</span>,
       onSelect: () => resume(g.id),
     })),
-    { key: "new", label: <>New goal</>, onSelect: () => router.push("/overview?goal=new") },
+    { key: "new", label: <>New goal</>, onSelect: () => setCreating(true) },
     ...(goals.length > 0
       ? [
           {
@@ -74,6 +78,16 @@ export function GoalSwitcher() {
         items={items}
       />
       {active ? <p className="xs faint mt-1 line-clamp-2">{active.text}</p> : null}
+      <Modal open={creating} onClose={() => setCreating(false)} title="New goal">
+        <GoalForm
+          plain
+          title="New goal"
+          intro="One sentence. We suggest a path, and you stay on this page."
+          submitLabel="Add goal"
+          onAdded={() => setCreating(false)}
+          onCancel={() => setCreating(false)}
+        />
+      </Modal>
     </div>
   );
 }

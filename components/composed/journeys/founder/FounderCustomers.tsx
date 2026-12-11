@@ -46,6 +46,8 @@ function CustomersBody() {
   const [picked, setPicked] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
+  // Set after a project is made from selected rows, so the table stays in view.
+  const [created, setCreated] = useState<{ id: string; count: number } | null>(null);
   const { add: addProject } = useProjects();
 
   const raw = params.get("segment");
@@ -127,12 +129,25 @@ function CustomersBody() {
                   `Reach ${selection.selected.length} clinics: ${names}`,
                   "founder",
                 );
-                router.push(`/projects/${project.id}`);
+                selection.clear();
+                setCreated({ id: project.id, count: selection.selected.length });
               }}
             >
               Create project from selected
             </Button>
           </BulkBar>
+          {created ? (
+            <p
+              role="status"
+              className="mb-3 rounded-md bg-surface-raised px-3 py-2 text-sm text-ink"
+            >
+              Project started for {created.count} clinics. It waits for your approval before
+              anything is sent.{" "}
+              <Link href={`/projects/${created.id}`} className="underline underline-offset-4">
+                Open it
+              </Link>
+            </p>
+          ) : null}
           {ids.length === 0 ? (
             <EmptyBlock
               title={

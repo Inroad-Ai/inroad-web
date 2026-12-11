@@ -53,6 +53,7 @@ function IndustryBody({ slug }: { slug: string }) {
           <GoalMaker
             initial={`Understand ${industry.name.toLowerCase()}`}
             onCancel={() => setGoalOpen(false)}
+            onAdded={() => setGoalOpen(false)}
           />
         </div>
       ) : null}

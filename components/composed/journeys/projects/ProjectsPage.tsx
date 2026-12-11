@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { FilterChip } from "@/components/composed/journeys/company/parts";
@@ -36,7 +35,6 @@ const FILTERS: { id: Filter; label: string }[] = [
 ];
 
 function ProjectsBody() {
-  const router = useRouter();
   const now = useNow();
   const { journey } = useGoals();
   const { projects, add } = useProjects();
@@ -103,8 +101,10 @@ function ProjectsBody() {
               runLabel="Run as a project"
               onCancel={() => setPlanning(false)}
               onRun={() => {
-                const project = add(sentence.trim(), journey);
-                router.push(`/projects/${project.id}`);
+                // The new project appears at the top of the list below and shows its own progress.
+                add(sentence.trim(), journey);
+                setSentence("");
+                setPlanning(false);
               }}
             />
           </div>
