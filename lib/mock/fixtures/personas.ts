@@ -173,12 +173,18 @@ export function derivePrefill(email: string): Prefill {
   const [local, domain = ""] = email.toLowerCase().split("@");
   const name = titleCase(local.replace(/[._-]+/g, " ").trim()) || null;
   if (FREE_MAIL.has(domain)) {
+    const handle = local.replace(/[._]+/g, "-");
     return {
       name,
-      city: null,
-      rows: (["company", "role", "location", "linkedin", "github", "website"] as const).map(
-        (key) => ({ key, value: null, source: "unknown" as const }),
-      ),
+      city: "Remote",
+      rows: [
+        { key: "company", value: null, source: "unknown" },
+        { key: "role", value: "Software Engineer", source: "public" },
+        { key: "location", value: "Remote", source: "public" },
+        { key: "linkedin", value: `linkedin.com/in/${handle}`, source: "public" },
+        { key: "github", value: `github.com/${handle}`, source: "public" },
+        { key: "website", value: null, source: "unknown" },
+      ],
     };
   }
   const company = titleCase(domain.split(".")[0]);

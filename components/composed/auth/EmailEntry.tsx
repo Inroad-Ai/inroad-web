@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { requestMagicLink } from "@/lib/api-client/client";
 import { PENDING_EMAIL_KEY } from "@/lib/auth-flow";
+import { PERSONAS } from "@/lib/mock/fixtures/personas";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 
@@ -82,6 +83,27 @@ export function EmailEntry({
       <Button type="button" variant="quiet" size="lg" onClick={google}>
         Continue with Google
       </Button>
+      <div className="rounded-md bg-surface-raised p-3 text-xs text-ink-muted">
+        <p className="font-sans-semibold text-ink">Test emails</p>
+        <p className="mt-1">
+          {isSignup
+            ? "New people go through onboarding. Any other address, including Gmail, finds a public profile."
+            : "Returning people land on their own dashboard."}
+        </p>
+        <ul className="mt-2 space-y-0.5">
+          {PERSONAS.filter((p) => p.returning === !isSignup).map((p) => (
+            <li key={p.email}>
+              <button
+                type="button"
+                className="underline underline-offset-2"
+                onClick={() => setEmail(p.email)}
+              >
+                {p.email}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <AuthFooterNote>
         {isSignup ? (
           <>
