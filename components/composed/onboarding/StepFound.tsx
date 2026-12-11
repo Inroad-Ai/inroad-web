@@ -8,6 +8,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Provenance, type ProvenanceKind } from "@/components/ui/Provenance";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { parseResume } from "@/lib/api-client/client";
+import { detectLink } from "@/lib/onboarding-links";
 import type { OnboardingDraft, PrefillRow } from "@/lib/api-client/pending-paths";
 
 export type LookupState = "loading" | "found" | "thin" | "nothing" | "down";
@@ -39,24 +40,6 @@ const SOURCE: Record<PrefillRow["source"], ProvenanceKind> = {
   told: "told",
   unknown: "unknown",
 };
-
-/** Works out which kind of link a pasted address is. */
-export function detectLink(raw: string): { key: PrefillRow["key"]; value: string } | null {
-  const value = raw.trim();
-  if (!value) return null;
-  const host = value
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "");
-  if (host.startsWith("github.com/")) return { key: "github", value };
-  if (host.startsWith("linkedin.com/")) return { key: "linkedin", value };
-  if (host.startsWith("youtube.com/") || host.startsWith("youtu.be/"))
-    return { key: "youtube", value };
-  if (host.startsWith("x.com/") || host.startsWith("twitter.com/")) return { key: "x", value };
-  if (host.startsWith("threads.net/") || host.startsWith("threads.com/"))
-    return { key: "threads", value };
-  return host.includes(".") ? { key: "website", value } : null;
-}
 
 export function StepFound({
   lookup,

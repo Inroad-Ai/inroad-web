@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectLink } from "./StepFound";
+import { detectLink } from "./onboarding-links";
 
 describe("detectLink", () => {
   it.each([
