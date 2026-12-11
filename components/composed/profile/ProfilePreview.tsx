@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Views } from "@/components/ui/kit";
+import { Tabs } from "@/components/ui/Tabs";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { describeSize, hasContent } from "@/lib/career-arc";
 import { REGION_OPTIONS } from "@/lib/onboarding";
@@ -323,12 +323,14 @@ export function ProfilePreview({
 
   return (
     <div style={{ maxWidth: 760 }}>
-      <Views
+      <Tabs
         items={[
-          { l: "At a glance", on: lens === "glance", onSelect: () => setLens("glance") },
-          { l: "For matching", on: lens === "matching", onSelect: () => setLens("matching") },
-          { l: "For outreach", on: lens === "outreach", onSelect: () => setLens("outreach") },
+          { id: "glance", label: "At a glance" },
+          { id: "matching", label: "For matching" },
+          { id: "outreach", label: "For outreach" },
         ]}
+        activeId={lens}
+        onChange={(id) => setLens(id as Lens)}
       />
 
       {unsaved ? (

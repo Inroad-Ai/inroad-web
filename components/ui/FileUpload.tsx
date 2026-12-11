@@ -103,7 +103,7 @@ export function FileUpload({
         onDrop={handleDrop}
         className={`flex min-h-60 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed p-8 text-center transition-colors duration-fast ease-standard ${
           dragActive
-            ? "border-signal-amber bg-signal-amber-subtle"
+            ? "border-ink bg-surface-raised"
             : "border-ink/15 bg-ink/5 hover:border-ink/30 hover:bg-ink/10"
         }`}
       >

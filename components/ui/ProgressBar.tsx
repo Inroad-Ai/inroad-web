@@ -1,4 +1,5 @@
 const TONES = {
+  ink: "bg-ink",
   amber: "bg-signal-amber",
   teal: "bg-signal-teal",
   success: "bg-success",
@@ -12,7 +13,7 @@ export type ProgressTone = keyof typeof TONES;
  * so the change animates on the compositor. `pulse` marks a step in progress. */
 export function ProgressBar({
   value,
-  tone = "amber",
+  tone = "ink",
   thick = false,
   pulse = false,
   label,

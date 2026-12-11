@@ -37,6 +37,8 @@ export interface Role {
   evidence: string;
   /** 0 to 100, or null when it cannot be scored. */
   fit: number | null;
+  /** Set when the evidence is a post rather than a careers page. */
+  evidenceKind?: "careers" | "post";
 }
 
 export interface Signal {
@@ -90,6 +92,8 @@ export interface Company {
   /** Skills the persona has that match, and ones missing. */
   matched?: string[];
   missing?: string[];
+  /** The parts of the fit score. A null value is Unknown. */
+  scoreParts?: { label: string; value: number | null; note: string }[];
 }
 
 export type PersonKind =
@@ -133,6 +137,36 @@ export interface Person {
     readDaysAgo: number;
   };
   goals?: string[];
+  /** Where this person sits relative to their company, for ordering. */
+  relation?: "Manager" | "Peer" | "Recruiter" | "Founder" | "Former colleague";
+  /** Also uses InRoad, so an introduction on InRoad is possible. */
+  onInroad?: boolean;
+  /** IANA zone, for suggesting times in both time zones. */
+  tz?: string;
+}
+
+export type RequestState = "Looking" | "Waiting" | "Accepted" | "Did not go ahead";
+
+/** An introduction request. Shared by every mock user, so Sara's shows up for David. */
+export interface IntroRequest {
+  id: string;
+  fromEmail: string;
+  fromName: string;
+  fromHeadline: string;
+  topic: string;
+  message: string;
+  /** "Why InRoad suggested this", the only reason the other side sees. */
+  why: Sourced;
+  state: RequestState;
+  sentDaysAgo: number;
+  /** Set when a person was chosen or matched. */
+  toPersonId?: string;
+  toName?: string;
+  toEmail?: string;
+  /** The receiver chose Not now. */
+  snoozed?: boolean;
+  /** The receiver sent times after accepting. */
+  timesSent?: boolean;
 }
 
 /** The message record shared by Write, Review, Messages and Activity. */

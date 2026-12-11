@@ -2,16 +2,21 @@
 
 import { ThemeControl } from "@/components/composed/ThemeControl";
 import { CareerArcStatus } from "@/components/composed/profile/CareerArcStatus";
+import { OutreachSettings } from "@/components/composed/journeys/messages/OutreachSettings";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Suspense } from "react";
+
 import { useProfile } from "@/hooks/useProfile";
 
 import { DashboardPanel } from "../DashboardPanel";
+import { IntegrationsBoard } from "../integrations/IntegrationsBoard";
+import { IntegrationsSkeleton } from "../integrations/IntegrationsSkeleton";
 import { PageNotice, SetupNotice } from "../PageNotice";
 import { CadenceOptions } from "./CadenceOptions";
 import { NotificationMatrix } from "./NotificationMatrix";
 import { LearningSection } from "./LearningSection";
 import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
-import { PasswordForm } from "./PasswordForm";
+
 import { SettingRow } from "./SettingRow";
 
 const SKELETON_SECTIONS = 3;
@@ -19,8 +24,8 @@ const SKELETON_SECTIONS = 3;
 const SECTIONS: [string, string][] = [
   ["notifications", "Notifications"],
   ["account", "Account"],
-  ["password", "Password"],
   ["appearance", "Appearance"],
+  ["connections", "Connections"],
   ["cadence", "Follow-up cadence"],
   ["alerts", "Opportunity alerts"],
   ["learning", "Learning"],
@@ -54,17 +59,21 @@ export function SettingsPanel() {
   }
 
   return (
-    <div className="split" style={{ display: "flex", gap: 56, maxWidth: 1000 }}>
-      <nav aria-label="Settings sections" style={{ width: 190, flex: "none" }}>
-        <div style={{ position: "sticky", top: 80 }}>
+    <div className="flex gap-14">
+      <nav aria-label="Settings sections" className="hidden w-48 flex-none md:block">
+        <div className="sticky top-20 flex flex-col">
           {SECTIONS.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="ni" style={{ height: 34 }}>
+            <a
+              key={id}
+              href={`#${id}`}
+              className="rounded-md px-2 py-1.5 text-sm text-ink-muted hover:bg-surface-raised hover:text-ink"
+            >
               {label}
             </a>
           ))}
         </div>
       </nav>
-      <div style={{ flex: 1, minWidth: 0, maxWidth: 760 }} className="space-y-6">
+      <div className="min-w-0 max-w-3xl flex-1 space-y-8">
         <DashboardPanel
           id="notifications"
           title="Notifications"
@@ -82,15 +91,25 @@ export function SettingsPanel() {
           </SettingRow>
         </DashboardPanel>
 
-        <DashboardPanel id="password" title="Password">
-          <PasswordForm />
-        </DashboardPanel>
-
         <DashboardPanel id="appearance" title="Appearance">
-          <SettingRow label="Theme" hint="Dark is the default. Light is easier in a bright room.">
+          <SettingRow label="Theme" hint="Light by default. Night is easier in a dim room.">
             <ThemeControl />
           </SettingRow>
         </DashboardPanel>
+
+        <DashboardPanel
+          id="connections"
+          title="Connections"
+          description="Accounts and keys you can connect. Each one is optional and used only when you ask."
+        >
+          <Suspense fallback={<IntegrationsSkeleton />}>
+            <IntegrationsBoard />
+          </Suspense>
+        </DashboardPanel>
+
+        <div id="outreach" className="scroll-mt-24">
+          <OutreachSettings />
+        </div>
 
         <DashboardPanel
           id="cadence"

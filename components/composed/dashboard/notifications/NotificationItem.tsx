@@ -53,24 +53,16 @@ export function NotificationItem({
 
   return (
     <li className="flex gap-4 border-t border-line py-5 first:border-0 first:pt-0">
-      <span aria-hidden style={{ width: 8, paddingTop: 12 }}>
+      <span aria-hidden className="w-2 pt-3">
         {notification.unread ? (
-          <span
-            style={{
-              display: "block",
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: "rgb(var(--color-signal-amber))",
-            }}
-          />
+          <span className="block h-[7px] w-[7px] rounded-full bg-ink" />
         ) : null}
       </span>
       <CompanyLogo logoUrl={null} seed={notification.domain} size="sm" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-sans-semibold text-ink">{notification.domain}</p>
-          <Badge tone={notification.kind === "followed_company" ? "amber" : "teal"}>
+          <Badge tone={notification.kind === "followed_company" ? "neutral" : "teal"}>
             {KIND_LABELS[notification.kind] ?? notification.kind}
           </Badge>
           {isHackerNews ? <Badge>Hacker News</Badge> : null}
@@ -82,6 +74,7 @@ export function NotificationItem({
         </div>
 
         <p className="mt-2 break-words text-sm text-ink">{notification.title}</p>
+        <p className="mt-0.5 text-xs text-ink-faint">Source: {notification.provider}</p>
         {detail ? (
           <p className="mt-1 line-clamp-2 break-words text-sm text-ink-muted">{detail}</p>
         ) : null}

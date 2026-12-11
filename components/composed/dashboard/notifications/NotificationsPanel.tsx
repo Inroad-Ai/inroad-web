@@ -9,10 +9,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useSettings } from "@/hooks/useSettings";
-import { useResearchRuns } from "@/lib/research-runs";
 
 import { DashboardPanel } from "../DashboardPanel";
-import { Views } from "@/components/ui/kit";
+import { Tabs } from "@/components/ui/Tabs";
 import { NotificationItem } from "./NotificationItem";
 
 const SKELETON_ROWS = 3;
@@ -20,7 +19,6 @@ const SKELETON_ROWS = 3;
 export function NotificationsPanel() {
   const { items, hasMore, loading, loadingMore, error, loadMore, act } = useNotifications();
   const { settings } = useSettings();
-  const { startResearch } = useResearchRuns();
   const alertsOff = settings !== null && !settings.opportunity_alerts_enabled;
   const [tab, setTab] = useState<"unread" | "all">("unread");
   const unread = items.filter((notification) => notification.unread);
@@ -35,21 +33,18 @@ export function NotificationsPanel() {
         </Notice>
       ) : null}
 
-      <Views
+      <Tabs
         items={[
-          {
-            l: "Needs you",
-            n: unread.length,
-            on: tab === "unread",
-            onSelect: () => setTab("unread"),
-          },
-          { l: "All", n: items.length, on: tab === "all", onSelect: () => setTab("all") },
+          { id: "unread", label: "Needs you", count: unread.length },
+          { id: "all", label: "All", count: items.length },
         ]}
+        activeId={tab}
+        onChange={(id) => setTab(id as "unread" | "all")}
       />
 
       <DashboardPanel
         title="Opportunities"
-        description="Public posts matched to your profile, newest first, each with why it was picked. At most 3 a day."
+        description="Public posts matched to your profile, newest first, each with why it was picked. "
       >
         {loading ? (
           <div className="space-y-4" role="status" aria-label="Loading notifications">
@@ -74,7 +69,6 @@ export function NotificationsPanel() {
                 key={notification.id}
                 notification={notification}
                 onResearch={() => {
-                  startResearch(notification.domain);
                   void act(notification, "researched");
                 }}
                 onOpen={() => void act(notification, "opened")}

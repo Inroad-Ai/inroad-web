@@ -18,7 +18,7 @@ export function Eyebrow({
       {dot ? (
         <span
           aria-hidden
-          className={`h-1.5 w-1.5 shrink-0 rounded-full bg-signal-amber ${
+          className={`h-1.5 w-1.5 shrink-0 rounded-full bg-ink ${
             dot === "live" ? "animate-ring-pulse" : ""
           }`}
         />

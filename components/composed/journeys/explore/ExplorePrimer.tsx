@@ -1,0 +1,124 @@
+"use client";
+
+import { Fragment } from "react";
+
+import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { Button } from "@/components/ui/Button";
+import { Provenance } from "@/components/ui/Provenance";
+import { ago } from "@/lib/workspace/dates";
+import { industryBySlug } from "@/lib/workspace/fixtures/explore";
+
+import { useRememberVisit } from "./hooks";
+import { IndustryNav, UnknownIndustry, useIndustrySlug } from "./industry";
+import { SaveButton, Trail } from "./Trail";
+
+/** Turns [1] markers into links to the source list. */
+function Cited({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\[\d+\])/).map((part, i) => {
+        const m = /^\[(\d+)\]$/.exec(part);
+        if (!m) return <Fragment key={i}>{part}</Fragment>;
+        return (
+          <a
+            key={i}
+            href={`#source-${m[1]}`}
+            className="align-super text-2xs text-ink underline underline-offset-2"
+            aria-label={`Source ${m[1]}`}
+          >
+            [{m[1]}]
+          </a>
+        );
+      })}
+    </>
+  );
+}
+
+function PrimerBody({ slug }: { slug: string }) {
+  const industry = industryBySlug(slug);
+  useRememberVisit(
+    industry ? { href: `/explore/${slug}/primer`, label: `${industry.name}: primer` } : null,
+  );
+
+  if (!industry) return <UnknownIndustry />;
+  const primer = industry.primer;
+
+  return (
+    <div>
+      <Trail crumbs={[{ label: industry.name, href: `/explore/${slug}` }, { label: "Primer" }]} />
+      <PageTitle
+        title={`${industry.name}: a primer`}
+        actions={
+          <SaveButton
+            item={{
+              id: `industry:${slug}`,
+              kind: "Industry",
+              label: industry.name,
+              href: `/explore/${slug}`,
+            }}
+          />
+        }
+      />
+      <IndustryNav slug={slug} current="primer" />
+
+      {primer ? (
+        <article className="max-w-prose">
+          <p className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <span>{primer.readMinutes} minute read</span>
+            <Provenance kind="inferred" label="Written by InRoad" />
+            <span>Sources read {ago(primer.readDaysAgo)}</span>
+          </p>
+          {primer.sections.map((s) => (
+            <section key={s.heading} className="mb-6">
+              <h2 className="font-serif text-xl text-ink">{s.heading}</h2>
+              {s.paragraphs.map((p) => (
+                <p key={p} className="mt-2 font-serif text-base leading-relaxed text-ink">
+                  <Cited text={p} />
+                </p>
+              ))}
+            </section>
+          ))}
+          <section aria-label="Sources" className="mt-8 border-t border-line pt-4">
+            <h2 className="font-sans-semibold text-ink">Sources</h2>
+            <ol className="mt-2 space-y-2 text-sm text-ink-muted">
+              {primer.sources.map((s, i) => (
+                <li
+                  key={s.url}
+                  id={`source-${i + 1}`}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span>
+                    [{i + 1}] {s.name}, {s.url}
+                  </span>
+                  <Provenance kind="public" />
+                  <span className="text-xs text-ink-faint">Read {ago(s.readDaysAgo)}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </article>
+      ) : (
+        <EmptyBlock
+          title="No primer yet for this industry"
+          action={
+            <Button href="/explore/climate-tech/primer" variant="quiet" size="sm">
+              Read the climate tech primer
+            </Button>
+          }
+        >
+          A primer needs at least five sources read. Climate tech has one.
+        </EmptyBlock>
+      )}
+    </div>
+  );
+}
+
+export function ExplorePrimer({ industry }: { industry?: string }) {
+  const slug = useIndustrySlug(industry);
+  return (
+    <Screen what="the primer">
+      <PrimerBody slug={slug} />
+    </Screen>
+  );
+}

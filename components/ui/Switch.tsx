@@ -21,12 +21,12 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-fast ease-standard disabled:pointer-events-none disabled:opacity-50 ${
-        checked ? "border-signal-amber bg-signal-amber" : "border-ink/15 bg-ink/10"
+        checked ? "border-ink bg-ink" : "border-ink/15 bg-ink/10"
       }`}
     >
       <span
         aria-hidden
-        className={`inline-block h-4 w-4 rounded-full bg-paper shadow-card transition-transform duration-fast ease-standard ${
+        className={`inline-block h-4 w-4 rounded-full bg-on-ink shadow-card transition-transform duration-fast ease-standard ${
           checked ? "translate-x-6" : "translate-x-1"
         }`}
       />

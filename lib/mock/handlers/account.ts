@@ -19,55 +19,6 @@ route("PUT", "/api/profile", ({ body, user }) => {
   return json(user.profile);
 });
 
-route("GET", "/api/career-arc", ({ user }) => (user ? json(null) : unauthorized()));
-
-route("GET", "/api/settings", ({ user }) =>
-  user
-    ? json({
-        follow_up_cadence: "standard",
-        max_sequence_index: 3,
-        opportunity_alerts_enabled: true,
-      })
-    : unauthorized(),
-);
-
-route("PUT", "/api/settings", ({ body, user }) =>
-  user
-    ? json({
-        follow_up_cadence: "standard",
-        max_sequence_index: 3,
-        opportunity_alerts_enabled: true,
-        ...(body as object),
-      })
-    : unauthorized(),
-);
-
-route("GET", "/api/settings/llm", ({ user }) => (user ? json([]) : unauthorized()));
-
-route("GET", "/api/settings/learning", ({ user }) =>
-  user
-    ? json({ ratings: 0, rated_down: 0, showing_fewer: [], showing_more: [], updating: false })
-    : unauthorized(),
-);
-
-route("GET", "/api/connections", ({ user }) => (user ? json([]) : unauthorized()));
-
-route("GET", "/api/notifications", ({ user }) =>
-  user ? json({ items: [], next_cursor: null, unread_count: 0 }) : unauthorized(),
-);
-
-route("GET", "/api/notifications/unread-count", ({ user }) =>
-  user ? json({ unread_count: 0 }) : unauthorized(),
-);
-
-route("POST", "/api/notifications/seen", ({ user }) =>
-  user ? json({ unread_count: 0 }) : unauthorized(),
-);
-
-route("POST", "/api/notifications/{notification_id}/actions", ({ user }) =>
-  user ? new Response(null, { status: 204 }) : unauthorized(),
-);
-
 route("POST", "/api/resume/parse", ({ user }) =>
   user
     ? json({

@@ -32,7 +32,7 @@ export const HOME_ROWS: Record<JourneyKey, HomeRow[]> = {
       cta: "Open company",
     },
     {
-      title: "Maya Reyes, engineering lead at Northwind Labs, wrote about routing at scale",
+      title: "Maya Reyes, engineering lead at Ledgerline, wrote about routing at scale",
       why: "You and Maya both worked on fleet routing. A short note referencing her post is a good opener.",
       source: "public",
       href: "/messages/new?person=maya-reyes",

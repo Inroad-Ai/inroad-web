@@ -6,7 +6,7 @@ const COMPACT_CLASSES = {
 } as const;
 
 const CARD_CLASSES = {
-  on: "rounded-nest bg-signal-amber-subtle px-5 py-4 text-left text-ink ring-2 ring-inset ring-signal-amber",
+  on: "rounded-nest bg-surface px-5 py-4 text-left text-ink ring-2 ring-inset ring-ink",
   off: "rounded-nest bg-surface-raised px-5 py-4 text-left text-ink hover:-translate-y-px hover:bg-surface hover:shadow-card-hover",
 } as const;
 

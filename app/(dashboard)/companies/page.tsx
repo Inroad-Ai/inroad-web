@@ -1,5 +1,20 @@
-import { CompaniesPage } from "@/components/composed/dashboard/pages/CompaniesPage";
+import { Suspense } from "react";
+
+import { ByJourney } from "@/components/composed/journeys/hosts/ByJourney";
+import { FounderCustomers } from "@/components/composed/journeys/founder/FounderCustomers";
+import { CompaniesList } from "@/components/composed/journeys/jobseeker/CompaniesList";
 
 export default function Page() {
-  return <CompaniesPage />;
+  return (
+    <Suspense>
+      <ByJourney
+        views={{
+          founder: <FounderCustomers />,
+          job_seeker: <CompaniesList context="job" />,
+          explore: <CompaniesList context="explore" />,
+          meet_people: <CompaniesList />,
+        }}
+      />
+    </Suspense>
+  );
 }

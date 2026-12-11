@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 
 import { PageNotice } from "@/components/composed/dashboard/PageNotice";
-import { AuthorityTab, ProjectInsights } from "@/components/composed/dashboard/pages/ProfilePage";
-import { Av, Bar, Btn, Views } from "@/components/ui/kit";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Tabs } from "@/components/ui/Tabs";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { plural } from "@/lib/format";
 import { CareerArcManager } from "./CareerArcManager";
@@ -44,7 +46,7 @@ const SECTIONS = {
   languages: { id: "profile-languages", label: "Languages" },
 } as const;
 
-type Tab = "authority" | "story" | "projects" | "search" | "documents";
+type Tab = "story" | "projects" | "search" | "documents";
 
 const TAB_FOR_HASH: Record<string, Tab> = {
   "profile-career-arc": "documents",
@@ -61,7 +63,6 @@ const TAB_FOR_HASH: Record<string, Tab> = {
 };
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "authority", label: "Authority" },
   { id: "story", label: "Story and experience" },
   { id: "projects", label: "Projects" },
   { id: "search", label: "Search preferences" },
@@ -99,16 +100,10 @@ export function ProfileForm() {
   if (!form) return null;
 
   const name = `${form.firstName} ${form.lastName}`.trim();
-  const initials = name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   const subtitle = [form.targetRoles.join(", "), form.location].filter(Boolean).join(" · ");
   const completion = completionPercent(form);
   const careerArc = savedArc === undefined ? (profile?.career_arc ?? null) : savedArc;
-  const editing = tab !== "authority" && !previewing;
+  const editing = !previewing;
 
   function editFromPreview(target: EditTarget) {
     setTab(target);
@@ -116,28 +111,23 @@ export function ProfileForm() {
   }
 
   return (
-    <div style={{ maxWidth: 1000 }}>
-      <div className="row wrap" style={{ gap: 18 }}>
-        <Av i={initials} c={2} size="xl" />
-        <div style={{ minWidth: 0 }}>
-          <h1 className="t" style={{ fontSize: 30 }}>
-            {name || "Your profile"}
-          </h1>
-          {subtitle ? (
-            <div className="sm muted" style={{ marginTop: 4 }}>
-              {subtitle}
-            </div>
-          ) : null}
+    <div className="max-w-5xl">
+      <div className="flex flex-wrap items-center gap-4">
+        <Avatar name={name || "You"} size="xl" />
+        <div className="min-w-0">
+          <h1 className="font-serif text-3xl text-ink">{name || "Your profile"}</h1>
+          {subtitle ? <p className="mt-1 text-sm text-ink-muted">{subtitle}</p> : null}
         </div>
-        <span className="sp" />
-        <Btn icon="eye" onClick={() => setPreviewing((on) => !on)}>
+        <span className="flex-1" />
+        <Button variant="quiet" size="sm" href="/coach">
+          Open Coach
+        </Button>
+        <Button variant="quiet" size="sm" onClick={() => setPreviewing((on) => !on)}>
           {previewing ? "Back to editing" : "Preview profile"}
-        </Btn>
-        <div style={{ width: 200 }}>
-          <div className="xs faint" style={{ marginBottom: 6, textAlign: "right" }}>
-            {completion}% complete
-          </div>
-          <Bar v={completion} tone={completion > 65 ? "green" : ""} />
+        </Button>
+        <div className="w-48">
+          <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
+          <ProgressBar value={completion / 100} label="Profile completeness" />
         </div>
       </div>
 
@@ -153,19 +143,18 @@ export function ProfileForm() {
       ) : (
         <>
           <div style={{ marginTop: 22 }}>
-            <Views
+            <Tabs
               items={TABS.map((item) => ({
-                l: item.label,
-                n: item.id === "projects" ? form.projects.length : undefined,
-                on: tab === item.id,
-                onSelect: () => setTab(item.id),
+                id: item.id,
+                label: item.label,
+                count: item.id === "projects" ? form.projects.length : undefined,
               }))}
+              activeId={tab}
+              onChange={(id) => setTab(id as Tab)}
             />
           </div>
 
           <div style={{ marginTop: 24 }} className="space-y-6">
-            {tab === "authority" ? <AuthorityTab /> : null}
-
             {tab === "story" ? (
               <>
                 <ProfileSection section={SECTIONS.personal} meta="Required">
@@ -223,18 +212,15 @@ export function ProfileForm() {
             ) : null}
 
             {tab === "projects" ? (
-              <>
-                <ProfileSection
-                  section={SECTIONS.projects}
-                  meta={plural(form.projects.length, "project", "projects")}
-                >
-                  <ProjectsEditor
-                    entries={form.projects}
-                    onChange={(projects) => update("projects", projects)}
-                  />
-                </ProfileSection>
-                <ProjectInsights />
-              </>
+              <ProfileSection
+                section={SECTIONS.projects}
+                meta={plural(form.projects.length, "project", "projects")}
+              >
+                <ProjectsEditor
+                  entries={form.projects}
+                  onChange={(projects) => update("projects", projects)}
+                />
+              </ProfileSection>
             ) : null}
 
             {tab === "search" ? (

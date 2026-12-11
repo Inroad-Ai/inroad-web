@@ -10,6 +10,41 @@ export interface MockUser {
   goal: GoalOut;
   draft: OnboardingDraft | null;
   helper: HelperOut | null;
+  /** Account-page state, created on first use. */
+  account?: MockAccount;
+}
+
+export interface MockNotification {
+  id: string;
+  domain: string;
+  kind: "followed_company" | "hiring_fit";
+  signal_type: string;
+  provider: string;
+  title: string;
+  url: string;
+  excerpt: string | null;
+  event_start: string | null;
+  reasons: string[];
+  created_at: string;
+  unread: boolean;
+  opened_at: string | null;
+  researched_at: string | null;
+  dismissed: boolean;
+}
+
+export interface MockAccount {
+  connections: Record<string, { status: "connected" | "invalid"; at: string; created: string }>;
+  llm: Record<string, { provider: string; model: string; at: string }>;
+  settings: {
+    follow_up_cadence: string;
+    max_sequence_index: number;
+    opportunity_alerts_enabled: boolean;
+  };
+  learningCleared: boolean;
+  /** The bell count was cleared by opening the list. */
+  bellSeen?: boolean;
+  careerArc: Record<string, unknown> | null;
+  notifications: MockNotification[];
 }
 
 export interface MockFlags {

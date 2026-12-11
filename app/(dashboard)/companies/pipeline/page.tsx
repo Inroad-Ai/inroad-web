@@ -1,5 +1,5 @@
-import { StagesPage } from "@/components/composed/dashboard/pages/StagesPage";
+import { StagesBoard } from "@/components/composed/journeys/jobseeker/StagesBoard";
 
 export default function PipelinePage() {
-  return <StagesPage />;
+  return <StagesBoard />;
 }

@@ -1,14 +1,15 @@
-import { PageShell } from "@/components/composed/dashboard/PageShell";
+import { Screen } from "@/components/composed/screen/Screen";
 import { SettingsPanel } from "@/components/composed/dashboard/settings/SettingsPanel";
+import { PageTitle } from "@/components/composed/workspace/PageTitle";
 
 export default function SettingsPage() {
   return (
-    <PageShell
-      title="Settings"
-      description="Calm by default. Your account and how Inroad follows up. Profile details live on Profile."
-      maxWidth={1000}
-    >
+    <Screen what="your settings">
+      <PageTitle
+        title="Settings"
+        sub="Your account, your connections and how InRoad follows up. Profile details live on Profile."
+      />
       <SettingsPanel />
-    </PageShell>
+    </Screen>
   );
 }

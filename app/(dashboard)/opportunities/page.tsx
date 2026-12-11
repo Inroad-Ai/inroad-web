@@ -1,4 +1,4 @@
-import { OpportunitiesPage } from "@/components/composed/dashboard/pages/OpportunitiesPage";
+import { OpportunitiesPage } from "@/components/composed/journeys/jobseeker/OpportunitiesPage";
 
 export default function Page() {
   return <OpportunitiesPage />;

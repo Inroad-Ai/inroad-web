@@ -70,6 +70,7 @@ function registerHandlers() {
     import("./handlers/auth"),
     import("./handlers/onboarding"),
     import("./handlers/account"),
+    import("./handlers/settings"),
     import("./handlers/workspace"),
   ]);
   return registered;

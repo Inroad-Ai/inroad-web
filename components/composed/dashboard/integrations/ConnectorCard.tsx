@@ -154,25 +154,18 @@ export function ConnectorCard({
     </span>
   );
 
-  const status = !nested ? (
-    <Status tone={connection?.status === "invalid" ? "rose" : connection ? "" : "amber"}>
-      {connection?.status === "invalid"
-        ? "Key rejected"
-        : connection
-          ? "Connected"
-          : "Not connected"}
-    </Status>
-  ) : connection?.status === "invalid" ? (
-    <Badge tone="rose" dot>
-      Key rejected
-    </Badge>
-  ) : connection ? (
-    <Badge tone="teal" dot>
-      Connected
-    </Badge>
-  ) : (
-    <Badge tone="neutral">Not connected</Badge>
-  );
+  const status =
+    connection?.status === "invalid" ? (
+      <Badge tone="rose" dot>
+        Key rejected
+      </Badge>
+    ) : connection ? (
+      <Badge tone="teal" dot>
+        Connected
+      </Badge>
+    ) : (
+      <Badge tone="neutral">Not connected</Badge>
+    );
 
   const actions =
     connection?.status === "invalid" ? (
