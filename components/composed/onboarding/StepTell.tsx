@@ -1,0 +1,82 @@
+"use client";
+
+import { Notice } from "@/components/ui/Notice";
+import { Textarea } from "@/components/ui/Textarea";
+
+const STARTERS = [
+  { label: "Find my next role", goal: "Find my next role" },
+  { label: "Find customers for my product", goal: "Find customers for my product" },
+  { label: "Explore an industry", goal: "Explore an industry" },
+  { label: "Meet people", goal: "Meet people in my field" },
+];
+
+export function StepTell({
+  about,
+  goal,
+  unreadable,
+  error,
+  onChange,
+}: {
+  about: string;
+  goal: string;
+  unreadable: boolean;
+  error: string | null;
+  onChange: (next: { about?: string; goal?: string }) => void;
+}) {
+  return (
+    <div className="max-w-[660px]">
+      <h1 className="text-balance font-display text-title text-ink">
+        Two questions, then you are in.
+      </h1>
+      <div className="mt-8 grid gap-8">
+        <div>
+          <label htmlFor="about" className="text-base font-sans-semibold text-ink">
+            Who are you in one sentence?
+          </label>
+          <p id="about-hint" className="mt-1 text-sm text-ink-muted">
+            Your background, what you do, however you would introduce yourself.
+          </p>
+          <Textarea
+            id="about"
+            aria-describedby="about-hint"
+            className="mt-3"
+            value={about}
+            onChange={(e) => onChange({ about: e.target.value })}
+          />
+        </div>
+        <div>
+          <label htmlFor="goal" className="text-base font-sans-semibold text-ink">
+            What do you want in the next 90 days?{" "}
+            <span className="font-sans text-ink-muted">(optional)</span>
+          </label>
+          <p id="goal-hint" className="mt-1 text-sm text-ink-muted">
+            A role, customers, collaborators, learning, anything.
+          </p>
+          <Textarea
+            id="goal"
+            aria-describedby="goal-hint"
+            className="mt-3"
+            value={goal}
+            onChange={(e) => onChange({ goal: e.target.value })}
+          />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {STARTERS.map((starter) => (
+              <button
+                key={starter.label}
+                type="button"
+                onClick={() => onChange({ goal: starter.goal })}
+                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-raised"
+              >
+                {starter.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {unreadable ? (
+          <Notice boxed>We did not understand that. Try again or pick a starter below.</Notice>
+        ) : null}
+        {error ? <Notice boxed>{error}</Notice> : null}
+      </div>
+    </div>
+  );
+}

@@ -21,7 +21,15 @@ import type {
   RatingReason,
   RatingVerdict,
 } from "@/lib/types";
-import type { ClientPaths } from "./pending-paths";
+import { MOCK_MODE } from "@/lib/mock/config";
+import type {
+  ClientPaths,
+  GoalOut,
+  HelperOut,
+  OnboardingDraft,
+  PrefillResult,
+  UnderstandResult,
+} from "./pending-paths";
 import type { components, paths } from "./schema";
 
 export type TokenPair = components["schemas"]["TokenPair"];
@@ -84,7 +92,20 @@ export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-const client = createClient<ClientPaths>({ baseUrl: BASE_URL });
+/** The mock router in mock mode, the network otherwise. Loaded on demand so
+ * the mock code stays out of a normal bundle. */
+async function apiFetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
+  if (MOCK_MODE) {
+    const { mockFetch } = await import("@/lib/mock/transport");
+    return mockFetch(input, init);
+  }
+  return fetch(input, init);
+}
+
+const client = createClient<ClientPaths>({
+  baseUrl: BASE_URL,
+  fetch: (request: Request) => apiFetch(request),
+});
 
 /** Transport failures and 4xx/5xx. A partial dossier is a 200 and never lands here. */
 export class ApiError extends Error {
@@ -314,7 +335,7 @@ export async function streamResearchCompanyDomain(
   const refresh = options.refresh ? "&refresh=true" : "";
   let response: Response;
   try {
-    response = await fetch(
+    response = await apiFetch(
       `${BASE_URL}/api/companies/research/stream?domain=${encodeURIComponent(domain.trim())}${refresh}`,
       {
         method: "POST",
@@ -1022,51 +1043,6 @@ export async function clearLlmAssignment(
 
 // --- auth ---
 
-/** No session comes back: the account isn't usable until the emailed
- * confirmation link is clicked. */
-export async function signup(email: string, password: string): Promise<string> {
-  const result = await client.POST("/api/auth/signup", { body: { email, password } });
-
-  return unwrap(result, AUTH_UNREACHABLE).detail;
-}
-
-export async function login(email: string, password: string): Promise<TokenPair> {
-  const result = await client.POST("/api/auth/login", { body: { email, password } });
-
-  return unwrap(result, AUTH_UNREACHABLE);
-}
-
-/** Signs the user in as well as confirming the address: they just proved
- * they own the inbox. */
-export async function verifyEmail(token: string): Promise<TokenPair> {
-  const result = await client.POST("/api/auth/verify-email", { body: { token } });
-
-  return unwrap(result, AUTH_UNREACHABLE);
-}
-
-export async function resendVerification(email: string): Promise<string> {
-  const result = await client.POST("/api/auth/resend-verification", { body: { email } });
-
-  return unwrap(result, AUTH_UNREACHABLE).detail;
-}
-
-/** Succeeds whether or not the address is registered, so the response can't
- * be used to test which addresses have accounts. */
-export async function forgotPassword(email: string): Promise<string> {
-  const result = await client.POST("/api/auth/forgot-password", { body: { email } });
-
-  return unwrap(result, AUTH_UNREACHABLE).detail;
-}
-
-/** Hands back a session: reaching the emailed link already proved the
- * account is theirs. Every session that existed before the reset is
- * revoked, this one included, so it is issued after that sweep. */
-export async function resetPassword(token: string, password: string): Promise<TokenPair> {
-  const result = await client.POST("/api/auth/reset-password", { body: { token, password } });
-
-  return unwrap(result, AUTH_UNREACHABLE);
-}
-
 /** Sets the first password of a Google-only account (no current one), or
  * changes it. Every other session is signed out; the pair returned keeps
  * this one. */
@@ -1105,6 +1081,96 @@ export async function logoutNative(refreshToken: string): Promise<void> {
   await client.POST("/api/auth/logout", { body: { refresh_token: refreshToken } });
 }
 
+/** "exists" only comes back for a sign-up with an address that already has an account. */
+export async function requestMagicLink(
+  email: string,
+  mode: "signup" | "login",
+): Promise<"sent" | "exists"> {
+  const result = await client.POST("/api/auth/magic-link", { body: { email, mode } });
+
+  return unwrap(result, AUTH_UNREACHABLE).status;
+}
+
+/** A 410 with code "link_expired" means the link is too old; ask for a new one. */
+export async function verifyMagicLink(token: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/magic-link/verify", { body: { token } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+// --- onboarding, goals, helpers ---
+
+const ONBOARDING_UNREACHABLE = "Could not reach the setup service.";
+
+/** What public sources say about the address. A 503 means the lookup is down. */
+export async function prefillOnboarding(email: string): Promise<PrefillResult> {
+  const result = await client.POST("/api/onboarding/prefill", { body: { email } });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+/** A 422 with code "unreadable" means the answer could not be read. */
+export async function understandOnboarding(
+  about: string,
+  goal: string,
+  accessToken: string,
+): Promise<UnderstandResult> {
+  const result = await client.POST("/api/onboarding/understand", {
+    body: { about, goal },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function fetchOnboardingDraft(accessToken: string): Promise<OnboardingDraft | null> {
+  const result = await client.GET("/api/onboarding/draft", { headers: authHeaders(accessToken) });
+
+  return result.response.status === 200
+    ? (result.data ?? null)
+    : unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function saveOnboardingDraft(
+  draft: OnboardingDraft,
+  accessToken: string,
+): Promise<OnboardingDraft> {
+  const result = await client.PUT("/api/onboarding/draft", {
+    body: draft,
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function fetchGoal(accessToken: string): Promise<GoalOut> {
+  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken) });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function saveGoal(goal: GoalOut, accessToken: string): Promise<GoalOut> {
+  const result = await client.PUT("/api/goals", { body: goal, headers: authHeaders(accessToken) });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function fetchHelper(accessToken: string): Promise<HelperOut | null> {
+  const result = await client.GET("/api/helpers/me", { headers: authHeaders(accessToken) });
+
+  return result.response.status === 200
+    ? (result.data ?? null)
+    : unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function saveHelper(helper: HelperOut, accessToken: string): Promise<HelperOut> {
+  const result = await client.PUT("/api/helpers/me", {
+    body: helper,
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
 /** The signed-in account. The token says whose, so there's no id to pass. */
 export async function fetchMe(accessToken: string, signal?: AbortSignal): Promise<CurrentUser> {
   const result = await client.GET("/api/auth/me", {
