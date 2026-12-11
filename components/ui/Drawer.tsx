@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -43,7 +44,7 @@ export function Drawer({
 
   const right = side === "right";
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 z-50 bg-scrim/50 ${right ? "flex justify-end" : ""}`}
       onClick={onClose}
@@ -63,6 +64,7 @@ export function Drawer({
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

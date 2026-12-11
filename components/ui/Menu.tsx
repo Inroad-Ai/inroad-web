@@ -28,6 +28,8 @@ interface MenuProps {
   align?: "left" | "right";
   /** `md` and `icon` match IconButton and the other 40px top-bar controls. */
   size?: keyof typeof TRIGGER_SIZES;
+  /** A full-width row that grows with its content, for a trigger that shows a sentence. */
+  block?: boolean;
 }
 
 /**
@@ -45,6 +47,7 @@ export function Menu({
   disabled = false,
   align = "right",
   size = "sm",
+  block = false,
 }: MenuProps) {
   const [open, setOpen] = useState(false);
   const [style, setStyle] = useState<CSSProperties | null>(null);
@@ -150,7 +153,11 @@ export function Menu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-ink/5 ${TRIGGER_SIZES[size]} font-sans-semibold text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink aria-expanded:bg-ink/10 aria-expanded:text-ink disabled:pointer-events-none disabled:opacity-50`}
+        className={
+          block
+            ? "flex w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-surface px-3 py-2 text-left text-sm text-ink transition-colors duration-fast hover:border-ink-faint aria-expanded:border-ink disabled:pointer-events-none disabled:opacity-50"
+            : `inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-ink/5 ${TRIGGER_SIZES[size]} font-sans-semibold text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink aria-expanded:bg-ink/10 aria-expanded:text-ink disabled:pointer-events-none disabled:opacity-50`
+        }
       >
         {trigger}
       </button>
@@ -164,7 +171,7 @@ export function Menu({
               onKeyDown={onMenuKeyDown}
               // Hidden until placed, so it never flashes at the page corner.
               style={style ?? { top: 0, left: 0, visibility: "hidden" }}
-              className="fixed z-50 min-w-56 animate-pop-in rounded-card bg-surface p-2 shadow-pop"
+              className="fixed z-50 min-w-56 max-w-80 animate-pop-in rounded-card bg-surface p-2 shadow-pop"
             >
               {items.map((item) => (
                 <button
