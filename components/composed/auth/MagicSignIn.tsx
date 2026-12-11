@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiError, verifyMagicLink } from "@/lib/api-client/client";
 import { finishSignIn, PENDING_EMAIL_KEY } from "@/lib/auth-flow";
+import { getAccessToken } from "@/lib/auth-native/browser";
 
 import { AuthHeading } from "./AuthHeading";
 import { EmailEntry } from "./EmailEntry";
@@ -35,6 +36,11 @@ export function MagicSignIn() {
         router.refresh();
       })
       .catch((caught) => {
+        // A refresh after signing in reuses a spent link. The person is already in.
+        if (getAccessToken()) {
+          router.replace("/overview");
+          return;
+        }
         setView(
           caught instanceof ApiError && caught.code === "link_expired" ? "expired" : "invalid",
         );

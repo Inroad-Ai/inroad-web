@@ -78,7 +78,7 @@ route("POST", "/api/onboarding/understand", ({ body, user }) => {
   }
 
   const draft = user.draft;
-  const journey = suggestJourney(goal);
+  const journey = suggestJourney(goal, about);
   const skills = KNOWN_SKILLS.filter((s) => new RegExp(`\\b${s}\\b`, "i").test(about));
   const row = (key: string) => draft?.rows.find((r) => r.key === key)?.value ?? null;
 

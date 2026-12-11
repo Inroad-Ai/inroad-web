@@ -177,8 +177,15 @@ export function OnboardingFlow() {
     if (!token) return;
     await run(async () => {
       await saveGoal({ text: draft.goal || null, journey }, token);
-      patch({ journey }, 5);
-      go(5);
+      if (journey === "meet_people") {
+        // Only people who came to meet others are asked what they can offer.
+        patch({ journey }, 5);
+        go(5);
+        return;
+      }
+      patch({ journey });
+      router.replace("/overview");
+      router.refresh();
     }, "We could not save that. Try again.");
   }
 
@@ -215,6 +222,7 @@ export function OnboardingFlow() {
     return (
       <OnboardingFrame
         step={1}
+        width="wide"
         footer={
           <>
             <Button variant="ghost" onClick={() => go(2)}>
@@ -302,6 +310,7 @@ export function OnboardingFlow() {
         busy={busy}
         error={error}
         onBack={() => go(2)}
+        onEdit={() => go(2)}
         onConfirm={confirmProfile}
       />
     );
@@ -309,7 +318,14 @@ export function OnboardingFlow() {
 
   if (step === 4) {
     return (
-      <OnboardingFrame step={4}>
+      <OnboardingFrame
+        step={4}
+        footer={
+          <Button variant="ghost" disabled={busy} onClick={() => go(3)}>
+            Back
+          </Button>
+        }
+      >
         <StepPath suggested={suggested} busy={busy} error={error} onChoose={chooseJourney} />
       </OnboardingFrame>
     );

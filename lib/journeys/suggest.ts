@@ -1,18 +1,42 @@
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 
-/** Checked in this order; the first journey with a matching keyword wins. */
+/**
+ * Checked in this order; the first rule with a matching keyword wins. Job words come
+ * before founder words so "a role at a startup" is a job search, and the loose meeting
+ * words come last so "meet customers" is a founder goal.
+ */
 const RULES: { journey: JourneyId; keywords: string[] }[] = [
+  { journey: "meet_people", keywords: ["co-founder", "cofounder", "mentor"] },
   {
-    journey: "meet_people",
-    keywords: ["co-founder", "cofounder", "mentor", "meet", "introduce", "network", "connect with"],
+    journey: "job_seeker",
+    keywords: [
+      "job",
+      "role",
+      "career",
+      "position",
+      "internship",
+      "work at",
+      "hire me",
+      "move into",
+    ],
   },
   {
     journey: "founder",
-    keywords: ["customers", "users", "sell", "launch", "my product", "startup", "business"],
+    keywords: [
+      "customers",
+      "clients",
+      "sell",
+      "launch my",
+      "my product",
+      "my startup",
+      "my business",
+      "investors",
+      "raise funding",
+    ],
   },
   {
-    journey: "job_seeker",
-    keywords: ["role", "job", "hire me", "career", "work at", "move into"],
+    journey: "meet_people",
+    keywords: ["meet", "introduce", "introduction", "networking", "network with", "connect with"],
   },
   {
     journey: "explore",
@@ -38,10 +62,17 @@ function mentions(text: string, word: string): boolean {
   return new RegExp(`(^|[^a-z])${escape(word)}`).test(text);
 }
 
-/** No goal, or no keyword match, means Explore. */
-export function suggestJourney(goal: string | null | undefined): JourneyId {
+const FOUNDER_WORDS = /(^|[^a-z])(founder|co-founder|cofounder|ceo)([^a-z]|$)/;
+
+/**
+ * The journey a goal sentence points to. With no goal, a person who describes themselves
+ * as a founder gets the Founder journey; everyone else gets Explore.
+ */
+export function suggestJourney(goal: string | null | undefined, about?: string | null): JourneyId {
   const text = (goal ?? "").toLowerCase();
-  if (!text.trim()) return "explore";
+  if (!text.trim()) {
+    return FOUNDER_WORDS.test((about ?? "").toLowerCase()) ? "founder" : "explore";
+  }
   const hit = RULES.find((rule) => rule.keywords.some((word) => mentions(text, word)));
   return hit?.journey ?? "explore";
 }

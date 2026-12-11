@@ -21,7 +21,7 @@ export function StepHelper({
   const saved = offer.trim().length > 0;
 
   return (
-    <div className="max-w-[660px]">
+    <div>
       <h1 className="text-balance font-display text-title text-ink">
         What can you help others with?
       </h1>

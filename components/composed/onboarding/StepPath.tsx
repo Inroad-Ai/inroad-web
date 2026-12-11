@@ -18,7 +18,7 @@ export function StepPath({
 }) {
   const main = JOURNEYS[suggested];
   return (
-    <div className="max-w-2xl">
+    <div>
       <h1 className="text-balance font-display text-title text-ink">
         We think this is the right path for you
       </h1>

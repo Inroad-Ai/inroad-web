@@ -34,6 +34,22 @@ describe("suggestJourney", () => {
     expect(suggestJourney("Find a role and learn the industry")).toBe("job_seeker");
   });
 
+  it("reads job words before founder words", () => {
+    expect(suggestJourney("A role at a startup")).toBe("job_seeker");
+    expect(suggestJourney("Network engineer job")).toBe("job_seeker");
+  });
+
+  it("reads customers and investors as a founder goal", () => {
+    expect(suggestJourney("Meet customers for my product")).toBe("founder");
+    expect(suggestJourney("Connect with investors")).toBe("founder");
+  });
+
+  it("falls back to the founder journey when the person calls themselves a founder", () => {
+    expect(suggestJourney("", "I am a founder building clinic software")).toBe("founder");
+    expect(suggestJourney("", "I run operations for a logistics team")).toBe("explore");
+    expect(suggestJourney("Find my next role", "Founder of a small studio")).toBe("job_seeker");
+  });
+
   it("ignores case", () => {
     expect(suggestJourney("FIND MY NEXT ROLE")).toBe("job_seeker");
   });

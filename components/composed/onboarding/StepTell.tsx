@@ -24,7 +24,7 @@ export function StepTell({
   onChange: (next: { about?: string; goal?: string }) => void;
 }) {
   return (
-    <div className="max-w-[660px]">
+    <div>
       <h1 className="text-balance font-display text-title text-ink">
         Two questions, then you are in.
       </h1>

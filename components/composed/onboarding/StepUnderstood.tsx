@@ -10,12 +10,15 @@ import type { UnderstandResult, UnderstandRow } from "@/lib/api-client/pending-p
 
 import { OnboardingFrame } from "./OnboardingFrame";
 
-function Row({ row }: { row: UnderstandRow }) {
+function Row({ row, onEdit }: { row: UnderstandRow; onEdit: () => void }) {
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
       <span className="w-28 shrink-0 text-sm text-ink-muted">{row.label}</span>
       <span className="min-w-0 flex-1 text-sm text-ink">{row.value}</span>
       <Provenance kind={row.source === "told" ? "told" : "inferred"} />
+      <Button variant="ghost" size="xs" aria-label={`Edit ${row.label}`} onClick={onEdit}>
+        Edit
+      </Button>
     </li>
   );
 }
@@ -25,22 +28,27 @@ export function StepUnderstood({
   busy,
   error,
   onBack,
+  onEdit,
   onConfirm,
 }: {
   result: UnderstandResult;
   busy: boolean;
   error: string | null;
   onBack: () => void;
+  /** Takes the person back to the step where they wrote their answers. */
+  onEdit: () => void;
   onConfirm: () => void;
 }) {
   const needs = result.confirm;
   const [answer, setAnswer] = useState<"yes" | "change" | null>(null);
   const [changed, setChanged] = useState(needs?.value ?? "");
   const blocked = needs !== null && answer === null;
+  const rows = [...result.about, ...result.goal].filter((row) => row.value !== "Not stated");
 
   return (
     <OnboardingFrame
       step={3}
+      width="wide"
       footer={
         <>
           <Button variant="ghost" onClick={onBack}>
@@ -57,9 +65,12 @@ export function StepUnderstood({
           <h1 className="text-balance font-display text-title text-ink">
             Here is how we understood you
           </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            Check each line. Use Edit to go back and change what you wrote.
+          </p>
           <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-surface">
-            {[...result.about, ...result.goal].map((row) => (
-              <Row key={row.label} row={row} />
+            {rows.map((row) => (
+              <Row key={row.label} row={row} onEdit={onEdit} />
             ))}
           </ul>
           {needs ? (
@@ -67,9 +78,7 @@ export function StepUnderstood({
               <p className="text-xs font-sans-semibold uppercase tracking-wide text-amber-ink">
                 Needs your confirmation
               </p>
-              <p className="mt-2 text-sm text-ink">
-                {needs.question} <strong>{answer === "change" ? changed : needs.value}</strong>
-              </p>
+              <p className="mt-2 text-sm text-ink">{needs.question}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
