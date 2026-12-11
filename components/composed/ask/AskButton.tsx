@@ -11,10 +11,12 @@ export function AskButton() {
     <button
       type="button"
       onClick={() => show()}
-      className="inline-flex h-8 items-center gap-2 rounded-sm bg-ink px-3 text-sm font-sans-semibold text-on-ink transition duration-fast ease-standard hover:bg-ink/85 active:translate-y-px"
+      aria-label="Ask Inroad"
+      className="inline-flex h-8 shrink-0 items-center gap-2 rounded-sm bg-ink px-3 text-sm font-sans-semibold text-on-ink transition duration-fast ease-standard hover:bg-ink/85 active:translate-y-px"
     >
       <Ic n="spark" size="s" />
-      Ask Inroad
+      <span className="sm:hidden">Ask</span>
+      <span className="hidden sm:inline">Ask Inroad</span>
       <kbd className="hidden rounded-sm bg-on-ink/15 px-1.5 text-2xs font-mono sm:inline">
         Ctrl J
       </kbd>

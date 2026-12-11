@@ -139,7 +139,7 @@ export interface Person {
   goals?: string[];
   /** Where this person sits relative to their company, for ordering. */
   relation?: "Manager" | "Peer" | "Recruiter" | "Founder" | "Former colleague";
-  /** Also uses InRoad, so an introduction on InRoad is possible. */
+  /** Also uses Inroad, so an introduction on Inroad is possible. */
   onInroad?: boolean;
   /** IANA zone, for suggesting times in both time zones. */
   tz?: string;
@@ -155,7 +155,7 @@ export interface IntroRequest {
   fromHeadline: string;
   topic: string;
   message: string;
-  /** "Why InRoad suggested this", the only reason the other side sees. */
+  /** "Why Inroad suggested this", the only reason the other side sees. */
   why: Sourced;
   state: RequestState;
   sentDaysAgo: number;

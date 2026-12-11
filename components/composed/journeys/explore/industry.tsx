@@ -36,18 +36,23 @@ export function IndustryNav({ slug, current }: { slug: string; current?: string 
     { id: "moving", label: "What is moving", href: `/explore/${slug}/moving` },
     { id: "primer", label: "Primer", href: `/explore/${slug}/primer` },
   ];
+  const tab =
+    "relative inline-flex h-10 items-center px-3 font-sans-medium transition-colors duration-fast after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full";
   return (
-    <nav aria-label="This industry" className="mb-5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <nav
+      aria-label="This industry"
+      className="mb-5 flex flex-wrap gap-1 border-b border-line text-sm"
+    >
       {items.map((i) =>
         i.id === current ? (
-          <span key={i.id} aria-current="page" className="font-sans-semibold text-ink">
+          <span key={i.id} aria-current="page" className={`${tab} text-ink after:bg-ink`}>
             {i.label}
           </span>
         ) : (
           <Link
             key={i.id}
             href={i.href}
-            className="text-ink-muted underline underline-offset-4 hover:text-ink"
+            className={`${tab} text-ink-muted after:bg-transparent hover:text-ink hover:after:bg-line-strong`}
           >
             {i.label}
           </Link>

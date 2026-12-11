@@ -252,7 +252,7 @@ function PersonBody({ id }: { id: string }) {
         {paths.length === 0 ? (
           <p className="text-sm text-ink-muted">
             We found no one who connects you. You can write directly or ask for an introduction on
-            InRoad.
+            Inroad.
           </p>
         ) : (
           <>
@@ -280,7 +280,7 @@ function PersonBody({ id }: { id: string }) {
           </>
         )}
         <p className="mt-3 text-xs text-ink-muted">
-          InRoad does not read anyone&apos;s contact list.
+          Inroad does not read anyone&apos;s contact list.
         </p>
       </Block>
 

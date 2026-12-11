@@ -137,7 +137,7 @@ function IndustryBody({ slug }: { slug: string }) {
           {industry.paragraph}
         </p>
         <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
-          <Provenance kind="inferred" label="Written by InRoad" />
+          <Provenance kind="inferred" label="Written by Inroad" />
           <span>From the pages and announcements counted above.</span>
         </p>
       </section>

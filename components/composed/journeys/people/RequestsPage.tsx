@@ -27,7 +27,7 @@ function Received({ r }: { r: IntroRequest }) {
         <p className="text-xs text-ink-faint">Asked {ago(r.sentDaysAgo)}</p>
       </div>
       <div className="text-sm text-ink">
-        <p className="text-ink-muted">Why InRoad suggested this</p>
+        <p className="text-ink-muted">Why Inroad suggested this</p>
         <Claim claim={r.why} />
       </div>
       <div className="text-sm text-ink">
@@ -201,7 +201,7 @@ function RequestsBody() {
                 </Button>
               }
             >
-              Open a person, choose How to connect, and ask on InRoad.
+              Open a person, choose How to connect, and ask on Inroad.
             </EmptyBlock>
           ) : (
             <ul className="divide-y divide-line rounded-md border border-line">
@@ -216,7 +216,7 @@ function RequestsBody() {
         <div>
           <h2 className="font-serif text-lg">What they can see before they accept</h2>
           <p className="mt-1 text-ink-muted">
-            Your name, your headline and the reason InRoad suggested the introduction. Nothing else,
+            Your name, your headline and the reason Inroad suggested the introduction. Nothing else,
             until they accept.
           </p>
         </div>

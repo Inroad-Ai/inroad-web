@@ -62,9 +62,9 @@ function ExploreHomeBody() {
         </Notice>
       ) : null}
 
-      <section className="mb-8">
-        <h2 className="font-serif text-xl text-ink">Continue where you left off</h2>
-        {last ? (
+      {last ? (
+        <section className="mb-8">
+          <h2 className="font-serif text-xl text-ink">Continue where you left off</h2>
           <p className="mt-2 text-sm">
             <Link
               href={last.href}
@@ -73,14 +73,8 @@ function ExploreHomeBody() {
               {last.label}
             </Link>
           </p>
-        ) : (
-          <div className="mt-2">
-            <EmptyBlock title="Nothing opened yet">
-              Open an industry below. Your last page shows here next time.
-            </EmptyBlock>
-          </div>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="font-serif text-xl text-ink">Six industries</h2>

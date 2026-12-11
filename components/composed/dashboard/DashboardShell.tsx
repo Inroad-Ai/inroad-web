@@ -17,6 +17,7 @@ import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
 import { ThemeMenu } from "./ThemeMenu";
 import { Av, Ic } from "@/components/ui/kit";
+import { MenuIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
 
 const TITLES: [string, string][] = [
@@ -138,7 +139,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   aria-label="Open menu"
                   onClick={() => setNavOpen(true)}
                 >
-                  <Ic n="more" />
+                  <MenuIcon className="h-[18px] w-[18px]" />
                 </button>
                 <div className="crumb">
                   <b>{titleFor(path)}</b>

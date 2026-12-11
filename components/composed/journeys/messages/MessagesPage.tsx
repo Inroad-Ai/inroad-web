@@ -103,7 +103,7 @@ function MessagesBody() {
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <Avatar name={t.personName} />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[12rem] flex-1">
                     <Link
                       href={`/messages/${t.personId}`}
                       className="font-sans-semibold text-ink hover:underline"

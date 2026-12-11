@@ -99,7 +99,7 @@ function Market() {
 
       <section className="rounded-md bg-surface-raised p-4">
         <h2 className="flex flex-wrap items-center gap-2 font-sans-semibold text-ink">
-          InRoad&apos;s read <Provenance kind="inferred" />
+          Inroad&apos;s read <Provenance kind="inferred" />
         </h2>
         <p className="mt-2 text-sm text-ink">{MARKET_READ.text}</p>
         <p className="mt-1 text-xs text-ink-muted">

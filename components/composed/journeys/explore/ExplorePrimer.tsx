@@ -66,7 +66,7 @@ function PrimerBody({ slug }: { slug: string }) {
         <article className="max-w-prose">
           <p className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <span>{primer.readMinutes} minute read</span>
-            <Provenance kind="inferred" label="Written by InRoad" />
+            <Provenance kind="inferred" label="Written by Inroad" />
             <span>Sources read {ago(primer.readDaysAgo)}</span>
           </p>
           {primer.sections.map((s) => (

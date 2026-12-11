@@ -237,8 +237,10 @@ export function AskPanel({
             >
               <Ic n="history" />
             </button>
-            <h2 className="font-sans-semibold text-ink">Ask Inroad</h2>
-            <span className="text-xs text-ink-muted">Answers use what is in your workspace.</span>
+            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask Inroad</h2>
+            <span className="hidden truncate text-xs text-ink-muted sm:inline">
+              Answers use what is in your workspace.
+            </span>
             <button
               type="button"
               aria-label="Close"
@@ -347,7 +349,7 @@ export function AskPanel({
                   aria-label="Your question"
                   rows={1}
                   value={draft}
-                  placeholder="Ask about your companies, people or goal"
+                  placeholder="Ask about your goal"
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {

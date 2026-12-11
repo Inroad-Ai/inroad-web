@@ -162,7 +162,7 @@ export const HOME_ACTIVITY: Record<JourneyKey, ActivityRow[]> = {
       daysAgo: 5,
       what: "Matched your profile to 5 companies",
       source: "inferred",
-      sourceName: "InRoad",
+      sourceName: "Inroad",
     },
   ],
   founder: [
@@ -194,7 +194,7 @@ export const HOME_ACTIVITY: Record<JourneyKey, ActivityRow[]> = {
       daysAgo: 2,
       what: "Found 3 people who fit your goal",
       source: "inferred",
-      sourceName: "InRoad",
+      sourceName: "Inroad",
     },
     {
       daysAgo: 6,

@@ -7,7 +7,7 @@ export default function SettingsPage() {
     <Screen what="your settings">
       <PageTitle
         title="Settings"
-        sub="Your account, your connections and how InRoad follows up. Profile details live on Profile."
+        sub="Your account, your connections and how Inroad follows up. Profile details live on Profile."
       />
       <SettingsPanel />
     </Screen>

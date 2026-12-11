@@ -9,7 +9,11 @@ import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { BulkBar } from "@/components/composed/workspace/BulkBar";
+import { useProjects } from "@/components/composed/journeys/projects/useProjects";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { useSelection } from "@/hooks/useSelection";
 import { Provenance } from "@/components/ui/Provenance";
 import { companyById } from "@/lib/workspace/fixtures";
 import {
@@ -41,10 +45,17 @@ function CustomersBody() {
   const [searches, setSearches] = useUserState<string[]>("fd:lookalikes", NO_SEARCHES);
   const [picked, setPicked] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const { add: addProject } = useProjects();
 
   const raw = params.get("segment");
   const segment = SEGMENTS.find((s) => s.id === raw) ?? SEGMENTS[0];
-  const ids = CLINIC_IDS.filter((id) => CLINIC_META[id].segment === segment.id);
+  const inSegment = CLINIC_IDS.filter((id) => CLINIC_META[id].segment === segment.id);
+  const needle = filter.trim().toLowerCase();
+  const ids = inSegment.filter(
+    (id) => !needle || (companyById(id)?.name ?? "").toLowerCase().includes(needle),
+  );
+  const selection = useSelection(ids);
   const focus = (picked && ids.includes(picked) ? picked : null) ?? ids[0] ?? null;
   const focusCompany = focus ? companyById(focus) : null;
   const focusMeta = focus ? CLINIC_META[focus] : null;
@@ -92,9 +103,43 @@ function CustomersBody() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
+          {inSegment.length > 0 ? (
+            <div className="mb-3 max-w-xs">
+              <Input
+                type="search"
+                aria-label="Search clinics"
+                placeholder="Search clinics in this segment"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </div>
+          ) : null}
+          <BulkBar count={selection.selected.length} onClear={selection.clear}>
+            <Button
+              size="xs"
+              variant="quiet"
+              onClick={() => {
+                const names = selection.selected
+                  .map((id) => companyById(id)?.name)
+                  .filter(Boolean)
+                  .join(", ");
+                const project = addProject(
+                  `Reach ${selection.selected.length} clinics: ${names}`,
+                  "founder",
+                );
+                router.push(`/projects/${project.id}`);
+              }}
+            >
+              Create project from selected
+            </Button>
+          </BulkBar>
           {ids.length === 0 ? (
             <EmptyBlock
-              title={`No ${segment.name.toLowerCase()} clinics researched yet`}
+              title={
+                needle
+                  ? "No clinics match"
+                  : `No ${segment.name.toLowerCase()} clinics researched yet`
+              }
               action={
                 <Button href="/companies?segment=dental" variant="quiet" size="sm">
                   Start with Dental
@@ -109,6 +154,13 @@ function CustomersBody() {
               <table className="w-full text-left text-sm">
                 <thead className="text-2xs uppercase tracking-wide text-ink-muted">
                   <tr>
+                    <th className="w-8 px-4 py-2">
+                      <Checkbox
+                        aria-label="Select all clinics"
+                        checked={selection.allSelected}
+                        onChange={selection.toggleAll}
+                      />
+                    </th>
                     <th className="px-4 py-2 font-sans-medium">Company</th>
                     <th className="px-4 py-2 font-sans-medium">Signals</th>
                     <th className="px-4 py-2 font-sans-medium">Buyer</th>
@@ -125,6 +177,13 @@ function CustomersBody() {
                     const active = id === focus;
                     return (
                       <tr key={id} className={active ? "bg-surface-raised" : ""}>
+                        <td className="px-4 py-3 align-top">
+                          <Checkbox
+                            aria-label={`Select ${c.name}`}
+                            checked={selection.isSelected(id)}
+                            onChange={() => selection.toggle(id)}
+                          />
+                        </td>
                         <td className="px-4 py-3 align-top">
                           <Link
                             href={`/companies/${id}`}

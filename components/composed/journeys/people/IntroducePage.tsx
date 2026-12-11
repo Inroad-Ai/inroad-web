@@ -70,7 +70,7 @@ function AskMutual({ person, via, reason }: { person: Person; via: string; reaso
         </Button>
         {copied ? (
           <span role="status" className="text-success">
-            Copied. InRoad sent nothing.
+            Copied. Inroad sent nothing.
           </span>
         ) : null}
       </div>
@@ -129,10 +129,10 @@ function IntroduceBody({ id }: { id: string }) {
         )}
       </Option>
 
-      <Option letter="C" title="Introduction on InRoad">
+      <Option letter="C" title="Introduction on Inroad">
         {!person.onInroad ? (
           <p className="text-ink-muted">
-            Available only when both of you use InRoad. {person.name.split(" ")[0]} does not yet.
+            Available only when both of you use Inroad. {person.name.split(" ")[0]} does not yet.
           </p>
         ) : existing || sent ? (
           <div className="space-y-2">
@@ -155,7 +155,7 @@ function IntroduceBody({ id }: { id: string }) {
                 What they will see
               </p>
               <p className="mt-2 font-sans-semibold">{fullName || "You"}</p>
-              <p className="text-ink-muted">Why InRoad suggested this</p>
+              <p className="text-ink-muted">Why Inroad suggested this</p>
               <p>{reason}</p>
               <p className="mt-2 text-ink-muted">Your message</p>
               <Textarea
@@ -174,7 +174,7 @@ function IntroduceBody({ id }: { id: string }) {
                     id: `req-${Date.now().toString(36)}`,
                     fromEmail: email,
                     fromName: fullName || "A member",
-                    fromHeadline: "InRoad member",
+                    fromHeadline: "Inroad member",
                     topic: `Introduction to ${person.name}`,
                     message: myText,
                     why: person.why[0] ?? { text: person.headline, source: "inferred" },
