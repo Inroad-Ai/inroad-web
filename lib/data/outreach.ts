@@ -1,0 +1,165 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import {
+  ApiError,
+  createGmailDraft,
+  fetchOutreachDrafts,
+  getOutreachDraftRun,
+  saveOutreachDraft,
+  sendOutreachEmail,
+  startOutreachDraftRun,
+  type OutreachDraft,
+} from "@/lib/api-client/client";
+import { requireAccessToken } from "@/lib/auth-native/browser";
+
+import { invalidate } from "./use-live";
+
+const POLL_MS = 2500;
+const GIVE_UP_MS = 3 * 60_000;
+
+export type DraftPhase = "loading" | "idle" | "writing" | "saving" | "sending" | "failed";
+
+export interface EmailDraft {
+  subject: string;
+  body: string;
+  sentAt: string | null;
+}
+
+/** Plain-language reasons for the refusals the send guard and Gmail can give. */
+export function sendErrorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "recipient_do_not_contact":
+        return "This person is marked do not contact, so it was not sent.";
+      case "contact_window_active":
+        return "You wrote to this person recently. Wait for the 30 day window to pass.";
+      case "send_cap_reached":
+        return "You have reached today's send limit. Try again tomorrow.";
+      case "gmail_not_connected":
+        return "Connect Gmail in Settings first.";
+      default:
+        return error.message;
+    }
+  }
+  return "Something went wrong. Nothing was sent.";
+}
+
+function emailOf(rows: OutreachDraft[], sequence: number): EmailDraft | null {
+  const row = rows.find((r) => r.channel === "email" && r.sequence_index === sequence);
+  return row ? { subject: row.subject ?? "", body: row.body, sentAt: row.sent_at ?? null } : null;
+}
+
+/** One person's email draft at one sequence position, in the real API. */
+export function useEmailDraft(personId: string, sequence = 0) {
+  const [phase, setPhase] = useState<DraftPhase>("loading");
+  const [draft, setDraft] = useState<EmailDraft | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const load = useCallback(async () => {
+    const token = await requireAccessToken();
+    setDraft(emailOf(await fetchOutreachDrafts(personId, token), sequence));
+  }, [personId, sequence]);
+
+  useEffect(() => {
+    let live = true;
+    setPhase("loading");
+    load()
+      .then(() => live && setPhase("idle"))
+      .catch(() => {
+        if (live) {
+          setError("Could not load the draft.");
+          setPhase("failed");
+        }
+      });
+    return () => {
+      live = false;
+      clearTimeout(timer.current);
+    };
+  }, [load]);
+
+  const generate = useCallback(async () => {
+    setError(null);
+    setPhase("writing");
+    const startedAt = Date.now();
+    try {
+      const token = await requireAccessToken();
+      const run = await startOutreachDraftRun(personId, sequence, token);
+      const poll = async () => {
+        try {
+          const result = await getOutreachDraftRun(personId, run.id, token);
+          if (result.status === "completed") {
+            await load();
+            setPhase("idle");
+            return;
+          }
+          if (result.status === "failed" || Date.now() - startedAt > GIVE_UP_MS) {
+            setError(result.error ?? "The draft did not finish. Try again.");
+            setPhase("failed");
+            return;
+          }
+        } catch {
+          setError("Could not follow the draft.");
+          setPhase("failed");
+          return;
+        }
+        timer.current = setTimeout(poll, POLL_MS);
+      };
+      timer.current = setTimeout(poll, POLL_MS);
+    } catch (e) {
+      setError(sendErrorText(e));
+      setPhase("failed");
+    }
+  }, [personId, sequence, load]);
+
+  const save = useCallback(
+    async (next: { subject: string; body: string }) => {
+      setError(null);
+      setPhase("saving");
+      try {
+        const token = await requireAccessToken();
+        await saveOutreachDraft(personId, "email", sequence, next, token);
+        await load();
+        setPhase("idle");
+        return true;
+      } catch (e) {
+        setError(sendErrorText(e));
+        setPhase("idle");
+        return false;
+      }
+    },
+    [personId, sequence, load],
+  );
+
+  const toGmailDrafts = useCallback(async () => {
+    setError(null);
+    try {
+      await createGmailDraft(personId, sequence, await requireAccessToken());
+      return true;
+    } catch (e) {
+      setError(sendErrorText(e));
+      return false;
+    }
+  }, [personId, sequence]);
+
+  const send = useCallback(async () => {
+    setError(null);
+    setPhase("sending");
+    try {
+      await sendOutreachEmail(personId, sequence, await requireAccessToken());
+      await load();
+      invalidate("compan");
+      invalidate("people");
+      setPhase("idle");
+      return true;
+    } catch (e) {
+      setError(sendErrorText(e));
+      setPhase("idle");
+      return false;
+    }
+  }, [personId, sequence, load]);
+
+  return { phase, draft, error, generate, save, toGmailDrafts, send };
+}

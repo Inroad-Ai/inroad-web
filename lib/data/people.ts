@@ -29,3 +29,8 @@ export async function lookupEmail(personId: string): Promise<Person["email"] | n
   invalidate("people");
   return personFromRow(row).email ?? null;
 }
+
+export function usePerson(id: string): Person | undefined {
+  const state = usePeople();
+  return state.status === "ready" ? state.data.find((p) => p.id === id) : undefined;
+}

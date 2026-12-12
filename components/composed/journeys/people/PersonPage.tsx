@@ -14,7 +14,7 @@ import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { loadState } from "@/lib/mock/store";
 import { ago } from "@/lib/workspace/dates";
-import { personById } from "@/lib/workspace/fixtures";
+import { usePerson } from "@/lib/data/people";
 import { useMessages } from "@/lib/workspace/messages";
 import type { Thread } from "@/lib/workspace/messages-machine";
 import {
@@ -50,7 +50,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 function PersonBody({ id }: { id: string }) {
-  const person = personById(id);
+  const person = usePerson(id);
   const { byPerson, email } = useMessages();
   const { requests } = useRequests();
   const [saved, setSaved] = useSaved();
@@ -317,7 +317,7 @@ function PersonBody({ id }: { id: string }) {
 
 export function PersonPage() {
   const { id } = useParams<{ id: string }>();
-  const person = personById(id);
+  const person = usePerson(id);
   return (
     <Screen what="this person">
       <PageTitle title={person?.name ?? "Person"} />

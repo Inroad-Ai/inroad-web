@@ -11,7 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { ago } from "@/lib/workspace/dates";
+import { dataSource } from "@/lib/data/flags";
 import { personById } from "@/lib/workspace/fixtures";
+
+import { LiveThread } from "./LiveThread";
 import { useMessages } from "@/lib/workspace/messages";
 import {
   draftFollowUp,
@@ -272,7 +275,11 @@ export function ThreadPage() {
           ) : undefined
         }
       />
-      <ThreadBody personId={personId} />
+      {dataSource("people") === "live" ? (
+        <LiveThread personId={personId} />
+      ) : (
+        <ThreadBody personId={personId} />
+      )}
     </Screen>
   );
 }

@@ -13,7 +13,11 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { dataSource } from "@/lib/data/flags";
+import { usePeople } from "@/lib/data/people";
 import { ALL_PEOPLE, personById } from "@/lib/workspace/fixtures";
+
+import { LiveDraftEditor } from "./LiveDraftEditor";
 import { buildDraft, useMessages, windowText } from "@/lib/workspace/messages";
 import { edit, isLive, newDraft, submitForReview } from "@/lib/workspace/messages-machine";
 import { useLookups } from "@/lib/workspace/people-state";
@@ -22,7 +26,7 @@ import { useLookups } from "@/lib/workspace/people-state";
  * The draft editor. On the writing page it sends the person on to Review. Inside the quick-write
  * drawer, `onSubmitted` keeps them where they were and `compact` stacks the sources underneath.
  */
-export function DraftEditor({
+function MockDraftEditor({
   personId,
   onSubmitted,
   compact = false,
@@ -190,15 +194,30 @@ export function DraftEditor({
   );
 }
 
+export function DraftEditor(props: {
+  personId: string;
+  onSubmitted?: (personName: string) => void;
+  compact?: boolean;
+}) {
+  if (dataSource("people") === "live") {
+    return <LiveDraftEditor personId={props.personId} compact={props.compact} />;
+  }
+  return <MockDraftEditor {...props} />;
+}
+
 function WriteBody() {
   const params = useSearchParams();
   const router = useRouter();
   const m = useMessages();
   const personId = params.get("person");
+  const livePeople = usePeople();
 
   if (personId) return <DraftEditor key={personId} personId={personId} />;
 
-  const options = ALL_PEOPLE.filter((p) => {
+  const live = dataSource("people") === "live";
+  const options = (
+    live ? (livePeople.status === "ready" ? livePeople.data : []) : ALL_PEOPLE
+  ).filter((p) => {
     const t = m.byPerson(p.id);
     return !t || isLive(t);
   });

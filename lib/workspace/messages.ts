@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo } from "react";
 
+import { dataSource } from "@/lib/data/flags";
+import { useLiveThreads } from "@/lib/data/threads";
 import { loadState } from "@/lib/mock/store";
 
 import { ALL_PEOPLE, personById } from "./fixtures";
@@ -320,24 +322,39 @@ export function useMessages() {
   const email = user?.email ?? "";
   const [stored, setStored] = useUserState<Thread[] | null>(THREADS_KEY, NO_THREADS);
   const [settings] = useOutreachSettings();
-  const threads = useMemo(() => stored ?? seedsFor(email), [stored, email]);
+  const liveThreads = useLiveThreads();
+  const live = dataSource("people") === "live";
+  const threads = useMemo(
+    () => (live ? liveThreads : (stored ?? seedsFor(email))),
+    [live, liveThreads, stored, email],
+  );
 
-  const replaceAll = useCallback((list: Thread[]) => setStored(list), [setStored]);
+  const replaceAll = useCallback(
+    (list: Thread[]) => {
+      if (!live) setStored(list);
+    },
+    [live, setStored],
+  );
 
   const update = useCallback(
-    (personId: string, fn: (t: Thread) => Thread) =>
-      setStored(threads.map((t) => (t.personId === personId ? fn(t) : t))),
-    [setStored, threads],
+    (personId: string, fn: (t: Thread) => Thread) => {
+      if (!live) setStored(threads.map((t) => (t.personId === personId ? fn(t) : t)));
+    },
+    [live, setStored, threads],
   );
 
   const add = useCallback(
-    (t: Thread) => setStored([...threads.filter((x) => x.personId !== t.personId), t]),
-    [setStored, threads],
+    (t: Thread) => {
+      if (!live) setStored([...threads.filter((x) => x.personId !== t.personId), t]);
+    },
+    [live, setStored, threads],
   );
 
   const bounceThread = useCallback(
-    (personId: string) => setStored(applyBounce(threads, personId, email)),
-    [setStored, threads, email],
+    (personId: string) => {
+      if (!live) setStored(applyBounce(threads, personId, email));
+    },
+    [live, setStored, threads, email],
   );
 
   return {

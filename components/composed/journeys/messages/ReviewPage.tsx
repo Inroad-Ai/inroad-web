@@ -10,6 +10,7 @@ import { TwoPane } from "@/components/composed/workspace/TwoPane";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { dataSource } from "@/lib/data/flags";
 import { useMessages, windowText } from "@/lib/workspace/messages";
 import { approve, edit, reject, send, type Thread } from "@/lib/workspace/messages-machine";
 import { useLookups } from "@/lib/workspace/people-state";
@@ -289,6 +290,33 @@ function ReviewBody() {
   return <TwoPane list={list} detail={detail} detailOpen={open} />;
 }
 
+function LiveReview() {
+  const { threads } = useMessages();
+  const drafts = threads.filter((t) => t.status === "Draft");
+  if (drafts.length === 0) {
+    return (
+      <EmptyBlock title="No drafts waiting">
+        Every draft is read and sent from its own page. Nothing is waiting.
+      </EmptyBlock>
+    );
+  }
+  return (
+    <ul className="divide-y divide-line rounded-md border border-line">
+      {drafts.map((t) => (
+        <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p className="font-sans-semibold text-ink">{t.personName}</p>
+            <p className="text-sm text-ink-muted">{t.subject}</p>
+          </div>
+          <Link href={`/messages/${t.personId}`} className="text-sm underline underline-offset-4">
+            Read and send
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ReviewPage() {
   return (
     <Screen what="your review queue">
@@ -303,7 +331,7 @@ export function ReviewPage() {
           </>
         }
       />
-      <ReviewBody />
+      {dataSource("people") === "live" ? <LiveReview /> : <ReviewBody />}
     </Screen>
   );
 }

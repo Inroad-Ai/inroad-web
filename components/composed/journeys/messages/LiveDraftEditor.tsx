@@ -1,0 +1,193 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Notice } from "@/components/ui/Notice";
+import { Textarea } from "@/components/ui/Textarea";
+import { useEmailDraft } from "@/lib/data/outreach";
+import { usePeople } from "@/lib/data/people";
+
+/** Write, edit, save to Gmail drafts and send, all against the real API. */
+export function LiveDraftEditor({
+  personId,
+  compact = false,
+}: {
+  personId: string;
+  compact?: boolean;
+}) {
+  const people = usePeople();
+  const person = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
+  const { phase, draft, error, generate, save, toGmailDrafts, send } = useEmailDraft(personId);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    setSubject(draft?.subject ?? "");
+    setBody(draft?.body ?? "");
+  }, [draft]);
+
+  if (people.status === "loading" || phase === "loading") {
+    return <p className="text-sm text-ink-muted">Loading.</p>;
+  }
+  if (!person) {
+    return (
+      <EmptyBlock
+        title="We could not find that person"
+        action={
+          <Button href="/contacts" variant="quiet" size="sm">
+            Open people
+          </Button>
+        }
+      >
+        Pick someone from your people list and write from their page.
+      </EmptyBlock>
+    );
+  }
+
+  const sent = Boolean(draft?.sentAt);
+  const busy = phase === "writing" || phase === "saving" || phase === "sending";
+  const address = person.email?.address;
+
+  return (
+    <div
+      className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-ink">
+          To <b>{person.name}</b>, {person.headline}.{" "}
+          {address ? (
+            <span className="text-ink-muted">
+              {address} ({person.email?.trust})
+            </span>
+          ) : (
+            <span className="text-ink-muted">
+              No email yet.{" "}
+              <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
+                Look it up on their page
+              </Link>
+            </span>
+          )}
+        </p>
+        {error ? (
+          <Notice tone="error" boxed>
+            {error}
+          </Notice>
+        ) : null}
+        {sent ? (
+          <Notice tone="neutral" boxed>
+            Sent. This is exactly what went out.
+          </Notice>
+        ) : null}
+        {!draft ? (
+          <div>
+            <Button size="sm" onClick={generate} disabled={busy}>
+              {phase === "writing" ? "Writing" : "Write a draft"}
+            </Button>
+            <p className="mt-2 text-sm text-ink-muted">
+              The draft uses what was found about the company and this person. You change it before
+              anything goes out.
+            </p>
+          </div>
+        ) : (
+          <>
+            <Field label="Subject" htmlFor="msg-subject">
+              <Input
+                id="msg-subject"
+                value={subject}
+                disabled={sent}
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </Field>
+            <Field label="Message" htmlFor="msg-body">
+              <Textarea
+                id="msg-body"
+                className="min-h-64"
+                value={body}
+                disabled={sent}
+                onChange={(e) => {
+                  setNote(null);
+                  setBody(e.target.value);
+                }}
+              />
+            </Field>
+            {!sent ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () =>
+                    setNote((await save({ subject, body })) ? "Draft saved." : null)
+                  }
+                >
+                  Save draft
+                </Button>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!(await save({ subject, body }))) return;
+                    setNote((await toGmailDrafts()) ? "Saved to your Gmail drafts." : null);
+                  }}
+                >
+                  Save to Gmail drafts
+                </Button>
+                {confirming ? (
+                  <>
+                    <Button
+                      size="sm"
+                      disabled={busy || !address || !subject.trim() || !body.trim()}
+                      onClick={async () => {
+                        setConfirming(false);
+                        if (!(await save({ subject, body }))) return;
+                        setNote((await send()) ? "Sent." : null);
+                      }}
+                    >
+                      Yes, send it
+                    </Button>
+                    <Button variant="quiet" size="sm" onClick={() => setConfirming(false)}>
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="sm" disabled={busy || !address} onClick={() => setConfirming(true)}>
+                    Send
+                  </Button>
+                )}
+                <Button variant="quiet" size="sm" disabled={busy} onClick={generate}>
+                  Write it again
+                </Button>
+                {note ? (
+                  <span role="status" className="text-sm text-success">
+                    {note}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {confirming ? (
+              <p className="text-sm text-ink-muted">
+                This sends from your own Gmail to {address}. It cannot be unsent.
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+      <aside className="space-y-4 rounded-md border border-line p-4">
+        <h2 className="font-serif text-lg text-ink">Before you send</h2>
+        <p className="text-sm text-ink-muted">
+          {person.email
+            ? `The address is ${person.email.trust.toLowerCase()}. Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
+            : "Look up an address first. Nothing is guessed."}
+        </p>
+      </aside>
+    </div>
+  );
+}
