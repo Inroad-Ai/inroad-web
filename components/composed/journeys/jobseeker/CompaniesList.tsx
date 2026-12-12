@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FilterChip, Fit, HiringTag } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Notice } from "@/components/ui/Notice";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +19,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { useSelection } from "@/hooks/useSelection";
 import { BulkBar } from "@/components/composed/workspace/BulkBar";
 import { useCompanies } from "@/lib/data/companies";
+import { useMatch } from "@/lib/data/match";
 import { useGoals } from "@/lib/workspace/goals";
 import { STAGES, rolesFor, sortCompanies, type SortKey } from "@/lib/workspace/jobseeker-state";
 
@@ -39,6 +41,7 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
   const [scope, setScope] = useState<Scope>("all");
 
   const result = useCompanies();
+  const match = useMatch();
   const pool = (result.status === "ready" ? result.data : []).filter(
     (c) =>
       c.context === scopeContext ||
@@ -58,6 +61,19 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
   const paging = usePagination(rows, PAGE_SIZE);
   const selection = useSelection(paging.pageItems.map((c) => c.id));
   const scopes: Scope[] = ["all", "saved", ...(scopeContext === "job" ? STAGES : [])];
+
+  if (result.status === "loading") {
+    return (
+      <Screen what="companies">
+        <PageTitle title="Companies" />
+        <div className="grid gap-3" role="status" aria-label="Loading companies">
+          <Skeleton className="h-20 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-md" />
+        </div>
+      </Screen>
+    );
+  }
 
   if (result.status === "error") {
     return (
@@ -103,6 +119,23 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
           </FilterChip>
         ))}
       </div>
+
+      {match.status === "ready" && match.data.state === "running" ? (
+        <Notice tone="neutral" boxed className="mt-4">
+          We are still looking for companies that fit your goal. New ones appear here as they are
+          researched.
+        </Notice>
+      ) : null}
+      {match.status === "ready" && match.data.state === "failed" ? (
+        <Notice boxed className="mt-4">
+          {match.data.error ?? "The last search did not finish."}
+        </Notice>
+      ) : null}
+      {match.status === "ready" && pool.length === 0 && match.data.suggestions.length ? (
+        <Notice tone="neutral" boxed className="mt-4">
+          Nothing fit this time. To widen it: {match.data.suggestions.join(" ")}
+        </Notice>
+      ) : null}
 
       <div className="mt-4" />
       <BulkBar count={selection.selected.length} onClear={selection.clear}>

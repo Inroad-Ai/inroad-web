@@ -21,7 +21,6 @@
       "files": [
         "components/composed/journeys/HomePage.tsx",
         "components/composed/journeys/company/CompanyPage.tsx",
-        "components/composed/journeys/company/CompanyTabs.tsx",
         "components/composed/journeys/explore/ExploreHome.tsx",
         "components/composed/journeys/explore/ExploreMoving.tsx",
         "components/composed/journeys/explore/ExplorePeople.tsx",
@@ -35,10 +34,7 @@
         "components/composed/journeys/founder/FounderResearch.tsx",
         "components/composed/journeys/founder/ProductPage.tsx",
         "components/composed/journeys/founder/ProjectPage.tsx",
-        "components/composed/journeys/jobseeker/JobSeekerDiscover.tsx",
-        "components/composed/journeys/jobseeker/OpportunitiesPage.tsx",
         "components/composed/journeys/jobseeker/PrepPage.tsx",
-        "components/composed/journeys/jobseeker/StagesBoard.tsx",
         "components/composed/journeys/jobseeker/TailorPage.tsx",
         "components/composed/journeys/messages/ThreadPage.tsx",
         "components/composed/journeys/messages/WritePage.tsx",

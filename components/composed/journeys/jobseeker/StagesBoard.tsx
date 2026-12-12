@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
-import { ALL_PEOPLE, companyById } from "@/lib/workspace/fixtures";
+import { useCompanies } from "@/lib/data/companies";
+import { usePeople } from "@/lib/data/people";
 import { STAGES, stageLine, type Stage } from "@/lib/workspace/jobseeker-state";
 
 type View = "board" | "list" | "people";
@@ -44,9 +45,13 @@ function StagePicker({
 function Body() {
   const { stages, move } = useStages();
   const [view, setView] = useState<View>("board");
+  const companiesState = useCompanies();
+  const peopleState = usePeople();
+  const allCompanies = companiesState.status === "ready" ? companiesState.data : [];
+  const allPeople = peopleState.status === "ready" ? peopleState.data : [];
 
   const rows = Object.entries(stages)
-    .map(([id, entry]) => ({ id, entry, company: companyById(id) }))
+    .map(([id, entry]) => ({ id, entry, company: allCompanies.find((c) => c.id === id) }))
     .filter((r) => r.company);
 
   if (rows.length === 0) {
@@ -73,7 +78,7 @@ function Body() {
     (r) => r.entry.stage === "Responded" || r.entry.stage === "Interviewing",
   );
   const peopleRows = rows.flatMap((r) =>
-    ALL_PEOPLE.filter((p) => p.companyId === r.id).map((p) => ({ person: p, row: r })),
+    allPeople.filter((p) => p.companyId === r.id).map((p) => ({ person: p, row: r })),
   );
 
   return (

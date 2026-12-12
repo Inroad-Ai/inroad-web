@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago, dateOf } from "@/lib/workspace/dates";
-import { ALL_PEOPLE, companyById, personById } from "@/lib/workspace/fixtures";
+import { dataSource } from "@/lib/data/flags";
+import { lookupEmail, usePeople } from "@/lib/data/people";
 import {
   JS_KEYS,
   dataQuality,
@@ -124,7 +125,10 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
 }
 
 export function OverviewTab({ company }: { company: Company }) {
-  const people = company.peopleIds.map(personById).filter((p): p is Person => Boolean(p));
+  const everyone = usePeople();
+  const people = (everyone.status === "ready" ? everyone.data : []).filter((p) =>
+    company.peopleIds.includes(p.id),
+  );
   const warm = people.flatMap((p) => p.warmPaths.map((w) => ({ p, w })));
   const labels = new Set(company.facts.map((f) => f.label));
   const disagree = (label: string) => company.facts.filter((f) => f.label === label).length > 1;
@@ -341,7 +345,7 @@ export function ProductTab({ company }: { company: Company }) {
           <ul className="divide-y divide-line rounded-md border border-line">
             {company.similar.map((s) => (
               <li key={s.name} className="px-4 py-3 text-sm">
-                {s.companyId && companyById(s.companyId) ? (
+                {s.companyId ? (
                   <Link
                     href={`/companies/${s.companyId}`}
                     className="font-sans-semibold text-ink underline underline-offset-4"
@@ -365,9 +369,9 @@ export function ProductTab({ company }: { company: Company }) {
 const ORDER: Record<string, number> = { Manager: 0, Founder: 0, Peer: 1, Recruiter: 2 };
 
 export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh: () => void }) {
-  const people = company.peopleIds
-    .map(personById)
-    .filter((p): p is Person => Boolean(p))
+  const everyone = usePeople();
+  const people = (everyone.status === "ready" ? everyone.data : [])
+    .filter((p) => company.peopleIds.includes(p.id))
     .sort((a, b) => (ORDER[a.relation ?? ""] ?? 3) - (ORDER[b.relation ?? ""] ?? 3));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [emails, setEmails] = useUserState<Record<string, Person["email"]>>(
@@ -375,6 +379,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
     NO_EMAILS,
   );
   const [looking, setLooking] = useState<string | null>(null);
+  const [noEmail, setNoEmail] = useState<string | null>(null);
   const selected = people.find((p) => p.id === selectedId) ?? null;
 
   if (people.length === 0) {
@@ -394,6 +399,16 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
 
   function lookup(p: Person) {
     setLooking(p.id);
+    setNoEmail(null);
+    if (dataSource("people") === "live") {
+      lookupEmail(p.id)
+        .then((found) => {
+          if (!found) setNoEmail(p.id);
+        })
+        .catch(() => setNoEmail(p.id))
+        .finally(() => setLooking(null));
+      return;
+    }
     window.setTimeout(() => {
       setEmails({ ...emails, [p.id]: mockEmail(p.name, company.domain) });
       setLooking(null);
@@ -466,7 +481,9 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
         {selected.warmPaths.length ? (
           <ul className="space-y-2 text-sm text-ink">
             {selected.warmPaths.map((w) => {
-              const via = ALL_PEOPLE.find((n) => n.name === w.viaName);
+              const via = (everyone.status === "ready" ? everyone.data : []).find(
+                (n) => n.name === w.viaName,
+              );
               return (
                 <li key={w.viaName}>
                   <span className="font-sans-semibold">
@@ -521,7 +538,11 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-ink-muted">Not looked up. Unknown.</span>
+            <span className="text-sm text-ink-muted">
+              {noEmail === selected.id
+                ? "No address found. Connect an email finder in Settings to look again."
+                : "Not looked up. Unknown."}
+            </span>
             <Button
               variant="quiet"
               size="xs"
