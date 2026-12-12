@@ -1367,6 +1367,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/lookup/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Link */
+        post: operations["read_link_api_onboarding_lookup_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile": {
         parameters: {
             query?: never;
@@ -3340,6 +3357,23 @@ export interface components {
             reason: string;
             /** Count */
             count: number;
+        };
+        /** LinkReadIn */
+        LinkReadIn: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * LinkReadOut
+         * @description What a pasted link said, to merge into rows the person has not filled.
+         */
+        LinkReadOut: {
+            /** Rows */
+            rows: components["schemas"]["DraftRow"][];
+            /** Name */
+            name?: string | null;
+            /** About */
+            about?: string | null;
         };
         /** LinkedInCompanyResult */
         LinkedInCompanyResult: {
@@ -7644,6 +7678,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnderstandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_link_api_onboarding_lookup_link_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkReadOut"];
                 };
             };
             /** @description Validation Error */

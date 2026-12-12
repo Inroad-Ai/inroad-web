@@ -143,6 +143,10 @@ route("PUT", "/api/onboarding/draft", ({ body, user }) => {
   return json(user.draft);
 });
 
+route("POST", "/api/onboarding/lookup/link", ({ user }) =>
+  user ? json({ rows: [], name: null, about: null }) : unauthorized(),
+);
+
 route("POST", "/api/onboarding/lookup/retry", ({ user, state }) => {
   if (!user) return unauthorized();
   const fresh = startDraft(user.email, state.flags.lookupDown);

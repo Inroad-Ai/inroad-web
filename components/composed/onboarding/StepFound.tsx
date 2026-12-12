@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance, type ProvenanceKind } from "@/components/ui/Provenance";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { parseResume } from "@/lib/api-client/client";
+import { parseResume, readOnboardingLink } from "@/lib/api-client/client";
 import { detectLink } from "@/lib/onboarding-links";
 import type { OnboardingDraft, PrefillRow } from "@/lib/api-client/pending-paths";
 
@@ -48,6 +48,7 @@ export function StepFound({
   onChange,
   onThin,
   onRetry,
+  onAbout,
 }: {
   lookup: LookupState;
   draft: OnboardingDraft;
@@ -55,6 +56,7 @@ export function StepFound({
   onChange: (rows: PrefillRow[], name: string | null) => void;
   onThin: (company: string) => void;
   onRetry: () => void;
+  onAbout?: (about: string) => void;
 }) {
   const [editing, setEditing] = useState<PrefillRow["key"] | null>(null);
   const [value, setValue] = useState("");
@@ -63,6 +65,7 @@ export function StepFound({
   const [company, setCompany] = useState("");
   const [resume, setResume] = useState<string | null>(null);
   const [resumeBusy, setResumeBusy] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
 
   const byKey = new Map(draft.rows.map((row) => [row.key, row]));
   const keys = [
@@ -80,7 +83,7 @@ export function StepFound({
     setEditing(null);
   }
 
-  function addLink() {
+  async function addLink() {
     const found = detectLink(link);
     if (!found) {
       setLinkError(
@@ -89,8 +92,27 @@ export function StepFound({
       return;
     }
     setLinkError(null);
-    setRow(found.key, found.value, "told");
+    const pasted = link;
+    const own: PrefillRow = { key: found.key, value: found.value, source: "told" };
+    const kept = draft.rows.filter((row) => row.key !== found.key);
     setLink("");
+    if (!token) {
+      onChange([...kept, own], draft.name);
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      const read = await readOnboardingLink(pasted, token);
+      const filled = read.rows.filter(
+        (row) => !kept.some((k) => k.key === row.key) && row.key !== found.key,
+      );
+      onChange([...kept, own, ...filled], draft.name || read.name || null);
+      if (read.about) onAbout?.(read.about);
+    } catch {
+      onChange([...kept, own], draft.name);
+    } finally {
+      setLinkBusy(false);
+    }
   }
 
   async function uploadResume(file: File | undefined) {
@@ -261,8 +283,8 @@ export function StepFound({
             onChange={(e) => setLink(e.target.value)}
             placeholder="GitHub, YouTube, X, Threads or website"
           />
-          <Button type="submit" variant="quiet" size="sm" disabled={!link.trim()}>
-            Add link
+          <Button type="submit" variant="quiet" size="sm" disabled={!link.trim() || linkBusy}>
+            {linkBusy ? "Reading" : "Add link"}
           </Button>
           {linkError ? <Notice size="xs">{linkError}</Notice> : null}
         </form>

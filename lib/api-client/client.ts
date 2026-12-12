@@ -1198,6 +1198,19 @@ export async function retryOnboardingLookup(accessToken: string): Promise<Onboar
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+export type LinkRead = components["schemas"]["LinkReadOut"];
+
+/** Facts from a link the person pasted. LinkedIn and other social links come
+ * back empty on purpose: they are kept as links and never read. */
+export async function readOnboardingLink(url: string, accessToken: string): Promise<LinkRead> {
+  const result = await client.POST("/api/onboarding/lookup/link", {
+    body: { url },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
 const GOAL_TITLE_MAX = 120;
 const DEFAULT_GOAL_TITLE = "Find my next role";
 

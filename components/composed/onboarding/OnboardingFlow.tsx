@@ -298,6 +298,9 @@ export function OnboardingFlow() {
           token={token}
           onChange={(rows, name) => patch({ rows, name })}
           onRetry={retryLookup}
+          onAbout={(about) => {
+            if (!draft.about.trim()) patch({ about });
+          }}
           onThin={(company) => {
             patch({
               rows: [
