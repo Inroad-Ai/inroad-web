@@ -26,7 +26,10 @@ export async function addRemoteAndLookAgain(token: string): Promise<void> {
   const form = toFormState(profile);
   if (!form.workPreference.includes("remote")) {
     form.workPreference = [...form.workPreference, "remote"];
-    await saveProfile(toProfileUpsert(profile, form), token);
+    const body = toProfileUpsert(profile, form);
+    // The API rejects an empty phone; a person with none on file has nothing to send.
+    if (!body.phone) delete body.phone;
+    await saveProfile(body, token);
   }
   await startMatchRun(token);
   invalidate("match");
