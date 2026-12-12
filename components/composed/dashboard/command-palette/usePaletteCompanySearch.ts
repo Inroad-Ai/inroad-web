@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 
-import { ALL_COMPANIES, ALL_PEOPLE } from "@/lib/workspace/fixtures";
+import { useCompanies } from "@/lib/data/companies";
+import { usePeople } from "@/lib/data/people";
 
 const RESULT_LIMIT = 6;
 
@@ -14,18 +15,22 @@ export interface PaletteHit {
   href: string;
 }
 
-/** Companies and people from the mock workspace matching the query. */
+/** The person's own companies and people matching the query: live rows in live mode. */
 export function usePaletteCompanySearch(query: string): { hits: PaletteHit[] } {
+  const companyRows = useCompanies();
+  const peopleRows = usePeople();
+  const allCompanies = companyRows.status === "ready" ? companyRows.data : null;
+  const allPeople = peopleRows.status === "ready" ? peopleRows.data : null;
   return useMemo(() => {
     const term = query.trim().toLowerCase();
-    const companies: PaletteHit[] = ALL_COMPANIES.map((c) => ({
+    const companies: PaletteHit[] = (allCompanies ?? []).map((c) => ({
       id: `company:${c.id}`,
       group: "Companies",
       label: c.name,
       hint: c.domain,
       href: `/companies/${c.id}`,
     }));
-    const people: PaletteHit[] = ALL_PEOPLE.map((p) => ({
+    const people: PaletteHit[] = (allPeople ?? []).map((p) => ({
       id: `person:${p.id}`,
       group: "People",
       label: p.name,
@@ -37,5 +42,5 @@ export function usePaletteCompanySearch(query: string): { hits: PaletteHit[] } {
       ? all.filter((h) => `${h.label} ${h.hint}`.toLowerCase().includes(term))
       : all.slice(0, 0);
     return { hits: hits.slice(0, RESULT_LIMIT) };
-  }, [query]);
+  }, [query, allCompanies, allPeople]);
 }

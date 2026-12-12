@@ -122,6 +122,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
         const token = await requireAccessToken();
         await saveOutreachDraft(personId, "email", sequence, next, token);
         await load();
+        invalidate("threads");
         setPhase("idle");
         return true;
       } catch (e) {
@@ -149,16 +150,22 @@ export function useEmailDraft(personId: string, sequence = 0) {
     setPhase("sending");
     try {
       await sendOutreachEmail(personId, sequence, await requireAccessToken());
-      await load();
-      invalidate("compan");
-      invalidate("people");
-      setPhase("idle");
-      return true;
     } catch (e) {
       setError(sendErrorText(e));
       setPhase("idle");
       return false;
     }
+    // The email is out. A failed refresh must not read as a failed send.
+    try {
+      await load();
+    } catch {
+      setError("Sent. Reload the page to see it in your thread.");
+    }
+    invalidate("compan");
+    invalidate("people");
+    invalidate("threads");
+    setPhase("idle");
+    return true;
   }, [personId, sequence, load]);
 
   return { phase, draft, error, generate, save, toGmailDrafts, send };

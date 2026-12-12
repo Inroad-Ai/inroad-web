@@ -20,7 +20,7 @@ import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
 import { ago } from "@/lib/workspace/dates";
 import { HOME_ACTIVITY, HOME_ROWS, HOME_SIDE } from "@/lib/workspace/fixtures/home";
-import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
+import { useCurrentUser, useGoals, useGoalSyncError } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 import type { JourneyKey } from "@/lib/workspace/types";
 
@@ -137,6 +137,7 @@ function HomeBody() {
   const params = useSearchParams();
   const { firstName, user } = useCurrentUser();
   const { active, journey, hasGoal, goalsLoaded } = useGoals();
+  const goalError = useGoalSyncError();
   const [welcomed, setWelcomed] = useUserState<boolean>("welcomed", NO_FLAG);
   const [dismissed, setDismissed] = useUserState<string[]>("nudgesDismissed", NO_DISMISSED);
 
@@ -167,6 +168,11 @@ function HomeBody() {
         </div>
       ) : null}
 
+      {goalError ? (
+        <p role="alert" className="mb-4 text-sm text-danger">
+          {goalError}
+        </p>
+      ) : null}
       {showAdd ? <AddGoalCard /> : null}
 
       <PageTitle

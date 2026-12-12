@@ -43,7 +43,7 @@ function StagePicker({
 }
 
 function Body() {
-  const { stages, move } = useStages();
+  const { stages, move, moveError } = useStages();
   const [view, setView] = useState<View>("board");
   const companiesState = useCompanies();
   const peopleState = usePeople();
@@ -96,6 +96,11 @@ function Body() {
               { id: "people", label: "People" },
             ]}
           />
+          {moveError ? (
+            <p role="alert" className="mt-3 text-sm text-danger">
+              {moveError}
+            </p>
+          ) : null}
           <div className="mt-4">
             {view === "board" ? (
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

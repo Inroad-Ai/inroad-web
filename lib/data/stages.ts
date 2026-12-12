@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { updateCompanyStage } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
@@ -63,14 +63,23 @@ export function useStages() {
   const mockStages = stored ?? (journey === "job_seeker" ? STAGE_SEED : EMPTY_STAGES);
   const stages = live ? fromApi : mockStages;
 
+  const [moveError, setMoveError] = useState<string | null>(null);
   const move = useCallback(
     async (id: string, stage: Stage, outcome?: Outcome) => {
       if (!live) {
         setStored(moveStage(mockStages, id, stage, outcome));
         return;
       }
-      await updateCompanyStage(id, API_STAGE[stage], await requireAccessToken());
-      invalidate("compan");
+      setMoveError(null);
+      // "rejected" is the one closed state the API keeps an outcome for.
+      const target =
+        stage === "Closed" && outcome === "Not moving forward" ? "rejected" : API_STAGE[stage];
+      try {
+        await updateCompanyStage(id, target, await requireAccessToken());
+        invalidate("compan");
+      } catch {
+        setMoveError("Could not move that company. Try again.");
+      }
     },
     [live, mockStages, setStored],
   );
@@ -80,5 +89,5 @@ export function useStages() {
     },
     [live, mockStages, setStored],
   );
-  return { stages, move, remove, canRemove: !live };
+  return { stages, move, moveError, remove, canRemove: !live };
 }

@@ -21,6 +21,30 @@ import {
 import { currentUserId, useUserState } from "./store";
 import type { Goal, JourneyKey } from "./types";
 
+let syncError: string | null = null;
+const errorListeners = new Set<() => void>();
+
+function setSyncError(message: string | null) {
+  syncError = message;
+  errorListeners.forEach((listener) => listener());
+}
+
+function subscribeSyncError(listener: () => void) {
+  errorListeners.add(listener);
+  return () => {
+    errorListeners.delete(listener);
+  };
+}
+
+/** Why the last goal change did not go through, shared by every screen that shows goals. */
+export function useGoalSyncError(): string | null {
+  return useSyncExternalStore(
+    subscribeSyncError,
+    () => syncError,
+    () => null,
+  );
+}
+
 const NONE: Goal[] | null = null;
 const NO_ACTIVE: string | null = null;
 
@@ -98,9 +122,12 @@ export function useGoals() {
 
   const save = useCallback((next: Goal[]) => setStored(next), [setStored]);
 
-  const sync = useCallback((work: (token: string) => Promise<unknown>) => {
+  const sync = useCallback(<T>(work: (token: string) => Promise<T>, then?: (result: T) => void) => {
+    setSyncError(null);
     requireAccessToken()
       .then(work)
+      .then((result) => then?.(result))
+      .catch(() => setSyncError("That change did not go through. Try again."))
       .finally(() => invalidate("goals"));
   }, []);
 
@@ -120,14 +147,17 @@ export function useGoals() {
         createdAt: Date.now(),
       };
       if (liveMode) {
-        sync((token) => createGoalRow(journey, text, token));
+        sync(
+          (token) => createGoalRow(journey, text, token),
+          (created) => setActiveId(created.id),
+        );
         return { ok: true };
       }
       save([...goals, goal]);
       setActiveId(goal.id);
       return { ok: true };
     },
-    [goals, save, setActiveId],
+    [goals, save, setActiveId, sync],
   );
 
   const patch = useCallback(
