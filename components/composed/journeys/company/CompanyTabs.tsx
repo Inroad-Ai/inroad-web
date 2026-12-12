@@ -1,5 +1,6 @@
 "use client";
 
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -102,14 +103,20 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
             ))}
           </ul>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button href={`/companies/${company.id}/tailor`} variant="quiet" size="sm">
-            Tailor your resume
-          </Button>
-          <Button href={`/companies/${company.id}/prep`} variant="quiet" size="sm">
-            Prepare for a call
-          </Button>
-        </div>
+        {FEATURES.tailor || FEATURES.prep ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {FEATURES.tailor ? (
+              <Button href={`/companies/${company.id}/tailor`} variant="quiet" size="sm">
+                Tailor your resume
+              </Button>
+            ) : null}
+            {FEATURES.prep ? (
+              <Button href={`/companies/${company.id}/prep`} variant="quiet" size="sm">
+                Prepare for a call
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </Block>
       <QualityBlock company={company} />
     </div>

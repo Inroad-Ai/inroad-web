@@ -16,7 +16,6 @@ import { PageNotice, SetupNotice } from "../PageNotice";
 import { CadenceOptions } from "./CadenceOptions";
 import { NotificationMatrix } from "./NotificationMatrix";
 import { LearningSection } from "./LearningSection";
-import { AssistantSection } from "./AssistantSection";
 import { GoalsSection } from "./GoalsSection";
 import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
 
@@ -30,7 +29,6 @@ const TABS = [
   { id: "notifications", label: "Notifications" },
   { id: "connections", label: "Connections" },
   { id: "outreach", label: "Outreach" },
-  { id: "assistant", label: "Ask Inroad" },
   { id: "learning", label: "Learning and data" },
 ] as const;
 
@@ -40,7 +38,6 @@ type TabId = (typeof TABS)[number]["id"];
 const HASH_TO_TAB: Record<string, TabId> = {
   general: "general",
   goals: "goals",
-  assistant: "assistant",
   account: "general",
   appearance: "general",
   notifications: "notifications",
@@ -126,16 +123,6 @@ export function SettingsPanel() {
             description="Up to three at a time. Switch between them from the top of the sidebar."
           >
             <GoalsSection />
-          </DashboardPanel>
-        ) : null}
-
-        {tab === "assistant" ? (
-          <DashboardPanel
-            id="assistant"
-            title="Ask Inroad"
-            description="What the assistant knows, how long it keeps conversations, and its limits."
-          >
-            <AssistantSection />
           </DashboardPanel>
         ) : null}
 
