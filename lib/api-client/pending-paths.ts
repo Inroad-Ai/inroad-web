@@ -12,57 +12,16 @@ interface Json<T> {
   content: { "application/json": T };
 }
 
-/** Backend contract for passwordless login, onboarding, goals and helpers. */
+/** The journeys a person can choose between at the end of onboarding. */
 export type JourneyId = "job_seeker" | "founder" | "explore" | "meet_people";
 
-export type PrefillSource = "public" | "connected" | "told" | "unknown";
+export type PrefillRow = components["schemas"]["DraftRow"];
+export type OnboardingDraft = components["schemas"]["OnboardingDraftOut"];
+export type UnderstandResult = components["schemas"]["UnderstandOut"];
+export type UnderstandRow = components["schemas"]["UnderstandRow"];
 
-export interface PrefillRow {
-  key:
-    | "company"
-    | "role"
-    | "location"
-    | "linkedin"
-    | "github"
-    | "website"
-    | "youtube"
-    | "x"
-    | "threads";
-  value: string | null;
-  source: PrefillSource;
-}
-
-export interface PrefillResult {
-  status: "found" | "thin" | "nothing";
-  name: string | null;
-  city: string | null;
-  rows: PrefillRow[];
-}
-
-export interface UnderstandRow {
-  label: string;
-  value: string;
-  source: "told" | "inferred";
-}
-
-export interface UnderstandResult {
-  about: UnderstandRow[];
-  goal: UnderstandRow[];
-  /** An inferred value that changes results; the user confirms or changes it. */
-  confirm: { label: string; question: string; value: string } | null;
-  meaning: string;
-  suggested_journey: JourneyId;
-}
-
-export interface OnboardingDraft {
-  step: number;
-  rows: PrefillRow[];
-  name: string | null;
-  about: string;
-  goal: string;
-  journey: JourneyId | null;
-}
-
+/** What the screens show of a goal. The API keeps a list of goals; the
+ * onboarding and sign-in screens only need the first one's text and journey. */
 export interface GoalOut {
   text: string | null;
   journey: JourneyId | null;
@@ -90,44 +49,6 @@ interface PendingPaths {
       parameters: { query?: never; header?: never; path?: never; cookie?: never };
       requestBody: { content: { "application/json": { token: string } } };
       responses: { 200: Json<components["schemas"]["TokenPair"]> };
-    };
-  };
-  "/api/onboarding/prefill": {
-    post: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody: { content: { "application/json": { email: string } } };
-      responses: { 200: Json<PrefillResult> };
-    };
-  };
-  "/api/onboarding/understand": {
-    post: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody: { content: { "application/json": { about: string; goal: string } } };
-      responses: { 200: Json<UnderstandResult> };
-    };
-  };
-  "/api/onboarding/draft": {
-    get: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody?: never;
-      responses: { 200: Json<OnboardingDraft | null> };
-    };
-    put: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody: { content: { "application/json": OnboardingDraft } };
-      responses: { 200: Json<OnboardingDraft> };
-    };
-  };
-  "/api/goals": {
-    get: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody?: never;
-      responses: { 200: Json<GoalOut> };
-    };
-    put: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody: { content: { "application/json": GoalOut } };
-      responses: { 200: Json<GoalOut> };
     };
   };
   "/api/helpers/me": {

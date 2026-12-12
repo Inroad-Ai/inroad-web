@@ -82,7 +82,7 @@ export function toFormState(profile: Profile): FormState {
     firstName: profile.first_name,
     lastName: profile.last_name,
     email: profile.email,
-    phone: profile.phone,
+    phone: profile.phone ?? "",
     location: profile.location ?? "",
     linkedinUrl: profile.linkedin_url ?? "",
     githubUrl: profile.github_url ?? "",

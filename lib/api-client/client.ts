@@ -26,7 +26,6 @@ import type {
   GoalOut,
   HelperOut,
   OnboardingDraft,
-  PrefillResult,
   UnderstandResult,
 } from "./pending-paths";
 import { MOCK_MODE } from "@/lib/mock/config";
@@ -1149,13 +1148,6 @@ export async function verifyMagicLink(token: string): Promise<TokenPair> {
 
 const ONBOARDING_UNREACHABLE = "Could not reach the setup service.";
 
-/** What public sources say about the address. A 503 means the lookup is down. */
-export async function prefillOnboarding(email: string): Promise<PrefillResult> {
-  const result = await client.POST("/api/onboarding/prefill", { body: { email } });
-
-  return unwrap(result, ONBOARDING_UNREACHABLE);
-}
-
 /** A 422 with code "unreadable" means the answer could not be read. */
 export async function understandOnboarding(
   about: string,
@@ -1170,12 +1162,12 @@ export async function understandOnboarding(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Null when nothing has been started or the lookup data has expired. While
+ * `lookup_status` is "pending" the lookup is still running: poll again. */
 export async function fetchOnboardingDraft(accessToken: string): Promise<OnboardingDraft | null> {
   const result = await client.GET("/api/onboarding/draft", { headers: authHeaders(accessToken) });
 
-  return result.response.status === 200
-    ? (result.data ?? null)
-    : unwrap(result, ONBOARDING_UNREACHABLE);
+  return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
 export async function saveOnboardingDraft(
@@ -1183,23 +1175,62 @@ export async function saveOnboardingDraft(
   accessToken: string,
 ): Promise<OnboardingDraft> {
   const result = await client.PUT("/api/onboarding/draft", {
-    body: draft,
+    body: {
+      step: draft.step,
+      name: draft.name,
+      rows: draft.rows.map(({ key, value }) => ({ key, value })),
+      about: draft.about,
+      goal: draft.goal,
+      journey: draft.journey,
+    },
     headers: authHeaders(accessToken),
   });
 
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
-export async function fetchGoal(accessToken: string): Promise<GoalOut> {
-  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken) });
+/** A 409 with code "lookup_in_progress" means it is already running. */
+export async function retryOnboardingLookup(accessToken: string): Promise<OnboardingDraft> {
+  const result = await client.POST("/api/onboarding/lookup/retry", {
+    headers: authHeaders(accessToken),
+  });
 
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
-export async function saveGoal(goal: GoalOut, accessToken: string): Promise<GoalOut> {
-  const result = await client.PUT("/api/goals", { body: goal, headers: authHeaders(accessToken) });
+const GOAL_TITLE_MAX = 120;
+const DEFAULT_GOAL_TITLE = "Find my next role";
 
-  return unwrap(result, ONBOARDING_UNREACHABLE);
+/** The first active goal, or an empty one before any is saved. */
+export async function fetchGoal(accessToken: string): Promise<GoalOut> {
+  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken) });
+  const goal = unwrap(result, ONBOARDING_UNREACHABLE).items.find((g) => g.status === "active");
+
+  return goal
+    ? { text: goal.title, journey: goal.journey as GoalOut["journey"] }
+    : { text: null, journey: null };
+}
+
+/** Renames the person's goal for this journey, or creates it. A journey the
+ * API does not run yet answers 422 `unknown_journey`. */
+export async function saveGoal(goal: GoalOut, accessToken: string): Promise<GoalOut> {
+  const journey = goal.journey;
+  if (!journey) throw new ApiError("A goal needs a journey.", 422, "invalid_goal");
+  const title = (goal.text ?? "").trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE;
+  const headers = authHeaders(accessToken);
+
+  const listed = unwrap(await client.GET("/api/goals", { headers }), ONBOARDING_UNREACHABLE);
+  const existing = listed.items.find((g) => g.journey === journey && g.status === "active");
+  const saved = existing
+    ? await client.PATCH("/api/goals/{goal_id}", {
+        params: { path: { goal_id: existing.id } },
+        body: { title },
+        headers,
+      })
+    : await client.POST("/api/goals", { body: { journey, title }, headers });
+
+  unwrap(saved, ONBOARDING_UNREACHABLE);
+  return { text: title, journey };
 }
 
 export async function fetchHelper(accessToken: string): Promise<HelperOut | null> {

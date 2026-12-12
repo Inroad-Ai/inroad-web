@@ -11,7 +11,7 @@ import {
   fetchMe,
   fetchOnboardingDraft,
   fetchProfile,
-  prefillOnboarding,
+  retryOnboardingLookup,
   saveGoal,
   saveHelper,
   saveOnboardingDraft,
@@ -34,7 +34,11 @@ import { StepPath } from "./StepPath";
 import { StepTell } from "./StepTell";
 import { StepUnderstood } from "./StepUnderstood";
 
+const POLL_EVERY_MS = 2000;
+const POLL_WINDOW_MS = 20_000;
+
 const EMPTY: OnboardingDraft = {
+  lookup_status: "nothing",
   step: 1,
   rows: [],
   name: null,
@@ -42,6 +46,11 @@ const EMPTY: OnboardingDraft = {
   goal: "",
   journey: null,
 };
+
+function lookupState(draft: OnboardingDraft): LookupState {
+  if (draft.lookup_status === "pending") return "loading";
+  return draft.lookup_status === "failed" ? "down" : draft.lookup_status;
+}
 
 function splitName(name: string | null, email: string): [string, string] {
   const parts = (name ?? email.split("@")[0]).trim().split(/\s+/);
@@ -61,6 +70,7 @@ export function OnboardingFlow() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const started = useRef(false);
+  const profileSaved = useRef(false);
   const initialStep = useRef(params.get("step"));
 
   const step = Math.min(Math.max(Number(params.get("step")) || 1, 1), 5);
@@ -92,17 +102,11 @@ export function OnboardingFlow() {
         setMe(user);
         if (saved) {
           setDraft(saved);
-          setLookup(saved.rows.length ? "found" : "nothing");
+          setLookup(lookupState(saved));
           if (!initialStep.current && saved.step > 1)
             router.replace(`/onboarding?step=${saved.step}`);
         } else {
-          try {
-            const found = await prefillOnboarding(user.email);
-            setDraft({ ...EMPTY, rows: found.rows, name: found.name });
-            setLookup(found.status);
-          } catch {
-            setLookup("down");
-          }
+          setLookup("nothing");
         }
         setReady(true);
       } catch {
@@ -111,11 +115,53 @@ export function OnboardingFlow() {
     })();
   }, [router]);
 
+  useEffect(() => {
+    if (!token || lookup !== "loading") return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const startedAt = Date.now();
+    const tick = async () => {
+      try {
+        const latest = await fetchOnboardingDraft(token);
+        if (cancelled) return;
+        if (latest && latest.lookup_status !== "pending") {
+          setDraft((current) => ({ ...current, rows: latest.rows, name: latest.name }));
+          setLookup(lookupState(latest));
+          return;
+        }
+      } catch {
+        // A failed poll is retried until the window closes.
+      }
+      if (Date.now() - startedAt > POLL_WINDOW_MS) {
+        setLookup("down");
+        return;
+      }
+      timer = setTimeout(tick, POLL_EVERY_MS);
+    };
+    timer = setTimeout(tick, POLL_EVERY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [token, lookup]);
+
+  const retryLookup = useCallback(async () => {
+    if (!token) return;
+    try {
+      await retryOnboardingLookup(token);
+      setLookup("loading");
+    } catch {
+      setError("We could not start that again. Try in a moment.");
+    }
+  }, [token]);
+
   const patch = useCallback(
     (next: Partial<OnboardingDraft>, toStep?: number) => {
       const merged = { ...draft, ...next, step: Math.max(draft.step, toStep ?? step) };
       setDraft(merged);
-      if (token) saveOnboardingDraft(merged, token).catch(() => undefined);
+      if (token && !profileSaved.current) {
+        saveOnboardingDraft(merged, token).catch(() => undefined);
+      }
     },
     [draft, step, token],
   );
@@ -151,15 +197,26 @@ export function OnboardingFlow() {
   async function confirmProfile() {
     if (!token || !me) return;
     await run(async () => {
-      const [first, last] = splitName(draft.name, me.email);
+      const stated = understood?.about.find((row) => row.label === "Name")?.value;
+      const fullName = draft.name ?? (stated && stated !== "Not stated" ? stated : null);
+      const [first, last] = splitName(fullName, me.email);
+      if (!last) {
+        setError("Add your first and last name in your answer, so emails carry your full name.");
+        return;
+      }
       const value = (key: PrefillRow["key"]) => rowsByKey.get(key)?.value ?? null;
+      const fields = understood?.fields;
       await saveProfile(
         {
           first_name: first,
           last_name: last,
           email: me.email,
-          phone: "",
-          location: value("location"),
+          phone: null,
+          location: value("location") ?? fields?.location ?? null,
+          target_roles: fields?.target_roles ?? [],
+          work_preference: fields?.work_preference ?? [],
+          regions: fields?.regions ?? [],
+          skills: fields?.skills.length ? fields.skills : undefined,
           linkedin_url: value("linkedin"),
           github_url: value("github"),
           portfolio_url: value("website"),
@@ -168,6 +225,7 @@ export function OnboardingFlow() {
         },
         token,
       );
+      profileSaved.current = true;
       patch({}, 4);
       go(4);
     }, "We could not save your profile. Try again.");
@@ -239,6 +297,7 @@ export function OnboardingFlow() {
           draft={draft}
           token={token}
           onChange={(rows, name) => patch({ rows, name })}
+          onRetry={retryLookup}
           onThin={(company) => {
             patch({
               rows: [

@@ -47,12 +47,14 @@ export function StepFound({
   token,
   onChange,
   onThin,
+  onRetry,
 }: {
   lookup: LookupState;
   draft: OnboardingDraft;
   token: string | null;
   onChange: (rows: PrefillRow[], name: string | null) => void;
   onThin: (company: string) => void;
+  onRetry: () => void;
 }) {
   const [editing, setEditing] = useState<PrefillRow["key"] | null>(null);
   const [value, setValue] = useState("");
@@ -214,7 +216,11 @@ export function StepFound({
 
         {lookup === "down" ? (
           <Notice tone="neutral" boxed className="mt-6 max-w-xl">
-            Nothing was lost. Choose Skip below, or add links on the right.
+            Nothing was lost. Choose Skip below, add links on the right, or{" "}
+            <button type="button" className="underline" onClick={onRetry}>
+              try the lookup again
+            </button>
+            .
           </Notice>
         ) : null}
       </section>
