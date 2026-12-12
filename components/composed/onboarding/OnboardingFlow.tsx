@@ -184,6 +184,16 @@ export function OnboardingFlow() {
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const answered = draft.about.trim().length > 0;
 
+  const autoRead = useRef(false);
+  // The read-back is not stored, so a reload on step 3 reads the saved answers again by itself.
+  useEffect(() => {
+    if (step !== 3 || understood || !token || !ready || !answered || busy || autoRead.current)
+      return;
+    autoRead.current = true;
+    void understand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, understood, token, ready, answered, busy]);
+
   async function understand() {
     if (!token) return;
     await run(async () => {
