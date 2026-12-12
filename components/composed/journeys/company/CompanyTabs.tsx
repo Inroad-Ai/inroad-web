@@ -62,8 +62,8 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
     <div className="space-y-6">
       <Block title="Why this company, for you">
         <ul className="space-y-2 text-sm text-ink">
-          {company.reasons.map((r) => (
-            <li key={r.text}>
+          {company.reasons.map((r, i) => (
+            <li key={`${r.text}-${i}`}>
               <Claim claim={r} />
             </li>
           ))}
@@ -71,8 +71,8 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
       </Block>
       <Block title="Things worth mentioning">
         <ul className="space-y-2 text-sm text-ink">
-          {company.mentions.map((m) => (
-            <li key={m} className="flex flex-wrap items-center gap-2">
+          {company.mentions.map((m, i) => (
+            <li key={`${m}-${i}`} className="flex flex-wrap items-center gap-2">
               <span>{m}</span>
               <Provenance kind="public" />
             </li>
@@ -187,8 +187,8 @@ export function OverviewTab({ company }: { company: Company }) {
       {company.context !== "job" ? (
         <Block title={heading}>
           <ul className="space-y-2 text-sm text-ink">
-            {company.reasons.map((r) => (
-              <li key={r.text}>
+            {company.reasons.map((r, i) => (
+              <li key={`${r.text}-${i}`}>
                 <Claim claim={r} />
               </li>
             ))}
@@ -322,8 +322,8 @@ export function ProductTab({ company }: { company: Company }) {
       </Block>
       <Block title="Customers they name">
         <ul className="flex flex-wrap gap-2 text-sm">
-          {p.customers.map((c) => (
-            <li key={c}>
+          {p.customers.map((c, i) => (
+            <li key={`${c}-${i}`}>
               <Badge tone="neutral">{c}</Badge>
             </li>
           ))}
@@ -343,8 +343,8 @@ export function ProductTab({ company }: { company: Company }) {
           <p className="text-sm text-ink-muted">None found yet.</p>
         ) : (
           <ul className="divide-y divide-line rounded-md border border-line">
-            {company.similar.map((s) => (
-              <li key={s.name} className="px-4 py-3 text-sm">
+            {company.similar.map((s, i) => (
+              <li key={`${s.name}-${i}`} className="px-4 py-3 text-sm">
                 {s.companyId ? (
                   <Link
                     href={`/companies/${s.companyId}`}
@@ -457,8 +457,8 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
 
       <Block title="Why you two should talk" className="mt-4">
         <ul className="space-y-2 text-sm text-ink">
-          {selected.why.map((w) => (
-            <li key={w.text}>
+          {selected.why.map((w, i) => (
+            <li key={`${w.text}-${i}`}>
               <Claim claim={w} />
             </li>
           ))}
@@ -467,8 +467,8 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
       {selected.talksAbout.length ? (
         <Block title="Talks about" className="mt-4">
           <ul className="space-y-1 text-sm text-ink">
-            {selected.talksAbout.map((t) => (
-              <li key={t.text} className="flex flex-wrap items-center gap-2">
+            {selected.talksAbout.map((t, i) => (
+              <li key={`${t.text}-${i}`} className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-ink-muted">{ago(t.daysAgo)}</span>
                 <span>{t.text}</span>
                 <Provenance kind={t.source} />
@@ -637,8 +637,8 @@ export function SourcesTab({ company, refreshed }: { company: Company; refreshed
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {company.sources.map((s) => (
-              <tr key={s.name} className="align-top">
+            {company.sources.map((s, i) => (
+              <tr key={`${s.name}-${i}`} className="align-top">
                 <td className="py-2 pr-3 text-ink">{s.name}</td>
                 <td className="py-2 pr-3 text-ink-muted">{s.usedFor}</td>
                 <td className="py-2 pr-3 text-ink-muted">{ago(refreshed ? 0 : s.readDaysAgo)}</td>
@@ -679,8 +679,8 @@ export function SourcesTab({ company, refreshed }: { company: Company; refreshed
           {refreshed ? <li>Refreshed today. Stale parts were read again.</li> : null}
           {[...company.sources]
             .sort((a, b) => a.readDaysAgo - b.readDaysAgo)
-            .map((s) => (
-              <li key={s.name}>
+            .map((s, i) => (
+              <li key={`${s.name}-${i}`}>
                 {dateOf(s.readDaysAgo)}: {s.state === "Failed" ? "Could not read" : "Read"} {s.name}
                 .
               </li>

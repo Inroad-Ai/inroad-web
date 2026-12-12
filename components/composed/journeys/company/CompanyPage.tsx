@@ -24,7 +24,10 @@ import { Menu } from "@/components/ui/Menu";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Tabs } from "@/components/ui/Tabs";
 import { dateOf } from "@/lib/workspace/dates";
-import { companyById, personById } from "@/lib/workspace/fixtures";
+import { useCompany } from "@/lib/data/companies";
+import { dataSource } from "@/lib/data/flags";
+import { usePeople } from "@/lib/data/people";
+import { useResearchRefresh } from "@/lib/data/research";
 import { JS_KEYS, STAGES, researchedDaysAgo, rolesFor } from "@/lib/workspace/jobseeker-state";
 import { useUserState } from "@/lib/workspace/store";
 import type { Company, CompanyContext } from "@/lib/workspace/types";
@@ -93,7 +96,10 @@ function RefreshPanel({ company, onDone }: { company: Company; onDone: () => voi
 function Body({ company }: { company: Company }) {
   const newRoles = useNewRoles();
   const { isSaved, toggle } = useSaved();
-  const { stages, move, remove } = useStages();
+  const { stages, move, remove, canRemove } = useStages();
+  const live = dataSource("companies") === "live";
+  const research = useResearchRefresh(company.domain);
+  const everyone = usePeople();
   const [refreshedMap, setRefreshedMap] = useUserState<Record<string, boolean>>(
     JS_KEYS.refreshed,
     NO_FLAGS,
@@ -106,7 +112,10 @@ function Body({ company }: { company: Company }) {
   const roles = rolesFor(company, newRoles);
   const refreshed = Boolean(refreshedMap[company.id]);
   const entry = stages[company.id];
-  const firstPerson = company.peopleIds.map(personById).find(Boolean);
+  const firstPerson = (everyone.status === "ready" ? everyone.data : []).find((p) =>
+    company.peopleIds.includes(p.id),
+  );
+  const refreshBusy = live ? research.state === "running" : refreshing;
 
   return (
     <div>
@@ -131,10 +140,11 @@ function Body({ company }: { company: Company }) {
           <Button
             variant="quiet"
             size="xs"
-            disabled={refreshing}
+            disabled={refreshBusy}
             onClick={() => {
               setNote(null);
-              setRefreshing(true);
+              if (live) research.start();
+              else setRefreshing(true);
             }}
           >
             Refresh
@@ -166,7 +176,7 @@ function Body({ company }: { company: Company }) {
                     setNote(`${company.name} moved to ${s}. See it in Stages.`);
                   },
                 })),
-                ...(entry
+                ...(entry && canRemove
                   ? [
                       {
                         key: "remove",
@@ -198,7 +208,17 @@ function Body({ company }: { company: Company }) {
           {note}
         </p>
       ) : null}
-      {refreshing ? (
+      {live && research.state === "running" ? (
+        <p role="status" className="mb-5 rounded-md border border-line-strong p-4 text-sm text-ink">
+          Researching {company.name} again. This takes a minute or two.
+        </p>
+      ) : null}
+      {live && research.state === "failed" ? (
+        <p role="alert" className="mb-5 text-sm text-danger">
+          The refresh did not finish. Try again in a moment.
+        </p>
+      ) : null}
+      {!live && refreshing ? (
         <RefreshPanel
           company={company}
           onDone={() => {
@@ -227,7 +247,8 @@ function Body({ company }: { company: Company }) {
           company={company}
           onRefresh={() => {
             setNote(null);
-            setRefreshing(true);
+            if (live) research.start();
+            else setRefreshing(true);
           }}
         />
       ) : null}
@@ -238,10 +259,23 @@ function Body({ company }: { company: Company }) {
 }
 
 export function CompanyPage({ id }: { id: string }) {
-  const company = companyById(id);
+  const state = useCompany(id);
+  const company = state.status === "ready" ? state.data : null;
+  if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   return (
-    <Screen what="this company">
-      {company ? (
+    <Screen what="this company" instant={dataSource("companies") === "live"}>
+      {state.status === "error" ? (
+        <EmptyBlock
+          title="We could not load this company"
+          action={
+            <Button href="/companies" variant="quiet" size="sm">
+              Back to companies
+            </Button>
+          }
+        >
+          {state.message}
+        </EmptyBlock>
+      ) : company ? (
         <Body key={company.id} company={company} />
       ) : (
         <EmptyBlock
