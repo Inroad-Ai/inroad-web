@@ -92,6 +92,8 @@ export interface Company {
   /** Skills the persona has that match, and ones missing. */
   matched?: string[];
   missing?: string[];
+  /** Where the company stands, when the API tracks it. */
+  pipeline?: { stage: string; since: number; outcome?: string };
   /** The parts of the fit score. A null value is Unknown. */
   scoreParts?: { label: string; value: number | null; note: string }[];
 }

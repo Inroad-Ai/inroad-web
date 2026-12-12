@@ -1,0 +1,25 @@
+import { getLatestMatchRun } from "@/lib/api-client/client";
+
+import type { MatchSummary } from "../types";
+
+export async function loadMatch(token: string, signal: AbortSignal): Promise<MatchSummary> {
+  let run;
+  try {
+    run = await getLatestMatchRun(token, signal);
+  } catch (caught) {
+    if (caught instanceof Error && "status" in caught && caught.status === 404) {
+      return { state: "none", checked: null, leftOut: [], suggestions: [], notes: [] };
+    }
+    throw caught;
+  }
+  const state =
+    run.status === "failed" ? "failed" : run.status === "completed" ? "done" : "running";
+  return {
+    state,
+    checked: run.checked ?? null,
+    leftOut: (run.left_out ?? []).map((o) => ({ name: null, count: o.count, why: o.reason })),
+    suggestions: run.suggestions ?? [],
+    notes: run.notes ?? [],
+    ...(run.error ? { error: run.error } : {}),
+  };
+}
