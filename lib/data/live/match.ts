@@ -8,7 +8,7 @@ export async function loadMatch(token: string, signal: AbortSignal): Promise<Mat
     run = await getLatestMatchRun(token, signal);
   } catch (caught) {
     if (caught instanceof Error && "status" in caught && caught.status === 404) {
-      return { state: "none", checked: null, leftOut: [], suggestions: [], notes: [] };
+      return { state: "none", checked: null, leftOut: [], suggestions: [], nudges: [], notes: [] };
     }
     throw caught;
   }
@@ -19,6 +19,7 @@ export async function loadMatch(token: string, signal: AbortSignal): Promise<Mat
     checked: run.checked ?? null,
     leftOut: (run.left_out ?? []).map((o) => ({ name: null, count: o.count, why: o.reason })),
     suggestions: run.suggestions ?? [],
+    nudges: run.nudges ?? [],
     notes: run.notes ?? [],
     ...(run.error ? { error: run.error } : {}),
   };

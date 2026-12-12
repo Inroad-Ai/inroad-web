@@ -3450,6 +3450,8 @@ export interface components {
             notes?: string[];
             /** Suggestions */
             suggestions?: string[];
+            /** Nudges */
+            nudges?: components["schemas"]["Nudge"][];
             /**
              * Stage
              * @default searching
@@ -3632,6 +3634,19 @@ export interface components {
             next_cursor: string | null;
             /** Unread Count */
             unread_count: number;
+        };
+        /**
+         * Nudge
+         * @description One profile change that would open more up, and the page action for it.
+         */
+        Nudge: {
+            /** Text */
+            text: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add_remote" | "open_relocation" | "pick_regions" | "add_role" | "check_history" | "add_skills" | "add_history" | "add_projects";
         };
         /** OAuthStartOut */
         OAuthStartOut: {

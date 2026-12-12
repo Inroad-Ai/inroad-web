@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
+import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -177,6 +178,7 @@ function HomeBody() {
         {live ? (
           <div>
             <MatchStatus />
+            <ProfileNudges />
             <TodayList state={today} />
           </div>
         ) : (

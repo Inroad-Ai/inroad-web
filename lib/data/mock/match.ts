@@ -7,5 +7,6 @@ export const mockMatch = (): MatchSummary => ({
   checked: null,
   leftOut: OPPORTUNITIES_LEFT_OUT.map((o) => ({ name: o.name, count: null, why: o.why })),
   suggestions: [],
+  nudges: [],
   notes: [],
 });

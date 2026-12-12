@@ -19,6 +19,22 @@ export interface PipelineRunOut {
   finished_at: string | null;
 }
 
+export type NudgeAction =
+  | "add_remote"
+  | "open_relocation"
+  | "pick_regions"
+  | "add_role"
+  | "check_history"
+  | "add_skills"
+  | "add_history"
+  | "add_projects";
+
+/** One profile change that would open more up, and the action that makes it. */
+export interface Nudge {
+  text: string;
+  action: NudgeAction;
+}
+
 /** GET /api/companies/match/{run_id} and /match/latest. matched_company_ids
  * fills as soon as the matches are saved, while their research is still
  * running; researched_company_ids grows as each one's research lands. Both
@@ -33,6 +49,8 @@ export interface MatchRunResult extends PipelineRunOut {
   notes?: string[];
   /** What to change on the profile when nothing fit; never a lowered bar. */
   suggestions?: string[];
+  /** The same changes, kept even when matches were found. */
+  nudges?: Nudge[];
   /** Where the scan is: "searching" | "ranking" | "researching" | "done". */
   stage?: "searching" | "ranking" | "researching" | "done";
   /** /match/latest only: the newest run that saved matches, when the latest has none. */
