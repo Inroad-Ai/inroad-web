@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { FilterChip, Fit, HiringTag } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { Notice } from "@/components/ui/Notice";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -16,7 +17,7 @@ import { Select } from "@/components/ui/Select";
 import { usePagination } from "@/hooks/usePagination";
 import { useSelection } from "@/hooks/useSelection";
 import { BulkBar } from "@/components/composed/workspace/BulkBar";
-import { ALL_COMPANIES } from "@/lib/workspace/fixtures";
+import { useCompanies } from "@/lib/data/companies";
 import { useGoals } from "@/lib/workspace/goals";
 import { STAGES, rolesFor, sortCompanies, type SortKey } from "@/lib/workspace/jobseeker-state";
 
@@ -37,7 +38,8 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
   const [sort, setSort] = useState<SortKey>("fit");
   const [scope, setScope] = useState<Scope>("all");
 
-  const pool = ALL_COMPANIES.filter(
+  const result = useCompanies();
+  const pool = (result.status === "ready" ? result.data : []).filter(
     (c) =>
       c.context === scopeContext ||
       (scopeContext === "explore" && saved.includes(c.id) && c.context !== "job"),
@@ -56,6 +58,17 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
   const paging = usePagination(rows, PAGE_SIZE);
   const selection = useSelection(paging.pageItems.map((c) => c.id));
   const scopes: Scope[] = ["all", "saved", ...(scopeContext === "job" ? STAGES : [])];
+
+  if (result.status === "error") {
+    return (
+      <Screen what="companies">
+        <PageTitle title="Companies" />
+        <Notice tone="neutral" boxed>
+          {result.message}
+        </Notice>
+      </Screen>
+    );
+  }
 
   return (
     <Screen what="companies">

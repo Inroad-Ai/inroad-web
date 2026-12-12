@@ -1,3 +1,59 @@
 {
-  "extends": "next/core-web-vitals"
+  "extends": "next/core-web-vitals",
+  "overrides": [
+    {
+      "files": ["components/composed/journeys/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/lib/workspace/fixtures", "@/lib/workspace/fixtures/*", "@/lib/mock/*"],
+                "message": "Screens read data through @/lib/data, never from fixtures or the mock layer."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "components/composed/journeys/HomePage.tsx",
+        "components/composed/journeys/company/CompanyPage.tsx",
+        "components/composed/journeys/company/CompanyTabs.tsx",
+        "components/composed/journeys/explore/ExploreHome.tsx",
+        "components/composed/journeys/explore/ExploreMoving.tsx",
+        "components/composed/journeys/explore/ExplorePeople.tsx",
+        "components/composed/journeys/explore/ExplorePrimer.tsx",
+        "components/composed/journeys/explore/IndustryPage.tsx",
+        "components/composed/journeys/explore/ProblemPage.tsx",
+        "components/composed/journeys/explore/industry.tsx",
+        "components/composed/journeys/founder/CompetitorsPage.tsx",
+        "components/composed/journeys/founder/FounderCustomers.tsx",
+        "components/composed/journeys/founder/FounderPeople.tsx",
+        "components/composed/journeys/founder/FounderResearch.tsx",
+        "components/composed/journeys/founder/ProductPage.tsx",
+        "components/composed/journeys/founder/ProjectPage.tsx",
+        "components/composed/journeys/jobseeker/JobSeekerDiscover.tsx",
+        "components/composed/journeys/jobseeker/OpportunitiesPage.tsx",
+        "components/composed/journeys/jobseeker/PrepPage.tsx",
+        "components/composed/journeys/jobseeker/StagesBoard.tsx",
+        "components/composed/journeys/jobseeker/TailorPage.tsx",
+        "components/composed/journeys/messages/ThreadPage.tsx",
+        "components/composed/journeys/messages/WritePage.tsx",
+        "components/composed/journeys/people/IntroduceDrawer.tsx",
+        "components/composed/journeys/people/IntroducePage.tsx",
+        "components/composed/journeys/people/KeepInTouchPage.tsx",
+        "components/composed/journeys/people/PeoplePage.tsx",
+        "components/composed/journeys/people/PersonPage.tsx",
+        "components/composed/journeys/people/RequestsPage.tsx",
+        "components/composed/journeys/projects/ProjectRunPage.tsx",
+        "components/composed/journeys/projects/ProjectsPage.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }
