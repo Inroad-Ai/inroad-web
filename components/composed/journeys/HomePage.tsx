@@ -13,6 +13,7 @@ import { Field } from "@/components/ui/Field";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { dataSource } from "@/lib/data/flags";
+import { useMatch } from "@/lib/data/match";
 import { useToday } from "@/lib/data/today";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
@@ -62,6 +63,34 @@ function AddGoalCard() {
       onAdded={() => router.replace("/overview")}
     />
   );
+}
+
+function MatchStatus() {
+  const match = useMatch();
+  if (match.status !== "ready") return null;
+  const { state, error } = match.data;
+  if (state === "running") {
+    return (
+      <p role="status" className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">
+        Finding companies that fit you. This usually takes a minute or two, and they appear on
+        Companies as they are found.
+      </p>
+    );
+  }
+  if (state === "failed") {
+    return (
+      <p
+        role="alert"
+        className="mb-4 rounded-md border border-line-strong px-4 py-3 text-sm text-ink"
+      >
+        {error ?? "The search for companies did not finish."}{" "}
+        <Link href="/profile" className="underline underline-offset-4">
+          Open your profile
+        </Link>
+      </p>
+    );
+  }
+  return null;
 }
 
 function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
@@ -140,13 +169,16 @@ function HomeBody() {
       {showAdd ? <AddGoalCard /> : null}
 
       <PageTitle
-        title={cfg.homeTitle}
+        title={live ? "Today" : cfg.homeTitle}
         sub={active ? cfg.homeSub(active.text) : "Add a goal to get started."}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {live ? (
-          <TodayList state={today} />
+          <div>
+            <MatchStatus />
+            <TodayList state={today} />
+          </div>
         ) : (
           <ol className="divide-y divide-line rounded-md border border-line">
             {rows.map((row) => (

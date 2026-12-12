@@ -216,6 +216,14 @@ export function OnboardingFlow() {
       }
       const value = (key: PrefillRow["key"]) => rowsByKey.get(key)?.value ?? null;
       const fields = understood?.fields;
+      const read = understood?.about.find((row) => row.label === "Role")?.value;
+      // Someone who only says "find my next role" is searching for the work they do now.
+      const heldRole = value("role") ?? (read && read !== "Not stated" ? read : null);
+      const targetRoles = fields?.target_roles.length
+        ? fields.target_roles
+        : heldRole
+          ? [heldRole]
+          : [];
       await saveProfile(
         {
           first_name: first,
@@ -223,7 +231,7 @@ export function OnboardingFlow() {
           email: me.email,
           phone: null,
           location: value("location") ?? fields?.location ?? null,
-          target_roles: fields?.target_roles ?? [],
+          target_roles: targetRoles,
           work_preference: fields?.work_preference ?? [],
           regions: fields?.regions ?? [],
           skills: fields?.skills.length ? fields.skills : undefined,
