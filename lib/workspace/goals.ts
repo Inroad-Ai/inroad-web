@@ -2,6 +2,11 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
+import { createGoalRow, renameGoalRow, setGoalState } from "@/lib/api-client/client";
+import { requireAccessToken } from "@/lib/auth-native/browser";
+import { dataSource } from "@/lib/data/flags";
+import { useLiveGoals, useLiveUser } from "@/lib/data/goals";
+import { invalidate } from "@/lib/data/use-live";
 import { loadState } from "@/lib/mock/store";
 
 import {
@@ -53,7 +58,11 @@ const subscribeNever = () => () => {};
  * client render see an empty user, so hydration matches; the real one follows.
  */
 export function useCurrentUser(): CurrentUser {
-  return useSyncExternalStore(subscribeNever, readCurrentUser, () => SERVER_USER);
+  const mock = useSyncExternalStore(subscribeNever, readCurrentUser, () => SERVER_USER);
+  const live = useLiveUser();
+  if (dataSource("companies") !== "live" || !live) return mock;
+  const first = live.firstName || live.email.split("@")[0];
+  return { ...mock, firstName: first, fullName: `${first} ${live.lastName}`.trim() };
 }
 
 /** Goals for the user. Seeded once from the goal chosen in onboarding. */
@@ -62,7 +71,11 @@ export function useGoals() {
   const [stored, setStored] = useUserState<Goal[] | null>("goals", NONE);
   const [activeId, setActiveId] = useUserState<string | null>("activeGoal", NO_ACTIVE);
 
+  const liveMode = dataSource("companies") === "live";
+  const liveGoals = useLiveGoals();
+
   const goals = useMemo<Goal[]>(() => {
+    if (liveMode) return liveGoals.goals;
     if (stored) return stored;
     if (user?.goal.text && user.goal.journey) {
       return [
@@ -76,7 +89,7 @@ export function useGoals() {
       ];
     }
     return [];
-  }, [stored, user]);
+  }, [liveMode, liveGoals.goals, stored, user]);
 
   const active =
     goals.find((g) => g.id === activeId && statusOf(g) === "active") ??
@@ -84,6 +97,12 @@ export function useGoals() {
     null;
 
   const save = useCallback((next: Goal[]) => setStored(next), [setStored]);
+
+  const sync = useCallback((work: (token: string) => Promise<unknown>) => {
+    requireAccessToken()
+      .then(work)
+      .finally(() => invalidate("goals"));
+  }, []);
 
   /** Adds a goal after checking it. A close match is only added when `force` is set. */
   const addGoal = useCallback(
@@ -100,6 +119,10 @@ export function useGoals() {
         paused: false,
         createdAt: Date.now(),
       };
+      if (liveMode) {
+        sync((token) => createGoalRow(journey, text, token));
+        return { ok: true };
+      }
       save([...goals, goal]);
       setActiveId(goal.id);
       return { ok: true };
@@ -108,9 +131,21 @@ export function useGoals() {
   );
 
   const patch = useCallback(
-    (id: string, change: Partial<Goal>) =>
-      save(goals.map((g) => (g.id === id ? { ...g, ...change } : g))),
-    [goals, save],
+    (id: string, change: Partial<Goal>) => {
+      if (liveMode) {
+        sync(async (token) => {
+          if (change.text !== undefined) await renameGoalRow(id, change.text, token);
+          if (change.done === true) await setGoalState(id, "done", token);
+          else if (change.paused === true) await setGoalState(id, "pause", token);
+          else if (change.paused === false || change.done === false) {
+            await setGoalState(id, "resume", token);
+          }
+        });
+        return;
+      }
+      save(goals.map((g) => (g.id === id ? { ...g, ...change } : g)));
+    },
+    [goals, save, liveMode, sync],
   );
 
   /** Changes the text or journey. Runs the same checks as adding. */
@@ -134,12 +169,16 @@ export function useGoals() {
     [goals, patch],
   );
 
-  const remove = useCallback((id: string) => save(goals.filter((g) => g.id !== id)), [goals, save]);
+  const remove = useCallback(
+    (id: string) => (liveMode ? patch(id, { done: true }) : save(goals.filter((g) => g.id !== id))),
+    [goals, save, liveMode, patch],
+  );
 
   return {
     goals,
     active,
     hasGoal: goals.length > 0,
+    goalsLoaded: !liveMode || liveGoals.loaded,
     /** With no goal, the product behaves like Explore. */
     journey: (active?.journey ?? "explore") as JourneyKey,
     setActive: setActiveId,

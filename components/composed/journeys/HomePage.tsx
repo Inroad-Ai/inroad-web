@@ -106,7 +106,7 @@ function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
 function HomeBody() {
   const params = useSearchParams();
   const { firstName, user } = useCurrentUser();
-  const { active, journey, hasGoal } = useGoals();
+  const { active, journey, hasGoal, goalsLoaded } = useGoals();
   const [welcomed, setWelcomed] = useUserState<boolean>("welcomed", NO_FLAG);
   const [dismissed, setDismissed] = useUserState<string[]>("nudgesDismissed", NO_DISMISSED);
 
@@ -116,7 +116,7 @@ function HomeBody() {
   const rows = live ? [] : HOME_ROWS[journey];
   const side = HOME_SIDE[journey];
   const nudge = NUDGES[journey];
-  const showAdd = !hasGoal || params.get("goal") === "new";
+  const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
   return (
     <div>

@@ -15,13 +15,13 @@ export function ByJourney({
   redirect?: Partial<Record<JourneyKey, string>>;
 }) {
   const router = useRouter();
-  const { journey } = useGoals();
+  const { journey, goalsLoaded } = useGoals();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const to = redirect?.[journey];
   useEffect(() => {
-    if (mounted && to) router.replace(to);
-  }, [mounted, to, router]);
-  if (!mounted || to) return null;
+    if (mounted && goalsLoaded && to) router.replace(to);
+  }, [mounted, goalsLoaded, to, router]);
+  if (!mounted || !goalsLoaded || to) return null;
   return <>{views[journey] ?? views.job_seeker}</>;
 }

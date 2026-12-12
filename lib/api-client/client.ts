@@ -1516,3 +1516,53 @@ export async function undoTodayItem(
 
   if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
 }
+
+// --- goals list ---
+
+export type GoalRow = components["schemas"]["GoalOut"];
+
+export async function fetchGoals(accessToken: string, signal?: AbortSignal): Promise<GoalRow[]> {
+  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken), signal });
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
+
+export async function createGoalRow(
+  journey: string,
+  title: string,
+  accessToken: string,
+): Promise<GoalRow> {
+  const result = await client.POST("/api/goals", {
+    body: { journey, title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function renameGoalRow(
+  goalId: string,
+  title: string,
+  accessToken: string,
+): Promise<GoalRow> {
+  const result = await client.PATCH("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    body: { title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function setGoalState(
+  goalId: string,
+  action: "pause" | "resume" | "done",
+  accessToken: string,
+): Promise<GoalRow> {
+  const headers = authHeaders(accessToken);
+  const params = { path: { goal_id: goalId } };
+  const result =
+    action === "pause"
+      ? await client.POST("/api/goals/{goal_id}/pause", { params, headers })
+      : action === "resume"
+        ? await client.POST("/api/goals/{goal_id}/resume", { params, headers })
+        : await client.POST("/api/goals/{goal_id}/done", { params, headers });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
