@@ -29,6 +29,8 @@ import type {
   PrefillResult,
   UnderstandResult,
 } from "./pending-paths";
+import { MOCK_MODE } from "@/lib/mock/config";
+
 import type { components, paths } from "./schema";
 
 export type TokenPair = components["schemas"]["TokenPair"];
@@ -89,11 +91,13 @@ export type CareerArcParseRun = components["schemas"]["CareerArcParseRun"];
 export type CareerArcParseResult = components["schemas"]["CareerArcParseResult"];
 export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
-/** Placeholder origin. The mock API answers before any request leaves the browser. */
-const BASE_URL = "http://mock.inroad.test";
+/** Mock mode uses a placeholder origin; the in-browser mock answers before a request leaves. */
+const BASE_URL = MOCK_MODE
+  ? "http://mock.inroad.test"
+  : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-/** Every request is answered by the in-browser mock API. */
 async function apiFetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
+  if (!MOCK_MODE) return fetch(input, init);
   const { mockFetch } = await import("@/lib/mock/transport");
   return mockFetch(input, init);
 }
@@ -1038,6 +1042,59 @@ export async function clearLlmAssignment(
 }
 
 // --- auth ---
+
+// --- email and password auth ---
+
+/** No session comes back: the account isn't usable until the emailed
+ * confirmation link is clicked. */
+export async function signup(email: string, password: string): Promise<string> {
+  const result = await client.POST("/api/auth/signup", { body: { email, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE).detail;
+}
+
+export async function login(email: string, password: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/login", { body: { email, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+/** Signs the user in as well as confirming the address: they just proved
+ * they own the inbox. */
+export async function verifyEmail(token: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/verify-email", { body: { token } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+export async function resendVerification(email: string): Promise<string> {
+  const result = await client.POST("/api/auth/resend-verification", { body: { email } });
+
+  return unwrap(result, AUTH_UNREACHABLE).detail;
+}
+
+/** Succeeds whether or not the address is registered, so the response can't
+ * be used to test which addresses have accounts. */
+export async function forgotPassword(email: string): Promise<string> {
+  const result = await client.POST("/api/auth/forgot-password", { body: { email } });
+
+  return unwrap(result, AUTH_UNREACHABLE).detail;
+}
+
+/** Hands back a session: reaching the emailed link already proved the
+ * account is theirs. Every session that existed before the reset is
+ * revoked, this one included, so it is issued after that sweep. */
+export async function resetPassword(token: string, password: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/reset-password", { body: { token, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+/** Full page navigation, not fetch: the backend redirects to Google, and a
+ * cross-origin redirect can't be followed by an XHR. */
+export function googleSignInUrl(): string {
+  return `${BASE_URL}/api/auth/google/start`;
+}
 
 /** Sets the first password of a Google-only account (no current one), or
  * changes it. Every other session is signed out; the pair returned keeps
