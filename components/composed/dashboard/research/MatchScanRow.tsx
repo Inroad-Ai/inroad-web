@@ -35,7 +35,7 @@ function scanDescription(run: MatchRun, inFlight: boolean): string {
       ? `${plural(found, "company", "companies")} found before it stopped, saved below.`
       : "No changes were made to your profile.";
   }
-  const notes = run.notes.length > 0 ? ` ${run.notes.join(" ")}` : "";
+  const notes = [...run.notes, ...run.suggestions].map((line) => ` ${line}`).join("");
   if (run.checked === 0) return `Based on your saved preferences.${notes}`;
   // Why nothing (or little) was kept: an empty scan with no reason reads as broken.
   const reasons = run.leftOut.map((item) => `${item.count} ${item.reason}`).join(", ");

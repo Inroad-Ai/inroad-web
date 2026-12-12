@@ -31,6 +31,8 @@ export interface MatchRunResult extends PipelineRunOut {
   left_out?: { reason: string; count: number }[];
   /** Why the list may be incomplete, e.g. web searches that did not answer. */
   notes?: string[];
+  /** What to change on the profile when nothing fit; never a lowered bar. */
+  suggestions?: string[];
   /** Where the scan is: "searching" | "ranking" | "researching" | "done". */
   stage?: "searching" | "ranking" | "researching" | "done";
   /** /match/latest only: the newest run that saved matches, when the latest has none. */
