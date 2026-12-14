@@ -1566,6 +1566,15 @@ export async function renameGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Saves the goals' order, most important first; the API returns them in that order. */
+export async function reorderGoals(goalIds: string[], accessToken: string): Promise<GoalRow[]> {
+  const result = await client.POST("/api/goals/order", {
+    body: { goal_ids: goalIds },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
+
 export async function setGoalState(
   goalId: string,
   action: "pause" | "resume" | "done",
