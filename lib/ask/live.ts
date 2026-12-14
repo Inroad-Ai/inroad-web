@@ -148,3 +148,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function askGoalId(id: string | null | undefined): string | null {
   return id && UUID.test(id) ? id : null;
 }
+
+const ERROR_MESSAGES: Record<string, string> = {
+  llm_rate_limited: "The AI model is at its usage limit right now. Try again in a little while.",
+  llm_user_key_rejected:
+    "Your own AI key was rejected. Update it in Settings, under Integrations, then ask again.",
+  llm_not_configured: "No AI model is set up for Ask Inroad yet.",
+  thread_busy: "Still finishing your last message. Send this again in a moment.",
+};
+
+/** What the person reads for a turn's error code. */
+export function askErrorMessage(code: string): string {
+  return ERROR_MESSAGES[code] ?? "Something went wrong on our side. Try asking again.";
+}

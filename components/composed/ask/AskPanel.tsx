@@ -14,6 +14,7 @@ import { ApiError, resumeAsk, sendAskMessage } from "@/lib/api-client/client";
 import { answerQuestion, ASK_STARTERS } from "@/lib/ask/answer";
 import {
   applyAskEvent,
+  askErrorMessage,
   askGoalId,
   emptyLiveAnswer,
   toAnswer,
@@ -107,9 +108,7 @@ function AnswerView({
     <div className="grid gap-3">
       {answer.tools?.length ? <ToolTimeline steps={answer.tools} /> : null}
       {answer.error ? (
-        <p className="text-sm text-ink-muted">
-          Something went wrong on our side. Try asking again.
-        </p>
+        <p className="text-sm text-ink-muted">{askErrorMessage(answer.error)}</p>
       ) : null}
       {answer.blocks.map((block, i) =>
         block.kind === "confirm" ? (

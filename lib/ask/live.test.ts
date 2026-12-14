@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyAskEvent, emptyLiveAnswer } from "./live";
+import { applyAskEvent, askErrorMessage, emptyLiveAnswer } from "./live";
 
 describe("applyAskEvent", () => {
   it("streams the answer text and keeps it as one text block", () => {
@@ -102,5 +102,16 @@ describe("askGoalId", () => {
     );
     expect(askGoalId("goal-1")).toBeNull();
     expect(askGoalId(undefined)).toBeNull();
+  });
+});
+
+describe("askErrorMessage", () => {
+  it("tells the person what happened and what to do, per error code", () => {
+    expect(askErrorMessage("llm_rate_limited")).toMatch(/usage limit/);
+    expect(askErrorMessage("llm_user_key_rejected")).toMatch(/Settings/);
+    expect(askErrorMessage("thread_busy")).toMatch(/last message/);
+    expect(askErrorMessage("anything_else")).toBe(
+      "Something went wrong on our side. Try asking again.",
+    );
   });
 });
