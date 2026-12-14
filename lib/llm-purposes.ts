@@ -16,6 +16,26 @@ export const LLM_PURPOSES: LlmPurposeMeta[] = [
     label: "Outreach drafts",
     hint: "Writes your outreach emails and LinkedIn messages.",
   },
+  {
+    id: "agent_concierge",
+    label: "Ask Inroad",
+    hint: "Answers your questions and proposes changes for you to approve.",
+  },
+  {
+    id: "agent_planner",
+    label: "Planning",
+    hint: "Decides how Inroad works on each of your goals.",
+  },
+  {
+    id: "agent_writer",
+    label: "Agent writing",
+    hint: "Writes summaries and notes for your goals.",
+  },
+  {
+    id: "agent_reader",
+    label: "Quick reads",
+    hint: "Short, low-cost reads such as summarising a long chat.",
+  },
 ];
 
 /** Display names for the providers a user can bring a key for. */
