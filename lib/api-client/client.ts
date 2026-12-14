@@ -29,6 +29,7 @@ import type {
   UnderstandResult,
 } from "./pending-paths";
 import { MOCK_MODE } from "@/lib/mock/config";
+import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
 
 import type { components, paths } from "./schema";
@@ -1648,13 +1649,14 @@ async function streamAsk(
   let response: Response;
   try {
     response = await apiFetch(`${BASE_URL}${path}`, {
-      method: "POST",
+      // No body means a GET: a replay or a plan's events.
+      method: body === undefined ? "GET" : "POST",
       headers: {
         ...authHeaders(accessToken),
         Accept: "text/event-stream",
-        "Content-Type": "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {
@@ -1731,4 +1733,59 @@ export function resumeAsk(
     accessToken,
     onEvent,
   );
+}
+
+/** A started plan's live events: each mission starting and ending, then the plan's end. */
+export function streamPlanEvents(
+  planId: string,
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  return streamAsk(
+    `/api/ask/plans/${encodeURIComponent(planId)}/events`,
+    undefined,
+    accessToken,
+    onEvent,
+  );
+}
+
+async function askJson(path: string, accessToken: string, method = "GET"): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await apiFetch(`${BASE_URL}${path}`, {
+      method,
+      headers: authHeaders(accessToken),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Ask Inroad is unreachable right now.", 0);
+  }
+  const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(
+      describeFailure(response.status, body),
+      response.status,
+      errorEnvelope(body)?.code,
+    );
+  }
+  return body;
+}
+
+/** The person's Ask threads kept on the server, newest first. */
+export async function listAskThreads(accessToken: string): Promise<ServerThread[]> {
+  const body = (await askJson("/api/ask/threads", accessToken)) as { items?: ServerThread[] };
+  return body?.items ?? [];
+}
+
+/** A thread's messages as the server keeps them (another device's threads included). */
+export async function openAskThread(threadId: string, accessToken: string): Promise<HistoryItem[]> {
+  const body = (await askJson(
+    `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
+    accessToken,
+  )) as { items?: HistoryItem[] };
+  return body?.items ?? [];
+}
+
+export async function deleteAskThread(threadId: string, accessToken: string): Promise<void> {
+  await askJson(`/api/ask/threads/${encodeURIComponent(threadId)}`, accessToken, "DELETE");
 }

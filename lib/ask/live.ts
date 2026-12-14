@@ -139,6 +139,7 @@ export function toAnswer(live: LiveAnswer): AskAnswer {
     tools: live.tools,
     streaming: !live.done,
     error: live.error ?? undefined,
+    planId: live.planId ?? undefined,
   };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyAskEvent, askErrorMessage, emptyLiveAnswer } from "./live";
+import { applyAskEvent, askErrorMessage, emptyLiveAnswer, toAnswer } from "./live";
 
 describe("applyAskEvent", () => {
   it("streams the answer text and keeps it as one text block", () => {
@@ -113,5 +113,16 @@ describe("askErrorMessage", () => {
     expect(askErrorMessage("anything_else")).toBe(
       "Something went wrong on our side. Try asking again.",
     );
+  });
+});
+
+describe("toAnswer planId", () => {
+  it("keeps the started plan so the panel can follow it", () => {
+    const live = applyAskEvent(emptyLiveAnswer(), {
+      type: "workflow.started",
+      plan_id: "p-1",
+      summary: "x",
+    });
+    expect(toAnswer(live).planId).toBe("p-1");
   });
 });

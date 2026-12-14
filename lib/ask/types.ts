@@ -49,6 +49,8 @@ export interface AskAnswer {
   text?: string;
   streaming?: boolean;
   error?: string;
+  /** A plan this answer started; the panel follows its missions live. */
+  planId?: string;
 }
 
 export interface AskMessage {

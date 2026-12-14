@@ -10,8 +10,23 @@ import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
 import { useProjects } from "@/components/composed/journeys/projects/useProjects";
-import { ApiError, resumeAsk, sendAskMessage } from "@/lib/api-client/client";
+import {
+  ApiError,
+  deleteAskThread,
+  listAskThreads,
+  openAskThread,
+  resumeAsk,
+  sendAskMessage,
+  streamPlanEvents,
+} from "@/lib/api-client/client";
 import { answerQuestion, ASK_STARTERS } from "@/lib/ask/answer";
+import {
+  applyPlanEvent,
+  emptyPlanProgress,
+  historyMessages,
+  mergeThreads,
+  type PlanProgress,
+} from "@/lib/ask/history";
 import {
   applyAskEvent,
   askErrorMessage,
@@ -48,6 +63,41 @@ function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A plan started from this answer, followed live: each mission as it starts and ends. */
+function PlanProgressView({ planId }: { planId: string }) {
+  const [progress, setProgress] = useState<PlanProgress>(emptyPlanProgress);
+  useEffect(() => {
+    let stopped = false;
+    void (async () => {
+      const token = await ensureValidAccessToken();
+      if (!token || stopped) return;
+      await streamPlanEvents(planId, token, (event) => {
+        if (!stopped) setProgress((p) => applyPlanEvent(p, event));
+      }).catch(() => undefined);
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [planId]);
+  if (!progress.missions.length) return null;
+  return (
+    <div className="rounded-md border border-line p-3">
+      <p className="text-xs font-sans-semibold text-ink">
+        {progress.finished ? "Work finished" : "Working on it"}
+      </p>
+      <ol className="mt-2 grid gap-1 text-xs text-ink-muted" aria-label="Plan progress">
+        {progress.missions.map((m) => (
+          <li key={m.id} className="flex items-center gap-2">
+            <Ic n={m.state === "done" ? "check" : m.state === "failed" ? "x" : "search"} size="s" />
+            <span className="text-ink">{m.label}</span>
+            <span>{m.state === "running" ? "…" : (m.summary ?? "")}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -107,6 +157,7 @@ function AnswerView({
   return (
     <div className="grid gap-3">
       {answer.tools?.length ? <ToolTimeline steps={answer.tools} /> : null}
+      {answer.planId ? <PlanProgressView planId={answer.planId} /> : null}
       {answer.error ? (
         <p className="text-sm text-ink-muted">{askErrorMessage(answer.error)}</p>
       ) : null}
@@ -362,6 +413,51 @@ export function AskPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, seed]);
 
+  // Threads started on another device come from the server; their messages load when opened.
+  useEffect(() => {
+    if (!open || !LIVE) return;
+    void (async () => {
+      const token = await ensureValidAccessToken();
+      if (!token) return;
+      const server = await listAskThreads(token).catch(() => []);
+      setThreads((prev) => mergeThreads(prev, server));
+    })();
+  }, [open, setThreads]);
+
+  useEffect(() => {
+    if (!LIVE || !thread || thread.messages.length) return;
+    const id = thread.id;
+    void (async () => {
+      const token = await ensureValidAccessToken();
+      if (!token) return;
+      const items = await openAskThread(id, token).catch(() => []);
+      if (!items.length) return;
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === id && !t.messages.length ? { ...t, messages: historyMessages(items) } : t,
+        ),
+      );
+    })();
+  }, [thread, setThreads]);
+
+  const removeThread = useCallback(
+    async (id: string) => {
+      if (LIVE) {
+        const token = await ensureValidAccessToken();
+        if (!token) return;
+        try {
+          await deleteAskThread(id, token);
+        } catch (err) {
+          // Never sent to the server, or already gone there: only the local copy remains.
+          if (!(err instanceof ApiError && err.status === 404)) return;
+        }
+      }
+      setThreads((prev) => prev.filter((t) => t.id !== id));
+      if (activeId === id) setActiveId(null);
+    },
+    [activeId, setThreads],
+  );
+
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [thread?.messages.length, thinking]);
@@ -392,18 +488,26 @@ export function AskPanel({
               <li className="px-1 text-xs text-ink-muted">Your questions will show here.</li>
             ) : (
               threads.map((t) => (
-                <li key={t.id}>
+                <li key={t.id} className="group flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveId(t.id);
                       setRailOpen(false);
                     }}
-                    className={`w-full truncate rounded-sm px-2 py-1.5 text-left text-sm transition-colors duration-fast hover:bg-surface-raised ${
+                    className={`min-w-0 flex-1 truncate rounded-sm px-2 py-1.5 text-left text-sm transition-colors duration-fast hover:bg-surface-raised ${
                       t.id === activeId ? "bg-surface-raised text-ink" : "text-ink-muted"
                     }`}
                   >
                     {t.title}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${t.title}`}
+                    className="rounded-sm p-1 text-ink-muted opacity-0 hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                    onClick={() => void removeThread(t.id)}
+                  >
+                    <Ic n="x" size="s" />
                   </button>
                 </li>
               ))
