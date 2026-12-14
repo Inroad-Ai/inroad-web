@@ -7,9 +7,11 @@ export const FEATURES = {
   askInroad: false,
   tailor: false,
   prep: false,
+  /** The optional helper step after the path. It has no backend yet. */
+  helperStep: false,
 } as const;
 
-/** Journeys the API runs. The others only exist in mock mode until they have one. */
-const LIVE_JOURNEYS: readonly string[] = ["job_seeker"];
+/** Journeys the API can create a goal for. */
+const LIVE_JOURNEYS: readonly string[] = ["job_seeker", "founder", "explore", "meet_people"];
 
 export const journeyAvailable = (id: string): boolean => MOCK_MODE || LIVE_JOURNEYS.includes(id);

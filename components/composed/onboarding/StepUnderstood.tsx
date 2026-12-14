@@ -1,9 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import type { UnderstandResult, UnderstandRow } from "@/lib/api-client/pending-paths";
@@ -39,10 +36,6 @@ export function StepUnderstood({
   onEdit: () => void;
   onConfirm: () => void;
 }) {
-  const needs = result.confirm;
-  const [answer, setAnswer] = useState<"yes" | "change" | null>(null);
-  const [changed, setChanged] = useState(needs?.value ?? "");
-  const blocked = needs !== null && answer === null;
   const rows = [...result.about, ...result.goal].filter((row) => row.value !== "Not stated");
 
   return (
@@ -54,7 +47,7 @@ export function StepUnderstood({
           <Button variant="ghost" onClick={onBack}>
             Back
           </Button>
-          <Button loading={busy} disabled={blocked} onClick={onConfirm}>
+          <Button loading={busy} onClick={onConfirm}>
             Confirm and continue
           </Button>
         </>
@@ -73,38 +66,6 @@ export function StepUnderstood({
               <Row key={row.label} row={row} onEdit={onEdit} />
             ))}
           </ul>
-          {needs ? (
-            <div className="mt-6 rounded-md border border-signal-amber/40 bg-signal-amber-subtle p-4">
-              <p className="text-xs font-sans-semibold uppercase tracking-wide text-amber-ink">
-                Needs your confirmation
-              </p>
-              <p className="mt-2 text-sm text-ink">{needs.question}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant={answer === "yes" ? "primary" : "quiet"}
-                  onClick={() => setAnswer("yes")}
-                >
-                  Yes
-                </Button>
-                <Button
-                  size="sm"
-                  variant={answer === "change" ? "primary" : "quiet"}
-                  onClick={() => setAnswer("change")}
-                >
-                  Change
-                </Button>
-                {answer === "change" ? (
-                  <Input
-                    aria-label={needs.label}
-                    className="max-w-56"
-                    value={changed}
-                    onChange={(e) => setChanged(e.target.value)}
-                  />
-                ) : null}
-              </div>
-            </div>
-          ) : null}
           {error ? (
             <Notice boxed className="mt-6">
               {error}
