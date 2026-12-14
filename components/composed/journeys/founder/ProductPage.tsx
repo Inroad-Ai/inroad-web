@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
+import { dataSource } from "@/lib/data/flags";
 import { ago } from "@/lib/workspace/dates";
 import {
   PRODUCT_INITIAL,
@@ -18,6 +19,8 @@ import {
   type ProductState,
 } from "@/lib/workspace/fixtures/founder";
 import { useUserState } from "@/lib/workspace/store";
+
+import { LiveProductPage } from "./live/LiveProductPage";
 
 function Row({ row, onSave }: { row: ProductRow; onSave: (value: string) => void }) {
   const [editing, setEditing] = useState(false);
@@ -218,6 +221,7 @@ function ProductBody() {
 }
 
 export function ProductPage() {
+  if (dataSource("founder") === "live") return <LiveProductPage />;
   return (
     <Screen what="your product">
       <ProductBody />

@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Provenance } from "@/components/ui/Provenance";
 import { Tabs } from "@/components/ui/Tabs";
 import { Textarea } from "@/components/ui/Textarea";
+import { dataSource } from "@/lib/data/flags";
 import { ago } from "@/lib/workspace/dates";
 import { companyById, personById } from "@/lib/workspace/fixtures";
 import {
@@ -29,6 +30,8 @@ import {
   SEGMENTS,
 } from "@/lib/workspace/fixtures/founder";
 import { useUserState } from "@/lib/workspace/store";
+
+import { LiveResearchPage } from "./live/LiveSoonPages";
 
 type View = "market" | "partners" | "gtm";
 
@@ -345,6 +348,7 @@ function ResearchBody() {
 }
 
 export function FounderResearch() {
+  if (dataSource("founder") === "live") return <LiveResearchPage />;
   return (
     <Screen what="your research">
       <Suspense>

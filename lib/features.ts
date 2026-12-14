@@ -10,6 +10,6 @@ export const FEATURES = {
 } as const;
 
 /** Journeys the API runs. The others only exist in mock mode until they have one. */
-const LIVE_JOURNEYS: readonly string[] = ["job_seeker"];
+const LIVE_JOURNEYS: readonly string[] = ["job_seeker", "founder"];
 
 export const journeyAvailable = (id: string): boolean => MOCK_MODE || LIVE_JOURNEYS.includes(id);

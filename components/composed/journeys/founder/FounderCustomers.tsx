@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { useSelection } from "@/hooks/useSelection";
 import { Provenance } from "@/components/ui/Provenance";
+import { dataSource } from "@/lib/data/flags";
 import { companyById } from "@/lib/workspace/fixtures";
 import {
   CLINIC_IDS,
@@ -25,6 +26,8 @@ import {
   type ClinicStatus,
 } from "@/lib/workspace/fixtures/founder";
 import { useUserState } from "@/lib/workspace/store";
+
+import { LiveCustomersPage } from "./live/LiveCustomersPage";
 
 const TONE: Record<ClinicStatus, BadgeTone> = {
   Researched: "neutral",
@@ -342,6 +345,7 @@ function CustomersBody() {
 }
 
 export function FounderCustomers() {
+  if (dataSource("founder") === "live") return <LiveCustomersPage />;
   return (
     <Screen what="your customers">
       <Suspense>
