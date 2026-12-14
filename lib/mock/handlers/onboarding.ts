@@ -6,6 +6,7 @@ import type {
   UnderstandResult,
   UnderstandRow,
 } from "@/lib/api-client/pending-paths";
+import type { Profile } from "@/lib/api-client/client";
 import { suggestJourney } from "@/lib/journeys/suggest";
 
 import { derivePrefill, findPersona } from "../fixtures/personas";
@@ -141,6 +142,24 @@ route("PUT", "/api/onboarding/draft", ({ body, user }) => {
   const next = body as Omit<OnboardingDraft, "lookup_status">;
   user.draft = { ...(user.draft ?? startDraft(user.email, false)), ...next };
   return json(user.draft);
+});
+
+route("POST", "/api/onboarding/complete", ({ body, user }) => {
+  if (!user) return unauthorized();
+  const { journey, profile, title } = body as {
+    journey: NonNullable<GoalOut["journey"]>;
+    profile: object;
+    title: string;
+  };
+  user.profile = {
+    id: `profile-${user.id}`,
+    user_id: user.id,
+    ...profile,
+  } as Profile;
+  user.goal = { text: title || "Find my next role", journey };
+  user.draft = null;
+  const goal = goalList(user).items[0];
+  return json({ profile: user.profile, goal, run: null });
 });
 
 route("POST", "/api/onboarding/lookup/link", ({ user }) =>

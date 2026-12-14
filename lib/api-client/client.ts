@@ -25,6 +25,7 @@ import type {
   ClientPaths,
   GoalOut,
   HelperOut,
+  JourneyId,
   OnboardingDraft,
   UnderstandResult,
 } from "./pending-paths";
@@ -1182,7 +1183,28 @@ export async function saveOnboardingDraft(
       about: draft.about,
       goal: draft.goal,
       journey: draft.journey,
+      confirmed: draft.confirmed ?? null,
     },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export type OnboardingComplete = components["schemas"]["OnboardingCompleteOut"];
+
+/** Finishes onboarding in one call: profile, goal and the first search. Safe to send twice. */
+export async function completeOnboarding(
+  body: {
+    journey: JourneyId;
+    profile: ProfileUpsert;
+    title: string;
+    intent: Record<string, unknown>;
+  },
+  accessToken: string,
+): Promise<OnboardingComplete> {
+  const result = await client.POST("/api/onboarding/complete", {
+    body: { ...body, title: body.title.trim().slice(0, GOAL_TITLE_MAX) },
     headers: authHeaders(accessToken),
   });
 
