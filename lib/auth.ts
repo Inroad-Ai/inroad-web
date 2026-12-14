@@ -1,10 +1,14 @@
-import { fetchProfile } from "@/lib/api-client/client";
+import { fetchGoals, fetchProfile } from "@/lib/api-client/client";
 
-/** Where to land someone who just signed in. A missing profile is what
- * "hasn't onboarded" means, so the profile fetch is the check. */
+/** True when the person has a profile and at least one goal, in any status. */
+export async function isOnboarded(accessToken: string): Promise<boolean> {
+  const [profile, goals] = await Promise.all([fetchProfile(accessToken), fetchGoals(accessToken)]);
+  return Boolean(profile) && goals.length > 0;
+}
+
+/** Where to land someone who just signed in. */
 export async function resolvePostAuthPath(
   accessToken: string,
 ): Promise<"/onboarding" | "/overview"> {
-  const profile = await fetchProfile(accessToken);
-  return profile ? "/overview" : "/onboarding";
+  return (await isOnboarded(accessToken)) ? "/overview" : "/onboarding";
 }
