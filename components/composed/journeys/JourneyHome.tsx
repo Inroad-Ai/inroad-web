@@ -24,7 +24,7 @@ export function JourneyHome({
     return (
       <div>
         <PageTitle title="Your product" sub={goal?.text ?? ""} />
-        <Notice boxed>
+        <Notice tone="neutral" boxed>
           Describe your product once and every search uses it. Customer search starts after that.
         </Notice>
         <Button href="/product" className="mt-5">
@@ -49,7 +49,7 @@ export function JourneyHome({
         <p className="mt-1 text-lg text-ink">{answer || "Not set"}</p>
         {!explore && why ? <p className="mt-2 text-sm text-ink-muted">Why: {why}</p> : null}
       </section>
-      <Notice boxed className="mt-5">
+      <Notice tone="neutral" boxed className="mt-5">
         This path is not open yet. We saved what you told us and will use it when it opens.
       </Notice>
       <p className="mt-4 text-sm text-ink-muted">

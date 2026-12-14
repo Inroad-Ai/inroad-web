@@ -1586,6 +1586,20 @@ export async function renameGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Replaces a goal's details. Send the whole intent, not one part of it. */
+export async function saveGoalIntent(
+  goalId: string,
+  intent: Record<string, unknown>,
+  accessToken: string,
+): Promise<GoalRow> {
+  const result = await client.PATCH("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    body: { intent },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
 export async function setGoalState(
   goalId: string,
   action: "pause" | "resume" | "done",
