@@ -10,17 +10,82 @@ import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
 import { useProjects } from "@/components/composed/journeys/projects/useProjects";
+import { ApiError, resumeAsk, sendAskMessage } from "@/lib/api-client/client";
 import { answerQuestion, ASK_STARTERS } from "@/lib/ask/answer";
-import type { AskAnswer, AskMessage, AskThread } from "@/lib/ask/types";
+import {
+  applyAskEvent,
+  emptyLiveAnswer,
+  toAnswer,
+  type AskEvent,
+  type LiveAnswer,
+} from "@/lib/ask/live";
+import type { AskAnswer, AskConfirm, AskMessage, AskThread, AskToolStep } from "@/lib/ask/types";
+import { ensureValidAccessToken } from "@/lib/auth-native/browser";
+import { dataSource } from "@/lib/data/flags";
 import { useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 
 const NO_THREADS: AskThread[] = [];
+const LIVE = dataSource("ask") === "live";
 const THINK_MS = 650;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-function AnswerView({ answer, onClose }: { answer: AskAnswer; onClose: () => void }) {
+function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
+  return (
+    <ol className="grid gap-1 text-xs text-ink-muted" aria-label="What Inroad did">
+      {steps.map((step, i) => (
+        <li key={i} className="flex items-center gap-2">
+          <Ic
+            n={step.state === "done" ? "check" : step.state === "failed" ? "x" : "search"}
+            size="s"
+          />
+          <span className="text-ink">{step.label}</span>
+          <span>{step.state === "running" ? "…" : step.detail}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ConfirmCard({
+  confirm,
+  onDecide,
+}: {
+  confirm: AskConfirm;
+  onDecide?: (confirm: AskConfirm, decision: "approve" | "reject") => void;
+}) {
+  return (
+    <div className="rounded-md border border-ink bg-surface p-4">
+      <p className="text-sm font-sans-semibold text-ink">{confirm.title}</p>
+      {confirm.detail ? <p className="mt-1 text-sm text-ink-muted">{confirm.detail}</p> : null}
+      {confirm.decided ? (
+        <p className="mt-3 text-xs text-ink-muted">
+          {confirm.decided === "approve" ? "Approved." : "Left as it was."}
+        </p>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => onDecide?.(confirm, "approve")}>
+            Approve
+          </Button>
+          <Button size="sm" variant="quiet" onClick={() => onDecide?.(confirm, "reject")}>
+            Not now
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AnswerView({
+  answer,
+  onClose,
+  onDecide,
+}: {
+  answer: AskAnswer;
+  onClose: () => void;
+  onDecide?: (confirm: AskConfirm, decision: "approve" | "reject") => void;
+}) {
   const { journey } = useGoals();
   const { add } = useProjects();
   const { open: openWrite } = useWrite();
@@ -28,8 +93,16 @@ function AnswerView({ answer, onClose }: { answer: AskAnswer; onClose: () => voi
   const [started, setStarted] = useState<Record<number, { id: string; name: string }>>({});
   return (
     <div className="grid gap-3">
+      {answer.tools?.length ? <ToolTimeline steps={answer.tools} /> : null}
+      {answer.error ? (
+        <p className="text-sm text-ink-muted">
+          Something went wrong on our side. Try asking again.
+        </p>
+      ) : null}
       {answer.blocks.map((block, i) =>
-        block.kind === "plan" ? (
+        block.kind === "confirm" ? (
+          <ConfirmCard key={i} confirm={block.confirm} onDecide={onDecide} />
+        ) : block.kind === "plan" ? (
           started[i] ? (
             <div
               key={i}
@@ -76,7 +149,7 @@ function AnswerView({ answer, onClose }: { answer: AskAnswer; onClose: () => voi
             </div>
           </div>
         ) : block.kind === "text" ? (
-          <p key={i} className="text-sm text-ink">
+          <p key={i} className="whitespace-pre-wrap text-sm text-ink">
             {block.text}
             {block.source ? (
               <span className="ml-2 align-middle">
@@ -170,6 +243,12 @@ export function AskPanel({
           : { id, title: text.slice(0, 48), updatedAt: Date.now(), messages: [user] };
         return [updated, ...prev.filter((t) => t.id !== id)];
       });
+      if (LIVE) {
+        void streamReply(id, (token, onEvent) =>
+          sendAskMessage(id, text, active?.id ?? null, token, onEvent),
+        );
+        return;
+      }
       window.setTimeout(() => {
         const reply: AskMessage = {
           id: uid(),
@@ -182,7 +261,84 @@ export function AskPanel({
         setThinking(false);
       }, THINK_MS);
     },
-    [activeId, goal, journey, setThreads, thinking],
+    // streamReply is stable for the panel's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeId, active, goal, journey, setThreads, thinking],
+  );
+
+  /** Streams one live turn into a new assistant message, event by event. */
+  const streamReply = useCallback(
+    async (
+      threadId: string,
+      start: (token: string, onEvent: (event: AskEvent) => void) => Promise<void>,
+    ) => {
+      const replyId = uid();
+      let live: LiveAnswer = emptyLiveAnswer();
+      const put = (answer: AskAnswer) =>
+        setThreads((prev) =>
+          prev.map((t) => {
+            if (t.id !== threadId) return t;
+            const has = t.messages.some((m) => m.id === replyId);
+            const message: AskMessage = { id: replyId, role: "assistant", answer };
+            return {
+              ...t,
+              messages: has
+                ? t.messages.map((m) => (m.id === replyId ? message : m))
+                : [...t.messages, message],
+            };
+          }),
+        );
+      put(toAnswer(live));
+      try {
+        const token = await ensureValidAccessToken();
+        if (!token) throw new ApiError("Your session expired. Sign in again.", 401);
+        await start(token, (event) => {
+          live = applyAskEvent(live, event);
+          put(toAnswer(live));
+        });
+      } catch (err) {
+        live = { ...live, done: true, error: err instanceof ApiError ? err.message : "error" };
+      } finally {
+        put(toAnswer({ ...live, done: true }));
+        setThinking(false);
+      }
+    },
+    [setThreads],
+  );
+
+  const decide = useCallback(
+    (threadId: string, confirm: AskConfirm, decision: "approve" | "reject") => {
+      // Mark the card answered at once so it cannot be approved twice.
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id !== threadId
+            ? t
+            : {
+                ...t,
+                messages: t.messages.map((m) =>
+                  m.answer
+                    ? {
+                        ...m,
+                        answer: {
+                          ...m.answer,
+                          blocks: m.answer.blocks.map((b) =>
+                            b.kind === "confirm" && b.confirm.approvalId === confirm.approvalId
+                              ? { ...b, confirm: { ...b.confirm, decided: decision } }
+                              : b,
+                          ),
+                        },
+                      }
+                    : m,
+                ),
+              },
+        ),
+      );
+      setThinking(true);
+      void streamReply(threadId, (token, onEvent) =>
+        resumeAsk(threadId, confirm.approvalId, decision, token, onEvent),
+      );
+    },
+    [setThreads, streamReply],
   );
 
   // A question handed over from elsewhere in the app starts a fresh conversation.
@@ -294,7 +450,11 @@ export function AskPanel({
                       </div>
                     ) : m.answer ? (
                       <div className="grid gap-3">
-                        <AnswerView answer={m.answer} onClose={onClose} />
+                        <AnswerView
+                          answer={m.answer}
+                          onClose={onClose}
+                          onDecide={(confirm, decision) => decide(thread.id, confirm, decision)}
+                        />
                         <Chips items={m.answer.followUps} onPick={(q) => ask(q)} />
                       </div>
                     ) : null}

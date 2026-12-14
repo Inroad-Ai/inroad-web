@@ -29,6 +29,7 @@ import type {
   UnderstandResult,
 } from "./pending-paths";
 import { MOCK_MODE } from "@/lib/mock/config";
+import type { AskEvent } from "@/lib/ask/live";
 
 import type { components, paths } from "./schema";
 
@@ -1634,4 +1635,100 @@ export async function fetchLatestCustomerSearch(
     signal,
   });
   return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+/** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),
+ * streamed from /api/ask as SSE. Resolves when the stream ends. */
+async function streamAsk(
+  path: string,
+  body: unknown,
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await apiFetch(`${BASE_URL}${path}`, {
+      method: "POST",
+      headers: {
+        ...authHeaders(accessToken),
+        Accept: "text/event-stream",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Ask Inroad is unreachable right now.", 0);
+  }
+  if (!response.ok) {
+    const failure: unknown = await response.json().catch(() => null);
+    throw new ApiError(
+      describeFailure(response.status, failure),
+      response.status,
+      errorEnvelope(failure)?.code,
+    );
+  }
+  if (!response.body) throw new ApiError("Ask Inroad sent no answer.", 0);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        const data = frame
+          .split("\n")
+          .find((line) => line.startsWith("data: "))
+          ?.slice(6);
+        if (data) {
+          const parsed: unknown = JSON.parse(data);
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof (parsed as AskEvent).type === "string"
+          ) {
+            onEvent(parsed as AskEvent);
+          }
+        }
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function sendAskMessage(
+  threadId: string,
+  text: string,
+  goalId: string | null,
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  return streamAsk(
+    `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
+    { text, goal_id: goalId },
+    accessToken,
+    onEvent,
+  );
+}
+
+export function resumeAsk(
+  threadId: string,
+  approvalId: string,
+  decision: "approve" | "reject",
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  return streamAsk(
+    `/api/ask/threads/${encodeURIComponent(threadId)}/resume`,
+    { approval_id: approvalId, decision },
+    accessToken,
+    onEvent,
+  );
 }

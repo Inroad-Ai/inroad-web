@@ -20,11 +20,35 @@ export type AskBlock =
   /** A multi-step request, shown as a plan the person runs or declines. */
   | { kind: "plan"; sentence: string }
   /** Something that would contact a person. It only ever opens the draft for review. */
-  | { kind: "approval"; approval: AskApproval };
+  | { kind: "approval"; approval: AskApproval }
+  /** A change Inroad proposes (a goal, a priority order, a fact to remember, starting work). */
+  | { kind: "confirm"; confirm: AskConfirm };
+
+export interface AskConfirm {
+  approvalId: string;
+  title: string;
+  detail: string;
+  action: string;
+  /** Set once the person answered, so the card shows the outcome instead of buttons. */
+  decided?: "approve" | "reject";
+}
+
+/** One tool call shown live in the answer: "Searching our company data…" then "Found 24". */
+export interface AskToolStep {
+  tool: string;
+  label: string;
+  detail: string;
+  state: "running" | "done" | "failed";
+}
 
 export interface AskAnswer {
   blocks: AskBlock[];
   followUps: string[];
+  /** Live answers only: the tool timeline and the streamed text. */
+  tools?: AskToolStep[];
+  text?: string;
+  streaming?: boolean;
+  error?: string;
 }
 
 export interface AskMessage {

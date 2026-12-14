@@ -4,7 +4,8 @@ import { MOCK_MODE } from "@/lib/mock/config";
  * turn one on only when its real endpoints exist. */
 export const FEATURES = {
   projects: false,
-  askInroad: false,
+  // Live through inroad-agents (/api/ask); mock mode keeps the sample answers.
+  askInroad: true,
   tailor: false,
   prep: false,
 } as const;

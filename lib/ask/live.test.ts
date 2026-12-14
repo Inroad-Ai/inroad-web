@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+
+import { applyAskEvent, emptyLiveAnswer } from "./live";
+
+describe("applyAskEvent", () => {
+  it("streams the answer text and keeps it as one text block", () => {
+    let a = emptyLiveAnswer();
+    a = applyAskEvent(a, { type: "message.delta", text: "Hello " });
+    a = applyAskEvent(a, { type: "message.delta", text: "there" });
+    expect(a.text).toBe("Hello there");
+  });
+
+  it("turns tool.started into a running step and tool.completed into done", () => {
+    let a = emptyLiveAnswer();
+    a = applyAskEvent(a, {
+      type: "tool.started",
+      tool: "search_companies",
+      label: "Searching our company data",
+      args_summary: "fintech",
+    });
+    expect(a.tools).toEqual([
+      {
+        tool: "search_companies",
+        label: "Searching our company data",
+        detail: "fintech",
+        state: "running",
+      },
+    ]);
+    a = applyAskEvent(a, {
+      type: "tool.completed",
+      tool: "search_companies",
+      label: "Searching our company data",
+      summary: "Found 24 companies",
+      sources: 24,
+      duration_ms: 5,
+    });
+    expect(a.tools[0]).toMatchObject({ state: "done", detail: "Found 24 companies" });
+  });
+
+  it("marks a failed tool without ending the turn", () => {
+    let a = emptyLiveAnswer();
+    a = applyAskEvent(a, { type: "tool.started", tool: "x", label: "X", args_summary: "" });
+    a = applyAskEvent(a, {
+      type: "tool.failed",
+      tool: "x",
+      label: "X",
+      reason: "tool_error",
+      duration_ms: 1,
+    });
+    expect(a.tools[0].state).toBe("failed");
+    expect(a.done).toBe(false);
+  });
+
+  it("adds item blocks and approval cards", () => {
+    let a = emptyLiveAnswer();
+    a = applyAskEvent(a, {
+      type: "block",
+      block: {
+        kind: "items",
+        items: [{ title: "Acme", sub: "UK", href: "https://acme.example", source: "inroad_data" }],
+      },
+    });
+    a = applyAskEvent(a, {
+      type: "approval.required",
+      approval_id: "ap1",
+      block: {
+        kind: "confirm",
+        approvalId: "ap1",
+        title: "Add the goal",
+        detail: "founder",
+        action: "create_goal",
+      },
+    });
+    expect(a.blocks.map((b) => b.kind)).toEqual(["items", "confirm"]);
+    const items = a.blocks[0];
+    expect(items.kind === "items" && items.items[0].source).toBe("public");
+  });
+
+  it("records the plan a workflow started and ends on terminal events", () => {
+    let a = emptyLiveAnswer();
+    a = applyAskEvent(a, { type: "turn.started", turn_id: "t1" });
+    a = applyAskEvent(a, { type: "workflow.started", plan_id: "p1", summary: "Searching" });
+    expect(a.turnId).toBe("t1");
+    expect(a.planId).toBe("p1");
+    a = applyAskEvent(a, { type: "turn.completed", usage: {} });
+    expect(a.done).toBe(true);
+    const failed = applyAskEvent(emptyLiveAnswer(), { type: "error", code: "turn_failed" });
+    expect(failed).toMatchObject({ done: true, error: "turn_failed" });
+  });
+
+  it("ignores unknown events", () => {
+    const a = emptyLiveAnswer();
+    expect(applyAskEvent(a, { type: "something.new" })).toEqual(a);
+  });
+});
