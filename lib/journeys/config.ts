@@ -1,3 +1,4 @@
+import { dataSource } from "@/lib/data/flags";
 import { FEATURES } from "@/lib/features";
 import type { JourneyKey } from "@/lib/workspace/types";
 
@@ -87,7 +88,10 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     },
     {
       label: "Companies",
-      href: journey === "founder" ? "/companies?segment=dental" : "/companies",
+      href:
+        journey === "founder" && dataSource("founder") === "mock"
+          ? "/companies?segment=dental"
+          : "/companies",
       icon: "building",
       match: (p) => p.startsWith("/companies"),
     },

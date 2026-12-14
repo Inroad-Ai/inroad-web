@@ -2194,6 +2194,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Search */
+        post: operations["start_search_api_goals__goal_id__founder_customers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Latest Search */
+        get: operations["get_latest_search_api_goals__goal_id__founder_customers_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Search */
+        get: operations["get_search_api_goals__goal_id__founder_customers__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2829,6 +2880,18 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * Competitor
+         * @description Found by web search, not researched: a name, its website and one line.
+         */
+        Competitor: {
+            /** Name */
+            name: string;
+            /** Website */
+            website: string;
+            /** About */
+            about: string;
+        };
         /** ConnectionOut */
         ConnectionOut: {
             /** Provider */
@@ -2856,6 +2919,46 @@ export interface components {
             /** Api Key */
             api_key: string;
         };
+        /** Contact */
+        Contact: {
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "email" | "contact_form" | "join_link" | "profile" | "phone" | "none";
+            person?: components["schemas"]["ContactPerson"] | null;
+            email?: components["schemas"]["ContactEmail"] | null;
+            /** Link */
+            link?: string | null;
+        };
+        /** ContactEmail */
+        ContactEmail: {
+            /** Value */
+            value?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "risky" | "not_found" | "not_checked";
+            /**
+             * Shared Inbox
+             * @default false
+             */
+            shared_inbox: boolean;
+            /** Found By */
+            found_by?: ("website" | "apollo" | "hunter") | null;
+        };
+        /** ContactPerson */
+        ContactPerson: {
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Source Url */
+            source_url: string;
+            /** Own Site */
+            own_site: boolean;
+        };
         /** CurrentUser */
         CurrentUser: {
             /**
@@ -2872,6 +2975,33 @@ export interface components {
              * @default false
              */
             has_password: boolean;
+        };
+        /** Customer */
+        Customer: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "company" | "place" | "community" | "person";
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /** Customer Type */
+            customer_type: string;
+            /** Why */
+            why: string;
+            /** Rank */
+            rank: number;
+            /** Proof */
+            proof: components["schemas"]["Proof"][];
+            /** Found By */
+            found_by?: string[];
+            /** Address */
+            address?: string | null;
+            /** Phone */
+            phone?: string | null;
+            contact: components["schemas"]["Contact"];
         };
         /** DiscoverQueryOut */
         DiscoverQueryOut: {
@@ -3045,6 +3175,43 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * FounderRun
+         * @description The one response: the run's status, and once it is done, competitors
+         *     and customers together.
+         */
+        FounderRun: {
+            /** Competitors */
+            competitors?: components["schemas"]["Competitor"][];
+            /** Customers */
+            customers?: components["schemas"]["Customer"][];
+            stats?: components["schemas"]["RunStats"];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            status: components["schemas"]["PipelineRunStatus"];
+            /** Error */
+            error?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            product: components["schemas"]["FounderRunProduct"];
+        };
+        /** FounderRunProduct */
+        FounderRunProduct: {
+            /** Name */
+            name: string;
         };
         /** FundedCompanyOut */
         FundedCompanyOut: {
@@ -4398,6 +4565,18 @@ export interface components {
             /** Company */
             company?: string | null;
         };
+        /**
+         * Proof
+         * @description An exact sentence and where it was read. Never written by a model.
+         */
+        Proof: {
+            /** Quote */
+            quote: string;
+            /** Url */
+            url: string;
+            /** Date */
+            date?: string | null;
+        };
         /** ProviderUsage */
         ProviderUsage: {
             /** Provider */
@@ -4483,6 +4662,69 @@ export interface components {
          * @enum {string}
          */
         RegionOption: "pakistan" | "middle_east" | "gulf_saudi" | "uae" | "europe" | "uk" | "us" | "canada" | "worldwide";
+        /** Removed */
+        Removed: {
+            /**
+             * Competitors
+             * @default 0
+             */
+            competitors: number;
+            /**
+             * Chains
+             * @default 0
+             */
+            chains: number;
+            /**
+             * Giants
+             * @default 0
+             */
+            giants: number;
+            /**
+             * Agencies
+             * @default 0
+             */
+            agencies: number;
+            /**
+             * Closed
+             * @default 0
+             */
+            closed: number;
+            /**
+             * Excluded
+             * @default 0
+             */
+            excluded: number;
+            /**
+             * Duplicates
+             * @default 0
+             */
+            duplicates: number;
+            /**
+             * Own Product
+             * @default 0
+             */
+            own_product: number;
+            /**
+             * Not Companies
+             * @default 0
+             */
+            not_companies: number;
+            /**
+             * Government
+             * @default 0
+             */
+            government: number;
+            /**
+             * Wrong Place
+             * @default 0
+             */
+            wrong_place: number;
+            /**
+             * Not A Fit
+             * @default 0
+             */
+            not_a_fit: number;
+        };
         /** ResearchBatchIn */
         ResearchBatchIn: {
             /** Domains */
@@ -4678,6 +4920,27 @@ export interface components {
         RunCreate: {
             /** Kind */
             kind: string;
+        };
+        /** RunStats */
+        RunStats: {
+            /**
+             * Candidates
+             * @default 0
+             */
+            candidates: number;
+            removed?: components["schemas"]["Removed"];
+            /** Seconds */
+            seconds?: number | null;
+            /**
+             * Olostep Credits
+             * @default 0
+             */
+            olostep_credits: number;
+            /**
+             * Llm Calls
+             * @default 0
+             */
+            llm_calls: number;
         };
         /** SignupRequest */
         SignupRequest: {
@@ -9648,6 +9911,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearningOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_search_api_goals__goal_id__founder_customers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_search_api_goals__goal_id__founder_customers_latest_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_search_api_goals__goal_id__founder_customers__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderRun"];
                 };
             };
             /** @description Validation Error */

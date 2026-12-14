@@ -11,4 +11,4 @@ ESLint (`.eslintrc.json`) stops files under `components/composed/journeys` from 
 fixtures or `lib/mock`. The override at the bottom of that file lists screens that still do.
 Remove a file from the list when its screen moves to `lib/data`.
 
-Entities moved so far: companies, people, match, stages, goals, the signed-in name, outreach drafts and the Today list. Still on fixtures: introductions and requests, keep in touch, the command palette, Explore, Founder, Projects and Ask.
+Entities moved so far: companies, people, match, stages, goals, the signed-in name, outreach drafts, the Today list, and the founder's product and customer search. Still on fixtures: introductions and requests, keep in touch, the command palette, Explore, Projects and Ask.
