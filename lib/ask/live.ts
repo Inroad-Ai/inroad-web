@@ -141,3 +141,10 @@ export function toAnswer(live: LiveAnswer): AskAnswer {
     error: live.error ?? undefined,
   };
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A goal id the API knows, or null: sample-data goals ("goal-1") are local only. */
+export function askGoalId(id: string | null | undefined): string | null {
+  return id && UUID.test(id) ? id : null;
+}

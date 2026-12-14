@@ -93,3 +93,14 @@ describe("applyAskEvent", () => {
     expect(applyAskEvent(a, { type: "something.new" })).toEqual(a);
   });
 });
+
+describe("askGoalId", () => {
+  it("sends only real goal ids", async () => {
+    const { askGoalId } = await import("./live");
+    expect(askGoalId("6f1c2a3b-1d2e-4f5a-8b9c-0d1e2f3a4b5c")).toBe(
+      "6f1c2a3b-1d2e-4f5a-8b9c-0d1e2f3a4b5c",
+    );
+    expect(askGoalId("goal-1")).toBeNull();
+    expect(askGoalId(undefined)).toBeNull();
+  });
+});

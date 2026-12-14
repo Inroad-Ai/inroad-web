@@ -14,6 +14,7 @@ import { ApiError, resumeAsk, sendAskMessage } from "@/lib/api-client/client";
 import { answerQuestion, ASK_STARTERS } from "@/lib/ask/answer";
 import {
   applyAskEvent,
+  askGoalId,
   emptyLiveAnswer,
   toAnswer,
   type AskEvent,
@@ -29,7 +30,8 @@ const NO_THREADS: AskThread[] = [];
 const LIVE = dataSource("ask") === "live";
 const THINK_MS = 650;
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+// The API takes 8 to 64 letters, digits, - and _ as a thread id.
+const uid = () => crypto.randomUUID();
 
 function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
@@ -51,9 +53,11 @@ function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
 function ConfirmCard({
   confirm,
   onDecide,
+  busy,
 }: {
   confirm: AskConfirm;
   onDecide?: (confirm: AskConfirm, decision: "approve" | "reject") => void;
+  busy?: boolean;
 }) {
   return (
     <div className="rounded-md border border-ink bg-surface p-4">
@@ -65,10 +69,15 @@ function ConfirmCard({
         </p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={() => onDecide?.(confirm, "approve")}>
+          <Button size="sm" disabled={busy} onClick={() => onDecide?.(confirm, "approve")}>
             Approve
           </Button>
-          <Button size="sm" variant="quiet" onClick={() => onDecide?.(confirm, "reject")}>
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={busy}
+            onClick={() => onDecide?.(confirm, "reject")}
+          >
             Not now
           </Button>
         </div>
@@ -81,10 +90,13 @@ function AnswerView({
   answer,
   onClose,
   onDecide,
+  busy,
 }: {
   answer: AskAnswer;
   onClose: () => void;
   onDecide?: (confirm: AskConfirm, decision: "approve" | "reject") => void;
+  /** A turn is streaming: one turn at a time per thread, so cards wait. */
+  busy?: boolean;
 }) {
   const { journey } = useGoals();
   const { add } = useProjects();
@@ -101,7 +113,7 @@ function AnswerView({
       ) : null}
       {answer.blocks.map((block, i) =>
         block.kind === "confirm" ? (
-          <ConfirmCard key={i} confirm={block.confirm} onDecide={onDecide} />
+          <ConfirmCard key={i} confirm={block.confirm} onDecide={onDecide} busy={busy} />
         ) : block.kind === "plan" ? (
           started[i] ? (
             <div
@@ -245,7 +257,7 @@ export function AskPanel({
       });
       if (LIVE) {
         void streamReply(id, (token, onEvent) =>
-          sendAskMessage(id, text, active?.id ?? null, token, onEvent),
+          sendAskMessage(id, text, askGoalId(active?.id), token, onEvent),
         );
         return;
       }
@@ -454,6 +466,7 @@ export function AskPanel({
                           answer={m.answer}
                           onClose={onClose}
                           onDecide={(confirm, decision) => decide(thread.id, confirm, decision)}
+                          busy={thinking}
                         />
                         <Chips items={m.answer.followUps} onPick={(q) => ask(q)} />
                       </div>
