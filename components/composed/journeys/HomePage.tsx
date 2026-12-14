@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { Screen } from "@/components/composed/screen/Screen";
@@ -148,6 +149,10 @@ function HomeBody() {
   const side = HOME_SIDE[journey];
   const nudge = NUDGES[journey];
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
+
+  if (live && hasGoal && journey !== "job_seeker" && !showAdd) {
+    return <JourneyHome goal={active} journey={journey} />;
+  }
 
   return (
     <div>

@@ -19,6 +19,7 @@ export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
         journey: g.journey as JourneyKey,
         paused: g.status === "paused",
         done: g.status === "done",
+        intent: g.intent,
         createdAt: Date.parse(g.created_at),
       })),
     "goals",
