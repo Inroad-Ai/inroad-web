@@ -11,11 +11,14 @@
 
 import { jwtVerify } from "jose";
 
-import { MOCK_JWT_SECRET } from "@/lib/mock/config";
+import { MOCK_JWT_SECRET, MOCK_MODE } from "@/lib/mock/config";
 
-const secret = new TextEncoder().encode(MOCK_JWT_SECRET);
+const signingKey = MOCK_MODE ? MOCK_JWT_SECRET : process.env.JWT_SECRET;
+const secret = signingKey ? new TextEncoder().encode(signingKey) : null;
 
 export async function verifyAccessToken(token: string): Promise<string | null> {
+  if (!secret) return null;
+
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     return typeof payload.sub === "string" ? payload.sub : null;

@@ -1,0 +1,58 @@
+"use client";
+
+import { fetchGoals, fetchMe, fetchProfile } from "@/lib/api-client/client";
+import type { Goal, JourneyKey } from "@/lib/workspace/types";
+
+import { dataSource } from "./flags";
+import { useLive } from "./use-live";
+
+const NONE: Goal[] = [];
+
+/** The signed-in user's goals from the API. Empty until loaded or in mock mode. */
+export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
+  const live = dataSource("companies") === "live";
+  const state = useLive(
+    async (token, signal) =>
+      (await fetchGoals(token, signal)).map<Goal>((g) => ({
+        id: g.id,
+        text: g.title,
+        journey: g.journey as JourneyKey,
+        paused: g.status === "paused",
+        done: g.status === "done",
+        createdAt: Date.parse(g.created_at),
+      })),
+    "goals",
+    live,
+  );
+  return state.status === "ready"
+    ? { goals: state.data, loaded: true }
+    : { goals: NONE, loaded: false };
+}
+
+export interface LiveUser {
+  email: string;
+  firstName: string;
+  lastName: string;
+  hasProfile: boolean;
+}
+
+export function useLiveUser(): LiveUser | null {
+  const live = dataSource("companies") === "live";
+  const state = useLive(
+    async (token, signal) => {
+      const [me, profile] = await Promise.all([
+        fetchMe(token, signal),
+        fetchProfile(token, signal),
+      ]);
+      return {
+        email: me.email,
+        firstName: profile?.first_name ?? "",
+        lastName: profile?.last_name ?? "",
+        hasProfile: Boolean(profile),
+      };
+    },
+    "user",
+    live,
+  );
+  return state.status === "ready" ? state.data : null;
+}

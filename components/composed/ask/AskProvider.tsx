@@ -1,5 +1,7 @@
 "use client";
 
+import { FEATURES } from "@/lib/features";
+
 import {
   createContext,
   useCallback,
@@ -40,6 +42,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
 
   // Ctrl or Cmd + J opens the panel from anywhere in the app.
   useEffect(() => {
+    if (!FEATURES.askInroad) return;
     function onKey(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();

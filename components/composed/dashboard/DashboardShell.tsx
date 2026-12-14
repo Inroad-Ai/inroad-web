@@ -10,6 +10,7 @@ import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { ResearchRunsProvider } from "@/lib/research-runs";
 
+import { FEATURES } from "@/lib/features";
 import { AskButton } from "@/components/composed/ask/AskButton";
 import { IntroduceProvider } from "@/components/composed/journeys/people/IntroduceDrawer";
 import { WriteProvider } from "@/components/composed/journeys/messages/WriteDrawer";
@@ -149,7 +150,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       <b>{titleFor(path)}</b>
                     </div>
                     <span className="sp" />
-                    <AskButton />
+                    {FEATURES.askInroad ? <AskButton /> : null}
                     <ThemeMenu />
                     <Link
                       href="/notifications"

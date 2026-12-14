@@ -18,7 +18,9 @@ import { usePagination } from "@/hooks/usePagination";
 import { useSelection } from "@/hooks/useSelection";
 import { Tabs } from "@/components/ui/Tabs";
 import { JOURNEYS } from "@/lib/journeys/suggest";
-import { ALL_PEOPLE, suggestedPeopleFor } from "@/lib/workspace/fixtures";
+import { dataSource } from "@/lib/data/flags";
+import { usePeople } from "@/lib/data/people";
+import { suggestedPeopleFor } from "@/lib/workspace/fixtures";
 import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
 import { bestWarm, useNotRelevant, useSaved } from "@/lib/workspace/people-state";
@@ -103,7 +105,9 @@ function PeopleBody() {
       .map((r) => r.toPersonId as string),
   ]);
 
-  const suggested = suggestedPeopleFor(journey);
+  const peopleState = usePeople();
+  const allPeople = peopleState.status === "ready" ? peopleState.data : [];
+  const suggested = dataSource("people") === "live" ? allPeople : suggestedPeopleFor(journey);
   const goal = goals.find((g) => g.id === goalId);
   const fitsGoal = (p: Person) =>
     !goal ||
@@ -117,9 +121,9 @@ function PeopleBody() {
 
   const pool =
     tab === "saved"
-      ? ALL_PEOPLE.filter((p) => saved.includes(p.id))
+      ? allPeople.filter((p) => saved.includes(p.id))
       : tab === "talking"
-        ? ALL_PEOPLE.filter((p) => talking.has(p.id))
+        ? allPeople.filter((p) => talking.has(p.id))
         : suggested
             .filter((p) => !saved.includes(p.id) && !dismissed.includes(p.id) && !talking.has(p.id))
             .sort((a, b) => mine(a) - mine(b));

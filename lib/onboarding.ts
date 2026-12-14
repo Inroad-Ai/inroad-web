@@ -51,7 +51,25 @@ export function regionsToSave(
   workPreference: readonly WorkPreferenceOption[],
   regions: readonly RegionOption[],
 ): RegionOption[] {
-  return workPreference.includes("relocation") ? [...regions] : [];
+  return workPreference.includes("relocation") ? normalizeRegions(regions) : [];
+}
+
+/** "Anywhere" already includes every region, so it stands alone: saved beside
+ * others it would still be treated as one more region. */
+export function normalizeRegions(regions: readonly RegionOption[]): RegionOption[] {
+  return regions.includes("worldwide") ? ["worldwide"] : [...regions];
+}
+
+/** The next selection after clicking `region`: Anywhere replaces the rest, and
+ * picking a specific region drops Anywhere. */
+export function toggleRegion(
+  selected: readonly RegionOption[],
+  region: RegionOption,
+): RegionOption[] {
+  const current = normalizeRegions(selected);
+  if (current.includes(region)) return current.filter((value) => value !== region);
+  if (region === "worldwide") return ["worldwide"];
+  return [...current.filter((value) => value !== "worldwide"), region];
 }
 
 export function workPreferenceLabels(values: readonly WorkPreferenceOption[]): string[] {

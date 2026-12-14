@@ -16,7 +16,8 @@ import { usePagination } from "@/hooks/usePagination";
 import { Modal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Tabs } from "@/components/ui/Tabs";
-import { ALL_COMPANIES, personById } from "@/lib/workspace/fixtures";
+import { useCompanies } from "@/lib/data/companies";
+import { usePeople } from "@/lib/data/people";
 import { JS_KEYS, rolesFor, sortCompanies } from "@/lib/workspace/jobseeker-state";
 import { useUserState } from "@/lib/workspace/store";
 import type { Company } from "@/lib/workspace/types";
@@ -61,7 +62,13 @@ function CompaniesTab() {
   const [reason, setReason] = useState(SKIP_REASONS[0]);
   const [undo, setUndo] = useState<string | null>(null);
 
-  const all = ALL_COMPANIES.filter((c) => c.context === "job");
+  const companies = useCompanies();
+  const people = usePeople();
+  const all = (companies.status === "ready" ? companies.data : []).filter(
+    (c) => c.context === "job",
+  );
+  const personById = (id: string) =>
+    people.status === "ready" ? people.data.find((p) => p.id === id) : undefined;
   const visible = sortCompanies(
     all.filter(
       (c) =>

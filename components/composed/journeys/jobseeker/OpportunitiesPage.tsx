@@ -9,9 +9,10 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
-import { ALL_COMPANIES } from "@/lib/workspace/fixtures";
-import { OPPORTUNITIES_LEFT_OUT } from "@/lib/workspace/fixtures/jobseeker";
+import { useCompanies } from "@/lib/data/companies";
+import { useMatch } from "@/lib/data/match";
 import { ago } from "@/lib/workspace/dates";
 import { isStale, rolesFor } from "@/lib/workspace/jobseeker-state";
 import type { Company, Role } from "@/lib/workspace/types";
@@ -41,7 +42,12 @@ export function OpportunitiesList() {
   const { skipped } = useSkipped();
   const [filter, setFilter] = useState<Filter>("all");
 
-  const rows: Row[] = ALL_COMPANIES.filter((c) => c.context === "job" && !skipped.includes(c.id))
+  const companies = useCompanies();
+  const match = useMatch();
+  const pool = companies.status === "ready" ? companies.data : [];
+
+  const rows: Row[] = pool
+    .filter((c) => c.context === "job" && !skipped.includes(c.id))
     .flatMap((company) => rolesFor(company, newRoles).map((role) => ({ company, role })))
     .filter(({ role }) => !isStale(role))
     .filter(({ company, role }) => {
@@ -96,7 +102,12 @@ export function OpportunitiesList() {
         ))}
       </ul>
 
-      {rows.length === 0 ? (
+      {companies.status === "error" ? (
+        <Notice tone="neutral" boxed className="mt-4">
+          {companies.message}
+        </Notice>
+      ) : null}
+      {rows.length === 0 && companies.status === "ready" ? (
         <div className="mt-4">
           <EmptyBlock
             title="No openings match this filter"
@@ -114,9 +125,12 @@ export function OpportunitiesList() {
       <section className="mt-8">
         <h2 className="font-serif text-lg text-ink">Why others were left out</h2>
         <ul className="mt-2 space-y-2 text-sm text-ink-muted">
-          {OPPORTUNITIES_LEFT_OUT.map((o) => (
-            <li key={o.name}>
-              <span className="font-sans-semibold text-ink">{o.name}.</span> {o.why}{" "}
+          {(match.status === "ready" ? match.data.leftOut : []).map((o) => (
+            <li key={`${o.name}-${o.why}`}>
+              <span className="font-sans-semibold text-ink">
+                {o.name ?? `${o.count} ${o.count === 1 ? "opening" : "openings"}`}.
+              </span>{" "}
+              {o.why}{" "}
               <Link href="/research" className="text-ink underline underline-offset-4">
                 See in Discover
               </Link>

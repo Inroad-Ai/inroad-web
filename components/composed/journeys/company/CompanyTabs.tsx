@@ -1,5 +1,6 @@
 "use client";
 
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -11,7 +12,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago, dateOf } from "@/lib/workspace/dates";
-import { ALL_PEOPLE, companyById, personById } from "@/lib/workspace/fixtures";
+import { dataSource } from "@/lib/data/flags";
+import { lookupEmail, usePeople } from "@/lib/data/people";
 import {
   JS_KEYS,
   dataQuality,
@@ -60,8 +62,8 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
     <div className="space-y-6">
       <Block title="Why this company, for you">
         <ul className="space-y-2 text-sm text-ink">
-          {company.reasons.map((r) => (
-            <li key={r.text}>
+          {company.reasons.map((r, i) => (
+            <li key={`${r.text}-${i}`}>
               <Claim claim={r} />
             </li>
           ))}
@@ -69,8 +71,8 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
       </Block>
       <Block title="Things worth mentioning">
         <ul className="space-y-2 text-sm text-ink">
-          {company.mentions.map((m) => (
-            <li key={m} className="flex flex-wrap items-center gap-2">
+          {company.mentions.map((m, i) => (
+            <li key={`${m}-${i}`} className="flex flex-wrap items-center gap-2">
               <span>{m}</span>
               <Provenance kind="public" />
             </li>
@@ -102,14 +104,20 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
             ))}
           </ul>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button href={`/companies/${company.id}/tailor`} variant="quiet" size="sm">
-            Tailor your resume
-          </Button>
-          <Button href={`/companies/${company.id}/prep`} variant="quiet" size="sm">
-            Prepare for a call
-          </Button>
-        </div>
+        {FEATURES.tailor || FEATURES.prep ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {FEATURES.tailor ? (
+              <Button href={`/companies/${company.id}/tailor`} variant="quiet" size="sm">
+                Tailor your resume
+              </Button>
+            ) : null}
+            {FEATURES.prep ? (
+              <Button href={`/companies/${company.id}/prep`} variant="quiet" size="sm">
+                Prepare for a call
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </Block>
       <QualityBlock company={company} />
     </div>
@@ -117,7 +125,10 @@ export function YouAndThemTab({ company, roles }: { company: Company; roles: Rol
 }
 
 export function OverviewTab({ company }: { company: Company }) {
-  const people = company.peopleIds.map(personById).filter((p): p is Person => Boolean(p));
+  const everyone = usePeople();
+  const people = (everyone.status === "ready" ? everyone.data : []).filter((p) =>
+    company.peopleIds.includes(p.id),
+  );
   const warm = people.flatMap((p) => p.warmPaths.map((w) => ({ p, w })));
   const labels = new Set(company.facts.map((f) => f.label));
   const disagree = (label: string) => company.facts.filter((f) => f.label === label).length > 1;
@@ -176,8 +187,8 @@ export function OverviewTab({ company }: { company: Company }) {
       {company.context !== "job" ? (
         <Block title={heading}>
           <ul className="space-y-2 text-sm text-ink">
-            {company.reasons.map((r) => (
-              <li key={r.text}>
+            {company.reasons.map((r, i) => (
+              <li key={`${r.text}-${i}`}>
                 <Claim claim={r} />
               </li>
             ))}
@@ -311,8 +322,8 @@ export function ProductTab({ company }: { company: Company }) {
       </Block>
       <Block title="Customers they name">
         <ul className="flex flex-wrap gap-2 text-sm">
-          {p.customers.map((c) => (
-            <li key={c}>
+          {p.customers.map((c, i) => (
+            <li key={`${c}-${i}`}>
               <Badge tone="neutral">{c}</Badge>
             </li>
           ))}
@@ -332,9 +343,9 @@ export function ProductTab({ company }: { company: Company }) {
           <p className="text-sm text-ink-muted">None found yet.</p>
         ) : (
           <ul className="divide-y divide-line rounded-md border border-line">
-            {company.similar.map((s) => (
-              <li key={s.name} className="px-4 py-3 text-sm">
-                {s.companyId && companyById(s.companyId) ? (
+            {company.similar.map((s, i) => (
+              <li key={`${s.name}-${i}`} className="px-4 py-3 text-sm">
+                {s.companyId ? (
                   <Link
                     href={`/companies/${s.companyId}`}
                     className="font-sans-semibold text-ink underline underline-offset-4"
@@ -358,9 +369,9 @@ export function ProductTab({ company }: { company: Company }) {
 const ORDER: Record<string, number> = { Manager: 0, Founder: 0, Peer: 1, Recruiter: 2 };
 
 export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh: () => void }) {
-  const people = company.peopleIds
-    .map(personById)
-    .filter((p): p is Person => Boolean(p))
+  const everyone = usePeople();
+  const people = (everyone.status === "ready" ? everyone.data : [])
+    .filter((p) => company.peopleIds.includes(p.id))
     .sort((a, b) => (ORDER[a.relation ?? ""] ?? 3) - (ORDER[b.relation ?? ""] ?? 3));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [emails, setEmails] = useUserState<Record<string, Person["email"]>>(
@@ -368,6 +379,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
     NO_EMAILS,
   );
   const [looking, setLooking] = useState<string | null>(null);
+  const [noEmail, setNoEmail] = useState<string | null>(null);
   const selected = people.find((p) => p.id === selectedId) ?? null;
 
   if (people.length === 0) {
@@ -387,6 +399,16 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
 
   function lookup(p: Person) {
     setLooking(p.id);
+    setNoEmail(null);
+    if (dataSource("people") === "live") {
+      lookupEmail(p.id)
+        .then((found) => {
+          if (!found) setNoEmail(p.id);
+        })
+        .catch(() => setNoEmail(p.id))
+        .finally(() => setLooking(null));
+      return;
+    }
     window.setTimeout(() => {
       setEmails({ ...emails, [p.id]: mockEmail(p.name, company.domain) });
       setLooking(null);
@@ -435,8 +457,8 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
 
       <Block title="Why you two should talk" className="mt-4">
         <ul className="space-y-2 text-sm text-ink">
-          {selected.why.map((w) => (
-            <li key={w.text}>
+          {selected.why.map((w, i) => (
+            <li key={`${w.text}-${i}`}>
               <Claim claim={w} />
             </li>
           ))}
@@ -445,8 +467,8 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
       {selected.talksAbout.length ? (
         <Block title="Talks about" className="mt-4">
           <ul className="space-y-1 text-sm text-ink">
-            {selected.talksAbout.map((t) => (
-              <li key={t.text} className="flex flex-wrap items-center gap-2">
+            {selected.talksAbout.map((t, i) => (
+              <li key={`${t.text}-${i}`} className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-ink-muted">{ago(t.daysAgo)}</span>
                 <span>{t.text}</span>
                 <Provenance kind={t.source} />
@@ -459,7 +481,9 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
         {selected.warmPaths.length ? (
           <ul className="space-y-2 text-sm text-ink">
             {selected.warmPaths.map((w) => {
-              const via = ALL_PEOPLE.find((n) => n.name === w.viaName);
+              const via = (everyone.status === "ready" ? everyone.data : []).find(
+                (n) => n.name === w.viaName,
+              );
               return (
                 <li key={w.viaName}>
                   <span className="font-sans-semibold">
@@ -514,7 +538,11 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-ink-muted">Not looked up. Unknown.</span>
+            <span className="text-sm text-ink-muted">
+              {noEmail === selected.id
+                ? "No address found. Connect an email finder in Settings to look again."
+                : "Not looked up. Unknown."}
+            </span>
             <Button
               variant="quiet"
               size="xs"
@@ -609,8 +637,8 @@ export function SourcesTab({ company, refreshed }: { company: Company; refreshed
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {company.sources.map((s) => (
-              <tr key={s.name} className="align-top">
+            {company.sources.map((s, i) => (
+              <tr key={`${s.name}-${i}`} className="align-top">
                 <td className="py-2 pr-3 text-ink">{s.name}</td>
                 <td className="py-2 pr-3 text-ink-muted">{s.usedFor}</td>
                 <td className="py-2 pr-3 text-ink-muted">{ago(refreshed ? 0 : s.readDaysAgo)}</td>
@@ -651,8 +679,8 @@ export function SourcesTab({ company, refreshed }: { company: Company; refreshed
           {refreshed ? <li>Refreshed today. Stale parts were read again.</li> : null}
           {[...company.sources]
             .sort((a, b) => a.readDaysAgo - b.readDaysAgo)
-            .map((s) => (
-              <li key={s.name}>
+            .map((s, i) => (
+              <li key={`${s.name}-${i}`}>
                 {dateOf(s.readDaysAgo)}: {s.state === "Failed" ? "Could not read" : "Read"} {s.name}
                 .
               </li>

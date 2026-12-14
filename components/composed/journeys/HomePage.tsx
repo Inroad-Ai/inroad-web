@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
+import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -12,11 +13,14 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
+import { dataSource } from "@/lib/data/flags";
+import { useMatch } from "@/lib/data/match";
+import { useToday } from "@/lib/data/today";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
 import { ago } from "@/lib/workspace/dates";
 import { HOME_ACTIVITY, HOME_ROWS, HOME_SIDE } from "@/lib/workspace/fixtures/home";
-import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
+import { useCurrentUser, useGoals, useGoalSyncError } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 import type { JourneyKey } from "@/lib/workspace/types";
 
@@ -62,18 +66,88 @@ function AddGoalCard() {
   );
 }
 
+function MatchStatus() {
+  const match = useMatch();
+  if (match.status !== "ready") return null;
+  const { state, error } = match.data;
+  if (state === "running") {
+    return (
+      <p role="status" className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">
+        Finding companies that fit you. This usually takes a minute or two, and they appear on
+        Companies as they are found.
+      </p>
+    );
+  }
+  if (state === "failed") {
+    return (
+      <p
+        role="alert"
+        className="mb-4 rounded-md border border-line-strong px-4 py-3 text-sm text-ink"
+      >
+        {error ?? "The search for companies did not finish."}{" "}
+        <Link href="/profile" className="underline underline-offset-4">
+          Open your profile
+        </Link>
+      </p>
+    );
+  }
+  return null;
+}
+
+function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
+  if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.status === "error") {
+    return (
+      <p role="alert" className="text-sm text-danger">
+        Could not load your list. Refresh to try again.
+      </p>
+    );
+  }
+  if (state.data.rows.length === 0) {
+    return (
+      <div className="rounded-md border border-line p-4">
+        <p className="font-sans-semibold text-ink">Nothing needs you today</p>
+        <p className="mt-1 text-sm text-ink-muted">
+          New matches and follow-ups show up here as they come in.{" "}
+          <Link href="/companies" className="underline underline-offset-4">
+            See your companies
+          </Link>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <ol className="divide-y divide-line rounded-md border border-line">
+      {state.data.rows.map((row) => (
+        <li key={row.id} className="flex items-center justify-between gap-4 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-sans-semibold text-ink">{row.title}</p>
+            <p className="mt-1 text-sm text-ink-muted">{row.why}</p>
+          </div>
+          <Button href={row.href} variant="quiet" size="sm" className="shrink-0">
+            {row.cta}
+          </Button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function HomeBody() {
   const params = useSearchParams();
   const { firstName, user } = useCurrentUser();
-  const { active, journey, hasGoal } = useGoals();
+  const { active, journey, hasGoal, goalsLoaded } = useGoals();
+  const goalError = useGoalSyncError();
   const [welcomed, setWelcomed] = useUserState<boolean>("welcomed", NO_FLAG);
   const [dismissed, setDismissed] = useUserState<string[]>("nudgesDismissed", NO_DISMISSED);
 
   const cfg = JOURNEY_CONFIG[journey];
-  const rows = HOME_ROWS[journey];
+  const live = dataSource("companies") === "live";
+  const today = useToday();
+  const rows = live ? [] : HOME_ROWS[journey];
   const side = HOME_SIDE[journey];
   const nudge = NUDGES[journey];
-  const showAdd = !hasGoal || params.get("goal") === "new";
+  const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
   return (
     <div>
@@ -94,45 +168,60 @@ function HomeBody() {
         </div>
       ) : null}
 
+      {goalError ? (
+        <p role="alert" className="mb-4 text-sm text-danger">
+          {goalError}
+        </p>
+      ) : null}
       {showAdd ? <AddGoalCard /> : null}
 
       <PageTitle
-        title={cfg.homeTitle}
+        title={live ? "Today" : cfg.homeTitle}
         sub={active ? cfg.homeSub(active.text) : "Add a goal to get started."}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <ol className="divide-y divide-line rounded-md border border-line">
-          {rows.map((row) => (
-            <li key={row.title} className="flex items-center justify-between gap-4 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-sans-semibold text-ink">{row.title}</p>
-                <p className="mt-1 text-sm text-ink-muted">{row.why}</p>
-                <div className="mt-2">
-                  <Provenance kind={row.source} />
+        {live ? (
+          <div>
+            <MatchStatus />
+            <ProfileNudges />
+            <TodayList state={today} />
+          </div>
+        ) : (
+          <ol className="divide-y divide-line rounded-md border border-line">
+            {rows.map((row) => (
+              <li key={row.title} className="flex items-center justify-between gap-4 p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-sans-semibold text-ink">{row.title}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{row.why}</p>
+                  <div className="mt-2">
+                    <Provenance kind={row.source} />
+                  </div>
                 </div>
-              </div>
-              <Button href={row.href} variant="quiet" size="sm" className="shrink-0">
-                {row.cta}
-              </Button>
-            </li>
-          ))}
-        </ol>
-
-        <aside className="h-fit rounded-md border border-line p-4">
-          <h2 className="font-sans-semibold text-ink">{side.title}</h2>
-          <ul className="mt-2 space-y-1 text-sm text-ink-muted">
-            {side.lines.map((l) => (
-              <li key={l}>{l}</li>
+                <Button href={row.href} variant="quiet" size="sm" className="shrink-0">
+                  {row.cta}
+                </Button>
+              </li>
             ))}
-          </ul>
-          <Link
-            href={side.href}
-            className="mt-3 inline-block text-sm font-sans-semibold text-ink underline underline-offset-4"
-          >
-            {side.cta}
-          </Link>
-        </aside>
+          </ol>
+        )}
+
+        {live ? null : (
+          <aside className="h-fit rounded-md border border-line p-4">
+            <h2 className="font-sans-semibold text-ink">{side.title}</h2>
+            <ul className="mt-2 space-y-1 text-sm text-ink-muted">
+              {side.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+            <Link
+              href={side.href}
+              className="mt-3 inline-block text-sm font-sans-semibold text-ink underline underline-offset-4"
+            >
+              {side.cta}
+            </Link>
+          </aside>
+        )}
       </div>
 
       {!dismissed.includes(nudge.id) ? (
@@ -153,31 +242,33 @@ function HomeBody() {
         </div>
       ) : null}
 
-      <section className="mt-8">
-        <h2 className="font-serif text-xl text-ink">Recent activity</h2>
-        <div className="mt-3 overflow-x-auto rounded-md border border-line">
-          <table className="w-full text-left text-sm">
-            <thead className="text-2xs uppercase tracking-wide text-ink-muted">
-              <tr>
-                <th className="px-4 py-2 font-sans-medium">When</th>
-                <th className="px-4 py-2 font-sans-medium">What</th>
-                <th className="px-4 py-2 font-sans-medium">Source</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {HOME_ACTIVITY[journey].map((a) => (
-                <tr key={a.what}>
-                  <td className="whitespace-nowrap px-4 py-2 text-ink-muted">{ago(a.daysAgo)}</td>
-                  <td className="px-4 py-2 text-ink">{a.what}</td>
-                  <td className="px-4 py-2">
-                    <Claim claim={{ text: a.sourceName, source: a.source }} />
-                  </td>
+      {live ? null : (
+        <section className="mt-8">
+          <h2 className="font-serif text-xl text-ink">Recent activity</h2>
+          <div className="mt-3 overflow-x-auto rounded-md border border-line">
+            <table className="w-full text-left text-sm">
+              <thead className="text-2xs uppercase tracking-wide text-ink-muted">
+                <tr>
+                  <th className="px-4 py-2 font-sans-medium">When</th>
+                  <th className="px-4 py-2 font-sans-medium">What</th>
+                  <th className="px-4 py-2 font-sans-medium">Source</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {HOME_ACTIVITY[journey].map((a) => (
+                  <tr key={a.what}>
+                    <td className="whitespace-nowrap px-4 py-2 text-ink-muted">{ago(a.daysAgo)}</td>
+                    <td className="px-4 py-2 text-ink">{a.what}</td>
+                    <td className="px-4 py-2">
+                      <Claim claim={{ text: a.sourceName, source: a.source }} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

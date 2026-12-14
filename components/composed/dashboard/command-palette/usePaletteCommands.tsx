@@ -8,6 +8,7 @@ import { THEME_OPTIONS } from "@/components/ui/ThemeToggle";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
 import { useAsk } from "@/components/composed/ask/AskProvider";
+import { FEATURES } from "@/lib/features";
 import { navFor } from "@/lib/journeys/config";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -40,15 +41,21 @@ export function usePaletteCommands(): PaletteCommand[] {
       run: () => setPreference(value),
     }));
 
+    const ask = FEATURES.askInroad
+      ? [
+          {
+            id: "action:ask",
+            group: "Actions" as const,
+            label: "Ask Inroad",
+            hint: "Ctrl J",
+            icon: <Ic n="spark" size="s" />,
+            run: () => show(),
+          },
+        ]
+      : [];
+
     return [
-      {
-        id: "action:ask",
-        group: "Actions",
-        label: "Ask Inroad",
-        hint: "Ctrl J",
-        icon: <Ic n="spark" size="s" />,
-        run: () => show(),
-      },
+      ...ask,
       ...pages,
       ...themes,
       {

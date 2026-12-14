@@ -3,10 +3,11 @@
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
+import { journeyAvailable } from "@/lib/features";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
 
 export function StepPath({
-  suggested,
+  suggested: wanted,
   busy,
   error,
   onChoose,
@@ -16,6 +17,7 @@ export function StepPath({
   error: string | null;
   onChoose: (journey: JourneyId) => void;
 }) {
+  const suggested = journeyAvailable(wanted) ? wanted : "job_seeker";
   const main = JOURNEYS[suggested];
   return (
     <div>
@@ -35,7 +37,7 @@ export function StepPath({
       </section>
       <h2 className="mt-10 text-sm font-sans-semibold text-ink">Or pick a different one</h2>
       <ul className="mt-3 grid gap-2 sm:grid-cols-3">
-        {JOURNEY_ORDER.filter((id) => id !== suggested).map((id) => (
+        {JOURNEY_ORDER.filter((id) => id !== suggested && journeyAvailable(id)).map((id) => (
           <li key={id}>
             <button
               type="button"

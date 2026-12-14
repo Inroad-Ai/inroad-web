@@ -7,3 +7,7 @@
 /.husky/ @Abdul-Moiz31
 /package.json @Abdul-Moiz31
 /pnpm-lock.yaml @Abdul-Moiz31
+
+# Journey ownership. Each journey owns its screens and its data seam.
+/components/composed/journeys/jobseeker/ @Abdul-Moiz31
+/lib/data/ @Abdul-Moiz31

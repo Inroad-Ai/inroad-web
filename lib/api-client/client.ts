@@ -26,9 +26,10 @@ import type {
   GoalOut,
   HelperOut,
   OnboardingDraft,
-  PrefillResult,
   UnderstandResult,
 } from "./pending-paths";
+import { MOCK_MODE } from "@/lib/mock/config";
+
 import type { components, paths } from "./schema";
 
 export type TokenPair = components["schemas"]["TokenPair"];
@@ -89,11 +90,13 @@ export type CareerArcParseRun = components["schemas"]["CareerArcParseRun"];
 export type CareerArcParseResult = components["schemas"]["CareerArcParseResult"];
 export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
-/** Placeholder origin. The mock API answers before any request leaves the browser. */
-const BASE_URL = "http://mock.inroad.test";
+/** Mock mode uses a placeholder origin; the in-browser mock answers before a request leaves. */
+const BASE_URL = MOCK_MODE
+  ? "http://mock.inroad.test"
+  : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-/** Every request is answered by the in-browser mock API. */
 async function apiFetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
+  if (!MOCK_MODE) return fetch(input, init);
   const { mockFetch } = await import("@/lib/mock/transport");
   return mockFetch(input, init);
 }
@@ -1039,6 +1042,59 @@ export async function clearLlmAssignment(
 
 // --- auth ---
 
+// --- email and password auth ---
+
+/** No session comes back: the account isn't usable until the emailed
+ * confirmation link is clicked. */
+export async function signup(email: string, password: string): Promise<string> {
+  const result = await client.POST("/api/auth/signup", { body: { email, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE).detail;
+}
+
+export async function login(email: string, password: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/login", { body: { email, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+/** Signs the user in as well as confirming the address: they just proved
+ * they own the inbox. */
+export async function verifyEmail(token: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/verify-email", { body: { token } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+export async function resendVerification(email: string): Promise<string> {
+  const result = await client.POST("/api/auth/resend-verification", { body: { email } });
+
+  return unwrap(result, AUTH_UNREACHABLE).detail;
+}
+
+/** Succeeds whether or not the address is registered, so the response can't
+ * be used to test which addresses have accounts. */
+export async function forgotPassword(email: string): Promise<string> {
+  const result = await client.POST("/api/auth/forgot-password", { body: { email } });
+
+  return unwrap(result, AUTH_UNREACHABLE).detail;
+}
+
+/** Hands back a session: reaching the emailed link already proved the
+ * account is theirs. Every session that existed before the reset is
+ * revoked, this one included, so it is issued after that sweep. */
+export async function resetPassword(token: string, password: string): Promise<TokenPair> {
+  const result = await client.POST("/api/auth/reset-password", { body: { token, password } });
+
+  return unwrap(result, AUTH_UNREACHABLE);
+}
+
+/** Full page navigation, not fetch: the backend redirects to Google, and a
+ * cross-origin redirect can't be followed by an XHR. */
+export function googleSignInUrl(): string {
+  return `${BASE_URL}/api/auth/google/start`;
+}
+
 /** Sets the first password of a Google-only account (no current one), or
  * changes it. Every other session is signed out; the pair returned keeps
  * this one. */
@@ -1092,13 +1148,6 @@ export async function verifyMagicLink(token: string): Promise<TokenPair> {
 
 const ONBOARDING_UNREACHABLE = "Could not reach the setup service.";
 
-/** What public sources say about the address. A 503 means the lookup is down. */
-export async function prefillOnboarding(email: string): Promise<PrefillResult> {
-  const result = await client.POST("/api/onboarding/prefill", { body: { email } });
-
-  return unwrap(result, ONBOARDING_UNREACHABLE);
-}
-
 /** A 422 with code "unreadable" means the answer could not be read. */
 export async function understandOnboarding(
   about: string,
@@ -1113,12 +1162,12 @@ export async function understandOnboarding(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Null when nothing has been started or the lookup data has expired. While
+ * `lookup_status` is "pending" the lookup is still running: poll again. */
 export async function fetchOnboardingDraft(accessToken: string): Promise<OnboardingDraft | null> {
   const result = await client.GET("/api/onboarding/draft", { headers: authHeaders(accessToken) });
 
-  return result.response.status === 200
-    ? (result.data ?? null)
-    : unwrap(result, ONBOARDING_UNREACHABLE);
+  return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
 export async function saveOnboardingDraft(
@@ -1126,23 +1175,75 @@ export async function saveOnboardingDraft(
   accessToken: string,
 ): Promise<OnboardingDraft> {
   const result = await client.PUT("/api/onboarding/draft", {
-    body: draft,
+    body: {
+      step: draft.step,
+      name: draft.name,
+      rows: draft.rows.map(({ key, value }) => ({ key, value })),
+      about: draft.about,
+      goal: draft.goal,
+      journey: draft.journey,
+    },
     headers: authHeaders(accessToken),
   });
 
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
-export async function fetchGoal(accessToken: string): Promise<GoalOut> {
-  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken) });
+/** A 409 with code "lookup_in_progress" means it is already running. */
+export async function retryOnboardingLookup(accessToken: string): Promise<OnboardingDraft> {
+  const result = await client.POST("/api/onboarding/lookup/retry", {
+    headers: authHeaders(accessToken),
+  });
 
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
-export async function saveGoal(goal: GoalOut, accessToken: string): Promise<GoalOut> {
-  const result = await client.PUT("/api/goals", { body: goal, headers: authHeaders(accessToken) });
+export type LinkRead = components["schemas"]["LinkReadOut"];
+
+/** Facts from a link the person pasted. LinkedIn and other social links come
+ * back empty on purpose: they are kept as links and never read. */
+export async function readOnboardingLink(url: string, accessToken: string): Promise<LinkRead> {
+  const result = await client.POST("/api/onboarding/lookup/link", {
+    body: { url },
+    headers: authHeaders(accessToken),
+  });
 
   return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+const GOAL_TITLE_MAX = 120;
+const DEFAULT_GOAL_TITLE = "Find my next role";
+
+/** The first active goal, or an empty one before any is saved. */
+export async function fetchGoal(accessToken: string): Promise<GoalOut> {
+  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken) });
+  const goal = unwrap(result, ONBOARDING_UNREACHABLE).items.find((g) => g.status === "active");
+
+  return goal
+    ? { text: goal.title, journey: goal.journey as GoalOut["journey"] }
+    : { text: null, journey: null };
+}
+
+/** Renames the person's goal for this journey, or creates it. A journey the
+ * API does not run yet answers 422 `unknown_journey`. */
+export async function saveGoal(goal: GoalOut, accessToken: string): Promise<GoalOut> {
+  const journey = goal.journey;
+  if (!journey) throw new ApiError("A goal needs a journey.", 422, "invalid_goal");
+  const title = (goal.text ?? "").trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE;
+  const headers = authHeaders(accessToken);
+
+  const listed = unwrap(await client.GET("/api/goals", { headers }), ONBOARDING_UNREACHABLE);
+  const existing = listed.items.find((g) => g.journey === journey && g.status === "active");
+  const saved = existing
+    ? await client.PATCH("/api/goals/{goal_id}", {
+        params: { path: { goal_id: existing.id } },
+        body: { title },
+        headers,
+      })
+    : await client.POST("/api/goals", { body: { journey, title }, headers });
+
+  unwrap(saved, ONBOARDING_UNREACHABLE);
+  return { text: title, journey };
 }
 
 export async function fetchHelper(accessToken: string): Promise<HelperOut | null> {
@@ -1427,4 +1528,54 @@ export async function undoTodayItem(
   });
 
   if (result.response.status !== 204) unwrap(result, TODAY_UNREACHABLE);
+}
+
+// --- goals list ---
+
+export type GoalRow = components["schemas"]["GoalOut"];
+
+export async function fetchGoals(accessToken: string, signal?: AbortSignal): Promise<GoalRow[]> {
+  const result = await client.GET("/api/goals", { headers: authHeaders(accessToken), signal });
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
+
+export async function createGoalRow(
+  journey: string,
+  title: string,
+  accessToken: string,
+): Promise<GoalRow> {
+  const result = await client.POST("/api/goals", {
+    body: { journey, title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function renameGoalRow(
+  goalId: string,
+  title: string,
+  accessToken: string,
+): Promise<GoalRow> {
+  const result = await client.PATCH("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    body: { title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+export async function setGoalState(
+  goalId: string,
+  action: "pause" | "resume" | "done",
+  accessToken: string,
+): Promise<GoalRow> {
+  const headers = authHeaders(accessToken);
+  const params = { path: { goal_id: goalId } };
+  const result =
+    action === "pause"
+      ? await client.POST("/api/goals/{goal_id}/pause", { params, headers })
+      : action === "resume"
+        ? await client.POST("/api/goals/{goal_id}/resume", { params, headers })
+        : await client.POST("/api/goals/{goal_id}/done", { params, headers });
+  return unwrap(result, ONBOARDING_UNREACHABLE);
 }

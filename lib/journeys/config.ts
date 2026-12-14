@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import type { JourneyKey } from "@/lib/workspace/types";
 
 export interface NavItem {
@@ -92,12 +93,14 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     },
     { label: "Messages", href: "/messages", icon: "mail", match: (p) => p.startsWith("/messages") },
   ];
-  main.push({
-    label: "Projects",
-    href: "/projects",
-    icon: "kanban",
-    match: (p) => p.startsWith("/projects"),
-  });
+  if (FEATURES.projects) {
+    main.push({
+      label: "Projects",
+      href: "/projects",
+      icon: "kanban",
+      match: (p) => p.startsWith("/projects"),
+    });
+  }
   const you: NavItem[] = [
     {
       label: "Profile",
