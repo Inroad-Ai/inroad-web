@@ -11,14 +11,17 @@ import { requireAccessToken } from "@/lib/auth-native/browser";
 import { loadPeople, personFromRow } from "./live/people";
 import { mockPeople } from "./mock/people";
 import type { DataState } from "./types";
+import { useHasJobGoal } from "./goals";
 import { invalidate, useLive } from "./use-live";
 
 /** Every person across the user's companies, ready to be read by id or company. */
 export function usePeople(): DataState<Person[]> {
   const source = dataSource("people");
-  const live = useLive(loadPeople, "people", source === "live");
+  const job = useHasJobGoal();
+  const live = useLive(loadPeople, "people", source === "live" && job === true);
   const mock = useMemo<DataState<Person[]>>(() => ({ status: "ready", data: mockPeople() }), []);
   if (source === "mock") return mock;
+  if (job === false) return { status: "ready", data: [] };
   return live.status === "ready" || live.status === "error" ? live : { status: "loading" };
 }
 
