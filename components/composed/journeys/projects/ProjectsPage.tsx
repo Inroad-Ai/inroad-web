@@ -99,6 +99,7 @@ function ProjectsBody() {
           <div className="mt-4 animate-fade-in">
             <PlanCard
               journey={journey}
+              sentence={sentence.trim()}
               runLabel="Run as a project"
               onCancel={() => setPlanning(false)}
               onRun={() => {

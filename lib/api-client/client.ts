@@ -1842,6 +1842,24 @@ export async function startProject(
   })) as ServerProject;
 }
 
+/** The plan inroad-agents would run for a request, without starting it. */
+export interface ProjectPreview {
+  name: string;
+  steps: { id: string; label: string; asks: boolean }[];
+  search: { agent: string; brief: unknown }[];
+}
+
+export async function previewProject(
+  goalId: string,
+  request: string,
+  accessToken: string,
+): Promise<ProjectPreview> {
+  return (await askJson("/api/projects/preview", accessToken, "POST", {
+    goal_id: goalId,
+    request,
+  })) as ProjectPreview;
+}
+
 export async function projectAction(
   projectId: string,
   action: "pause" | "resume" | "approve",

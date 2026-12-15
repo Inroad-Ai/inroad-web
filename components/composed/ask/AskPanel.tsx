@@ -255,6 +255,7 @@ function AnswerView({
             <PlanCard
               key={i}
               journey={journey}
+              sentence={block.sentence}
               runLabel="Run as a project"
               onRun={() => {
                 const project = add(block.sentence, journey);
