@@ -7,7 +7,8 @@ export const FEATURES = {
   projects: true,
   // Live through inroad-agents (/api/ask); mock mode keeps the sample answers.
   askInroad: true,
-  tailor: false,
+  // Live through inroad-agents' Resume Tailor (/api/companies/{id}/tailor).
+  tailor: true,
   prep: false,
 } as const;
 

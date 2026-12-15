@@ -875,6 +875,42 @@ export async function cancelScheduledEmail(
   unwrap(result, OUTREACH_UNREACHABLE);
 }
 
+/** Tailoring written by inroad-agents for one role: how the resume meets it,
+ * and edits to the resume's own lines. */
+export interface Tailoring {
+  job_id: string;
+  status: "running" | "done" | "failed";
+  error?: string;
+  result?: {
+    role: string;
+    roles: string[];
+    url: string | null;
+    requirements: { req: string; you: "Strong" | "Some" | "Missing"; evidence: string }[];
+    changes: { where: string; before: string; after: string }[];
+  };
+}
+
+export async function startTailoring(
+  companyId: string,
+  role: string | null,
+  accessToken: string,
+): Promise<Tailoring> {
+  const result = await client.POST("/api/companies/{company_id}/tailor", {
+    params: { path: { company_id: companyId } },
+    body: { role },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as Tailoring;
+}
+
+export async function readTailoring(jobId: string, accessToken: string): Promise<Tailoring> {
+  const result = await client.GET("/api/tailor/{job_id}", {
+    params: { path: { job_id: jobId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as Tailoring;
+}
+
 // --- settings ---
 
 const SETTINGS_UNREACHABLE = "Could not reach the settings service.";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Block } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
@@ -9,7 +9,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
+import { readTailoring, startTailoring, type Tailoring } from "@/lib/api-client/client";
+import { requireAccessToken } from "@/lib/auth-native/browser";
+import { useCompany } from "@/lib/data/companies";
+import { dataSource } from "@/lib/data/flags";
 import { companyById } from "@/lib/workspace/fixtures";
+import { useGoals } from "@/lib/workspace/goals";
 import {
   TAILOR,
   type TailorChange,
@@ -64,9 +69,8 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-function Body({ company }: { company: Company }) {
-  const data = TAILOR[company.id] ?? fallback(company);
-  const [state, setState] = useUserState<TailorState>(`js:tailor:${company.id}`, NO_STATE);
+function Body({ id, name, data }: { id: string; name: string; data: TailorData }) {
+  const [state, setState] = useUserState<TailorState>(`js:tailor:${id}`, NO_STATE);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [saved, setSaved] = useState(false);
@@ -97,10 +101,10 @@ function Body({ company }: { company: Company }) {
   return (
     <div>
       <PageTitle
-        title={`Tailor for ${company.name}`}
+        title={`Tailor for ${name}`}
         sub={`${data.role}. Your main resume never changes. Edits live only in this copy.`}
         actions={
-          <Button href={`/companies/${company.id}`} variant="quiet" size="sm">
+          <Button href={`/companies/${id}`} variant="quiet" size="sm">
             Back to company
           </Button>
         }
@@ -255,13 +259,13 @@ function Body({ company }: { company: Company }) {
               size="sm"
               onClick={() => {
                 const body = [
-                  `Tailored resume notes for ${company.name}, ${data.role}`,
+                  `Tailored resume notes for ${name}, ${data.role}`,
                   "",
                   ...accepted.map((c) => `${c.where}: ${state.accepted[c.id]}`),
                   "",
                   "Your main resume was not changed.",
                 ].join("\n");
-                download(`tailored-resume-${company.id}.txt`, body);
+                download(`tailored-resume-${id}.txt`, body);
                 setSaved(true);
               }}
             >
@@ -279,12 +283,94 @@ function Body({ company }: { company: Company }) {
   );
 }
 
+const LIVE = dataSource("companies") === "live";
+const POLL_MS = 3_000;
+
+/** The live page: inroad-agents writes the tailoring in the background; this follows it. */
+function LiveTailor({ id }: { id: string }) {
+  const company = useCompany(id);
+  const [found, setFound] = useState<Tailoring | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // The selected goal travels as a request header, set once goals load; a
+  // request before that would be read against the default goal.
+  const { active, goalsLoaded } = useGoals();
+  const goalId = goalsLoaded ? (active?.id ?? null) : null;
+
+  useEffect(() => {
+    if (!goalId) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void (async () => {
+      try {
+        const token = await requireAccessToken();
+        let job = await startTailoring(id, null, token);
+        while (!stop && job.status === "running") {
+          await new Promise((r) => (timer = setTimeout(r, POLL_MS)));
+          job = await readTailoring(job.job_id, await requireAccessToken());
+        }
+        if (!stop) setFound(job);
+      } catch {
+        if (!stop) setError("Could not tailor your resume. Try again in a moment.");
+      }
+    })();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [id, goalId]);
+
+  const name = company.status === "ready" && company.data ? company.data.name : "this company";
+  if (error) return <p className="text-sm text-danger">{error}</p>;
+  if (found?.status === "failed") {
+    return found.error === "no_resume" ? (
+      <EmptyBlock
+        title="Upload your resume first"
+        action={
+          <Button href="/profile" variant="quiet" size="sm">
+            Open your profile
+          </Button>
+        }
+      >
+        Tailoring works from the words on your resume, and nothing is invented.
+      </EmptyBlock>
+    ) : (
+      <p className="text-sm text-danger">Could not tailor your resume. Try again in a moment.</p>
+    );
+  }
+  if (!found?.result) {
+    return (
+      <p role="status" className="text-sm text-ink-muted">
+        Reading the role at {name} and your resume. This takes about half a minute.
+      </p>
+    );
+  }
+  const r = found.result;
+  const data: TailorData = {
+    role: r.role,
+    requirements: r.requirements.map((q) => ({ ...q, source: "told" })),
+    changes: r.changes.map((c, i) => ({ id: `c${i}`, ...c })),
+  };
+  return <Body id={id} name={name} data={data} />;
+}
+
 export function TailorPage({ id }: { id: string }) {
+  if (LIVE) {
+    return (
+      <Screen what="the tailoring page">
+        <LiveTailor id={id} />
+      </Screen>
+    );
+  }
   const company = companyById(id);
   return (
     <Screen what="the tailoring page">
       {company ? (
-        <Body key={company.id} company={company} />
+        <Body
+          key={company.id}
+          id={company.id}
+          name={company.name}
+          data={TAILOR[company.id] ?? fallback(company)}
+        />
       ) : (
         <EmptyBlock
           title="We could not find this company"
