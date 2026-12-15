@@ -1,4 +1,5 @@
-import type { AskMessage, AskThread } from "./types";
+import { applyAskEvent, emptyLiveAnswer, type AskEvent } from "./live";
+import type { AskBlock, AskConfirm, AskMessage, AskThread } from "./types";
 
 /** A thread as the server lists it (GET /api/ask/threads). */
 export interface ServerThread {
@@ -10,6 +11,18 @@ export interface ServerThread {
 export interface HistoryItem {
   role: "user" | "assistant";
   text: string;
+  /** The cards the answer showed, as the live events that made them, plus their outcome. */
+  cards?: (AskEvent & { decided?: AskConfirm["decided"] })[];
+}
+
+function cardBlocks(cards: NonNullable<HistoryItem["cards"]>): AskBlock[] {
+  const blocks = cards.reduce(applyAskEvent, emptyLiveAnswer()).blocks;
+  const decided = new Map(cards.map((c) => [c.approval_id, c.decided]));
+  return blocks.map((b) =>
+    b.kind === "confirm" && decided.get(b.confirm.approvalId)
+      ? { ...b, confirm: { ...b.confirm, decided: decided.get(b.confirm.approvalId) } }
+      : b,
+  );
 }
 
 /** The browser's threads plus any only the server has (started on another
@@ -35,7 +48,13 @@ export function historyMessages(items: HistoryItem[]): AskMessage[] {
       : {
           id: `h${i}`,
           role: "assistant",
-          answer: { blocks: [{ kind: "text", text: item.text }], followUps: [] },
+          answer: {
+            blocks: [
+              ...(item.text ? [{ kind: "text" as const, text: item.text }] : []),
+              ...cardBlocks(item.cards ?? []),
+            ],
+            followUps: [],
+          },
         },
   );
 }

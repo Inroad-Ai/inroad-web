@@ -34,6 +34,40 @@ describe("historyMessages", () => {
   });
 });
 
+describe("historyMessages with cards", () => {
+  it("shows the draft and approval cards an answer showed, with their outcome", () => {
+    const [, answer] = historyMessages([
+      { role: "user", text: "Reach out at MOZN" },
+      {
+        role: "assistant",
+        text: "Here is a draft.",
+        cards: [
+          {
+            type: "block",
+            block: { kind: "draft", subject: "Hi", body: "Hello Ahmed", personName: "Ahmed" },
+          },
+          {
+            type: "approval.required",
+            approval_id: "a1",
+            block: { title: "Keep it", detail: "In Review", action: "save_draft" },
+            decided: "approve",
+          },
+          {
+            type: "approval.required",
+            approval_id: "a2",
+            block: { title: "Keep it", detail: "In Review", action: "save_draft" },
+            decided: "expired",
+          },
+        ],
+      },
+    ]);
+    const blocks = answer.answer?.blocks ?? [];
+    expect(blocks.map((b) => b.kind)).toEqual(["text", "draft", "confirm", "confirm"]);
+    const decided = blocks.flatMap((b) => (b.kind === "confirm" ? [b.confirm.decided] : []));
+    expect(decided).toEqual(["approve", "expired"]);
+  });
+});
+
 describe("applyPlanEvent", () => {
   it("follows each mission from start to finish, then the plan's end", () => {
     let p = emptyPlanProgress();

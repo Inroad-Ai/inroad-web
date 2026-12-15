@@ -34,7 +34,7 @@ export interface AskConfirm {
   detail: string;
   action: string;
   /** Set once the person answered, so the card shows the outcome instead of buttons. */
-  decided?: "approve" | "reject";
+  decided?: "approve" | "reject" | "expired";
 }
 
 /** One tool call shown live in the answer: "Searching our company data…" then "Found 24". */

@@ -184,7 +184,11 @@ function ConfirmCard({
       {confirm.detail ? <p className="mt-1 text-sm text-ink-muted">{confirm.detail}</p> : null}
       {confirm.decided ? (
         <p className="mt-3 text-xs text-ink-muted">
-          {confirm.decided === "approve" ? "Approved." : "Left as it was."}
+          {confirm.decided === "approve"
+            ? "Approved."
+            : confirm.decided === "expired"
+              ? "This expired before it was answered. Ask again to redo it."
+              : "Left as it was."}
         </p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
