@@ -1,6 +1,6 @@
 import { API_MODE, type ApiMode } from "@/lib/api-client/mode";
 
-export type DataEntity = "companies" | "people";
+export type DataEntity = "companies" | "people" | "founder";
 
 /** One flag per entity, so a screen can move to the real API on its own.
  * Unset follows NEXT_PUBLIC_API_MODE. Each flag must be read as a literal
@@ -8,6 +8,7 @@ export type DataEntity = "companies" | "people";
 const FLAGS: Record<DataEntity, string | undefined> = {
   companies: process.env.NEXT_PUBLIC_DATA_COMPANIES,
   people: process.env.NEXT_PUBLIC_DATA_PEOPLE,
+  founder: process.env.NEXT_PUBLIC_DATA_FOUNDER,
 };
 
 export function dataSource(entity: DataEntity): ApiMode {

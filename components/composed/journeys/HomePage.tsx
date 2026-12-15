@@ -7,6 +7,7 @@ import { useState } from "react";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
+import { FounderToday } from "@/components/composed/journeys/founder/live/FounderToday";
 import { Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -144,13 +145,15 @@ function HomeBody() {
 
   const cfg = JOURNEY_CONFIG[journey];
   const live = dataSource("companies") === "live";
+  const liveFounder = active?.journey === "founder" && dataSource("founder") === "live";
   const today = useToday();
   const rows = live ? [] : HOME_ROWS[journey];
   const side = HOME_SIDE[journey];
-  const nudge = NUDGES[journey];
+  // A live founder already sees their next step, so the fixed reminder would repeat or contradict it.
+  const nudge = liveFounder ? null : NUDGES[journey];
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
-  if (live && hasGoal && journey !== "job_seeker" && !showAdd) {
+  if (live && hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
     return <JourneyHome goal={active} journey={journey} />;
   }
 
@@ -186,7 +189,9 @@ function HomeBody() {
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {live ? (
+        {liveFounder ? (
+          <FounderToday key={active.id} goalId={active.id} />
+        ) : live ? (
           <div>
             <MatchStatus />
             <ProfileNudges />
@@ -229,7 +234,7 @@ function HomeBody() {
         )}
       </div>
 
-      {!dismissed.includes(nudge.id) ? (
+      {nudge && !dismissed.includes(nudge.id) ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-raised px-4 py-3">
           <p className="text-sm text-ink">{nudge.text}</p>
           <div className="flex gap-2">

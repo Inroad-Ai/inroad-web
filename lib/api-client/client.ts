@@ -1586,20 +1586,6 @@ export async function renameGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
-/** Replaces a goal's details. Send the whole intent, not one part of it. */
-export async function saveGoalIntent(
-  goalId: string,
-  intent: Record<string, unknown>,
-  accessToken: string,
-): Promise<GoalRow> {
-  const result = await client.PATCH("/api/goals/{goal_id}", {
-    params: { path: { goal_id: goalId } },
-    body: { intent },
-    headers: authHeaders(accessToken),
-  });
-  return unwrap(result, ONBOARDING_UNREACHABLE);
-}
-
 export async function setGoalState(
   goalId: string,
   action: "pause" | "resume" | "done",
@@ -1614,4 +1600,60 @@ export async function setGoalState(
         ? await client.POST("/api/goals/{goal_id}/resume", { params, headers })
         : await client.POST("/api/goals/{goal_id}/done", { params, headers });
   return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+// --- founder journey ---
+
+export type FounderRun = components["schemas"]["FounderRun"];
+export type FounderCustomer = components["schemas"]["Customer"];
+
+const FOUNDER_UNREACHABLE = "Could not reach the customer search.";
+
+export async function fetchGoalRow(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<GoalRow> {
+  const result = await client.GET("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+/** Parts left out of `intent` keep what is saved. */
+export async function saveGoalIntent(
+  goalId: string,
+  intent: Record<string, unknown>,
+  accessToken: string,
+): Promise<GoalRow> {
+  const result = await client.PATCH("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    body: { intent },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+/** Starts a search for the goal's saved product, or returns the one already running. */
+export async function startCustomerSearch(goalId: string, accessToken: string): Promise<void> {
+  const result = await client.POST("/api/goals/{goal_id}/founder/customers", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function fetchLatestCustomerSearch(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderRun> {
+  const result = await client.GET("/api/goals/{goal_id}/founder/customers/latest", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
 }

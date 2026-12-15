@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -18,21 +17,8 @@ export function JourneyHome({
   journey,
 }: {
   goal: Goal | undefined;
-  journey: "founder" | "explore" | "meet_people";
+  journey: "explore" | "meet_people";
 }) {
-  if (journey === "founder") {
-    return (
-      <div>
-        <PageTitle title="Your product" sub={goal?.text ?? ""} />
-        <Notice tone="neutral" boxed>
-          Describe your product once and every search uses it. Customer search starts after that.
-        </Notice>
-        <Button href="/product" className="mt-5">
-          Open your product
-        </Button>
-      </div>
-    );
-  }
   const explore = journey === "explore";
   const answer = explore ? text(goal, "industry") : text(goal, "who");
   const why = text(goal, "why");

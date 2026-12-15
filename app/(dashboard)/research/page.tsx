@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { NotOpenYet } from "@/components/composed/screen/NotOpenYet";
 
 import { ByJourney } from "@/components/composed/journeys/hosts/ByJourney";
 import { FounderResearch } from "@/components/composed/journeys/founder/FounderResearch";
@@ -10,11 +9,7 @@ export default function ResearchPage() {
     <Suspense>
       <ByJourney
         views={{
-          founder: (
-            <NotOpenYet title="Discover">
-              <FounderResearch />
-            </NotOpenYet>
-          ),
+          founder: <FounderResearch />,
           job_seeker: <JobSeekerDiscover />,
         }}
         redirect={{ explore: "/explore", meet_people: "/contacts" }}

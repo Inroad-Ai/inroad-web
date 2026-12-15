@@ -1,0 +1,255 @@
+/** The product a founder saves on the goal, and the form that edits it. */
+
+export type ProductKind = "software" | "physical" | "service";
+export type CustomerKind = "company" | "place" | "community" | "person";
+export type Scope = "worldwide" | "countries" | "cities";
+export type ExcludeKind = "giants" | "chains" | "agencies" | "competitors" | "government";
+
+/** Mirrors FounderIntent in inroad-api, which the schema shows only as an object. */
+export interface FounderIntent {
+  product: {
+    name: string;
+    website: string | null;
+    one_liner: string;
+    description: string;
+    category: string;
+    features: string[];
+    works_with: string[];
+    price: string | null;
+    kind: ProductKind;
+  } | null;
+  customer_types: {
+    id: string;
+    kind: CustomerKind;
+    name: string;
+    description: string;
+    signals: string[];
+    buyer_titles: string[];
+  }[];
+  where: { scope: Scope; countries: string[]; cities: string[] } | null;
+  exclude: { companies: string[]; kinds: ExcludeKind[] };
+}
+
+export interface CustomerTypeForm {
+  /** Tells rows apart on screen. Never sent. */
+  key: string;
+  /** Empty until the type is first saved. Results point to it, so a rename keeps it. */
+  id: string;
+  kind: CustomerKind;
+  name: string;
+  description: string;
+  /** One per line. */
+  signals: string;
+  buyerTitles: string[];
+}
+
+export interface ProductForm {
+  name: string;
+  website: string;
+  oneLiner: string;
+  description: string;
+  category: string;
+  kind: ProductKind;
+  price: string;
+  features: string[];
+  worksWith: string[];
+  customerTypes: CustomerTypeForm[];
+  scope: Scope;
+  countries: string[];
+  cities: string[];
+  excludeCompanies: string[];
+  excludeKinds: ExcludeKind[];
+}
+
+export const MAX_CUSTOMER_TYPES = 6;
+const MAX_SIGNALS = 10;
+const SHORT = 200;
+const LONG = 4000;
+
+let typeCount = 0;
+
+export function emptyCustomerType(): CustomerTypeForm {
+  typeCount += 1;
+  return {
+    key: `new-${typeCount}`,
+    id: "",
+    kind: "company",
+    name: "",
+    description: "",
+    signals: "",
+    buyerTitles: [],
+  };
+}
+
+export function formFrom(intent: FounderIntent): ProductForm {
+  const { product, where, exclude } = intent;
+  return {
+    name: product?.name ?? "",
+    website: product?.website ?? "",
+    oneLiner: product?.one_liner ?? "",
+    description: product?.description ?? "",
+    category: product?.category ?? "",
+    kind: product?.kind ?? "software",
+    price: product?.price ?? "",
+    features: product?.features ?? [],
+    worksWith: product?.works_with ?? [],
+    customerTypes: intent.customer_types.length
+      ? intent.customer_types.map((type) => ({
+          key: type.id,
+          id: type.id,
+          kind: type.kind,
+          name: type.name,
+          description: type.description,
+          signals: type.signals.join("\n"),
+          buyerTitles: type.buyer_titles,
+        }))
+      : [emptyCustomerType()],
+    scope: where?.scope ?? "worldwide",
+    countries: where?.countries ?? [],
+    cities: where?.cities ?? [],
+    excludeCompanies: exclude.companies,
+    excludeKinds: exclude.kinds,
+  };
+}
+
+/** Accepts "yourproduct.com" as people type it. Null when it is not a web address. */
+export function websiteFrom(typed: string): string | null {
+  const text = typed.trim();
+  if (/\s/.test(text)) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+    const isWeb = url.protocol === "https:" || url.protocol === "http:";
+    return isWeb && url.hostname.includes(".") ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const lines = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+/** One entry per comma or line, without repeats. */
+export function splitList(values: string[]): string[] {
+  const parts = values.flatMap((value) => value.split(/[,\n]/)).map((part) => part.trim());
+  return [...new Set(parts.filter(Boolean))];
+}
+
+/** An id the API accepts: lowercase letters, digits and dashes, at most 40. */
+function typeId(name: string, taken: Set<string>): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 36)
+      .replace(/-+$/, "") || "customers";
+  let id = base;
+  for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
+  return id;
+}
+
+export type FormErrors = Record<string, string>;
+
+/** What to fix before saving, by field. Customer type fields are `type.<key>.<field>`. */
+export function checkForm(form: ProductForm): FormErrors {
+  const errors: FormErrors = {};
+  const need = (field: string, value: string, max: number, message: string) => {
+    if (!value.trim()) errors[field] = message;
+    else if (value.trim().length > max) errors[field] = `Keep this under ${max} characters.`;
+  };
+  const eachShort = (field: string, values: string[], most: number) => {
+    if (values.length > most) errors[field] = `Add at most ${most}.`;
+    else if (values.some((value) => value.length > SHORT)) {
+      errors[field] = `Keep each one under ${SHORT} characters.`;
+    }
+  };
+
+  need("name", form.name, 120, "Add the product's name.");
+  need("oneLiner", form.oneLiner, 300, "Say what it does in one sentence.");
+  need("description", form.description, LONG, "Describe the product in a few sentences.");
+  need("category", form.category, SHORT, "Say what kind of product it is.");
+  if (form.website.trim() && !websiteFrom(form.website)) {
+    errors.website = "This does not look like a web address.";
+  }
+  if (form.price.trim().length > SHORT) errors.price = `Keep this under ${SHORT} characters.`;
+  eachShort("features", form.features, 30);
+  eachShort("worksWith", form.worksWith, 30);
+
+  if (form.customerTypes.length === 0) errors.customerTypes = "Add at least one kind of customer.";
+  for (const type of form.customerTypes) {
+    const at = (field: string) => `type.${type.key}.${field}`;
+    need(at("name"), type.name, SHORT, "Name this kind of customer.");
+    need(at("description"), type.description, LONG, "Say who they are.");
+    const signals = lines(type.signals);
+    if (signals.length === 0) errors[at("signals")] = "Add at least one sign that they need it.";
+    else eachShort(at("signals"), signals, MAX_SIGNALS);
+    eachShort(at("buyerTitles"), type.buyerTitles, 10);
+  }
+
+  if (form.scope !== "worldwide" && form.countries.length === 0) {
+    errors.countries =
+      form.scope === "cities" ? "Pick the country of those cities." : "Pick at least one country.";
+  } else if (form.countries.length > 30) errors.countries = "Pick at most 30 countries.";
+  if (form.scope === "cities") {
+    if (form.cities.length === 0) errors.cities = "Add at least one city.";
+    else eachShort("cities", form.cities, 20);
+  }
+  eachShort("excludeCompanies", form.excludeCompanies, 100);
+  return errors;
+}
+
+/** Call only with a form that checkForm found nothing wrong with. */
+export function intentFrom(form: ProductForm): FounderIntent {
+  const taken = new Set(form.customerTypes.map((type) => type.id).filter(Boolean));
+  return {
+    product: {
+      name: form.name.trim(),
+      website: form.website.trim() ? websiteFrom(form.website) : null,
+      one_liner: form.oneLiner.trim(),
+      description: form.description.trim(),
+      category: form.category.trim(),
+      features: form.features,
+      works_with: form.worksWith,
+      price: form.price.trim() || null,
+      kind: form.kind,
+    },
+    customer_types: form.customerTypes.map((type) => {
+      const id = type.id || typeId(type.name, taken);
+      taken.add(id);
+      return {
+        id,
+        kind: type.kind,
+        name: type.name.trim(),
+        description: type.description.trim(),
+        signals: lines(type.signals),
+        buyer_titles: type.buyerTitles,
+      };
+    }),
+    where: {
+      scope: form.scope,
+      countries: form.scope === "worldwide" ? [] : form.countries,
+      cities: form.scope === "cities" ? form.cities : [],
+    },
+    exclude: { companies: form.excludeCompanies, kinds: form.excludeKinds },
+  };
+}
+
+/** A goal saved before any product has no parts yet. */
+export function intentOf(saved: Record<string, unknown>): FounderIntent {
+  const intent = saved as Partial<FounderIntent>;
+  return {
+    product: intent.product ?? null,
+    customer_types: intent.customer_types ?? [],
+    where: intent.where ?? null,
+    exclude: {
+      companies: intent.exclude?.companies ?? [],
+      kinds: intent.exclude?.kinds ?? [],
+    },
+  };
+}
+
+export const isComplete = (intent: FounderIntent): boolean =>
+  Boolean(intent.product && intent.customer_types.length > 0 && intent.where);

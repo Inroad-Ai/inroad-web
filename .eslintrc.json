@@ -32,7 +32,7 @@
         "components/composed/journeys/founder/FounderCustomers.tsx",
         "components/composed/journeys/founder/FounderPeople.tsx",
         "components/composed/journeys/founder/FounderResearch.tsx",
-        "components/composed/journeys/founder/ProductPageSample.tsx",
+        "components/composed/journeys/founder/ProductPage.tsx",
         "components/composed/journeys/founder/ProjectPage.tsx",
         "components/composed/journeys/jobseeker/PrepPage.tsx",
         "components/composed/journeys/jobseeker/TailorPage.tsx",

@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Provenance } from "@/components/ui/Provenance";
+import { dataSource } from "@/lib/data/flags";
 import { ago } from "@/lib/workspace/dates";
 import { companyById } from "@/lib/workspace/fixtures";
 import {
@@ -24,6 +25,8 @@ import {
   type CompetitorChange,
 } from "@/lib/workspace/fixtures/founder";
 import { useUserState } from "@/lib/workspace/store";
+
+import { LiveCompetitorsPage } from "./live/LiveCompetitorsPage";
 
 interface Extra {
   name: string;
@@ -244,6 +247,7 @@ function CompetitorsBody() {
 }
 
 export function CompetitorsPage() {
+  if (dataSource("founder") === "live") return <LiveCompetitorsPage />;
   return (
     <Screen what="your competitors">
       <CompetitorsBody />

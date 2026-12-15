@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { Tabs } from "@/components/ui/Tabs";
+import { dataSource } from "@/lib/data/flags";
 import { ago } from "@/lib/workspace/dates";
 import { personById } from "@/lib/workspace/fixtures";
 import {
@@ -21,6 +22,8 @@ import {
 } from "@/lib/workspace/fixtures/founder";
 import { useUserState } from "@/lib/workspace/store";
 import type { Person } from "@/lib/workspace/types";
+
+import { LivePeoplePage } from "./live/LiveSoonPages";
 
 const TABS = (Object.keys(FOUNDER_GROUPS) as FounderTab[]).map((id) => ({
   id,
@@ -249,6 +252,7 @@ function PeopleBody() {
 }
 
 export function FounderPeople() {
+  if (dataSource("founder") === "live") return <LivePeoplePage />;
   return (
     <Screen what="founders and contacts">
       <Suspense>
