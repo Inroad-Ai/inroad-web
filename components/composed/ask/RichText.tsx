@@ -33,7 +33,20 @@ export function RichText({ text }: { text: string }) {
   return (
     <div className="grid gap-2 text-sm text-ink">
       {parseRichText(text).map((block, i) =>
-        block.kind === "list" ? (
+        block.kind === "heading" ? (
+          <p key={i} className="mt-1 font-sans-semibold">
+            <Inline text={block.text} />
+          </p>
+        ) : block.kind === "quote" ? (
+          <blockquote key={i} className="border-l-2 border-line-strong pl-3 text-ink-muted">
+            {block.lines.map((line, j) => (
+              <Fragment key={j}>
+                {j > 0 ? <br /> : null}
+                <Inline text={line} />
+              </Fragment>
+            ))}
+          </blockquote>
+        ) : block.kind === "list" ? (
           <ul key={i} className="grid list-disc gap-1 pl-5">
             {block.items.map((item, j) => (
               <li key={j}>

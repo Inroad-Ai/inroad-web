@@ -12,6 +12,16 @@ describe("parseRichText", () => {
   });
 });
 
+describe("parseRichText headings and quotes", () => {
+  it("reads # headings and > quoted lines instead of showing the marks", () => {
+    expect(parseRichText("### Approach\n- One\n\n> Hi Ahmed,\n>\n> Thanks.")).toEqual([
+      { kind: "heading", text: "Approach" },
+      { kind: "list", items: ["One"] },
+      { kind: "quote", lines: ["Hi Ahmed,", "", "Thanks."] },
+    ]);
+  });
+});
+
 describe("parseInline", () => {
   it("reads bold and http(s) links, and leaves anything else as text", () => {
     expect(parseInline("Write to **Ali** on [LinkedIn](https://linkedin.com/in/ali) now")).toEqual([

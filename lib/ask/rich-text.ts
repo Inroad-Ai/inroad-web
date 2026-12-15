@@ -1,8 +1,12 @@
 /** The small part of markdown Ask Inroad's answers use: paragraphs, "- "
- * bullet lists, **bold** and [text](https://...) links. Parsed to data and
+ * bullet lists, # headings, > quotes, **bold** and [text](https://...) links. Parsed to data and
  * rendered as React elements, never as HTML, so nothing in an answer runs. */
 
-export type Block = { kind: "paragraph"; lines: string[] } | { kind: "list"; items: string[] };
+export type Block =
+  | { kind: "paragraph"; lines: string[] }
+  | { kind: "list"; items: string[] }
+  | { kind: "heading"; text: string }
+  | { kind: "quote"; lines: string[] };
 
 export type Inline =
   | { kind: "text"; text: string }
@@ -10,6 +14,8 @@ export type Inline =
   | { kind: "link"; text: string; href: string };
 
 const BULLET = /^\s*[-*•]\s+/;
+const HEADING = /^#{1,6}\s+/;
+const QUOTE = /^>\s?/;
 
 export function parseRichText(source: string): Block[] {
   const blocks: Block[] = [];
@@ -18,6 +24,12 @@ export function parseRichText(source: string): Block[] {
     const last = blocks[blocks.length - 1];
     if (!line.trim()) {
       blocks.push({ kind: "paragraph", lines: [] });
+    } else if (HEADING.test(line)) {
+      blocks.push({ kind: "heading", text: line.replace(HEADING, "") });
+    } else if (QUOTE.test(line)) {
+      const text = line.replace(QUOTE, "");
+      if (last?.kind === "quote") last.lines.push(text);
+      else blocks.push({ kind: "quote", lines: [text] });
     } else if (BULLET.test(line)) {
       const item = line.replace(BULLET, "");
       if (last?.kind === "list") last.items.push(item);
@@ -28,7 +40,9 @@ export function parseRichText(source: string): Block[] {
       blocks.push({ kind: "paragraph", lines: [line] });
     }
   }
-  return blocks.filter((b) => (b.kind === "list" ? b.items.length : b.lines.length));
+  return blocks.filter((b) =>
+    b.kind === "list" ? b.items.length : b.kind === "heading" ? b.text : b.lines.length,
+  );
 }
 
 const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
