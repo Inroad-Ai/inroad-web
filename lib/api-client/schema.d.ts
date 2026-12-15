@@ -2544,6 +2544,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journey-recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recommend */
+        post: operations["recommend_api_journey_recommendation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/job-seeker/match": {
         parameters: {
             query?: never;
@@ -5120,6 +5137,22 @@ export interface components {
              */
             available: boolean;
         };
+        /**
+         * RecommendIn
+         * @description What they want and who they are, in their words; either is enough.
+         */
+        RecommendIn: {
+            /**
+             * Goal
+             * @default
+             */
+            goal: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
+        };
         /** RefreshRequest */
         RefreshRequest: {
             /** Refresh Token */
@@ -5740,6 +5773,8 @@ export interface components {
             max_sequence_index: number;
             /** Opportunity Alerts Enabled */
             opportunity_alerts_enabled: boolean;
+            /** Daily Review Enabled */
+            daily_review_enabled: boolean;
         };
         /**
          * UserSettingsUpdate
@@ -5749,6 +5784,8 @@ export interface components {
             follow_up_cadence?: components["schemas"]["FollowUpCadence"] | null;
             /** Opportunity Alerts Enabled */
             opportunity_alerts_enabled?: boolean | null;
+            /** Daily Review Enabled */
+            daily_review_enabled?: boolean | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -11203,6 +11240,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommend_api_journey_recommendation_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

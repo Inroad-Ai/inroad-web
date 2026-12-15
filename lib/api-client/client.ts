@@ -1015,6 +1015,24 @@ export async function readIndustry(jobId: string, accessToken: string): Promise<
   return unwrap(result, OUTREACH_UNREACHABLE) as IndustryJob;
 }
 
+/** Which path fits a sentence about what someone wants, recommended by inroad-agents. */
+export interface JourneyRecommendation {
+  journey: "job_seeker" | "founder" | "explore" | "meet_people" | null;
+  clear: boolean;
+  reason: string;
+}
+
+export async function recommendJourney(
+  answers: { goal: string; about?: string },
+  accessToken: string,
+): Promise<JourneyRecommendation> {
+  const result = await client.POST("/api/journey-recommendation", {
+    body: { goal: answers.goal, about: answers.about ?? "" },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as JourneyRecommendation;
+}
+
 // --- settings ---
 
 const SETTINGS_UNREACHABLE = "Could not reach the settings service.";

@@ -406,7 +406,14 @@ export function OnboardingFlow() {
           </Button>
         }
       >
-        <StepPath suggested={suggested} busy={busy} error={error} onChoose={chooseJourney} />
+        <StepPath
+          suggested={suggested}
+          about={draft.about}
+          goal={draft.goal}
+          busy={busy}
+          error={error}
+          onChoose={chooseJourney}
+        />
       </OnboardingFrame>
     );
   }
