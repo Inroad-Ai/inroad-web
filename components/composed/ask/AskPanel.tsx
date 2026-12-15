@@ -295,7 +295,7 @@ function AnswerView({
             <p className="mt-2 text-sm font-sans-semibold text-ink">{block.subject}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{block.body}</p>
             <p className="mt-3 text-xs text-ink-muted">
-              Approve below to keep it in Review. Nothing is sent from here.
+              Nothing is sent until you press Send it below.
             </p>
           </div>
         ) : block.kind === "project" ? (
