@@ -970,6 +970,51 @@ export async function latestFounderBrief(accessToken: string): Promise<FounderBr
   }
 }
 
+/** An industry as inroad-agents' Industry Mapper reads it from our own data. */
+export interface IndustryMap {
+  industry: string;
+  companies: {
+    name: string;
+    domain: string;
+    industry: string | null;
+    country: string | null;
+    open_jobs: number;
+  }[];
+  sub_areas: { name: string; count: number }[];
+  roles: { title: string; count: number }[];
+  hiring: { title: string; company: string; url: string | null; locations: string[] }[];
+  movement: {
+    company: string;
+    text: string;
+    amount_usd: number | null;
+    date: string | null;
+  }[];
+  investors: { name: string; portfolio_url: string | null; backs: string[] }[];
+  primer: string;
+}
+
+export interface IndustryJob {
+  job_id?: string;
+  status: "running" | "done" | "failed";
+  result?: IndustryMap;
+}
+
+export async function startIndustry(industry: string, accessToken: string): Promise<IndustryJob> {
+  const result = await client.POST("/api/industries", {
+    body: { industry },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as IndustryJob;
+}
+
+export async function readIndustry(jobId: string, accessToken: string): Promise<IndustryJob> {
+  const result = await client.GET("/api/industries/{job_id}", {
+    params: { path: { job_id: jobId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as IndustryJob;
+}
+
 // --- settings ---
 
 const SETTINGS_UNREACHABLE = "Could not reach the settings service.";
