@@ -718,6 +718,17 @@ export async function fetchOutreachDrafts(
   return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft[];
 }
 
+export type WaitingDraft = components["schemas"]["WaitingDraft"];
+
+/** Every unsent draft for the current goal, with its person and company. */
+export async function fetchReviewQueue(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WaitingDraft[]> {
+  const result = await client.GET("/api/review", { headers: authHeaders(accessToken), signal });
+  return unwrap(result, OUTREACH_UNREACHABLE).items;
+}
+
 /** Queues a draft and returns its run (the one already in flight, if any);
  * poll getOutreachDraftRun for the drafts. Once it completes it replaces
  * whatever was at this sequence position, saved edits included.
