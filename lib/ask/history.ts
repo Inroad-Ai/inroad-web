@@ -40,15 +40,36 @@ export function historyMessages(items: HistoryItem[]): AskMessage[] {
   );
 }
 
-export type MissionState = "running" | "done" | "failed";
+export type MissionState = "pending" | "running" | "done" | "failed";
 
-export interface PlanProgress {
-  missions: { id: string; label: string; state: MissionState; summary: string | null }[];
-  /** The plan's final status, once it ended. */
-  finished: string | null;
+export interface PlanMission {
+  id: string;
+  label: string;
+  state: MissionState;
+  summary: string | null;
+  /** What this agent was asked to do, e.g. "roles: Data Scientist · country: DE". */
+  brief: string;
+  /** Missions whose results this one works from. */
+  after: string[];
 }
 
-export const emptyPlanProgress = (): PlanProgress => ({ missions: [], finished: null });
+export interface PlanProgress {
+  missions: PlanMission[];
+  /** The model that wrote the plan, or "playbook" for the default plan. */
+  plannedBy: string | null;
+  rationale: string | null;
+  /** The plan's final status, once it ended, and what it actually did. */
+  finished: string | null;
+  summary: string | null;
+}
+
+export const emptyPlanProgress = (): PlanProgress => ({
+  missions: [],
+  plannedBy: null,
+  rationale: null,
+  finished: null,
+  summary: null,
+});
 
 type PlanEvent = { type: string } & Record<string, unknown>;
 
@@ -56,27 +77,49 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 
 /** One event from /api/ask/plans/{id}/events applied to the plan's progress. */
 export function applyPlanEvent(progress: PlanProgress, event: PlanEvent): PlanProgress {
-  const id = text(event.mission_id);
-  const put = (state: MissionState, summary: string | null) => {
-    const mission = { id, label: text(event.label), state, summary };
-    const has = progress.missions.some((m) => m.id === id);
+  if (event.type === "plan.ready") {
+    const missions = Array.isArray(event.missions) ? event.missions : [];
     return {
       ...progress,
-      missions: has
-        ? progress.missions.map((m) => (m.id === id ? mission : m))
-        : [...progress.missions, mission],
+      plannedBy: text(event.planned_by) || null,
+      rationale: text(event.rationale) || null,
+      missions: missions.map((raw) => {
+        const m = (raw ?? {}) as Record<string, unknown>;
+        return {
+          id: text(m.id),
+          label: text(m.label),
+          state: "pending" as const,
+          summary: null,
+          brief: text(m.brief),
+          after: Array.isArray(m.after) ? m.after.map(text) : [],
+        };
+      }),
     };
-  };
-  switch (event.type) {
-    case "mission.started":
-      return put("running", null);
-    case "mission.completed":
-      return put("done", text(event.summary) || null);
-    case "mission.failed":
-      return put("failed", null);
-    case "plan.finished":
-      return { ...progress, finished: text(event.status) || "completed" };
-    default:
-      return progress;
   }
+  if (event.type === "plan.finished") {
+    return {
+      ...progress,
+      finished: text(event.status) || "completed",
+      summary: text(event.summary) || null,
+    };
+  }
+  const id = text(event.mission_id);
+  const states: Record<string, MissionState> = {
+    "mission.started": "running",
+    "mission.completed": "done",
+    "mission.failed": "failed",
+  };
+  const state = states[event.type];
+  if (!state || !id) return progress;
+  const summary = event.type === "mission.completed" ? text(event.summary) || null : null;
+  const known = progress.missions.find((m) => m.id === id);
+  const mission: PlanMission = known
+    ? { ...known, state, summary: summary ?? known.summary }
+    : { id, label: text(event.label), state, summary, brief: "", after: [] };
+  return {
+    ...progress,
+    missions: known
+      ? progress.missions.map((m) => (m.id === id ? mission : m))
+      : [...progress.missions, mission],
+  };
 }

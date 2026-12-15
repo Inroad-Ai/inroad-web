@@ -126,3 +126,15 @@ describe("toAnswer planId", () => {
     expect(toAnswer(live).planId).toBe("p-1");
   });
 });
+
+describe("project block", () => {
+  it("keeps a started project so the answer can link to it", () => {
+    const a = applyAskEvent(emptyLiveAnswer(), {
+      type: "block",
+      block: { kind: "project", projectId: "p-1", name: "Find 5 fintech companies" },
+    });
+    expect(a.blocks).toEqual([
+      { kind: "project", projectId: "p-1", name: "Find 5 fintech companies" },
+    ]);
+  });
+});

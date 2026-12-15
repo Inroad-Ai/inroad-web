@@ -55,11 +55,49 @@ describe("applyPlanEvent", () => {
       label: "Checking fit",
       reason: "x",
     });
-    expect(p.missions).toEqual([
+    expect(p.missions).toMatchObject([
       { id: "m1", label: "Finding open roles", state: "done", summary: "6 open roles found" },
       { id: "m2", label: "Checking fit", state: "failed", summary: null },
     ]);
     p = applyPlanEvent(p, { type: "plan.finished", status: "completed" });
     expect(p.finished).toBe("completed");
+  });
+});
+
+describe("applyPlanEvent with the plan up front", () => {
+  it("shows every mission before it runs, who planned it, and what each works from", () => {
+    let p = emptyPlanProgress();
+    p = applyPlanEvent(p, {
+      type: "plan.ready",
+      planned_by: "gemini:gemini-3.5-flash",
+      rationale: "Roles in Berlin, then healthcare companies",
+      missions: [
+        {
+          id: "m1",
+          agent: "role_scout",
+          label: "Finding open roles",
+          brief: "roles: Data Scientist",
+          after: [],
+        },
+        { id: "m2", agent: "fit_judge", label: "Checking fit", brief: "", after: ["m1"] },
+      ],
+    });
+    expect(p.plannedBy).toBe("gemini:gemini-3.5-flash");
+    expect(p.missions.map((m) => [m.id, m.state, m.after])).toEqual([
+      ["m1", "pending", []],
+      ["m2", "pending", ["m1"]],
+    ]);
+    p = applyPlanEvent(p, {
+      type: "mission.started",
+      mission_id: "m1",
+      label: "Finding open roles",
+    });
+    expect(p.missions[0]).toMatchObject({ state: "running", brief: "roles: Data Scientist" });
+    p = applyPlanEvent(p, {
+      type: "plan.finished",
+      status: "completed",
+      summary: "Saved 3 companies",
+    });
+    expect(p.summary).toBe("Saved 3 companies");
   });
 });

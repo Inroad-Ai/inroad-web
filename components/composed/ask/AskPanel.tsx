@@ -49,24 +49,46 @@ const THINK_MS = 650;
 // The API takes 8 to 64 letters, digits, - and _ as a thread id.
 const uid = () => crypto.randomUUID();
 
+/** A small status mark: a spinner while working, a check when done, a cross on failure. */
+function StepMark({ state }: { state: "pending" | "running" | "done" | "failed" }) {
+  if (state === "running") {
+    return (
+      <span
+        aria-label="Working"
+        className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-signal-amber border-t-transparent"
+      />
+    );
+  }
+  if (state === "pending") {
+    return <span aria-label="Waiting" className="h-2 w-2 shrink-0 rounded-full bg-ink/20" />;
+  }
+  return (
+    <span className={state === "done" ? "text-ink" : "text-rose-700"}>
+      <Ic n={state === "done" ? "check" : "x"} size="s" />
+    </span>
+  );
+}
+
 function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
-    <ol className="grid gap-1 text-xs text-ink-muted" aria-label="What Inroad did">
+    <ol className="grid gap-1.5 text-xs text-ink-muted" aria-label="What Inroad did">
       {steps.map((step, i) => (
-        <li key={i} className="flex items-center gap-2">
-          <Ic
-            n={step.state === "done" ? "check" : step.state === "failed" ? "x" : "search"}
-            size="s"
+        <li key={i} className="flex animate-fade-in items-center gap-2">
+          <StepMark
+            state={
+              step.state === "running" ? "running" : step.state === "failed" ? "failed" : "done"
+            }
           />
           <span className="text-ink">{step.label}</span>
-          <span>{step.state === "running" ? "…" : step.detail}</span>
+          <span>{step.state === "running" ? "working…" : step.detail}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/** A plan started from this answer, followed live: each mission as it starts and ends. */
+/** A plan started from this answer, followed live: who planned it, every agent's
+ * mission with what it was asked and which results it works from, then the outcome. */
 function PlanProgressView({ planId }: { planId: string }) {
   const [progress, setProgress] = useState<PlanProgress>(emptyPlanProgress);
   useEffect(() => {
@@ -82,21 +104,55 @@ function PlanProgressView({ planId }: { planId: string }) {
       stopped = true;
     };
   }, [planId]);
-  if (!progress.missions.length) return null;
+  const labels = new Map(progress.missions.map((m) => [m.id, m.label]));
+  const planner = progress.plannedBy
+    ? progress.plannedBy === "playbook"
+      ? "the default plan"
+      : progress.plannedBy.split(":").pop()
+    : null;
   return (
-    <div className="rounded-md border border-line p-3">
-      <p className="text-xs font-sans-semibold text-ink">
-        {progress.finished ? "Work finished" : "Working on it"}
-      </p>
-      <ol className="mt-2 grid gap-1 text-xs text-ink-muted" aria-label="Plan progress">
+    <div className="animate-fade-in rounded-md border border-line bg-surface p-4">
+      <div className="flex items-center gap-2">
+        {progress.finished ? null : <StepMark state="running" />}
+        <p className="text-sm font-sans-semibold text-ink">
+          {progress.finished ? "Inroad's agents finished" : "Inroad's agents are working"}
+        </p>
+      </div>
+      {planner ? (
+        <p className="mt-1 text-xs text-ink-muted">
+          Planned by {planner}
+          {progress.rationale ? `: ${progress.rationale}` : ""}
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-ink-muted">Planning the work…</p>
+      )}
+      <ol className="mt-3 grid gap-3" aria-label="Plan progress">
         {progress.missions.map((m) => (
-          <li key={m.id} className="flex items-center gap-2">
-            <Ic n={m.state === "done" ? "check" : m.state === "failed" ? "x" : "search"} size="s" />
-            <span className="text-ink">{m.label}</span>
-            <span>{m.state === "running" ? "…" : (m.summary ?? "")}</span>
+          <li key={m.id} className="flex animate-fade-in gap-3">
+            <span className="mt-0.5">
+              <StepMark state={m.state} />
+            </span>
+            <div className="min-w-0 flex-1 text-xs">
+              <p className={m.state === "pending" ? "text-ink-muted" : "text-ink"}>
+                <span className="font-sans-semibold">{m.label}</span>
+                {m.state === "running" ? <span className="text-ink-muted"> · working…</span> : null}
+                {m.summary ? <span className="text-ink-muted"> · {m.summary}</span> : null}
+              </p>
+              {m.brief ? <p className="mt-0.5 text-ink-muted">Asked for {m.brief}</p> : null}
+              {m.after.length ? (
+                <p className="mt-0.5 text-ink-muted">
+                  Works from: {m.after.map((id) => labels.get(id) ?? id).join(", ")}
+                </p>
+              ) : null}
+            </div>
           </li>
         ))}
       </ol>
+      {progress.summary ? (
+        <p role="status" className="mt-3 border-t border-line pt-3 text-sm text-ink">
+          {progress.summary}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -210,6 +266,24 @@ function AnswerView({
               </span>
             </div>
           </div>
+        ) : block.kind === "project" ? (
+          <Link
+            key={i}
+            href={`/projects/${block.projectId}`}
+            onClick={onClose}
+            className="flex items-center gap-3 rounded-md border border-ink bg-surface p-4 transition-colors duration-fast hover:bg-surface-raised"
+          >
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-signal-amber-subtle text-amber-ink">
+              <Ic n="clock" size="s" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-sans-semibold text-ink">{block.name}</span>
+              <span className="block text-xs text-ink-muted">
+                Project running: find, research, people, drafts. Follow it step by step.
+              </span>
+            </span>
+            <span className="text-xs text-ink underline underline-offset-4">Open</span>
+          </Link>
         ) : block.kind === "text" ? (
           <p key={i} className="whitespace-pre-wrap text-sm text-ink">
             {block.text}
@@ -662,7 +736,9 @@ export function AskPanel({
                 </Button>
               </div>
               <p className="mt-2 text-center text-2xs text-ink-faint">
-                Test mode: answers are written from sample data. Nothing is sent or changed.
+                {LIVE
+                  ? "Answers come from Inroad's company data and job index. Changes wait for your approval, and nothing is ever sent for you."
+                  : "Test mode: answers are written from sample data. Nothing is sent or changed."}
               </p>
             </div>
           </form>

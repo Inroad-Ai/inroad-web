@@ -22,7 +22,9 @@ export type AskBlock =
   /** Something that would contact a person. It only ever opens the draft for review. */
   | { kind: "approval"; approval: AskApproval }
   /** A change Inroad proposes (a goal, a priority order, a fact to remember, starting work). */
-  | { kind: "confirm"; confirm: AskConfirm };
+  | { kind: "confirm"; confirm: AskConfirm }
+  /** A project the agents started; the answer links to its page. */
+  | { kind: "project"; projectId: string; name: string };
 
 export interface AskConfirm {
   approvalId: string;

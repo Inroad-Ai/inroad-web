@@ -94,6 +94,15 @@ export function applyAskEvent(answer: LiveAnswer, event: AskEvent): LiveAnswer {
           ? { ...answer, blocks: [...answer.blocks, { kind: "items", items }] }
           : answer;
       }
+      if (block.kind === "project" && str(block.projectId)) {
+        return {
+          ...answer,
+          blocks: [
+            ...answer.blocks,
+            { kind: "project", projectId: str(block.projectId), name: str(block.name) },
+          ],
+        };
+      }
       if (block.kind === "text" && str(block.text)) {
         return { ...answer, blocks: [...answer.blocks, { kind: "text", text: str(block.text) }] };
       }
