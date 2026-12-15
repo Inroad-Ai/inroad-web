@@ -1,2 +1,5 @@
 . .husky/malware-scan.sh
+# Git hooks run without the shell's setup, so pnpm may not be on PATH (a user-prefix install
+# lives in ~/.npm-global/bin); look there before giving up.
+command -v pnpm >/dev/null 2>&1 || PATH="$HOME/.npm-global/bin:$PATH"
 pnpm typecheck
