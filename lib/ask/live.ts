@@ -70,6 +70,19 @@ export function applyAskEvent(answer: LiveAnswer, event: AskEvent): LiveAnswer {
           },
         ],
       };
+    case "tool.progress": {
+      const name = str(event.tool);
+      const at = answer.tools
+        .map((t) => t.tool === name && t.state === "running")
+        .lastIndexOf(true);
+      if (at < 0 || !str(event.detail)) return answer;
+      return {
+        ...answer,
+        tools: answer.tools.map((t, i) =>
+          i === at ? { ...t, steps: [...(t.steps ?? []), str(event.detail)] } : t,
+        ),
+      };
+    }
     case "tool.completed":
       return {
         ...answer,
@@ -93,6 +106,21 @@ export function applyAskEvent(answer: LiveAnswer, event: AskEvent): LiveAnswer {
         return items.length
           ? { ...answer, blocks: [...answer.blocks, { kind: "items", items }] }
           : answer;
+      }
+      if (block.kind === "draft" && str(block.body)) {
+        return {
+          ...answer,
+          blocks: [
+            ...answer.blocks,
+            {
+              kind: "draft",
+              subject: str(block.subject),
+              body: str(block.body),
+              personName: str(block.personName),
+              company: str(block.company),
+            },
+          ],
+        };
       }
       if (block.kind === "project" && str(block.projectId)) {
         return {

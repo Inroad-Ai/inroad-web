@@ -138,3 +138,42 @@ describe("project block", () => {
     ]);
   });
 });
+
+describe("reach-out events", () => {
+  it("keeps a long tool's steps under it as they arrive", () => {
+    let a = applyAskEvent(emptyLiveAnswer(), {
+      type: "tool.started",
+      tool: "research_company",
+      label: "Researching the company",
+      args_summary: "4impact.vc",
+    });
+    a = applyAskEvent(a, {
+      type: "tool.progress",
+      tool: "research_company",
+      detail: "Reading their website",
+    });
+    a = applyAskEvent(a, {
+      type: "tool.progress",
+      tool: "research_company",
+      detail: "People: 3 found",
+    });
+    expect(a.tools[0].steps).toEqual(["Reading their website", "People: 3 found"]);
+    expect(a.tools[0].state).toBe("running");
+  });
+
+  it("shows a written message as a draft card", () => {
+    const a = applyAskEvent(emptyLiveAnswer(), {
+      type: "block",
+      block: {
+        kind: "draft",
+        subject: "Hi",
+        body: "Hello Eva",
+        personName: "Eva",
+        company: "4impact",
+      },
+    });
+    expect(a.blocks).toEqual([
+      { kind: "draft", subject: "Hi", body: "Hello Eva", personName: "Eva", company: "4impact" },
+    ]);
+  });
+});

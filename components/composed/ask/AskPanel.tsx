@@ -73,14 +73,25 @@ function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
     <ol className="grid gap-1.5 text-xs text-ink-muted" aria-label="What Inroad did">
       {steps.map((step, i) => (
-        <li key={i} className="flex animate-fade-in items-center gap-2">
-          <StepMark
-            state={
-              step.state === "running" ? "running" : step.state === "failed" ? "failed" : "done"
-            }
-          />
-          <span className="text-ink">{step.label}</span>
-          <span>{step.state === "running" ? "working…" : step.detail}</span>
+        <li key={i} className="animate-fade-in">
+          <div className="flex items-center gap-2">
+            <StepMark
+              state={
+                step.state === "running" ? "running" : step.state === "failed" ? "failed" : "done"
+              }
+            />
+            <span className="text-ink">{step.label}</span>
+            <span>{step.state === "running" ? "working…" : step.detail}</span>
+          </div>
+          {step.steps?.length ? (
+            <ul className="ml-5 mt-1 grid gap-0.5 border-l border-line pl-3">
+              {step.steps.map((line, j) => (
+                <li key={j} className="animate-fade-in">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </li>
       ))}
     </ol>
@@ -265,6 +276,19 @@ function AnswerView({
                 You approve every message. Nothing is sent from here.
               </span>
             </div>
+          </div>
+        ) : block.kind === "draft" ? (
+          <div key={i} className="animate-fade-in rounded-md border border-line bg-surface p-4">
+            <p className="flex items-center gap-2 text-xs text-ink-muted">
+              <Ic n="mail" size="s" />
+              Draft to {block.personName}
+              {block.company ? ` at ${block.company}` : ""}
+            </p>
+            <p className="mt-2 text-sm font-sans-semibold text-ink">{block.subject}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{block.body}</p>
+            <p className="mt-3 text-xs text-ink-muted">
+              Approve below to keep it in Review. Nothing is sent from here.
+            </p>
           </div>
         ) : block.kind === "project" ? (
           <Link

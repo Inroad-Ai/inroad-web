@@ -24,7 +24,9 @@ export type AskBlock =
   /** A change Inroad proposes (a goal, a priority order, a fact to remember, starting work). */
   | { kind: "confirm"; confirm: AskConfirm }
   /** A project the agents started; the answer links to its page. */
-  | { kind: "project"; projectId: string; name: string };
+  | { kind: "project"; projectId: string; name: string }
+  /** A message the agents wrote; an approval below keeps it in Review. */
+  | { kind: "draft"; subject: string; body: string; personName: string; company: string };
 
 export interface AskConfirm {
   approvalId: string;
@@ -41,6 +43,8 @@ export interface AskToolStep {
   label: string;
   detail: string;
   state: "running" | "done" | "failed";
+  /** What a long tool did along the way, e.g. "Reading their website". */
+  steps?: string[];
 }
 
 export interface AskAnswer {
