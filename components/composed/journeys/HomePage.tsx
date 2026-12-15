@@ -16,6 +16,7 @@ import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { dataSource } from "@/lib/data/flags";
 import { useMatch } from "@/lib/data/match";
+import { useLiveReview } from "@/lib/data/review";
 import { useToday } from "@/lib/data/today";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
@@ -95,7 +96,35 @@ function MatchStatus() {
   return null;
 }
 
+/** Drafts written for this goal (by a project, Ask or the daily review) that wait to be read. */
+function WaitingInReview() {
+  const review = useLiveReview();
+  const count = review.items.length;
+  if (!review.live || count === 0) return null;
+  const names = review.items
+    .slice(0, 3)
+    .map((d) => d.person_name)
+    .join(", ");
+  return (
+    <div className="mb-4 flex items-center justify-between gap-4 rounded-md border border-line-strong p-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-sans-semibold text-ink">
+          {count === 1 ? "1 message waits" : `${count} messages wait`} for you in Review
+        </p>
+        <p className="mt-1 text-sm text-ink-muted">
+          To {names}
+          {count > 3 ? ` and ${count - 3} more` : ""}. Nothing is sent until you send it.
+        </p>
+      </div>
+      <Button href="/messages/review" size="sm" className="shrink-0">
+        Read them
+      </Button>
+    </div>
+  );
+}
+
 function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
+  const waiting = useLiveReview().items.length;
   if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   if (state.status === "error") {
     return (
@@ -105,6 +134,7 @@ function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
     );
   }
   if (state.data.rows.length === 0) {
+    if (waiting > 0) return null;
     return (
       <div className="rounded-md border border-line p-4">
         <p className="font-sans-semibold text-ink">Nothing needs you today</p>
@@ -185,10 +215,14 @@ function HomeBody() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {liveFounder ? (
-          <FounderToday key={active.id} goalId={active.id} />
+          <div>
+            <WaitingInReview />
+            <FounderToday key={active.id} goalId={active.id} />
+          </div>
         ) : live ? (
           <div>
             <MatchStatus />
+            <WaitingInReview />
             <ProfileNudges />
             <TodayList state={today} />
           </div>
