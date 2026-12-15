@@ -11,6 +11,12 @@ import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useEmailDraft } from "@/lib/data/outreach";
 import { usePeople } from "@/lib/data/people";
+import { useLiveReview } from "@/lib/data/review";
+import type { Person } from "@/lib/workspace/types";
+
+/** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
+ * wrote, the details the waiting draft carries. */
+type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
 
 /** Write, edit, save to Gmail drafts and send, all against the real API. */
 export function LiveDraftEditor({
@@ -21,7 +27,18 @@ export function LiveDraftEditor({
   compact?: boolean;
 }) {
   const people = usePeople();
-  const person = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
+  const review = useLiveReview();
+  const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
+  const waiting = review.items.find((d) => d.person_id === personId);
+  const person: Recipient | undefined =
+    listed ??
+    (waiting
+      ? {
+          id: personId,
+          name: waiting.person_name,
+          headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain,
+        }
+      : undefined);
   const { phase, draft, error, generate, save, toGmailDrafts, send } = useEmailDraft(personId);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -33,7 +50,7 @@ export function LiveDraftEditor({
     setBody(draft?.body ?? "");
   }, [draft]);
 
-  if (people.status === "loading" || phase === "loading") {
+  if (people.status === "loading" || phase === "loading" || !review.loaded) {
     return <p className="text-sm text-ink-muted">Loading.</p>;
   }
   if (!person) {
@@ -69,9 +86,11 @@ export function LiveDraftEditor({
           ) : (
             <span className="text-ink-muted">
               No email yet.{" "}
-              <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
-                Look it up on their page
-              </Link>
+              {listed ? (
+                <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
+                  Look it up on their page
+                </Link>
+              ) : null}
             </span>
           )}
         </p>
