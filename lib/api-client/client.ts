@@ -31,6 +31,7 @@ import type {
 import { MOCK_MODE } from "@/lib/mock/config";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
+import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
 
@@ -1758,26 +1759,35 @@ export function streamPlanEvents(
   );
 }
 
-async function askJson(path: string, accessToken: string, method = "GET"): Promise<unknown> {
+async function askJson(
+  path: string,
+  accessToken: string,
+  method = "GET",
+  body?: unknown,
+): Promise<unknown> {
   let response: Response;
   try {
     response = await apiFetch(`${BASE_URL}${path}`, {
       method,
-      headers: authHeaders(accessToken),
+      headers:
+        body === undefined
+          ? authHeaders(accessToken)
+          : { ...authHeaders(accessToken), "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {
     throw new ApiError("Ask Inroad is unreachable right now.", 0);
   }
-  const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  const result: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(
-      describeFailure(response.status, body),
+      describeFailure(response.status, result),
       response.status,
-      errorEnvelope(body)?.code,
+      errorEnvelope(result)?.code,
     );
   }
-  return body;
+  return result;
 }
 
 /** The person's Ask threads kept on the server, newest first. */
@@ -1797,4 +1807,33 @@ export async function openAskThread(threadId: string, accessToken: string): Prom
 
 export async function deleteAskThread(threadId: string, accessToken: string): Promise<void> {
   await askJson(`/api/ask/threads/${encodeURIComponent(threadId)}`, accessToken, "DELETE");
+}
+
+/** Projects run by inroad-agents. Nothing is ever sent from a project. */
+export async function listProjects(accessToken: string): Promise<ServerProject[]> {
+  const body = (await askJson("/api/projects", accessToken)) as { items?: ServerProject[] };
+  return body?.items ?? [];
+}
+
+export async function startProject(
+  goalId: string,
+  request: string,
+  accessToken: string,
+): Promise<ServerProject> {
+  return (await askJson("/api/projects", accessToken, "POST", {
+    goal_id: goalId,
+    request,
+  })) as ServerProject;
+}
+
+export async function projectAction(
+  projectId: string,
+  action: "pause" | "resume" | "approve",
+  accessToken: string,
+): Promise<ServerProject> {
+  return (await askJson(
+    `/api/projects/${encodeURIComponent(projectId)}/${action}`,
+    accessToken,
+    "POST",
+  )) as ServerProject;
 }

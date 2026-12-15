@@ -25,6 +25,7 @@ export const STATUS_TONE: Record<Progress["status"], BadgeTone> = {
   waiting: "amber",
   paused: "neutral",
   done: "success",
+  failed: "rose",
 };
 
 const FILTERS: { id: Filter; label: string }[] = [
@@ -51,7 +52,7 @@ function ProjectsBody() {
       sentence: p.sentence,
       progress: progressOf(p, now),
     }));
-    const order = { waiting: 0, running: 1, paused: 2, done: 3 } as const;
+    const order = { waiting: 0, running: 1, paused: 2, done: 3, failed: 4 } as const;
     return own
       .filter((r) => filter === "all" || r.progress.status === filter)
       .filter((r) => `${r.name} ${r.sentence}`.toLowerCase().includes(query.trim().toLowerCase()))

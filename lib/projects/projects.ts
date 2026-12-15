@@ -1,3 +1,4 @@
+import { liveProgress, type ServerProject } from "./live";
 import type { JourneyKey } from "@/lib/workspace/types";
 
 /** Steps that read or draft run freely. Steps that act for the person ask first. */
@@ -23,6 +24,9 @@ export interface Project {
   pausedAt: number | null;
   /** Set when the person approved the drafts. */
   reviewedAt: number | null;
+  /** Live mode: the project as the server runs it, and the id it had before the server answered. */
+  live?: ServerProject;
+  clientId?: string;
 }
 
 export type StepState = "done" | "running" | "waiting" | "pending";
@@ -95,12 +99,13 @@ function activeMs(p: Project, now: number): number {
 
 export interface Progress {
   steps: { step: PlanStep; state: StepState }[];
-  /** Waiting for the person, running, paused or done. */
-  status: "running" | "waiting" | "paused" | "done";
+  /** Waiting for the person, running, paused, done, or (live only) failed. */
+  status: "running" | "waiting" | "paused" | "done" | "failed";
 }
 
 /** Where a project is at a moment in time. Pure, so the screen can recompute it every second. */
 export function progressOf(p: Project, now: number): Progress {
+  if (p.live) return liveProgress(p.live);
   const plan = planFor(p.journey);
   let remaining = activeMs(p, now) / 1000;
   const steps = plan.map((step) => {
@@ -136,4 +141,5 @@ export const STATUS_LABEL: Record<Progress["status"], string> = {
   waiting: "Waiting for you",
   paused: "Paused",
   done: "Done",
+  failed: "Stopped",
 };
