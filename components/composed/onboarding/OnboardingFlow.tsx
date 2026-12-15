@@ -30,7 +30,7 @@ import { requireAccessToken } from "@/lib/auth-native/browser";
 import { FEATURES } from "@/lib/features";
 
 import { OnboardingFrame } from "./OnboardingFrame";
-import { StepFound, type LookupState } from "./StepFound";
+import { StepFound, splitFullName, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepTell } from "./StepTell";
@@ -58,6 +58,8 @@ function splitName(name: string | null, email: string): [string, string] {
   const parts = (name ?? email.split("@")[0]).trim().split(/\s+/);
   return [parts[0] ?? "", parts.slice(1).join(" ")];
 }
+
+const hasFullName = (name: string | null) => splitFullName(name)[1] !== "";
 
 export function OnboardingFlow() {
   const router = useRouter();
@@ -212,10 +214,10 @@ export function OnboardingFlow() {
     if (!token || !me) return;
     await run(async () => {
       const stated = understood?.about.find((row) => row.label === "Name")?.value;
-      const fullName = draft.name ?? (stated && stated !== "Not stated" ? stated : null);
-      const [, last] = splitName(fullName, me.email);
-      if (!last) {
-        setError("Add your first and last name in your answer, so emails carry your full name.");
+      const fullName = draft.name?.trim() || (stated && stated !== "Not stated" ? stated : null);
+      if (!hasFullName(fullName)) {
+        go(1);
+        setError("Add your first and last name.");
         return;
       }
       const fields = understood?.fields;
@@ -272,13 +274,20 @@ export function OnboardingFlow() {
     if (!token || !me || finishing.current) return;
     const profile = profileFromDraft(me.email);
     if (!profile) {
-      go(3);
+      go(1);
+      setError("Add your first and last name.");
       return;
+    }
+    let sent = intent;
+    if (journey === "job_seeker") {
+      const role = typeof intent.target_role === "string" ? intent.target_role.trim() : "";
+      if (role) profile.target_roles = [role];
+      sent = {};
     }
     finishing.current = true;
     await run(async () => {
       try {
-        await completeOnboarding({ journey, profile, title: draft.goal, intent }, token);
+        await completeOnboarding({ journey, profile, title: draft.goal, intent: sent }, token);
       } catch (caught) {
         finishing.current = false;
         throw caught;
@@ -321,17 +330,18 @@ export function OnboardingFlow() {
   }
 
   if (step === 1) {
+    const named = hasFullName(draft.name);
     return (
       <OnboardingFrame
         step={1}
         width="wide"
         footer={
           <>
-            <Button variant="ghost" onClick={() => go(2)}>
-              Skip, I will fill it in myself
+            <Button variant="ghost" onClick={() => go(2)} disabled={!named}>
+              Skip
             </Button>
-            <Button onClick={() => go(2)} disabled={lookup === "down" || lookup === "nothing"}>
-              Yes, this is me
+            <Button onClick={() => go(2)} disabled={!named}>
+              Continue
             </Button>
           </>
         }
@@ -355,6 +365,11 @@ export function OnboardingFlow() {
             setLookup("found");
           }}
         />
+        {error ? (
+          <Notice boxed className="mt-6 max-w-xl">
+            {error}
+          </Notice>
+        ) : null}
       </OnboardingFrame>
     );
   }
@@ -435,6 +450,7 @@ export function OnboardingFlow() {
         <StepPath
           suggested={suggested}
           initialIntent={draft.confirmed?.intent ?? {}}
+          askJobTitle={(draft.confirmed?.fields.target_roles.length ?? 0) === 0}
           busy={busy}
           error={error}
           onChoose={chooseJourney}

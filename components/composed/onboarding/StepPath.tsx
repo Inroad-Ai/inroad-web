@@ -16,6 +16,11 @@ const MAX_ANSWER = 200;
 
 /** Journeys that need one more answer before the goal can be saved. */
 const QUESTIONS: Partial<Record<JourneyId, { key: string; label: string; hint: string }>> = {
+  job_seeker: {
+    key: "target_role",
+    label: "Which job title are you looking for?",
+    hint: "For example product designer or data analyst.",
+  },
   explore: {
     key: "industry",
     label: "Which industry do you want to explore?",
@@ -34,12 +39,14 @@ const text = (intent: PathIntent, key: string) =>
 export function StepPath({
   suggested: wanted,
   initialIntent,
+  askJobTitle,
   busy,
   error,
   onChoose,
 }: {
   suggested: JourneyId;
   initialIntent: PathIntent;
+  askJobTitle: boolean;
   busy: boolean;
   error: string | null;
   onChoose: (journey: JourneyId, intent: PathIntent) => void;
@@ -50,7 +57,7 @@ export function StepPath({
   const [answer, setAnswer] = useState(initialIntent);
 
   const choose = (id: JourneyId) => {
-    if (QUESTIONS[id]) setPicked(id);
+    if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) setPicked(id);
     else onChoose(id, {});
   };
 
