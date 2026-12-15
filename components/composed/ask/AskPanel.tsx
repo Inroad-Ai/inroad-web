@@ -185,7 +185,9 @@ function ConfirmCard({
       {confirm.decided ? (
         <p className="mt-3 text-xs text-ink-muted">
           {confirm.decided === "approve"
-            ? "Approved."
+            ? confirm.action === "send_message"
+              ? "You approved sending it."
+              : "Approved."
             : confirm.decided === "expired"
               ? "This expired before it was answered. Ask again to redo it."
               : "Left as it was."}
@@ -193,7 +195,7 @@ function ConfirmCard({
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={busy} onClick={() => onDecide?.(confirm, "approve")}>
-            Approve
+            {confirm.action === "send_message" ? "Send it" : "Approve"}
           </Button>
           <Button
             size="sm"
