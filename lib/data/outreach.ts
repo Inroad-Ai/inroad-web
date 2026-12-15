@@ -9,6 +9,8 @@ import {
   getOutreachDraftRun,
   saveOutreachDraft,
   sendOutreachEmail,
+  scheduleOutreachEmail,
+  cancelScheduledEmail,
   startOutreachDraftRun,
   type OutreachDraft,
 } from "@/lib/api-client/client";
@@ -25,6 +27,8 @@ export interface EmailDraft {
   subject: string;
   body: string;
   sentAt: string | null;
+  /** When it is set to go out on its own, if the person scheduled it. */
+  scheduledFor: string | null;
 }
 
 /** Plain-language reasons for the refusals the send guard and Gmail can give. */
@@ -39,6 +43,8 @@ export function sendErrorText(error: unknown): string {
         return "You have reached today's send limit. Try again tomorrow.";
       case "gmail_not_connected":
         return "Connect Gmail in Settings first.";
+      case "schedule_time_invalid":
+        return "Pick a time at least 2 minutes from now and within 30 days.";
       default:
         return error.message;
     }
@@ -48,7 +54,14 @@ export function sendErrorText(error: unknown): string {
 
 function emailOf(rows: OutreachDraft[], sequence: number): EmailDraft | null {
   const row = rows.find((r) => r.channel === "email" && r.sequence_index === sequence);
-  return row ? { subject: row.subject ?? "", body: row.body, sentAt: row.sent_at ?? null } : null;
+  return row
+    ? {
+        subject: row.subject ?? "",
+        body: row.body,
+        sentAt: row.sent_at ?? null,
+        scheduledFor: row.scheduled_for ?? null,
+      }
+    : null;
 }
 
 /** One person's email draft at one sequence position, in the real API. */
@@ -168,5 +181,30 @@ export function useEmailDraft(personId: string, sequence = 0) {
     return true;
   }, [personId, sequence, load]);
 
-  return { phase, draft, error, generate, save, toGmailDrafts, send };
+  const schedule = useCallback(
+    async (sendAt: Date) => {
+      setError(null);
+      try {
+        await scheduleOutreachEmail(personId, sequence, sendAt, await requireAccessToken());
+        await load();
+        return true;
+      } catch (e) {
+        setError(sendErrorText(e));
+        return false;
+      }
+    },
+    [personId, sequence, load],
+  );
+
+  const cancelSchedule = useCallback(async () => {
+    setError(null);
+    try {
+      await cancelScheduledEmail(personId, sequence, await requireAccessToken());
+      await load();
+    } catch (e) {
+      setError(sendErrorText(e));
+    }
+  }, [personId, sequence, load]);
+
+  return { phase, draft, error, generate, save, toGmailDrafts, send, schedule, cancelSchedule };
 }

@@ -957,6 +957,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/{person_id}/outreach/send/{sequence_index}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule Outreach Email
+         * @description Sends the saved email draft at `send_at`. Editing or redrafting it
+         *     takes the schedule back.
+         */
+        post: operations["schedule_outreach_email_api_people__person_id__outreach_send__sequence_index__schedule_post"];
+        /** Cancel Scheduled Email */
+        delete: operations["cancel_scheduled_email_api_people__person_id__outreach_send__sequence_index__schedule_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/job-seeker/people/{person_id}/outreach": {
         parameters: {
             query?: never;
@@ -1093,6 +1115,28 @@ export interface paths {
          */
         post: operations["send_outreach_email_api_goals__goal_id__job_seeker_people__person_id__outreach_send__sequence_index__post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/people/{person_id}/outreach/send/{sequence_index}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule Outreach Email
+         * @description Sends the saved email draft at `send_at`. Editing or redrafting it
+         *     takes the schedule back.
+         */
+        post: operations["schedule_outreach_email_api_goals__goal_id__job_seeker_people__person_id__outreach_send__sequence_index__schedule_post"];
+        /** Cancel Scheduled Email */
+        delete: operations["cancel_scheduled_email_api_goals__goal_id__job_seeker_people__person_id__outreach_send__sequence_index__schedule_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4200,6 +4244,8 @@ export interface components {
             body: string;
             /** Sent At */
             sent_at?: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -5254,6 +5300,14 @@ export interface components {
              * @default 0
              */
             llm_calls: number;
+        };
+        /** ScheduleSendIn */
+        ScheduleSendIn: {
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
         };
         /** SignupRequest */
         SignupRequest: {
@@ -7504,6 +7558,83 @@ export interface operations {
             };
         };
     };
+    schedule_outreach_email_api_people__person_id__outreach_send__sequence_index__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+                sequence_index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleSendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachDraftOut"];
+                };
+            };
+            /** @description Outreach is closed for this contact. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_email_api_people__person_id__outreach_send__sequence_index__schedule_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+                sequence_index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_outreach_drafts_api_goals__goal_id__job_seeker_people__person_id__outreach_get: {
         parameters: {
             query?: never;
@@ -7757,6 +7888,83 @@ export interface operations {
             };
             /** @description Outreach is closed for this contact. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_outreach_email_api_goals__goal_id__job_seeker_people__person_id__outreach_send__sequence_index__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+                sequence_index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleSendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutreachDraftOut"];
+                };
+            };
+            /** @description Outreach is closed for this contact. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_email_api_goals__goal_id__job_seeker_people__person_id__outreach_send__sequence_index__schedule_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+                sequence_index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

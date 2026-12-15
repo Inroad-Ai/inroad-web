@@ -842,6 +842,39 @@ export async function sendOutreachEmail(
   return unwrap(result, OUTREACH_UNREACHABLE) as GmailSend;
 }
 
+/** Sends the saved email draft at `sendAt`; an edit or redraft takes it back. */
+export async function scheduleOutreachEmail(
+  personId: string,
+  sequenceIndex: number,
+  sendAt: Date,
+  accessToken: string,
+): Promise<OutreachDraft> {
+  const result = await client.POST(
+    "/api/people/{person_id}/outreach/send/{sequence_index}/schedule",
+    {
+      params: { path: { person_id: personId, sequence_index: sequenceIndex } },
+      body: { send_at: sendAt.toISOString() },
+      headers: authHeaders(accessToken),
+    },
+  );
+  return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft;
+}
+
+export async function cancelScheduledEmail(
+  personId: string,
+  sequenceIndex: number,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE(
+    "/api/people/{person_id}/outreach/send/{sequence_index}/schedule",
+    {
+      params: { path: { person_id: personId, sequence_index: sequenceIndex } },
+      headers: authHeaders(accessToken),
+    },
+  );
+  unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 // --- settings ---
 
 const SETTINGS_UNREACHABLE = "Could not reach the settings service.";

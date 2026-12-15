@@ -39,7 +39,8 @@ export function LiveDraftEditor({
           headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain,
         }
       : undefined);
-  const { phase, draft, error, generate, save, toGmailDrafts, send } = useEmailDraft(personId);
+  const { phase, draft, error, generate, save, toGmailDrafts, send, schedule, cancelSchedule } =
+    useEmailDraft(personId);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -196,6 +197,17 @@ export function LiveDraftEditor({
                 This sends from your own Gmail to {address}. It cannot be unsent.
               </p>
             ) : null}
+            {!sent && address ? (
+              <SendLater
+                scheduledFor={draft.scheduledFor}
+                disabled={busy || !subject.trim() || !body.trim()}
+                onSchedule={async (when) => {
+                  if (!(await save({ subject, body }))) return;
+                  if (await schedule(when)) setNote(null);
+                }}
+                onCancel={cancelSchedule}
+              />
+            ) : null}
           </>
         )}
       </div>
@@ -207,6 +219,52 @@ export function LiveDraftEditor({
             : "Look up an address first. Nothing is guessed."}
         </p>
       </aside>
+    </div>
+  );
+}
+
+/** Pick a time for the draft to go out on its own; editing it takes the time back. */
+function SendLater({
+  scheduledFor,
+  disabled,
+  onSchedule,
+  onCancel,
+}: {
+  scheduledFor: string | null;
+  disabled: boolean;
+  onSchedule: (when: Date) => void;
+  onCancel: () => void;
+}) {
+  const [when, setWhen] = useState("");
+  if (scheduledFor) {
+    return (
+      <Notice tone="neutral" boxed>
+        Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes this
+        back.{" "}
+        <button type="button" className="underline underline-offset-4" onClick={onCancel}>
+          Cancel the send
+        </button>
+      </Notice>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <Field label="Send later" htmlFor="msg-send-at">
+        <Input
+          id="msg-send-at"
+          type="datetime-local"
+          value={when}
+          onChange={(e) => setWhen(e.target.value)}
+        />
+      </Field>
+      <Button
+        variant="quiet"
+        size="sm"
+        disabled={disabled || !when}
+        onClick={() => onSchedule(new Date(when))}
+      >
+        Schedule it
+      </Button>
     </div>
   );
 }
