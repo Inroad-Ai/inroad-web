@@ -1,8 +1,15 @@
 "use client";
 
+import { useState } from "react";
+
+import { FilterChip } from "@/components/composed/journeys/company/parts";
 import { RowLink } from "@/components/composed/workspace/Claim";
 import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { Button } from "@/components/ui/Button";
+import { Provenance } from "@/components/ui/Provenance";
+import type { FounderBrief } from "@/lib/api-client/client";
+import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
 
 const READY = [
   { name: "Your product", line: "What you sell and who could buy it.", href: "/product" },
@@ -10,26 +17,233 @@ const READY = [
   { name: "Competitors", line: "Who sells something similar.", href: "/companies/competitors" },
 ];
 
-const RESEARCH_SOON = [
-  { name: "Market", line: "Problems your buyers talk about, and recent movement." },
-  { name: "Partnerships", line: "Companies worth working with." },
-  { name: "Go to market", line: "Channels and topics to reach your buyers." },
-  { name: "Projects", line: "Plan your outreach and approve each step." },
-];
-
 const PEOPLE_SOON = [
-  { name: "Buyers", line: "Everyone to write to, in one list." },
   { name: "Co-founders", line: "People with the skills you are missing." },
   { name: "Similar founders", line: "Founders who sell to the same kind of customer." },
   { name: "Advisors", line: "Experts in your market." },
-  { name: "Investors", line: "Investors who back products like yours." },
-  { name: "Partners", line: "Distributors, integrations and referrals." },
 ];
 
+const VIEWS = [
+  { id: "market", label: "Market" },
+  { id: "partners", label: "Partnerships" },
+  { id: "gtm", label: "Go to market" },
+] as const;
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-md border border-line p-4 text-sm text-ink-muted">{children}</p>;
+}
+
+/** Loading, the first build, a failure, or a brief from before the customer search. */
+function BriefGate({
+  state,
+  build,
+  children,
+}: {
+  state: BriefState;
+  build: () => void;
+  children: (brief: FounderBrief) => React.ReactNode;
+}) {
+  if (state.phase === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.phase === "running") {
+    return (
+      <p role="status" className="text-sm text-ink-muted">
+        Reading your customers, competitors and our company data. This takes about half a minute.
+      </p>
+    );
+  }
+  if (state.phase === "none" || state.phase === "failed") {
+    return (
+      <div className="rounded-md border border-line p-4">
+        <p className="text-sm text-ink">
+          {state.phase === "failed"
+            ? "The market brief did not finish. Try again in a moment."
+            : "Build a market brief from your customer search: segments, the problems customers write about, partners, channels and buyers."}
+        </p>
+        <Button size="sm" className="mt-3" onClick={build}>
+          Build the brief
+        </Button>
+      </div>
+    );
+  }
+  if (!state.brief.searched) {
+    return (
+      <Empty>
+        Run a customer search first: the brief is built from what it finds.{" "}
+        <RowLink href="/companies">Open Customers</RowLink>
+      </Empty>
+    );
+  }
+  return <>{children(state.brief)}</>;
+}
+
+function Market({ brief }: { brief: FounderBrief }) {
+  const m = brief.market;
+  return (
+    <div className="space-y-8">
+      <section>
+        <h2 className="font-serif text-xl text-ink">Segments</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Your customers by type, from the latest search.
+        </p>
+        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+          {m.segments.map((s) => (
+            <li key={s.name} className="flex items-center justify-between gap-3 p-4 text-sm">
+              <span className="font-sans-semibold text-ink">{s.name}</span>
+              <span className="text-ink-muted">{s.count} found</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2 className="font-serif text-xl text-ink">Problems they talk about</h2>
+        {m.problems.length ? (
+          <ul className="mt-3 space-y-3">
+            {m.problems.map((p) => (
+              <li key={p.problem} className="rounded-md border border-line p-4">
+                <p className="font-sans-semibold text-ink">{p.problem}</p>
+                <p className="mt-1 text-sm text-ink-muted">&ldquo;{p.quote}&rdquo;</p>
+                <p className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
+                  <Provenance kind="public" />
+                  <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline">
+                    Where it says so
+                  </a>
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-3">
+            <Empty>
+              None of your customers&apos; own pages named a problem in their words yet.
+            </Empty>
+          </div>
+        )}
+      </section>
+      <section>
+        <h2 className="font-serif text-xl text-ink">Recent movement</h2>
+        {m.movement.length ? (
+          <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+            {m.movement.map((x) => (
+              <li key={`${x.company}-${x.date}`} className="p-4 text-sm">
+                <p className="text-ink">
+                  {x.company}: {x.text}
+                  {x.amount_usd ? `, $${x.amount_usd.toLocaleString()}` : ""}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  {x.date}
+                  {x.url ? (
+                    <>
+                      {" "}
+                      <a
+                        href={x.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline"
+                      >
+                        Source
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-3">
+            <Empty>No funding news for your customers or competitors in our data yet.</Empty>
+          </div>
+        )}
+      </section>
+      {m.read ? (
+        <section className="rounded-md bg-surface-raised p-4">
+          <h2 className="flex flex-wrap items-center gap-2 font-sans-semibold text-ink">
+            Inroad&apos;s read <Provenance kind="inferred" />
+          </h2>
+          <p className="mt-2 text-sm text-ink">{m.read}</p>
+          <p className="mt-1 text-xs text-ink-muted">A read of the proof above, not a fact.</p>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function Partners({ brief }: { brief: FounderBrief }) {
+  if (!brief.partners.length) {
+    return (
+      <Empty>
+        No companies in our data work with the tools your product lists. Add what it works with on{" "}
+        <RowLink href="/product">Your product</RowLink>.
+      </Empty>
+    );
+  }
+  return (
+    <ul className="divide-y divide-line rounded-md border border-line">
+      {brief.partners.map((p) => (
+        <li key={p.domain} className="flex items-center justify-between gap-3 p-4 text-sm">
+          <div>
+            <p className="font-sans-semibold text-ink">{p.name}</p>
+            <p className="text-ink-muted">{p.why}</p>
+          </div>
+          <a
+            href={`https://${p.domain}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-ink underline underline-offset-4"
+          >
+            {p.domain}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Gtm({ brief }: { brief: FounderBrief }) {
+  const g = brief.gtm;
+  return (
+    <div className="space-y-8">
+      <section>
+        <h2 className="font-serif text-xl text-ink">Where your customers were found</h2>
+        <p className="mt-1 text-sm text-ink-muted">The channels that turned up the most of them.</p>
+        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+          {g.channels.map((c) => (
+            <li key={c.name} className="flex items-center justify-between p-4 text-sm">
+              <span className="text-ink">{c.name}</span>
+              <span className="text-ink-muted">{c.count}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {g.topics.length ? (
+        <section>
+          <h2 className="flex items-center gap-2 font-serif text-xl text-ink">
+            Topics to write about <Provenance kind="inferred" />
+          </h2>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">
+            {g.topics.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {g.first_test ? (
+        <section className="rounded-md bg-surface-raised p-4">
+          <h2 className="flex items-center gap-2 font-sans-semibold text-ink">
+            A first test <Provenance kind="inferred" />
+          </h2>
+          <p className="mt-2 text-sm text-ink">{g.first_test}</p>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
 export function LiveResearchPage() {
+  const { state, build } = useFounderBrief();
+  const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("market");
   return (
     <div className="max-w-3xl space-y-6">
-      <PageTitle title="Discover" sub="Find customers for your product." />
+      <PageTitle title="Discover" sub="Your market, partners and how to reach buyers." />
       <ul className="divide-y divide-line rounded-md border border-line">
         {READY.map((item) => (
           <li key={item.href} className="flex items-center justify-between gap-4 p-4">
@@ -41,19 +255,83 @@ export function LiveResearchPage() {
           </li>
         ))}
       </ul>
-      <ComingSoon items={RESEARCH_SOON} />
+      <div className="flex flex-wrap items-center gap-2">
+        {VIEWS.map((v) => (
+          <FilterChip key={v.id} active={view === v.id} onClick={() => setView(v.id)}>
+            {v.label}
+          </FilterChip>
+        ))}
+        {state.phase === "done" ? (
+          <Button size="sm" variant="quiet" onClick={build}>
+            Build again
+          </Button>
+        ) : null}
+      </div>
+      <BriefGate state={state} build={build}>
+        {(brief) =>
+          view === "market" ? (
+            <Market brief={brief} />
+          ) : view === "partners" ? (
+            <Partners brief={brief} />
+          ) : (
+            <Gtm brief={brief} />
+          )
+        }
+      </BriefGate>
     </div>
   );
 }
 
 export function LivePeoplePage() {
+  const { state, build } = useFounderBrief();
   return (
     <div className="max-w-3xl space-y-6">
-      <PageTitle title="People" sub="Founders, buyers and partners." />
-      <p className="text-sm text-ink">
-        For now, the person to write to is shown next to each customer.{" "}
-        <RowLink href="/companies">See your customers</RowLink>
-      </p>
+      <PageTitle title="People" sub="Buyers and investors around your product." />
+      <BriefGate state={state} build={build}>
+        {(brief) => (
+          <div className="space-y-8">
+            <section>
+              <h2 className="font-serif text-xl text-ink">Buyers</h2>
+              {brief.people.buyers.length ? (
+                <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+                  {brief.people.buyers.map((b) => (
+                    <li key={`${b.name}-${b.company}`} className="p-4 text-sm">
+                      <p className="font-sans-semibold text-ink">{b.name}</p>
+                      <p className="text-ink-muted">
+                        {[b.title, b.company].filter(Boolean).join(" at ")}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-3">
+                  <Empty>The search named no one to write to yet.</Empty>
+                </div>
+              )}
+            </section>
+            <section>
+              <h2 className="font-serif text-xl text-ink">Investors</h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Investors whose portfolio lists one of your competitors.
+              </p>
+              {brief.people.investors.length ? (
+                <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+                  {brief.people.investors.map((i) => (
+                    <li key={i.name} className="p-4 text-sm">
+                      <p className="font-sans-semibold text-ink">{i.name}</p>
+                      <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-3">
+                  <Empty>No investor in our data lists your competitors yet.</Empty>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </BriefGate>
       <ComingSoon items={PEOPLE_SOON} />
     </div>
   );

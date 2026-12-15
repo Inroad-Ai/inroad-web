@@ -911,6 +911,65 @@ export async function readTailoring(jobId: string, accessToken: string): Promise
   return unwrap(result, OUTREACH_UNREACHABLE) as Tailoring;
 }
 
+/** A founder goal's market brief, written by inroad-agents' Market Mapper. */
+export interface FounderBrief {
+  searched: boolean;
+  product: string | null;
+  market: {
+    segments: { name: string; count: number }[];
+    problems: { problem: string; quote: string; url: string }[];
+    movement: {
+      company: string;
+      text: string;
+      amount_usd: number | null;
+      date: string | null;
+      url: string | null;
+    }[];
+    read: string;
+  };
+  partners: { name: string; domain: string; why: string }[];
+  gtm: { channels: { name: string; count: number }[]; topics: string[]; first_test: string };
+  people: {
+    buyers: { name: string; title: string | null; company: string; domain: string | null }[];
+    investors: { name: string; portfolio_url: string | null; backs: string[] }[];
+  };
+}
+
+export interface FounderBriefJob {
+  job_id?: string;
+  status: "running" | "done" | "failed";
+  result?: FounderBrief;
+}
+
+export async function startFounderBrief(accessToken: string): Promise<FounderBriefJob> {
+  const result = await client.POST("/api/founder-brief", { headers: authHeaders(accessToken) });
+  return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
+}
+
+export async function readFounderBrief(
+  jobId: string,
+  accessToken: string,
+): Promise<FounderBriefJob> {
+  const result = await client.GET("/api/founder-brief/{job_id}", {
+    params: { path: { job_id: jobId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
+}
+
+/** The selected goal's latest brief, or null when none was made yet. */
+export async function latestFounderBrief(accessToken: string): Promise<FounderBriefJob | null> {
+  const result = await client.GET("/api/founder-brief/latest", {
+    headers: authHeaders(accessToken),
+  });
+  try {
+    return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
 // --- settings ---
 
 const SETTINGS_UNREACHABLE = "Could not reach the settings service.";
