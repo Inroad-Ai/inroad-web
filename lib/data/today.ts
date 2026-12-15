@@ -3,6 +3,7 @@
 import { fetchTodayQueue, type TodayItem } from "@/lib/api-client/client";
 
 import { dataSource } from "./flags";
+import { useHasJobGoal } from "./goals";
 import { useLive } from "./use-live";
 import type { DataState } from "./types";
 
@@ -58,13 +59,16 @@ function rowOf(item: TodayItem): HomeRowData {
 
 /** What needs the user today, from the API. Mock mode has no live queue. */
 export function useToday(): DataState<{ rows: HomeRowData[]; snoozed: number }> {
+  const job = useHasJobGoal();
   const live = useLive(
     async (token, signal) => {
       const queue = await fetchTodayQueue(token, signal);
       return { rows: queue.items.map(rowOf), snoozed: queue.snoozed };
     },
     "today",
-    dataSource("companies") === "live",
+    dataSource("companies") === "live" && job === true,
   );
-  return dataSource("companies") === "live" ? live : { status: "loading" };
+  if (dataSource("companies") !== "live") return { status: "loading" };
+  if (job === false) return { status: "ready", data: { rows: [], snoozed: 0 } };
+  return live;
 }

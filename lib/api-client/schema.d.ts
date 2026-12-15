@@ -1333,6 +1333,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Onboarding */
+        post: operations["complete_onboarding_api_onboarding_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding/lookup/retry": {
         parameters: {
             query?: never;
@@ -2892,6 +2909,18 @@ export interface components {
             /** About */
             about: string;
         };
+        /**
+         * ConfirmedAnswers
+         * @description What the person confirmed at step 3, kept so a return lands back where
+         *     they left off. `intent` is the journey's own details.
+         */
+        ConfirmedAnswers: {
+            fields: components["schemas"]["UnderstandFields"];
+            /** Intent */
+            intent?: {
+                [key: string]: unknown;
+            };
+        };
         /** ConnectionOut */
         ConnectionOut: {
             /** Provider */
@@ -3820,6 +3849,33 @@ export interface components {
             /** Authorize Url */
             authorize_url: string;
         };
+        /**
+         * OnboardingCompleteIn
+         * @description Everything onboarding finishes with, in one call.
+         */
+        OnboardingCompleteIn: {
+            /**
+             * Journey
+             * @enum {string}
+             */
+            journey: "job_seeker" | "founder" | "explore" | "meet_people";
+            profile: components["schemas"]["ProfileUpsert"];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Intent */
+            intent?: {
+                [key: string]: unknown;
+            };
+        };
+        /** OnboardingCompleteOut */
+        OnboardingCompleteOut: {
+            profile: components["schemas"]["ProfileOut"];
+            goal: components["schemas"]["GoalOut"];
+            run?: components["schemas"]["PipelineRunOut"] | null;
+        };
         /** OnboardingDraftIn */
         OnboardingDraftIn: {
             /** Step */
@@ -3840,6 +3896,7 @@ export interface components {
             goal: string;
             /** Journey */
             journey?: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
+            confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
         };
         /** OnboardingDraftOut */
         OnboardingDraftOut: {
@@ -3860,6 +3917,7 @@ export interface components {
             goal: string;
             /** Journey */
             journey: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
+            confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
         };
         /**
          * OutreachChannel
@@ -7625,7 +7683,9 @@ export interface operations {
     };
     google_start_api_auth_google_start_get: {
         parameters: {
-            query?: never;
+            query?: {
+                return_to?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7639,6 +7699,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7891,6 +7960,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_onboarding_api_onboarding_complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingCompleteOut"];
+                };
             };
             /** @description Validation Error */
             422: {

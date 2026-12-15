@@ -189,6 +189,8 @@ export interface Goal {
   paused: boolean;
   /** Finished goals stay in the list but no longer count toward the limit of active goals. */
   done?: boolean;
+  /** The journey's own answers, such as the industry. Only the live API sends it. */
+  intent?: Record<string, unknown>;
   createdAt: number;
 }
 

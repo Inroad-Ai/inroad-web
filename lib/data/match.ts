@@ -6,13 +6,15 @@ import { dataSource } from "./flags";
 import { loadMatch } from "./live/match";
 import { mockMatch } from "./mock/match";
 import type { DataState, MatchSummary } from "./types";
+import { useHasJobGoal } from "./goals";
 import { invalidate, useLive } from "./use-live";
 
 const POLL_MS = 4000;
 
 export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
   const source = dataSource("companies");
-  const live = useLive(loadMatch, "match", source === "live");
+  const job = useHasJobGoal();
+  const live = useLive(loadMatch, "match", source === "live" && job === true);
   const mock = useMemo<DataState<MatchSummary>>(() => ({ status: "ready", data: mockMatch() }), []);
   const running = live.status === "ready" && live.data.state === "running";
   useEffect(() => {
@@ -27,5 +29,12 @@ export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
   }, [running, live.reload, live]);
 
   if (source === "mock") return { ...mock, reload: live.reload };
+  if (job === false) {
+    return {
+      status: "ready",
+      data: { state: "none", checked: null, leftOut: [], suggestions: [], nudges: [], notes: [] },
+      reload: live.reload,
+    };
+  }
   return live;
 }
