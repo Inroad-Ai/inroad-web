@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { createGoalRow, renameGoalRow, reorderGoals, setGoalState } from "@/lib/api-client/client";
+import { selectedGoal, setSelectedGoal } from "@/lib/api-client/selected-goal";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { dataSource } from "@/lib/data/flags";
 import { useLiveGoals, useLiveUser } from "@/lib/data/goals";
@@ -119,6 +120,15 @@ export function useGoals() {
     goals.find((g) => g.id === activeId && statusOf(g) === "active") ??
     activeGoals(goals)[0] ??
     null;
+
+  // Goal-scoped API routes act on the selected goal; everything live reloads when it changes.
+  const activeGoalId = active?.id ?? null;
+  useEffect(() => {
+    if (!liveMode) return;
+    const before = selectedGoal();
+    setSelectedGoal(activeGoalId);
+    if (selectedGoal() !== before) invalidate("");
+  }, [liveMode, activeGoalId]);
 
   const save = useCallback((next: Goal[]) => setStored(next), [setStored]);
 

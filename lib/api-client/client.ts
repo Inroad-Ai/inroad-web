@@ -34,6 +34,7 @@ import type { AskEvent } from "@/lib/ask/live";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
+import { withSelectedGoal } from "./selected-goal";
 
 export type TokenPair = components["schemas"]["TokenPair"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
@@ -98,7 +99,11 @@ const BASE_URL = MOCK_MODE
   ? "http://mock.inroad.test"
   : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-async function apiFetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
+async function apiFetch(
+  rawInput: Request | string | URL,
+  rawInit?: RequestInit,
+): Promise<Response> {
+  const [input, init] = withSelectedGoal(rawInput, rawInit);
   if (!MOCK_MODE) return fetch(input, init);
   const { mockFetch } = await import("@/lib/mock/transport");
   return mockFetch(input, init);
