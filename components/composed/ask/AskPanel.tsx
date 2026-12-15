@@ -9,6 +9,7 @@ import { useWrite } from "@/components/composed/journeys/messages/WriteDrawer";
 import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
+import { RichText } from "@/components/composed/ask/RichText";
 import { useProjects } from "@/components/composed/journeys/projects/useProjects";
 import {
   ApiError,
@@ -309,14 +310,14 @@ function AnswerView({
             <span className="text-xs text-ink underline underline-offset-4">Open</span>
           </Link>
         ) : block.kind === "text" ? (
-          <p key={i} className="whitespace-pre-wrap text-sm text-ink">
-            {block.text}
+          <div key={i}>
+            <RichText text={block.text} />
             {block.source ? (
-              <span className="ml-2 align-middle">
+              <span className="mt-1 inline-block">
                 <Provenance kind={block.source} />
               </span>
             ) : null}
-          </p>
+          </div>
         ) : (
           <ul key={i} className="divide-y divide-line rounded-md border border-line bg-surface">
             {block.items.map((item) => (
