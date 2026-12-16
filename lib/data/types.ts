@@ -1,3 +1,4 @@
+import type { JobStep } from "@/lib/api-client/client";
 import type { Nudge } from "@/lib/types/pipeline";
 
 export type DataState<T> =
@@ -15,4 +16,6 @@ export interface MatchSummary {
   notes: string[];
   /** A message written for the user when the scan failed. */
   error?: string;
+  /** What inroad-agents did and is doing on a running scan, when it has the scan. */
+  steps?: JobStep[];
 }

@@ -22,5 +22,8 @@ export async function loadMatch(token: string, signal: AbortSignal): Promise<Mat
     nudges: run.nudges ?? [],
     notes: run.notes ?? [],
     ...(run.error ? { error: run.error } : {}),
+    ...(run.steps?.length
+      ? { steps: run.steps.map((s) => ({ ...s, detail: s.detail ?? null })) }
+      : {}),
   };
 }

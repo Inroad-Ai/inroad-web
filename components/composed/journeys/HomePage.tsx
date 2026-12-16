@@ -7,6 +7,7 @@ import { useState } from "react";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { FounderToday } from "@/components/composed/journeys/founder/live/FounderToday";
+import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -71,7 +72,19 @@ function AddGoalCard() {
 function MatchStatus() {
   const match = useMatch();
   if (match.status !== "ready") return null;
-  const { state, error } = match.data;
+  const { state, error, steps } = match.data;
+  if (state === "running" && steps?.length) {
+    return (
+      <div className="mb-4">
+        <LiveSteps
+          title="Finding companies that fit you"
+          intro="They appear on Companies as they are saved. You can leave this page."
+          steps={steps}
+          working
+        />
+      </div>
+    );
+  }
   if (state === "running") {
     return (
       <p role="status" className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">

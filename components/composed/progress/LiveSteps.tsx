@@ -15,12 +15,15 @@ export function LiveSteps({
   title,
   intro,
   steps,
+  working: stillGoing = false,
 }: {
   title: string;
   intro?: string;
   steps: LiveStep[];
+  /** The job is not finished, even between two steps. */
+  working?: boolean;
 }) {
-  const working = steps.some((s) => s.state === "running") || steps.length === 0;
+  const working = stillGoing || steps.length === 0 || steps.some((s) => s.state === "running");
   return (
     <div className="rounded-md border border-line p-5">
       <div className="flex items-center gap-2">

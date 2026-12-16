@@ -4110,6 +4110,8 @@ export interface components {
             stage: "searching" | "ranking" | "researching" | "done";
             /** Last With Matches */
             last_with_matches?: string | null;
+            /** Steps */
+            steps?: components["schemas"]["RunStep"][];
         };
         /** MessageResponse */
         MessageResponse: {
@@ -5457,6 +5459,21 @@ export interface components {
              * @default 0
              */
             llm_calls: number;
+        };
+        /**
+         * RunStep
+         * @description One thing inroad-agents did or is doing for a handed-off run.
+         */
+        RunStep: {
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed";
+            /** Detail */
+            detail?: string | null;
         };
         /** ScheduleSendIn */
         ScheduleSendIn: {

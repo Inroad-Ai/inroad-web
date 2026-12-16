@@ -8,7 +8,7 @@ import { mockMatch } from "./mock/match";
 import type { DataState, MatchSummary } from "./types";
 import { invalidate, useLive } from "./use-live";
 
-const POLL_MS = 4000;
+const POLL_MS = 2000;
 
 export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
   const source = dataSource("companies");
