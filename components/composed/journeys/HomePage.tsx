@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/Field";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { dataSource } from "@/lib/data/flags";
+import { closingLine } from "@/lib/data/match-closing";
 import { useMatch } from "@/lib/data/match";
 import { useLiveReview } from "@/lib/data/review";
 import { useToday } from "@/lib/data/today";
@@ -71,7 +72,31 @@ function AddGoalCard() {
 
 function MatchStatus() {
   const match = useMatch();
+  const [dismissed, setDismissed] = useUserState<string | null>("home:searchSeen", null);
+  // Read once: the line's 24 hour window does not need to tick while the page is open.
+  const [openedAt] = useState(() => Date.now());
   if (match.status !== "ready") return null;
+  const closing = closingLine(match.data, dismissed, openedAt);
+  if (closing) {
+    return (
+      <div
+        role="status"
+        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line-strong px-4 py-3 text-sm text-ink"
+      >
+        <p className="min-w-0 flex-1">
+          {closing.text}{" "}
+          {closing.saved > 0 ? (
+            <Link href="/companies" className="underline underline-offset-4">
+              See your companies
+            </Link>
+          ) : null}
+        </p>
+        <Button variant="ghost" size="sm" onClick={() => setDismissed(closing.runId)}>
+          Dismiss
+        </Button>
+      </div>
+    );
+  }
   const { state, error, steps } = match.data;
   if (state === "running" && steps?.length) {
     return (

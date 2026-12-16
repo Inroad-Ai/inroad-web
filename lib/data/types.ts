@@ -16,6 +16,10 @@ export interface MatchSummary {
   notes: string[];
   /** A message written for the user when the scan failed. */
   error?: string;
+  /** The latest scan, when it finished, and how many companies it saved. */
+  runId?: string;
+  finishedAt?: string | null;
+  saved?: number;
   /** What inroad-agents did and is doing on a running scan, when it has the scan. */
   steps?: JobStep[];
 }
