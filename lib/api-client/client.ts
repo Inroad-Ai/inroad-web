@@ -1657,3 +1657,33 @@ export async function fetchLatestCustomerSearch(
   });
   return unwrap(result, FOUNDER_UNREACHABLE);
 }
+
+export type ProductReadRun = components["schemas"]["ProductReadRun"];
+export type ProductSuggestion = components["schemas"]["ProductSuggestion"];
+const READ_UNREACHABLE = "Could not reach the website reader.";
+
+export async function startProductRead(
+  goalId: string,
+  website: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/goals/{goal_id}/founder/product-read", {
+    params: { path: { goal_id: goalId } },
+    body: { website },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, READ_UNREACHABLE);
+}
+
+export async function fetchLatestProductRead(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ProductReadRun> {
+  const result = await client.GET("/api/goals/{goal_id}/founder/product-read/latest", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, READ_UNREACHABLE);
+}

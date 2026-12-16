@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import { saveFounderProduct, startFounderSearch, useFounderProduct } from "@/lib/data/founder";
+import { fillFromSite } from "@/lib/founder/site-read";
 import {
   isComplete,
   checkForm,
@@ -24,20 +25,17 @@ import { GoalGate, LoadingRows } from "./GoalGate";
 import { PlacesAndLimits } from "./PlacesAndLimits";
 import { ProductFields } from "./ProductFields";
 import { ProductSummary } from "./ProductSummary";
+import { ReadMySite } from "./ReadMySite";
 
 type Busy = "save" | "search" | null;
 
 // Shown until their backend exists; each one moves onto the page when it does.
 const HELD = [
   {
-    name: "Read my site",
-    line: "Fill this page from your website, with the page each fact came from.",
-  },
-  {
     name: "Strongest claim and proof",
     line: "Your main promise, and the case studies that back it.",
   },
-  { name: "Suggested segments", line: "Kinds of customer to tick, each with one reason." },
+  { name: "Tick segments", line: "Choose which kinds of customer each search looks for." },
   {
     name: "Start from what you told us",
     line: "Use your setup answers so the page is never blank.",
@@ -107,6 +105,19 @@ function ProductEditor({ goalId, saved }: { goalId: string; saved: FounderIntent
     }
   }
 
+  const readMySite = (
+    <ReadMySite
+      goalId={goalId}
+      website={current.product?.website ?? ""}
+      onUse={(found, website) => {
+        setForm((now) => fillFromSite(now, found, website));
+        setEditing(true);
+        setMoreOpen(true);
+        setIsSaved(false);
+      }}
+    />
+  );
+
   const name = current.product?.name;
   const title = name && !editing ? `${name}, as Inroad understands it` : "Your product";
 
@@ -118,6 +129,7 @@ function ProductEditor({ goalId, saved }: { goalId: string; saved: FounderIntent
           sub="Check each row. Every search for customers uses it."
           actions={<Provenance kind="told" label="Typed by you" />}
         />
+        {readMySite}
         <ProductSummary
           saved={current}
           showMore={showMore}
@@ -159,6 +171,7 @@ function ProductEditor({ goalId, saved }: { goalId: string; saved: FounderIntent
   return (
     <div className="max-w-3xl">
       <PageTitle title={title} sub="Described once. Every search uses it." />
+      {readMySite}
       <form
         noValidate
         onSubmit={(event) => {
