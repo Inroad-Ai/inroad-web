@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -11,6 +12,12 @@ import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useEmailDraft } from "@/lib/data/outreach";
 import { usePeople } from "@/lib/data/people";
+import { useLiveReview } from "@/lib/data/review";
+import type { Person } from "@/lib/workspace/types";
+
+/** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
+ * wrote, the details the waiting draft carries. */
+type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
 
 /** Write, edit, save to Gmail drafts and send, all against the real API. */
 export function LiveDraftEditor({
@@ -21,8 +28,30 @@ export function LiveDraftEditor({
   compact?: boolean;
 }) {
   const people = usePeople();
-  const person = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
-  const { phase, draft, error, generate, save, toGmailDrafts, send } = useEmailDraft(personId);
+  const review = useLiveReview();
+  const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
+  const waiting = review.items.find((d) => d.person_id === personId);
+  const person: Recipient | undefined =
+    listed ??
+    (waiting
+      ? {
+          id: personId,
+          name: waiting.person_name,
+          headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain,
+        }
+      : undefined);
+  const {
+    phase,
+    steps,
+    draft,
+    error,
+    generate,
+    save,
+    toGmailDrafts,
+    send,
+    schedule,
+    cancelSchedule,
+  } = useEmailDraft(personId);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -33,7 +62,7 @@ export function LiveDraftEditor({
     setBody(draft?.body ?? "");
   }, [draft]);
 
-  if (people.status === "loading" || phase === "loading") {
+  if (people.status === "loading" || phase === "loading" || !review.loaded) {
     return <p className="text-sm text-ink-muted">Loading.</p>;
   }
   if (!person) {
@@ -69,9 +98,11 @@ export function LiveDraftEditor({
           ) : (
             <span className="text-ink-muted">
               No email yet.{" "}
-              <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
-                Look it up on their page
-              </Link>
+              {listed ? (
+                <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
+                  Look it up on their page
+                </Link>
+              ) : null}
             </span>
           )}
         </p>
@@ -79,6 +110,9 @@ export function LiveDraftEditor({
           <Notice tone="error" boxed>
             {error}
           </Notice>
+        ) : null}
+        {phase === "writing" ? (
+          <LiveSteps title={`Writing to ${person.name}`} steps={steps} working />
         ) : null}
         {sent ? (
           <Notice tone="neutral" boxed>
@@ -177,6 +211,17 @@ export function LiveDraftEditor({
                 This sends from your own Gmail to {address}. It cannot be unsent.
               </p>
             ) : null}
+            {!sent && address ? (
+              <SendLater
+                scheduledFor={draft.scheduledFor}
+                disabled={busy || !subject.trim() || !body.trim()}
+                onSchedule={async (when) => {
+                  if (!(await save({ subject, body }))) return;
+                  if (await schedule(when)) setNote(null);
+                }}
+                onCancel={cancelSchedule}
+              />
+            ) : null}
           </>
         )}
       </div>
@@ -188,6 +233,52 @@ export function LiveDraftEditor({
             : "Look up an address first. Nothing is guessed."}
         </p>
       </aside>
+    </div>
+  );
+}
+
+/** Pick a time for the draft to go out on its own; editing it takes the time back. */
+function SendLater({
+  scheduledFor,
+  disabled,
+  onSchedule,
+  onCancel,
+}: {
+  scheduledFor: string | null;
+  disabled: boolean;
+  onSchedule: (when: Date) => void;
+  onCancel: () => void;
+}) {
+  const [when, setWhen] = useState("");
+  if (scheduledFor) {
+    return (
+      <Notice tone="neutral" boxed>
+        Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes this
+        back.{" "}
+        <button type="button" className="underline underline-offset-4" onClick={onCancel}>
+          Cancel the send
+        </button>
+      </Notice>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <Field label="Send later" htmlFor="msg-send-at">
+        <Input
+          id="msg-send-at"
+          type="datetime-local"
+          value={when}
+          onChange={(e) => setWhen(e.target.value)}
+        />
+      </Field>
+      <Button
+        variant="quiet"
+        size="sm"
+        disabled={disabled || !when}
+        onClick={() => onSchedule(new Date(when))}
+      >
+        Schedule it
+      </Button>
     </div>
   );
 }

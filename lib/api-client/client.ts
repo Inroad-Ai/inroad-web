@@ -30,8 +30,12 @@ import type {
   UnderstandResult,
 } from "./pending-paths";
 import { MOCK_MODE } from "@/lib/mock/config";
+import type { HistoryItem, ServerThread } from "@/lib/ask/history";
+import type { AskEvent } from "@/lib/ask/live";
+import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
+import { withSelectedGoal } from "./selected-goal";
 
 export type TokenPair = components["schemas"]["TokenPair"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
@@ -96,7 +100,11 @@ const BASE_URL = MOCK_MODE
   ? "http://mock.inroad.test"
   : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-async function apiFetch(input: Request | string | URL, init?: RequestInit): Promise<Response> {
+async function apiFetch(
+  rawInput: Request | string | URL,
+  rawInit?: RequestInit,
+): Promise<Response> {
+  const [input, init] = withSelectedGoal(rawInput, rawInit);
   if (!MOCK_MODE) return fetch(input, init);
   const { mockFetch } = await import("@/lib/mock/transport");
   return mockFetch(input, init);
@@ -716,6 +724,17 @@ export async function fetchOutreachDrafts(
   return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft[];
 }
 
+export type WaitingDraft = components["schemas"]["WaitingDraft"];
+
+/** Every unsent draft for the current goal, with its person and company. */
+export async function fetchReviewQueue(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WaitingDraft[]> {
+  const result = await client.GET("/api/review", { headers: authHeaders(accessToken), signal });
+  return unwrap(result, OUTREACH_UNREACHABLE).items;
+}
+
 /** Queues a draft and returns its run (the one already in flight, if any);
  * poll getOutreachDraftRun for the drafts. Once it completes it replaces
  * whatever was at this sequence position, saved edits included.
@@ -822,6 +841,206 @@ export async function sendOutreachEmail(
   });
 
   return unwrap(result, OUTREACH_UNREACHABLE) as GmailSend;
+}
+
+/** Sends the saved email draft at `sendAt`; an edit or redraft takes it back. */
+export async function scheduleOutreachEmail(
+  personId: string,
+  sequenceIndex: number,
+  sendAt: Date,
+  accessToken: string,
+): Promise<OutreachDraft> {
+  const result = await client.POST(
+    "/api/people/{person_id}/outreach/send/{sequence_index}/schedule",
+    {
+      params: { path: { person_id: personId, sequence_index: sequenceIndex } },
+      body: { send_at: sendAt.toISOString() },
+      headers: authHeaders(accessToken),
+    },
+  );
+  return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft;
+}
+
+export async function cancelScheduledEmail(
+  personId: string,
+  sequenceIndex: number,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE(
+    "/api/people/{person_id}/outreach/send/{sequence_index}/schedule",
+    {
+      params: { path: { person_id: personId, sequence_index: sequenceIndex } },
+      headers: authHeaders(accessToken),
+    },
+  );
+  unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+/** Tailoring written by inroad-agents for one role: how the resume meets it,
+ * and edits to the resume's own lines. */
+export interface Tailoring {
+  job_id: string;
+  status: "running" | "done" | "failed";
+  error?: string;
+  steps?: JobStep[];
+  result?: {
+    role: string;
+    roles: string[];
+    url: string | null;
+    requirements: { req: string; you: "Strong" | "Some" | "Missing"; evidence: string }[];
+    changes: { where: string; before: string; after: string }[];
+  };
+}
+
+export async function startTailoring(
+  companyId: string,
+  role: string | null,
+  accessToken: string,
+): Promise<Tailoring> {
+  const result = await client.POST("/api/companies/{company_id}/tailor", {
+    params: { path: { company_id: companyId } },
+    body: { role },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as Tailoring;
+}
+
+export async function readTailoring(jobId: string, accessToken: string): Promise<Tailoring> {
+  const result = await client.GET("/api/tailor/{job_id}", {
+    params: { path: { job_id: jobId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as Tailoring;
+}
+
+/** A founder goal's market brief, written by inroad-agents' Market Mapper. */
+export interface FounderBrief {
+  searched: boolean;
+  product: string | null;
+  market: {
+    segments: { name: string; count: number }[];
+    problems: { problem: string; quote: string; url: string }[];
+    movement: {
+      company: string;
+      text: string;
+      amount_usd: number | null;
+      date: string | null;
+      url: string | null;
+    }[];
+    read: string;
+  };
+  partners: { name: string; domain: string; why: string }[];
+  gtm: { channels: { name: string; count: number }[]; topics: string[]; first_test: string };
+  people: {
+    buyers: { name: string; title: string | null; company: string; domain: string | null }[];
+    investors: { name: string; portfolio_url: string | null; backs: string[] }[];
+  };
+}
+
+/** One step of a background job, as the job reports it. */
+export interface JobStep {
+  label: string;
+  state: "running" | "done" | "failed";
+  detail: string | null;
+}
+
+export interface FounderBriefJob {
+  job_id?: string;
+  status: "running" | "done" | "failed";
+  result?: FounderBrief;
+  steps?: JobStep[];
+}
+
+export async function startFounderBrief(accessToken: string): Promise<FounderBriefJob> {
+  const result = await client.POST("/api/founder-brief", { headers: authHeaders(accessToken) });
+  return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
+}
+
+export async function readFounderBrief(
+  jobId: string,
+  accessToken: string,
+): Promise<FounderBriefJob> {
+  const result = await client.GET("/api/founder-brief/{job_id}", {
+    params: { path: { job_id: jobId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
+}
+
+/** The selected goal's latest brief, or null when none was made yet. */
+export async function latestFounderBrief(accessToken: string): Promise<FounderBriefJob | null> {
+  const result = await client.GET("/api/founder-brief/latest", {
+    headers: authHeaders(accessToken),
+  });
+  try {
+    return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** An industry as inroad-agents' Industry Mapper reads it from our own data. */
+export interface IndustryMap {
+  industry: string;
+  companies: {
+    name: string;
+    domain: string;
+    industry: string | null;
+    country: string | null;
+    open_jobs: number;
+  }[];
+  sub_areas: { name: string; count: number }[];
+  roles: { title: string; count: number }[];
+  hiring: { title: string; company: string; url: string | null; locations: string[] }[];
+  movement: {
+    company: string;
+    text: string;
+    amount_usd: number | null;
+    date: string | null;
+  }[];
+  investors: { name: string; portfolio_url: string | null; backs: string[] }[];
+  primer: string;
+}
+
+export interface IndustryJob {
+  job_id?: string;
+  status: "running" | "done" | "failed";
+  result?: IndustryMap;
+}
+
+export async function startIndustry(industry: string, accessToken: string): Promise<IndustryJob> {
+  const result = await client.POST("/api/industries", {
+    body: { industry },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as IndustryJob;
+}
+
+export async function readIndustry(jobId: string, accessToken: string): Promise<IndustryJob> {
+  const result = await client.GET("/api/industries/{job_id}", {
+    params: { path: { job_id: jobId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as IndustryJob;
+}
+
+/** Which path fits a sentence about what someone wants, recommended by inroad-agents. */
+export interface JourneyRecommendation {
+  journey: "job_seeker" | "founder" | "explore" | "meet_people" | null;
+  clear: boolean;
+  reason: string;
+}
+
+export async function recommendJourney(
+  answers: { goal: string; about?: string },
+  accessToken: string,
+): Promise<JourneyRecommendation> {
+  const result = await client.POST("/api/journey-recommendation", {
+    body: { goal: answers.goal, about: answers.about ?? "" },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE) as JourneyRecommendation;
 }
 
 // --- settings ---
@@ -1586,6 +1805,15 @@ export async function renameGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Saves the goals' order, most important first; the API returns them in that order. */
+export async function reorderGoals(goalIds: string[], accessToken: string): Promise<GoalRow[]> {
+  const result = await client.POST("/api/goals/order", {
+    body: { goal_ids: goalIds },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
+
 export async function setGoalState(
   goalId: string,
   action: "pause" | "resume" | "done",
@@ -1656,4 +1884,212 @@ export async function fetchLatestCustomerSearch(
     signal,
   });
   return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+/** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),
+ * streamed from /api/ask as SSE. Resolves when the stream ends. */
+async function streamAsk(
+  path: string,
+  body: unknown,
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  let response: Response;
+  try {
+    response = await apiFetch(`${BASE_URL}${path}`, {
+      // No body means a GET: a replay or a plan's events.
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        ...authHeaders(accessToken),
+        Accept: "text/event-stream",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Ask Inroad is unreachable right now.", 0);
+  }
+  if (!response.ok) {
+    const failure: unknown = await response.json().catch(() => null);
+    throw new ApiError(
+      describeFailure(response.status, failure),
+      response.status,
+      errorEnvelope(failure)?.code,
+    );
+  }
+  if (!response.body) throw new ApiError("Ask Inroad sent no answer.", 0);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        const data = frame
+          .split("\n")
+          .find((line) => line.startsWith("data: "))
+          ?.slice(6);
+        if (data) {
+          const parsed: unknown = JSON.parse(data);
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof (parsed as AskEvent).type === "string"
+          ) {
+            onEvent(parsed as AskEvent);
+          }
+        }
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export function sendAskMessage(
+  threadId: string,
+  text: string,
+  goalId: string | null,
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  return streamAsk(
+    `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
+    { text, goal_id: goalId },
+    accessToken,
+    onEvent,
+  );
+}
+
+export function resumeAsk(
+  threadId: string,
+  approvalId: string,
+  decision: "approve" | "reject",
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  return streamAsk(
+    `/api/ask/threads/${encodeURIComponent(threadId)}/resume`,
+    { approval_id: approvalId, decision },
+    accessToken,
+    onEvent,
+  );
+}
+
+/** A started plan's live events: each mission starting and ending, then the plan's end. */
+export function streamPlanEvents(
+  planId: string,
+  accessToken: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<void> {
+  return streamAsk(
+    `/api/ask/plans/${encodeURIComponent(planId)}/events`,
+    undefined,
+    accessToken,
+    onEvent,
+  );
+}
+
+async function askJson(
+  path: string,
+  accessToken: string,
+  method = "GET",
+  body?: unknown,
+): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await apiFetch(`${BASE_URL}${path}`, {
+      method,
+      headers:
+        body === undefined
+          ? authHeaders(accessToken)
+          : { ...authHeaders(accessToken), "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Ask Inroad is unreachable right now.", 0);
+  }
+  const result: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(
+      describeFailure(response.status, result),
+      response.status,
+      errorEnvelope(result)?.code,
+    );
+  }
+  return result;
+}
+
+/** The person's Ask threads kept on the server, newest first. */
+export async function listAskThreads(accessToken: string): Promise<ServerThread[]> {
+  const body = (await askJson("/api/ask/threads", accessToken)) as { items?: ServerThread[] };
+  return body?.items ?? [];
+}
+
+/** A thread's messages as the server keeps them (another device's threads included). */
+export async function openAskThread(threadId: string, accessToken: string): Promise<HistoryItem[]> {
+  const body = (await askJson(
+    `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
+    accessToken,
+  )) as { items?: HistoryItem[] };
+  return body?.items ?? [];
+}
+
+export async function deleteAskThread(threadId: string, accessToken: string): Promise<void> {
+  await askJson(`/api/ask/threads/${encodeURIComponent(threadId)}`, accessToken, "DELETE");
+}
+
+/** Projects run by inroad-agents. Nothing is ever sent from a project. */
+export async function listProjects(accessToken: string): Promise<ServerProject[]> {
+  const body = (await askJson("/api/projects", accessToken)) as { items?: ServerProject[] };
+  return body?.items ?? [];
+}
+
+export async function startProject(
+  goalId: string,
+  request: string,
+  accessToken: string,
+): Promise<ServerProject> {
+  return (await askJson("/api/projects", accessToken, "POST", {
+    goal_id: goalId,
+    request,
+  })) as ServerProject;
+}
+
+/** The plan inroad-agents would run for a request, without starting it. */
+export interface ProjectPreview {
+  name: string;
+  steps: { id: string; label: string; asks: boolean }[];
+  search: { agent: string; brief: unknown }[];
+}
+
+export async function previewProject(
+  goalId: string,
+  request: string,
+  accessToken: string,
+): Promise<ProjectPreview> {
+  return (await askJson("/api/projects/preview", accessToken, "POST", {
+    goal_id: goalId,
+    request,
+  })) as ProjectPreview;
+}
+
+export async function projectAction(
+  projectId: string,
+  action: "pause" | "resume" | "approve",
+  accessToken: string,
+): Promise<ServerProject> {
+  return (await askJson(
+    `/api/projects/${encodeURIComponent(projectId)}/${action}`,
+    accessToken,
+    "POST",
+  )) as ServerProject;
 }

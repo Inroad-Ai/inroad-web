@@ -26,8 +26,8 @@ const STATE_ICON: Record<StepState, string> = {
 function RunBody() {
   const { id } = useParams<{ id: string }>();
   const now = useNow();
-  const { projects, pause, resume, patch } = useProjects();
-  const project = projects.find((p) => p.id === id);
+  const { projects, pause, resume, approve } = useProjects();
+  const project = projects.find((p) => p.id === id || p.clientId === id);
 
   if (!project) {
     return (
@@ -45,8 +45,22 @@ function RunBody() {
   }
 
   const progress = progressOf(project, now);
-  const people = suggestedPeopleFor(project.journey).slice(0, 3);
-  const companies = ALL_COMPANIES.filter((c) => c.context !== "competitor").slice(0, 5);
+  const live = project.live;
+  const people = live ? [] : suggestedPeopleFor(project.journey).slice(0, 3);
+  const companies = live
+    ? live.companies
+    : ALL_COMPANIES.filter((c) => c.context !== "competitor").slice(0, 5);
+  const counts = live
+    ? {
+        companies: live.companies.length,
+        people: live.companies.filter((c) => c.has_contact).length,
+        drafts: live.companies.filter((c) => c.drafted).length,
+      }
+    : {
+        companies: progress.steps[0].state === "done" ? companies.length : 0,
+        people: progress.steps[2]?.state === "done" ? people.length : 0,
+        drafts: progress.status === "waiting" || progress.status === "done" ? people.length : 0,
+      };
   const waiting = progress.status === "waiting";
 
   return (
@@ -79,28 +93,29 @@ function RunBody() {
         <section className="mb-8 animate-fade-in rounded-md border border-signal-amber/50 bg-signal-amber-subtle p-4">
           <h2 className="font-sans-semibold text-ink">Waiting for you</h2>
           <p className="mt-1 text-sm text-ink-muted">
-            {people.length} drafts are ready. Approving moves them to Review. Nothing is sent until
-            you press Send there.
+            {counts.drafts} drafts are ready in Review. Nothing is sent until you press Send there.
           </p>
-          <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface">
-            {people.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                <Avatar name={p.name} size="sm" />
-                <span className="flex-1">
-                  <span className="font-sans-semibold text-ink">{p.name}</span>
-                  <span className="text-ink-muted">, {p.headline}</span>
-                </span>
-                <Link
-                  href={`/messages/new?person=${p.id}`}
-                  className="text-xs text-ink underline underline-offset-4"
-                >
-                  Read draft
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {people.length ? (
+            <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface">
+              {people.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                  <Avatar name={p.name} size="sm" />
+                  <span className="flex-1">
+                    <span className="font-sans-semibold text-ink">{p.name}</span>
+                    <span className="text-ink-muted">, {p.headline}</span>
+                  </span>
+                  <Link
+                    href={`/messages/new?person=${p.id}`}
+                    className="text-xs text-ink underline underline-offset-4"
+                  >
+                    Read draft
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className="mt-3 flex gap-2">
-            <Button size="sm" onClick={() => patch(project.id, { reviewedAt: Date.now() })}>
+            <Button size="sm" onClick={() => approve(project)}>
               Approve drafts
             </Button>
             <Button size="sm" variant="quiet" href="/messages/review">
@@ -151,12 +166,9 @@ function RunBody() {
           <h2 className="font-serif text-xl text-ink">So far</h2>
           <dl className="mt-3 grid grid-cols-3 gap-3">
             {[
-              { k: "Companies", v: progress.steps[0].state === "done" ? companies.length : 0 },
-              { k: "People", v: progress.steps[2]?.state === "done" ? people.length : 0 },
-              {
-                k: "Drafts",
-                v: waiting || progress.status === "done" ? people.length : 0,
-              },
+              { k: "Companies", v: counts.companies },
+              { k: "People", v: counts.people },
+              { k: "Drafts", v: counts.drafts },
             ].map((x) => (
               <div key={x.k} className="rounded-md border border-line bg-surface p-3">
                 <dt className="text-xs text-ink-muted">{x.k}</dt>
@@ -164,7 +176,31 @@ function RunBody() {
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-xs text-ink-muted">Test mode: counts come from sample data.</p>
+          {live ? (
+            <>
+              {live.note ? <p className="mt-2 text-sm text-ink">{live.note}</p> : null}
+              {live.companies.length ? (
+                <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface text-sm">
+                  {live.companies.map((c) => (
+                    <li key={c.domain} className="flex items-center gap-2 px-3 py-2">
+                      <span className="flex-1 text-ink">{c.name || c.domain}</span>
+                      <span className="text-xs text-ink-muted">
+                        {c.drafted
+                          ? "Draft ready"
+                          : c.has_contact
+                            ? "Person found"
+                            : c.researched
+                              ? "Researched"
+                              : "Found"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : (
+            <p className="mt-2 text-xs text-ink-muted">Test mode: counts come from sample data.</p>
+          )}
           {progress.status === "done" ? (
             <p role="status" className="mt-4 text-sm text-ink">
               Drafts approved. Send them from{" "}

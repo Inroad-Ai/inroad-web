@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { fetchOutreachDrafts } from "@/lib/api-client/client";
 import { newDraft, type Thread } from "@/lib/workspace/messages-machine";
 import type { Person } from "@/lib/workspace/types";
@@ -7,6 +9,7 @@ import type { Person } from "@/lib/workspace/types";
 import { useCompanies } from "./companies";
 import { dataSource } from "./flags";
 import { usePeople } from "./people";
+import { useLiveReview } from "./review";
 import { useLive } from "./use-live";
 
 const MAX_PEOPLE = 40;
@@ -67,6 +70,7 @@ export function useLiveThreads(): Thread[] {
           .slice(0, MAX_PEOPLE)
       : [];
   const key = `threads:${reached.map((p) => p.id).join(",")}`;
+  const review = useLiveReview();
   const state = useLive(
     async (token) => {
       const out = await Promise.all(
@@ -77,5 +81,25 @@ export function useLiveThreads(): Thread[] {
     key,
     enabled && reached.length > 0,
   );
-  return state.status === "ready" ? state.data : NONE;
+  const threads = state.status === "ready" ? state.data : NONE;
+  // Drafts that Ask or a project wrote (and every founder-goal draft) belong to people the
+  // pipeline filter above skips. Review already lists them, so they get a thread here too.
+  return useMemo(() => {
+    const have = new Set(threads.map((t) => t.personId));
+    const extra = review.items
+      .filter((d) => !have.has(d.person_id))
+      .map((d) =>
+        newDraft({
+          owner: "",
+          personId: d.person_id,
+          personName: d.person_name,
+          personRole: d.person_title ?? d.company_name ?? d.company_domain,
+          subject: d.subject ?? "",
+          body: d.body,
+          sources: [],
+          maxMessages: 3,
+        }),
+      );
+    return extra.length ? [...threads, ...extra] : threads;
+  }, [threads, review.items]);
 }

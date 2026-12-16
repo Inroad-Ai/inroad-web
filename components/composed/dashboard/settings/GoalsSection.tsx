@@ -12,6 +12,7 @@ import {
   hasRoom,
   LIMIT_MESSAGE,
   MAX_ACTIVE_GOALS,
+  moveGoal,
   statusOf,
   type GoalCheck,
 } from "@/lib/journeys/goals";
@@ -26,7 +27,19 @@ const TONE: Record<ReturnType<typeof statusOf>, BadgeTone> = {
 };
 const LABEL = { active: "Active", paused: "Paused", done: "Done" } as const;
 
-function GoalRow({ goal }: { goal: Goal }) {
+function GoalRow({
+  goal,
+  index,
+  count,
+  onMove,
+  onDropAt,
+}: {
+  goal: Goal;
+  index: number;
+  count: number;
+  onMove: (from: number, to: number) => void;
+  onDropAt: (to: number) => void;
+}) {
   const { editGoal, pause, resume, finish, reopen, remove } = useGoals();
   const status = statusOf(goal);
   const [editing, setEditing] = useState(false);
@@ -45,8 +58,20 @@ function GoalRow({ goal }: { goal: Goal }) {
   }
 
   return (
-    <li className="px-4 py-3.5">
+    <li
+      className="px-4 py-3.5"
+      draggable={!editing}
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", String(index))}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        onDropAt(index);
+      }}
+    >
       <div className="flex flex-wrap items-start gap-3">
+        <span className="mt-0.5 cursor-grab text-xs text-ink-muted" aria-hidden>
+          {index + 1}
+        </span>
         <div className="min-w-0 flex-1">
           {editing ? (
             <Input
@@ -153,6 +178,16 @@ function GoalRow({ goal }: { goal: Goal }) {
                   Reopen
                 </Button>
               )}
+              {index > 0 ? (
+                <Button size="xs" variant="ghost" onClick={() => onMove(index, index - 1)}>
+                  Move up
+                </Button>
+              ) : null}
+              {index < count - 1 ? (
+                <Button size="xs" variant="ghost" onClick={() => onMove(index, index + 1)}>
+                  Move down
+                </Button>
+              ) : null}
               <Button size="xs" variant="ghost" onClick={() => setConfirming(true)}>
                 Delete
               </Button>
@@ -166,22 +201,40 @@ function GoalRow({ goal }: { goal: Goal }) {
 
 /** Every goal with its status. The profile and saved items are shared by all of them. */
 export function GoalsSection() {
-  const { goals } = useGoals();
+  const { goals, reorder } = useGoals();
   const [adding, setAdding] = useState(false);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const ids = goals.map((g) => g.id);
+  const move = (from: number, to: number) => {
+    const next = moveGoal(ids, from, to);
+    if (next !== ids) reorder(next);
+  };
   const full = !hasRoom(goals);
 
   return (
     <div>
       <p className="text-sm text-ink-muted">
         {activeGoals(goals).length} of {MAX_ACTIVE_GOALS} active. Pausing or finishing a goal frees
-        a slot. Your profile and everything you saved are shared by all goals.
+        a slot. Your profile and everything you saved are shared by all goals. Drag to reorder: the
+        top goal gets the most of the daily work.
       </p>
       {goals.length === 0 ? (
         <p className="mt-4 text-sm text-ink">No goals yet. Add one to get a workspace for it.</p>
       ) : (
         <ul className="mt-4 divide-y divide-line rounded-md border border-line bg-surface">
-          {goals.map((g) => (
-            <GoalRow key={g.id} goal={g} />
+          {goals.map((g, i) => (
+            <div key={g.id} onDragStart={() => setDragFrom(i)} onDragEnd={() => setDragFrom(null)}>
+              <GoalRow
+                goal={g}
+                index={i}
+                count={goals.length}
+                onMove={move}
+                onDropAt={(to) => {
+                  if (dragFrom !== null) move(dragFrom, to);
+                  setDragFrom(null);
+                }}
+              />
+            </div>
           ))}
         </ul>
       )}

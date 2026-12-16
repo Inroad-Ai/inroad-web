@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
-import { createGoalRow, renameGoalRow, setGoalState } from "@/lib/api-client/client";
+import { createGoalRow, renameGoalRow, reorderGoals, setGoalState } from "@/lib/api-client/client";
+import { selectedGoal, setSelectedGoal } from "@/lib/api-client/selected-goal";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { dataSource } from "@/lib/data/flags";
 import { useLiveGoals, useLiveUser } from "@/lib/data/goals";
@@ -120,6 +121,15 @@ export function useGoals() {
     activeGoals(goals)[0] ??
     null;
 
+  // Goal-scoped API routes act on the selected goal; everything live reloads when it changes.
+  const activeGoalId = active?.id ?? null;
+  useEffect(() => {
+    if (!liveMode) return;
+    const before = selectedGoal();
+    setSelectedGoal(activeGoalId);
+    if (selectedGoal() !== before) invalidate("");
+  }, [liveMode, activeGoalId]);
+
   const save = useCallback((next: Goal[]) => setStored(next), [setStored]);
 
   const sync = useCallback(<T>(work: (token: string) => Promise<T>, then?: (result: T) => void) => {
@@ -199,6 +209,19 @@ export function useGoals() {
     [goals, patch],
   );
 
+  /** Saves a new priority order, most important first. */
+  const reorder = useCallback(
+    (ids: string[]) => {
+      if (liveMode) {
+        sync((token) => reorderGoals(ids, token));
+        return;
+      }
+      const byId = new Map(goals.map((g) => [g.id, g]));
+      save(ids.map((id) => byId.get(id)).filter((g): g is Goal => Boolean(g)));
+    },
+    [goals, save, liveMode, sync],
+  );
+
   const remove = useCallback(
     (id: string) => (liveMode ? patch(id, { done: true }) : save(goals.filter((g) => g.id !== id))),
     [goals, save, liveMode, patch],
@@ -214,6 +237,7 @@ export function useGoals() {
     setActive: setActiveId,
     addGoal,
     editGoal,
+    reorder,
     remove,
     pause: (id: string) => patch(id, { paused: true }),
     resume: (id: string) => withRoom(id, { paused: false }),

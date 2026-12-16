@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { journeyAvailable } from "@/lib/features";
+import { useJourneyRecommendation } from "@/lib/journeys/recommend";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
 
 export type PathIntent = Record<string, unknown>;
@@ -38,23 +39,41 @@ const text = (intent: PathIntent, key: string) =>
 
 export function StepPath({
   suggested: wanted,
+  about,
+  goal,
   initialIntent,
   askJobTitle,
   busy,
   error,
   onChoose,
 }: {
+  /** The read from Step 3, used when the recommender cannot answer. */
   suggested: JourneyId;
+  /** Both Step 2 answers; the server adds what Step 1 found and the resume. */
+  about: string;
+  goal: string;
   initialIntent: PathIntent;
   askJobTitle: boolean;
   busy: boolean;
   error: string | null;
   onChoose: (journey: JourneyId, intent: PathIntent) => void;
 }) {
-  const suggested = journeyAvailable(wanted) ? wanted : "job_seeker";
-  const main = JOURNEYS[suggested];
+  const recommendation = useJourneyRecommendation(goal, about, 0);
   const [picked, setPicked] = useState<JourneyId | null>(null);
   const [answer, setAnswer] = useState(initialIntent);
+  const recommended =
+    recommendation.status === "ready" && journeyAvailable(recommendation.journey)
+      ? recommendation.journey
+      : null;
+  if (recommendation.status === "thinking") {
+    return (
+      <p role="status" className="text-sm text-ink-muted">
+        Reading everything you told us to pick your path.
+      </p>
+    );
+  }
+  const suggested = recommended ?? (journeyAvailable(wanted) ? wanted : "job_seeker");
+  const main = JOURNEYS[suggested];
 
   const choose = (id: JourneyId) => {
     if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) setPicked(id);
@@ -123,6 +142,9 @@ export function StepPath({
       <section className="mt-8 rounded-md border border-line-strong bg-surface p-6">
         <h2 className="font-display text-xl text-ink">{main.name}</h2>
         <p className="mt-2 text-sm text-ink-muted">{main.blurb}</p>
+        {recommended && recommendation.status === "ready" ? (
+          <p className="mt-2 text-sm text-ink">{recommendation.reason}</p>
+        ) : null}
         <p className="mt-3 text-sm text-ink">
           <span className="text-ink-muted">Includes: </span>
           {main.contains}

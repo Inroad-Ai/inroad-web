@@ -51,6 +51,29 @@
 .dash .wrap {
   flex-wrap: wrap;
 }
+/* Icons also render outside .dash (drawers and panels portal to <body>). */
+svg.i {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+svg.i.s {
+  width: 15px;
+  height: 15px;
+}
+svg.i.xs {
+  width: 13px;
+  height: 13px;
+}
+svg.i.l {
+  width: 20px;
+  height: 20px;
+}
 .dash svg.i {
   width: 17px;
   height: 17px;

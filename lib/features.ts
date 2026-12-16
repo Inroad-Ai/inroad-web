@@ -3,9 +3,12 @@ import { MOCK_MODE } from "@/lib/mock/config";
 /** Areas with no backend yet. They stay in the code and are hidden in the beta;
  * turn one on only when its real endpoints exist. */
 export const FEATURES = {
-  projects: false,
-  askInroad: false,
-  tailor: false,
+  // Live through inroad-agents (/api/projects); mock mode keeps the simulated timeline.
+  projects: true,
+  // Live through inroad-agents (/api/ask); mock mode keeps the sample answers.
+  askInroad: true,
+  // Live through inroad-agents' Resume Tailor (/api/companies/{id}/tailor).
+  tailor: true,
   prep: false,
   /** The optional helper step after the path. It has no backend yet. */
   helperStep: false,
