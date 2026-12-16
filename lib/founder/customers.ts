@@ -141,3 +141,51 @@ export function typeNamer(types: { id: string; name: string }[]): (id: string) =
     return names.get(id) ?? words.charAt(0).toUpperCase() + words.slice(1);
   };
 }
+
+/** Draft ready and Replied join these once Messages links drafts to customers. */
+export type CustomerStatus = "Researched" | "Find buyer";
+
+export const customerStatus = (customer: FounderCustomer): CustomerStatus =>
+  customer.contact.person ? "Researched" : "Find buyer";
+
+/** The first proof quote, cut at a word so it fits a table cell. */
+export function firstSignal(customer: FounderCustomer, max = 110): string | null {
+  const quote = customer.proof[0]?.quote?.trim();
+  if (!quote) return null;
+  if (quote.length <= max) return quote;
+  const cut = quote.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+export interface Segment {
+  id: string;
+  customers: number;
+  buyers: number;
+}
+
+/** One entry per customer type in the results, in the order the founder saved them. */
+export function segments(customers: FounderCustomer[], order: string[]): Segment[] {
+  const byId = new Map<string, Segment>();
+  for (const customer of customers) {
+    const id = customer.customer_type;
+    const segment = byId.get(id) ?? { id, customers: 0, buyers: 0 };
+    segment.customers += 1;
+    if (customer.contact.person) segment.buyers += 1;
+    byId.set(id, segment);
+  }
+  const rank = (id: string) => {
+    const at = order.indexOf(id);
+    return at === -1 ? order.length : at;
+  };
+  return [...byId.values()].sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+/** "16 Dec": the day a list was made, so the founder knows how fresh it is. */
+export function listDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
