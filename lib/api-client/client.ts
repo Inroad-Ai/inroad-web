@@ -881,6 +881,7 @@ export interface Tailoring {
   job_id: string;
   status: "running" | "done" | "failed";
   error?: string;
+  steps?: JobStep[];
   result?: {
     role: string;
     roles: string[];
@@ -935,10 +936,18 @@ export interface FounderBrief {
   };
 }
 
+/** One step of a background job, as the job reports it. */
+export interface JobStep {
+  label: string;
+  state: "running" | "done" | "failed";
+  detail: string | null;
+}
+
 export interface FounderBriefJob {
   job_id?: string;
   status: "running" | "done" | "failed";
   result?: FounderBrief;
+  steps?: JobStep[];
 }
 
 export async function startFounderBrief(accessToken: string): Promise<FounderBriefJob> {

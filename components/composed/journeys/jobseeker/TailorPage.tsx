@@ -9,7 +9,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
-import { readTailoring, startTailoring, type Tailoring } from "@/lib/api-client/client";
+import { LiveSteps } from "@/components/composed/progress/LiveSteps";
+import {
+  readTailoring,
+  startTailoring,
+  type JobStep,
+  type Tailoring,
+} from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { useCompany } from "@/lib/data/companies";
 import { dataSource } from "@/lib/data/flags";
@@ -284,13 +290,14 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
 }
 
 const LIVE = dataSource("companies") === "live";
-const POLL_MS = 3_000;
+const POLL_MS = 1_500;
 
 /** The live page: inroad-agents writes the tailoring in the background; this follows it. */
 function LiveTailor({ id }: { id: string }) {
   const company = useCompany(id);
   const [found, setFound] = useState<Tailoring | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [steps, setSteps] = useState<JobStep[]>([]);
   // The selected goal travels as a request header, set once goals load; a
   // request before that would be read against the default goal.
   const { active, goalsLoaded } = useGoals();
@@ -307,6 +314,7 @@ function LiveTailor({ id }: { id: string }) {
         while (!stop && job.status === "running") {
           await new Promise((r) => (timer = setTimeout(r, POLL_MS)));
           job = await readTailoring(job.job_id, await requireAccessToken());
+          if (!stop) setSteps(job.steps ?? []);
         }
         if (!stop) setFound(job);
       } catch {
@@ -339,9 +347,11 @@ function LiveTailor({ id }: { id: string }) {
   }
   if (!found?.result) {
     return (
-      <p role="status" className="text-sm text-ink-muted">
-        Reading the role at {name} and your resume. This takes about half a minute.
-      </p>
+      <LiveSteps
+        title={`Tailoring your resume for ${name}`}
+        intro="Every suggestion is checked against the words on your resume. About half a minute."
+        steps={steps}
+      />
     );
   }
   const r = found.result;

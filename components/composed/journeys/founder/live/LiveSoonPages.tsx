@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { FilterChip } from "@/components/composed/journeys/company/parts";
+import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { RowLink } from "@/components/composed/workspace/Claim";
 import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -46,9 +47,11 @@ function BriefGate({
   if (state.phase === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   if (state.phase === "running") {
     return (
-      <p role="status" className="text-sm text-ink-muted">
-        Reading your customers, competitors and our company data. This takes about half a minute.
-      </p>
+      <LiveSteps
+        title="Building your market brief"
+        intro="From your customer search, our company data and what customers say on their own pages. About half a minute; you can leave this page."
+        steps={state.steps}
+      />
     );
   }
   if (state.phase === "none" || state.phase === "failed") {

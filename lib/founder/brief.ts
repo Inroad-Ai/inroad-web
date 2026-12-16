@@ -7,16 +7,17 @@ import {
   readFounderBrief,
   startFounderBrief,
   type FounderBrief,
+  type JobStep,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { useGoals } from "@/lib/workspace/goals";
 
-const POLL_MS = 3_000;
+const POLL_MS = 1_500;
 
 export type BriefState =
   | { phase: "loading" }
   | { phase: "none" }
-  | { phase: "running" }
+  | { phase: "running"; steps: JobStep[] }
   | { phase: "failed" }
   | { phase: "done"; brief: FounderBrief };
 
@@ -45,12 +46,13 @@ export function useFounderBrief() {
   }, [goalId]);
 
   const build = useCallback(async () => {
-    setState({ phase: "running" });
+    setState({ phase: "running", steps: [] });
     try {
       let job = await startFounderBrief(await requireAccessToken());
       while (job.status === "running" && job.job_id) {
         await new Promise((r) => setTimeout(r, POLL_MS));
         job = await readFounderBrief(job.job_id, await requireAccessToken());
+        setState({ phase: "running", steps: job.steps ?? [] });
       }
       setState(job.result ? { phase: "done", brief: job.result } : { phase: "failed" });
     } catch {
