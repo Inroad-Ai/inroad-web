@@ -2123,3 +2123,7 @@ export async function projectAction(
     "POST",
   )) as ServerProject;
 }
+
+/** For the per-journey call files beside this one (meet-people.ts), so they
+ * share the one transport, mock switch and error handling. */
+export { authHeaders, client as apiClient, unwrap };
