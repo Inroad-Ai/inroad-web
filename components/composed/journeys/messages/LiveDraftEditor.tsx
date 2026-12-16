@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -39,8 +40,18 @@ export function LiveDraftEditor({
           headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain,
         }
       : undefined);
-  const { phase, draft, error, generate, save, toGmailDrafts, send, schedule, cancelSchedule } =
-    useEmailDraft(personId);
+  const {
+    phase,
+    steps,
+    draft,
+    error,
+    generate,
+    save,
+    toGmailDrafts,
+    send,
+    schedule,
+    cancelSchedule,
+  } = useEmailDraft(personId);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -99,6 +110,9 @@ export function LiveDraftEditor({
           <Notice tone="error" boxed>
             {error}
           </Notice>
+        ) : null}
+        {phase === "writing" ? (
+          <LiveSteps title={`Writing to ${person.name}`} steps={steps} working />
         ) : null}
         {sent ? (
           <Notice tone="neutral" boxed>

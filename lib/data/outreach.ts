@@ -12,13 +12,15 @@ import {
   scheduleOutreachEmail,
   cancelScheduledEmail,
   startOutreachDraftRun,
+  type JobStep,
   type OutreachDraft,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
 import { invalidate } from "./use-live";
+import { useGoals } from "@/lib/workspace/goals";
 
-const POLL_MS = 2500;
+const POLL_MS = 1500;
 const GIVE_UP_MS = 3 * 60_000;
 
 export type DraftPhase = "loading" | "idle" | "writing" | "saving" | "sending" | "failed";
@@ -69,7 +71,13 @@ export function useEmailDraft(personId: string, sequence = 0) {
   const [phase, setPhase] = useState<DraftPhase>("loading");
   const [draft, setDraft] = useState<EmailDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [steps, setSteps] = useState<JobStep[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // The selected goal travels as a request header, set once goals load; a
+  // request before that reads the default goal, where this person may not be.
+  const { active, goalsLoaded } = useGoals();
+  const goalId = goalsLoaded ? (active?.id ?? null) : null;
 
   const load = useCallback(async () => {
     const token = await requireAccessToken();
@@ -77,8 +85,10 @@ export function useEmailDraft(personId: string, sequence = 0) {
   }, [personId, sequence]);
 
   useEffect(() => {
+    if (!goalId) return;
     let live = true;
     setPhase("loading");
+    setError(null);
     load()
       .then(() => live && setPhase("idle"))
       .catch(() => {
@@ -91,10 +101,11 @@ export function useEmailDraft(personId: string, sequence = 0) {
       live = false;
       clearTimeout(timer.current);
     };
-  }, [load]);
+  }, [load, goalId]);
 
   const generate = useCallback(async () => {
     setError(null);
+    setSteps([]);
     setPhase("writing");
     const startedAt = Date.now();
     try {
@@ -103,6 +114,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
       const poll = async () => {
         try {
           const result = await getOutreachDraftRun(personId, run.id, token);
+          setSteps((result.steps ?? []).map((s) => ({ ...s, detail: s.detail ?? null })));
           if (result.status === "completed") {
             await load();
             setPhase("idle");
@@ -206,5 +218,16 @@ export function useEmailDraft(personId: string, sequence = 0) {
     }
   }, [personId, sequence, load]);
 
-  return { phase, draft, error, generate, save, toGmailDrafts, send, schedule, cancelSchedule };
+  return {
+    phase,
+    steps,
+    draft,
+    error,
+    generate,
+    save,
+    toGmailDrafts,
+    send,
+    schedule,
+    cancelSchedule,
+  };
 }

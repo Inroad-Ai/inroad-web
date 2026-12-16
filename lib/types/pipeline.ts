@@ -65,6 +65,8 @@ export interface MatchRunResult extends PipelineRunOut {
 export interface OutreachDraftRunResult extends PipelineRunOut {
   sequence_index: number;
   drafts: OutreachDraftOut[];
+  /** What the draft job has done so far. */
+  steps?: { label: string; state: "running" | "done" | "failed"; detail?: string | null }[];
 }
 
 /** One point on the Overview "companies added over time" chart. */

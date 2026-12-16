@@ -4428,6 +4428,8 @@ export interface components {
             sequence_index: number;
             /** Drafts */
             drafts?: components["schemas"]["OutreachDraftOut"][];
+            /** Steps */
+            steps?: components["schemas"]["RunStep"][];
         };
         /**
          * OverviewInsights
