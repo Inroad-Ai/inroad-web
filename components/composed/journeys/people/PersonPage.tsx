@@ -15,6 +15,8 @@ import { Textarea } from "@/components/ui/Textarea";
 import { loadState } from "@/lib/mock/store";
 import { ago } from "@/lib/workspace/dates";
 import { usePerson } from "@/lib/data/people";
+import { dataSource } from "@/lib/data/flags";
+import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
 import type { Thread } from "@/lib/workspace/messages-machine";
 import {
@@ -28,6 +30,7 @@ import {
 import { useRequests } from "@/lib/workspace/requests";
 
 import { WarmPathDiagram } from "./WarmPathDiagram";
+import { MeetPersonDetail } from "./MeetPeople";
 
 const STAGES = ["Found", "Contacted", "Replied", "Closed"] as const;
 
@@ -318,6 +321,15 @@ function PersonBody({ id }: { id: string }) {
 export function PersonPage() {
   const { id } = useParams<{ id: string }>();
   const person = usePerson(id);
+  const { active } = useGoals();
+  if (active?.journey === "meet_people" && dataSource("meetPeople") === "live") {
+    return (
+      <Screen what="this person">
+        <PageTitle title="Person" />
+        <MeetPersonDetail id={id} />
+      </Screen>
+    );
+  }
   return (
     <Screen what="this person">
       <PageTitle title={person?.name ?? "Person"} />

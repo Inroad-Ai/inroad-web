@@ -4,7 +4,10 @@ import Link from "next/link";
 
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Notice } from "@/components/ui/Notice";
+import { dataSource } from "@/lib/data/flags";
 import type { Goal } from "@/lib/workspace/types";
+
+import { MeetHome } from "./people/MeetHome";
 
 const text = (goal: Goal | undefined, key: string): string => {
   const value = goal?.intent?.[key];
@@ -19,6 +22,8 @@ export function JourneyHome({
   goal: Goal | undefined;
   journey: "explore" | "meet_people";
 }) {
+  if (journey === "meet_people" && dataSource("meetPeople") === "live")
+    return <MeetHome goal={goal} />;
   const explore = journey === "explore";
   const answer = explore ? text(goal, "industry") : text(goal, "who");
   const why = text(goal, "why");

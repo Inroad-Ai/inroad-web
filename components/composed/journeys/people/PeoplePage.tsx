@@ -27,6 +27,8 @@ import { bestWarm, useNotRelevant, useSaved } from "@/lib/workspace/people-state
 import { useRequests } from "@/lib/workspace/requests";
 import type { JourneyKey, Person, PersonKind } from "@/lib/workspace/types";
 
+import { MeetPeopleList } from "./MeetPeople";
+
 const PAGE_SIZE = 10;
 
 type Tab = "suggested" | "saved" | "talking";
@@ -288,13 +290,15 @@ function PeopleBody() {
 }
 
 export function PeoplePage() {
+  const { active } = useGoals();
+  const meet = active?.journey === "meet_people" && dataSource("meetPeople") === "live";
   return (
     <Screen what="your people">
       <PageTitle
         title="People"
         sub="People worth meeting, each with the reason, and how you could reach them."
       />
-      <PeopleBody />
+      {meet ? <MeetPeopleList /> : <PeopleBody />}
     </Screen>
   );
 }
