@@ -184,7 +184,7 @@ function HomeBody() {
       {showAdd ? <AddGoalCard /> : null}
 
       <PageTitle
-        title={live ? "Today" : cfg.homeTitle}
+        title={live && !liveFounder ? "Today" : cfg.homeTitle}
         sub={active ? cfg.homeSub(active.text) : "Add a goal to get started."}
       />
 
