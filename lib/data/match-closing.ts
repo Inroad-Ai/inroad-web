@@ -20,7 +20,7 @@ export function closingLine(
   if (now - Date.parse(finishedAt) > FRESH_MS) return null;
   const found =
     saved > 0
-      ? `${saved} ${saved === 1 ? "company" : "companies"} saved to your goal.`
-      : "nothing fit well enough to save this time.";
+      ? `${saved} ${saved === 1 ? "company" : "companies"} added to your list.`
+      : "nothing fit well enough to add this time.";
   return { runId, text: `Your search finished: ${found}`, saved };
 }

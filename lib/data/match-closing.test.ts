@@ -9,17 +9,17 @@ describe("closingLine", () => {
   it("says how many companies a just-finished search saved", () => {
     expect(closingLine(done, null, NOW)).toEqual({
       runId: "r1",
-      text: "Your search finished: 3 companies saved to your goal.",
+      text: "Your search finished: 3 companies added to your list.",
       saved: 3,
     });
     expect(closingLine({ ...done, saved: 1 }, null, NOW)?.text).toBe(
-      "Your search finished: 1 company saved to your goal.",
+      "Your search finished: 1 company added to your list.",
     );
   });
 
   it("says so when nothing fit", () => {
     expect(closingLine({ ...done, saved: 0 }, null, NOW)?.text).toBe(
-      "Your search finished: nothing fit well enough to save this time.",
+      "Your search finished: nothing fit well enough to add this time.",
     );
   });
 
