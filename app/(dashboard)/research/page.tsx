@@ -8,7 +8,10 @@ export default function ResearchPage() {
   return (
     <Suspense>
       <ByJourney
-        views={{ founder: <FounderResearch />, job_seeker: <JobSeekerDiscover /> }}
+        views={{
+          founder: <FounderResearch />,
+          job_seeker: <JobSeekerDiscover />,
+        }}
         redirect={{ explore: "/explore", meet_people: "/contacts" }}
       />
     </Suspense>

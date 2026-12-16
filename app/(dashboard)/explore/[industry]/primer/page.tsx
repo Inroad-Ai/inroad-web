@@ -1,5 +1,10 @@
+import { NotOpenYet } from "@/components/composed/screen/NotOpenYet";
 import { ExplorePrimer } from "@/components/composed/journeys/explore/ExplorePrimer";
 
 export default function Page() {
-  return <ExplorePrimer />;
+  return (
+    <NotOpenYet title="Primer">
+      <ExplorePrimer />
+    </NotOpenYet>
+  );
 }

@@ -19,6 +19,7 @@ export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
         journey: g.journey as JourneyKey,
         paused: g.status === "paused",
         done: g.status === "done",
+        intent: g.intent,
         createdAt: Date.parse(g.created_at),
       })),
     "goals",
@@ -27,6 +28,15 @@ export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
   return state.status === "ready"
     ? { goals: state.data, loaded: true }
     : { goals: NONE, loaded: false };
+}
+
+/** Whether a job seeker goal is open. The job data endpoints answer 404 without one.
+ * Null until the goals load; always true in mock mode. */
+export function useHasJobGoal(): boolean | null {
+  const { goals, loaded } = useLiveGoals();
+  if (dataSource("companies") !== "live") return true;
+  if (!loaded) return null;
+  return goals.some((g) => g.journey === "job_seeker" && !g.done);
 }
 
 export interface LiveUser {

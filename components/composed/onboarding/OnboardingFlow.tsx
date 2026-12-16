@@ -8,16 +8,17 @@ import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   ApiError,
+  completeOnboarding,
+  fetchGoals,
   fetchMe,
   fetchOnboardingDraft,
   fetchProfile,
   retryOnboardingLookup,
-  saveGoal,
   saveHelper,
   saveOnboardingDraft,
-  saveProfile,
   understandOnboarding,
   type CurrentUser,
+  type ProfileUpsert,
 } from "@/lib/api-client/client";
 import type {
   JourneyId,
@@ -26,11 +27,12 @@ import type {
   UnderstandResult,
 } from "@/lib/api-client/pending-paths";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { FEATURES } from "@/lib/features";
 
 import { OnboardingFrame } from "./OnboardingFrame";
-import { StepFound, type LookupState } from "./StepFound";
+import { StepFound, splitFullName, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
-import { StepPath } from "./StepPath";
+import { StepPath, type PathIntent } from "./StepPath";
 import { StepTell } from "./StepTell";
 import { StepUnderstood } from "./StepUnderstood";
 
@@ -57,6 +59,8 @@ function splitName(name: string | null, email: string): [string, string] {
   return [parts[0] ?? "", parts.slice(1).join(" ")];
 }
 
+const hasFullName = (name: string | null) => splitFullName(name)[1] !== "";
+
 export function OnboardingFlow() {
   const router = useRouter();
   const params = useSearchParams();
@@ -70,7 +74,7 @@ export function OnboardingFlow() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const started = useRef(false);
-  const profileSaved = useRef(false);
+  const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
 
   const step = Math.min(Math.max(Number(params.get("step")) || 1, 1), 5);
@@ -89,12 +93,14 @@ export function OnboardingFlow() {
     (async () => {
       try {
         const access = await requireAccessToken();
-        const [user, profile, saved] = await Promise.all([
+        const [user, profile, goals, saved] = await Promise.all([
           fetchMe(access),
           fetchProfile(access),
+          fetchGoals(access),
           fetchOnboardingDraft(access),
         ]);
-        if (profile) {
+        // Onboarded means a profile and at least one goal, in any status.
+        if (profile && goals.length > 0) {
           router.replace("/overview");
           return;
         }
@@ -159,7 +165,7 @@ export function OnboardingFlow() {
     (next: Partial<OnboardingDraft>, toStep?: number) => {
       const merged = { ...draft, ...next, step: Math.max(draft.step, toStep ?? step) };
       setDraft(merged);
-      if (token && !profileSaved.current) {
+      if (token) {
         saveOnboardingDraft(merged, token).catch(() => undefined);
       }
     },
@@ -208,61 +214,91 @@ export function OnboardingFlow() {
     if (!token || !me) return;
     await run(async () => {
       const stated = understood?.about.find((row) => row.label === "Name")?.value;
-      const fullName = draft.name ?? (stated && stated !== "Not stated" ? stated : null);
-      const [first, last] = splitName(fullName, me.email);
-      if (!last) {
-        setError("Add your first and last name in your answer, so emails carry your full name.");
+      const fullName = draft.name?.trim() || (stated && stated !== "Not stated" ? stated : null);
+      if (!hasFullName(fullName)) {
+        go(1);
+        setError("Add your first and last name.");
         return;
       }
-      const value = (key: PrefillRow["key"]) => rowsByKey.get(key)?.value ?? null;
       const fields = understood?.fields;
       const read = understood?.about.find((row) => row.label === "Role")?.value;
       // Someone who only says "find my next role" is searching for the work they do now.
-      const heldRole = value("role") ?? (read && read !== "Not stated" ? read : null);
-      const targetRoles = fields?.target_roles.length
-        ? fields.target_roles
-        : heldRole
-          ? [heldRole]
-          : [];
-      await saveProfile(
-        {
-          first_name: first,
-          last_name: last,
-          email: me.email,
-          phone: null,
-          location: value("location") ?? fields?.location ?? null,
-          target_roles: targetRoles,
+      const heldRole =
+        rowsByKey.get("role")?.value ?? (read && read !== "Not stated" ? read : null);
+      const confirmed = {
+        fields: {
+          target_roles: fields?.target_roles.length
+            ? fields.target_roles
+            : heldRole
+              ? [heldRole]
+              : [],
           work_preference: fields?.work_preference ?? [],
           regions: fields?.regions ?? [],
-          skills: fields?.skills.length ? fields.skills : undefined,
-          linkedin_url: value("linkedin"),
-          github_url: value("github"),
-          portfolio_url: value("website"),
-          x_url: value("x"),
-          summary: draft.about,
+          location: fields?.location ?? null,
+          years_experience: fields?.years_experience ?? null,
+          skills: fields?.skills ?? [],
         },
-        token,
-      );
-      profileSaved.current = true;
-      patch({}, 4);
+        intent: draft.confirmed?.intent ?? {},
+      };
+      const merged = { ...draft, name: fullName, confirmed, step: Math.max(draft.step, 4) };
+      await saveOnboardingDraft(merged, token);
+      setDraft(merged);
       go(4);
-    }, "We could not save your profile. Try again.");
+    }, "We could not save your answers. Try again.");
   }
 
-  async function chooseJourney(journey: JourneyId) {
-    if (!token) return;
+  function profileFromDraft(email: string): ProfileUpsert | null {
+    const fields = draft.confirmed?.fields;
+    const [first, last] = splitName(draft.name, email);
+    if (!fields || !last) return null;
+    const value = (key: PrefillRow["key"]) => rowsByKey.get(key)?.value ?? null;
+    return {
+      first_name: first,
+      last_name: last,
+      email,
+      phone: null,
+      location: value("location") ?? fields.location,
+      target_roles: fields.target_roles,
+      work_preference: fields.work_preference,
+      regions: fields.regions,
+      skills: fields.skills.length ? fields.skills : undefined,
+      linkedin_url: value("linkedin"),
+      github_url: value("github"),
+      portfolio_url: value("website"),
+      x_url: value("x"),
+      summary: draft.about,
+    };
+  }
+
+  async function chooseJourney(journey: JourneyId, intent: PathIntent) {
+    if (!token || !me || finishing.current) return;
+    const profile = profileFromDraft(me.email);
+    if (!profile) {
+      go(1);
+      setError("Add your first and last name.");
+      return;
+    }
+    let sent = intent;
+    if (journey === "job_seeker") {
+      const role = typeof intent.target_role === "string" ? intent.target_role.trim() : "";
+      if (role) profile.target_roles = [role];
+      sent = {};
+    }
+    finishing.current = true;
     await run(async () => {
-      await saveGoal({ text: draft.goal || null, journey }, token);
-      if (journey === "meet_people") {
-        // Only people who came to meet others are asked what they can offer.
-        patch({ journey }, 5);
+      try {
+        await completeOnboarding({ journey, profile, title: draft.goal, intent: sent }, token);
+      } catch (caught) {
+        finishing.current = false;
+        throw caught;
+      }
+      if (journey === "meet_people" && FEATURES.helperStep) {
         go(5);
         return;
       }
-      patch({ journey });
-      router.replace("/overview");
+      router.replace(journey === "founder" ? "/product" : "/overview");
       router.refresh();
-    }, "We could not save that. Try again.");
+    }, "We could not finish your setup. Try again.");
   }
 
   async function finishHelper(offer: string | null, visible: boolean) {
@@ -273,7 +309,6 @@ export function OnboardingFlow() {
       router.refresh();
     }, "We could not save that. Try again.");
   }
-
   if (fatal) {
     return (
       <OnboardingFrame step={1}>
@@ -295,17 +330,18 @@ export function OnboardingFlow() {
   }
 
   if (step === 1) {
+    const named = hasFullName(draft.name);
     return (
       <OnboardingFrame
         step={1}
         width="wide"
         footer={
           <>
-            <Button variant="ghost" onClick={() => go(2)}>
-              Skip, I will fill it in myself
+            <Button variant="ghost" onClick={() => go(2)} disabled={!named}>
+              Skip
             </Button>
-            <Button onClick={() => go(2)} disabled={lookup === "down" || lookup === "nothing"}>
-              Yes, this is me
+            <Button onClick={() => go(2)} disabled={!named}>
+              Continue
             </Button>
           </>
         }
@@ -329,6 +365,11 @@ export function OnboardingFlow() {
             setLookup("found");
           }}
         />
+        {error ? (
+          <Notice boxed className="mt-6 max-w-xl">
+            {error}
+          </Notice>
+        ) : null}
       </OnboardingFrame>
     );
   }
@@ -410,6 +451,8 @@ export function OnboardingFlow() {
           suggested={suggested}
           about={draft.about}
           goal={draft.goal}
+          initialIntent={draft.confirmed?.intent ?? {}}
+          askJobTitle={(draft.confirmed?.fields.target_roles.length ?? 0) === 0}
           busy={busy}
           error={error}
           onChoose={chooseJourney}

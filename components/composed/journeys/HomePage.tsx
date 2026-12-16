@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { FounderToday } from "@/components/composed/journeys/founder/live/FounderToday";
@@ -219,6 +220,10 @@ function HomeBody() {
   // A live founder already sees their next step, so the fixed reminder would repeat or contradict it.
   const nudge = liveFounder ? null : NUDGES[journey];
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
+
+  if (live && hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
+    return <JourneyHome goal={active} journey={journey} />;
+  }
 
   return (
     <div>

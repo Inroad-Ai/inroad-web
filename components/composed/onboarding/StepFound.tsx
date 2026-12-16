@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance, type ProvenanceKind } from "@/components/ui/Provenance";
@@ -41,6 +42,13 @@ const SOURCE: Record<PrefillRow["source"], ProvenanceKind> = {
   unknown: "unknown",
 };
 
+export function splitFullName(name: string | null): [string, string] {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  return [parts[0] ?? "", parts.slice(1).join(" ")];
+}
+
+const joinName = (first: string, last: string) => `${first.trim()} ${last.trim()}`.trim();
+
 export function StepFound({
   lookup,
   draft,
@@ -66,6 +74,25 @@ export function StepFound({
   const [resume, setResume] = useState<string | null>(null);
   const [resumeBusy, setResumeBusy] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
+
+  const [first, setFirst] = useState(() => splitFullName(draft.name)[0]);
+  const [last, setLast] = useState(() => splitFullName(draft.name)[1]);
+
+  // Pick up a name that arrives later, such as from the lookup or a pasted link.
+  useEffect(() => {
+    if (joinName(first, last) !== (draft.name ?? "")) {
+      const [f, l] = splitFullName(draft.name);
+      setFirst(f);
+      setLast(l);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.name]);
+
+  function setName(nextFirst: string, nextLast: string) {
+    setFirst(nextFirst);
+    setLast(nextLast);
+    onChange(draft.rows, joinName(nextFirst, nextLast) || null);
+  }
 
   const byKey = new Map(draft.rows.map((row) => [row.key, row]));
   const keys = [
@@ -153,11 +180,27 @@ export function StepFound({
       <section>
         <h1 className="max-w-xl text-balance font-display text-title text-ink">{heading}</h1>
 
+        <div className="mt-6 grid max-w-xl gap-4 sm:grid-cols-2">
+          <Field label="First name" htmlFor="first-name">
+            <Input
+              id="first-name"
+              autoComplete="given-name"
+              value={first}
+              onChange={(e) => setName(e.target.value, last)}
+            />
+          </Field>
+          <Field label="Last name" htmlFor="last-name">
+            <Input
+              id="last-name"
+              autoComplete="family-name"
+              value={last}
+              onChange={(e) => setName(first, e.target.value)}
+            />
+          </Field>
+        </div>
+
         {lookup === "found" || lookup === "thin" ? (
           <>
-            {draft.name ? (
-              <p className="mt-6 text-lg font-sans-semibold text-ink">{draft.name}</p>
-            ) : null}
             {lookup === "thin" ? (
               <form
                 className="mt-6 grid max-w-md gap-2"
