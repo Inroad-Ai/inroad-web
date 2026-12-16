@@ -4,24 +4,26 @@ import { useState } from "react";
 
 import { FilterChip } from "@/components/composed/journeys/company/parts";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
+import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { RowLink } from "@/components/composed/workspace/Claim";
 import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
-import type { FounderBrief } from "@/lib/api-client/client";
+import { Tabs } from "@/components/ui/Tabs";
+import { TextLink } from "@/components/ui/TextLink";
+import type { FounderBrief, FounderCustomer } from "@/lib/api-client/client";
 import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
+import { waysToReach } from "@/lib/founder/customers";
+
+import { OutLink } from "./OutLink";
+import { SearchGate } from "./SearchGate";
 
 const READY = [
   { name: "Your product", line: "What you sell and who could buy it.", href: "/product" },
   { name: "Customers", line: "Who could buy it, with proof.", href: "/companies" },
   { name: "Competitors", line: "Who sells something similar.", href: "/companies/competitors" },
-];
-
-const PEOPLE_SOON = [
-  { name: "Co-founders", line: "People with the skills you are missing." },
-  { name: "Similar founders", line: "Founders who sell to the same kind of customer." },
-  { name: "Advisors", line: "Experts in your market." },
 ];
 
 const VIEWS = [
@@ -285,57 +287,119 @@ export function LiveResearchPage() {
   );
 }
 
-export function LivePeoplePage() {
+const PEOPLE_TABS = [
+  { id: "buyers", label: "Buyers" },
+  { id: "investors", label: "Investors" },
+  { id: "founders", label: "Similar founders" },
+  { id: "advisors", label: "Advisors" },
+  { id: "cofounders", label: "Co-founders" },
+];
+
+const PEOPLE_HELD: Record<string, { name: string; line: string }[]> = {
+  founders: [{ name: "Similar founders", line: "Founders who sell to the same kind of customer." }],
+  advisors: [{ name: "Advisors", line: "Experts in your market." }],
+  cofounders: [
+    { name: "Co-founders", line: "People with the skills you are missing." },
+    { name: "Request an introduction", line: "The other person accepts or declines." },
+  ],
+};
+
+function Buyers({ customers }: { customers: FounderCustomer[] }) {
+  const named = [...customers]
+    .sort((a, b) => a.rank - b.rank)
+    .filter((customer) => customer.contact.person);
+  if (named.length === 0) {
+    return (
+      <EmptyBlock title="No buyers named yet">
+        The latest search did not name a person at any customer.{" "}
+        <TextLink href="/companies">See your customers</TextLink>
+      </EmptyBlock>
+    );
+  }
+  return (
+    <ul className="divide-y divide-line rounded-md border border-line">
+      {named.map((customer) => {
+        const person = customer.contact.person!;
+        const best = waysToReach(customer)[0];
+        return (
+          <li key={customer.rank} className="flex items-start gap-3 p-4">
+            <Avatar name={person.name} size="sm" />
+            <div className="min-w-0 flex-1">
+              <p className="font-sans-semibold text-ink">
+                <OutLink href={person.source_url}>{person.name}</OutLink>
+              </p>
+              <p className="text-sm text-ink-muted">
+                {person.title ? `${person.title}, ` : ""}
+                <OutLink href={customer.url}>{customer.name}</OutLink>
+              </p>
+              <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{customer.why}</p>
+              <p className="mt-1 break-words text-sm text-ink">
+                {best ? (
+                  <a href={best.href} className="underline underline-offset-4">
+                    {best.text}
+                  </a>
+                ) : (
+                  <span className="text-ink-muted">No way to reach them found</span>
+                )}
+                {best?.note ? (
+                  <span className="ml-2 text-xs text-ink-muted">{best.note}</span>
+                ) : null}
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Investors() {
   const { state, build } = useFounderBrief();
   return (
-    <div className="max-w-3xl space-y-6">
-      <PageTitle title="People" sub="Buyers and investors around your product." />
-      <BriefGate state={state} build={build}>
-        {(brief) => (
-          <div className="space-y-8">
-            <section>
-              <h2 className="font-serif text-xl text-ink">Buyers</h2>
-              {brief.people.buyers.length ? (
-                <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-                  {brief.people.buyers.map((b) => (
-                    <li key={`${b.name}-${b.company}`} className="p-4 text-sm">
-                      <p className="font-sans-semibold text-ink">{b.name}</p>
-                      <p className="text-ink-muted">
-                        {[b.title, b.company].filter(Boolean).join(" at ")}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="mt-3">
-                  <Empty>The search named no one to write to yet.</Empty>
-                </div>
-              )}
-            </section>
-            <section>
-              <h2 className="font-serif text-xl text-ink">Investors</h2>
-              <p className="mt-1 text-sm text-ink-muted">
-                Investors whose portfolio lists one of your competitors.
-              </p>
-              {brief.people.investors.length ? (
-                <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-                  {brief.people.investors.map((i) => (
-                    <li key={i.name} className="p-4 text-sm">
-                      <p className="font-sans-semibold text-ink">{i.name}</p>
-                      <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="mt-3">
-                  <Empty>No investor in our data lists your competitors yet.</Empty>
-                </div>
-              )}
-            </section>
-          </div>
-        )}
-      </BriefGate>
-      <ComingSoon items={PEOPLE_SOON} />
-    </div>
+    <BriefGate state={state} build={build}>
+      {(brief) => (
+        <section>
+          <p className="text-sm text-ink-muted">
+            Investors whose portfolio lists one of your competitors.
+          </p>
+          {brief.people.investors.length ? (
+            <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+              {brief.people.investors.map((i) => (
+                <li key={i.name} className="p-4 text-sm">
+                  <p className="font-sans-semibold text-ink">{i.name}</p>
+                  <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-3">
+              <Empty>No investor in our data lists your competitors yet.</Empty>
+            </div>
+          )}
+        </section>
+      )}
+    </BriefGate>
+  );
+}
+
+export function LivePeoplePage() {
+  const [tab, setTab] = useState(PEOPLE_TABS[0].id);
+  const label = PEOPLE_TABS.find((item) => item.id === tab)?.label ?? "";
+  return (
+    <SearchGate title="People">
+      {({ run }) => (
+        <div className="max-w-3xl space-y-5">
+          <PageTitle title="People" sub={`The people to talk to about ${run.product.name}.`} />
+          <Tabs variant="underline" activeId={tab} onChange={setTab} items={PEOPLE_TABS} />
+          {tab === "buyers" ? (
+            <Buyers customers={run.customers ?? []} />
+          ) : tab === "investors" ? (
+            <Investors />
+          ) : (
+            <ComingSoon title={`${label}: coming soon`} items={PEOPLE_HELD[tab] ?? []} />
+          )}
+        </div>
+      )}
+    </SearchGate>
   );
 }

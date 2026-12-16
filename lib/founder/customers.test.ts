@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
-import { customersCsv, leftOut, typeNamer, waysToReach, webLink } from "./customers";
+import {
+  customersCsv,
+  customerStatus,
+  firstSignal,
+  leftOut,
+  segments,
+  typeNamer,
+  waysToReach,
+  webLink,
+} from "./customers";
 
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
@@ -71,4 +80,45 @@ describe("customersCsv", () => {
 
 it("a deleted customer type still reads well", () => {
   expect(typeNamer([])("ai-sales-tools")).toBe("Ai sales tools");
+});
+
+const buyer = {
+  name: "Sam Lee",
+  title: "CTO",
+  source_url: "https://acme.test/team",
+  own_site: true,
+};
+
+describe("customerStatus", () => {
+  it("asks to find a buyer when nobody is named", () => {
+    expect(customerStatus(customer())).toBe("Find buyer");
+    expect(customerStatus(customer({ contact: { route: "none", person: buyer } }))).toBe(
+      "Researched",
+    );
+  });
+});
+
+describe("firstSignal", () => {
+  it("cuts a long quote at a word", () => {
+    const long = customer({ proof: [{ quote: "word ".repeat(40), url: "https://acme.test" }] });
+    const signal = firstSignal(long, 20) ?? "";
+    expect(signal.endsWith("word…")).toBe(true);
+    expect(signal.length).toBeLessThanOrEqual(21);
+  });
+
+  it("is empty without proof", () => {
+    expect(firstSignal(customer({ proof: [] }))).toBeNull();
+  });
+});
+
+it("counts customers and named buyers per segment, in the saved order", () => {
+  const list = [
+    customer({ customer_type: "b" }),
+    customer({ customer_type: "a", contact: { route: "none", person: buyer } }),
+    customer({ customer_type: "a" }),
+  ];
+  expect(segments(list, ["a", "b"])).toEqual([
+    { id: "a", customers: 2, buyers: 1 },
+    { id: "b", customers: 1, buyers: 0 },
+  ]);
 });

@@ -2077,6 +2077,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/outreach/domain-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domain Check
+         * @description SPF, DMARC and DKIM for the connected Gmail's domain.
+         */
+        get: operations["domain_check_api_outreach_domain_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals": {
         parameters: {
             query?: never;
@@ -2694,6 +2714,94 @@ export interface paths {
         };
         /** Get Search */
         get: operations["get_search_api_goals__goal_id__founder_customers__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/product-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Product Read
+         * @description Reads the founder's own website; the rows it suggests come back on GET /latest.
+         */
+        post: operations["start_product_read_api_goals__goal_id__founder_product_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/product-read/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Latest Product Read */
+        get: operations["get_latest_product_read_api_goals__goal_id__founder_product_read_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Search */
+        post: operations["start_search_api_goals__goal_id__meet_people_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/search/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Latest Search */
+        get: operations["get_latest_search_api_goals__goal_id__meet_people_search_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/search/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Search */
+        get: operations["get_search_api_goals__goal_id__meet_people_search__run_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3592,6 +3700,33 @@ export interface components {
              */
             created_at: string;
         };
+        /** DomainCheckItem */
+        DomainCheckItem: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "missing" | "unknown";
+            /** Message */
+            message: string;
+        };
+        /**
+         * DomainCheckOut
+         * @description Whether the connected Gmail's domain is set up for sending: spf, dmarc,
+         *     dkim. Empty for a Gmail address, which Google manages.
+         */
+        DomainCheckOut: {
+            /** Domain */
+            domain: string;
+            /** Managed By Google */
+            managed_by_google: boolean;
+            /** Checks */
+            checks?: {
+                [key: string]: components["schemas"]["DomainCheckItem"];
+            };
+            /** Message */
+            message: string;
+        };
         /** DraftRow */
         DraftRow: {
             /**
@@ -4142,6 +4277,136 @@ export interface components {
             /** Steps */
             steps?: components["schemas"]["RunStep"][];
         };
+        /** MeetCounts */
+        MeetCounts: {
+            /**
+             * Searched
+             * @default 0
+             */
+            searched: number;
+            /**
+             * Pages Read
+             * @default 0
+             */
+            pages_read: number;
+            /**
+             * Candidates
+             * @default 0
+             */
+            candidates: number;
+            /**
+             * Kept
+             * @default 0
+             */
+            kept: number;
+            /** Removed */
+            removed?: {
+                [key: string]: number;
+            };
+            /**
+             * Olostep Credits
+             * @default 0
+             */
+            olostep_credits: number;
+            /**
+             * Llm Calls
+             * @default 0
+             */
+            llm_calls: number;
+            /**
+             * Team Pages Empty
+             * @default 0
+             */
+            team_pages_empty: number;
+            /**
+             * Rounds
+             * @default 1
+             */
+            rounds: number;
+        };
+        /** MeetPeopleRun */
+        MeetPeopleRun: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Step */
+            step?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            counts?: components["schemas"]["MeetCounts"];
+            /** People */
+            people?: components["schemas"]["MeetPerson"][];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Needs Detail
+             * @default false
+             */
+            needs_detail: boolean;
+            /** Widen Prompts */
+            widen_prompts?: string[];
+            /** Error */
+            error?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+        };
+        /** MeetPerson */
+        MeetPerson: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
+            /** Org Domain */
+            org_domain?: string | null;
+            /** Place */
+            place?: string | null;
+            /** Links */
+            links?: {
+                [key: string]: string | null;
+            };
+            /** Found By */
+            found_by?: string[];
+            /** Fit */
+            fit?: number | null;
+            /** Why */
+            why?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Email Status */
+            email_status?: string | null;
+            /** Email Provider */
+            email_provider?: string | null;
+            /** Stage */
+            stage: string;
+            /** Outcome */
+            outcome?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["MeetSource"][];
+        };
+        /** MeetSource */
+        MeetSource: {
+            /** Kind */
+            kind: string;
+            /** Url */
+            url: string;
+            /** Quote */
+            quote: string;
+            /** Seen At */
+            seen_at?: string | null;
+        };
         /** MessageResponse */
         MessageResponse: {
             /** Detail */
@@ -4457,6 +4722,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Warnings */
+            warnings?: string[];
         };
         /** OutreachDraftRunResult */
         OutreachDraftRunResult: {
@@ -4621,11 +4888,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Company Id
-             * Format: uuid
-             */
-            company_id: string;
+            /** Company Id */
+            company_id?: string | null;
             /** Name */
             name: string;
             role_category: components["schemas"]["PersonRole"];
@@ -4691,11 +4955,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Company Id
-             * Format: uuid
-             */
-            company_id: string;
+            /** Company Id */
+            company_id?: string | null;
             /** Name */
             name: string;
             role_category: components["schemas"]["PersonRole"];
@@ -4760,11 +5021,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Company Id
-             * Format: uuid
-             */
-            company_id: string;
+            /** Company Id */
+            company_id?: string | null;
             /** Name */
             name: string;
             role_category: components["schemas"]["PersonRole"];
@@ -4835,11 +5093,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Company Id
-             * Format: uuid
-             */
-            company_id: string;
+            /** Company Id */
+            company_id?: string | null;
             /** Name */
             name: string;
             role_category: components["schemas"]["PersonRole"];
@@ -4906,7 +5161,7 @@ export interface components {
          * PersonRole
          * @enum {string}
          */
-        PersonRole: "founder" | "co_founder" | "executive" | "hr" | "recruiter" | "employee";
+        PersonRole: "founder" | "co_founder" | "executive" | "hr" | "recruiter" | "employee" | "other";
         /**
          * PersonStage
          * @enum {string}
@@ -4964,6 +5219,63 @@ export interface components {
         PrimaryContactUpdate: {
             /** Person Id */
             person_id?: string | null;
+        };
+        /** ProductReadRun */
+        ProductReadRun: {
+            product?: components["schemas"]["ProductSuggestion"] | null;
+            /** Pages */
+            pages?: components["schemas"]["ReadPage"][];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Website */
+            website: string;
+            /** Error */
+            error?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** ProductReadStart */
+        ProductReadStart: {
+            /**
+             * Website
+             * Format: uri
+             */
+            website: string;
+        };
+        /** ProductSuggestion */
+        ProductSuggestion: {
+            name?: components["schemas"]["Sourced"] | null;
+            one_liner?: components["schemas"]["Sourced"] | null;
+            description?: components["schemas"]["Sourced"] | null;
+            category?: components["schemas"]["Sourced"] | null;
+            /** Kind */
+            kind?: ("software" | "physical" | "service") | null;
+            price?: components["schemas"]["Sourced"] | null;
+            /** Features */
+            features?: components["schemas"]["Sourced"][];
+            /** Works With */
+            works_with?: components["schemas"]["Sourced"][];
+            /** Who Pays */
+            who_pays?: components["schemas"]["Sourced"][];
+            strongest_claim?: components["schemas"]["Sourced"] | null;
+            /** Customers Named */
+            customers_named?: components["schemas"]["Sourced"][];
+            /** Segments */
+            segments?: components["schemas"]["SuggestedSegment"][];
         };
         /** ProfileOut */
         ProfileOut: {
@@ -5189,6 +5501,15 @@ export interface components {
          * @enum {string}
          */
         RatingVerdict: "up" | "down";
+        /** ReadPage */
+        ReadPage: {
+            /** Url */
+            url: string;
+            /** Title */
+            title?: string | null;
+            /** Page Type */
+            page_type: string;
+        };
         /** RecentlyFundedOut */
         RecentlyFundedOut: {
             /** Items */
@@ -5598,6 +5919,21 @@ export interface components {
              */
             acquired_via: string;
         };
+        /** Sourced */
+        Sourced: {
+            /** Value */
+            value: string;
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /**
          * SourcedEvidence
          * @description A verbatim excerpt of a fetched page that supports a fact.
@@ -5675,6 +6011,23 @@ export interface components {
         /** StageUpdate */
         StageUpdate: {
             stage: components["schemas"]["CompanyStage"];
+        };
+        /** SuggestedSegment */
+        SuggestedSegment: {
+            /** Name */
+            name: string;
+            /** Why */
+            why: string;
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
         };
         /** TailorIn */
         TailorIn: {
@@ -7762,7 +8115,10 @@ export interface operations {
     };
     send_outreach_email_api_people__person_id__outreach_send__sequence_index__post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Send to an address that is not verified (accept_all, unverified, unknown). */
+                allow_risky?: boolean;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -8108,7 +8464,10 @@ export interface operations {
     };
     send_outreach_email_api_goals__goal_id__job_seeker_people__person_id__outreach_send__sequence_index__post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Send to an address that is not verified (accept_all, unverified, unknown). */
+                allow_risky?: boolean;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -10262,6 +10621,37 @@ export interface operations {
             };
         };
     };
+    domain_check_api_outreach_domain_check_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_goals_api_goals_get: {
         parameters: {
             query?: never;
@@ -11692,6 +12082,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FounderRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_product_read_api_goals__goal_id__founder_product_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductReadStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_product_read_api_goals__goal_id__founder_product_read_latest_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReadRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_search_api_goals__goal_id__meet_people_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetPeopleRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_search_api_goals__goal_id__meet_people_search_latest_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetPeopleRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_search_api_goals__goal_id__meet_people_search__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetPeopleRun"];
                 };
             };
             /** @description Validation Error */
