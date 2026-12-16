@@ -55,6 +55,8 @@ export interface MatchRunResult extends PipelineRunOut {
   stage?: "searching" | "ranking" | "researching" | "done";
   /** /match/latest only: the newest run that saved matches, when the latest has none. */
   last_with_matches?: string | null;
+  /** /match/latest only: what inroad-agents did and is doing while it has the run. */
+  steps?: { label: string; state: "running" | "done" | "failed"; detail?: string | null }[];
 }
 
 /** GET /api/people/{person_id}/outreach/runs/{run_id}. Empty drafts until
@@ -63,6 +65,8 @@ export interface MatchRunResult extends PipelineRunOut {
 export interface OutreachDraftRunResult extends PipelineRunOut {
   sequence_index: number;
   drafts: OutreachDraftOut[];
+  /** What the draft job has done so far. */
+  steps?: { label: string; state: "running" | "done" | "failed"; detail?: string | null }[];
 }
 
 /** One point on the Overview "companies added over time" chart. */

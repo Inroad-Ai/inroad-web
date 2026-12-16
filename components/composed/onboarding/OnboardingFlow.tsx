@@ -449,6 +449,8 @@ export function OnboardingFlow() {
       >
         <StepPath
           suggested={suggested}
+          about={draft.about}
+          goal={draft.goal}
           initialIntent={draft.confirmed?.intent ?? {}}
           askJobTitle={(draft.confirmed?.fields.target_roles.length ?? 0) === 0}
           busy={busy}

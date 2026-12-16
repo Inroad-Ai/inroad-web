@@ -39,6 +39,7 @@ export interface MockAccount {
     follow_up_cadence: string;
     max_sequence_index: number;
     opportunity_alerts_enabled: boolean;
+    daily_review_enabled: boolean;
   };
   learningCleared: boolean;
   /** The bell count was cleared by opening the list. */

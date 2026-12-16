@@ -93,3 +93,13 @@ export function hasRoom(goals: Goal[]): boolean {
 }
 
 export const LIMIT_MESSAGE = `You have ${MAX_ACTIVE_GOALS} active goals. Pause or finish one to add another.`;
+
+/** Goal ids with one moved from `from` to `to`, most important first. A move
+ * off either end changes nothing. */
+export function moveGoal(ids: string[], from: number, to: number): string[] {
+  if (from === to || to < 0 || to >= ids.length || from < 0 || from >= ids.length) return ids;
+  const next = [...ids];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}

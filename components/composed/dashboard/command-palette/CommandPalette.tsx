@@ -56,7 +56,12 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     group: hit.group,
     label: hit.label,
     hint: hit.hint,
-    icon: <Ic n={hit.group === "People" ? "user" : "building"} size="s" />,
+    icon: (
+      <Ic
+        n={hit.group === "People" ? "user" : hit.group === "Messages" ? "mail" : "building"}
+        size="s"
+      />
+    ),
     run: () => router.push(hit.href),
   }));
   const results = [...pageAndActionMatches, ...companyMatches];

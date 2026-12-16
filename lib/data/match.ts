@@ -9,7 +9,7 @@ import type { DataState, MatchSummary } from "./types";
 import { useHasJobGoal } from "./goals";
 import { invalidate, useLive } from "./use-live";
 
-const POLL_MS = 4000;
+const POLL_MS = 2000;
 
 export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
   const source = dataSource("companies");
