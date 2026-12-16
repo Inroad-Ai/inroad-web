@@ -16,11 +16,17 @@ export async function loadMatch(token: string, signal: AbortSignal): Promise<Mat
     run.status === "failed" ? "failed" : run.status === "completed" ? "done" : "running";
   return {
     state,
+    runId: run.id,
+    finishedAt: run.finished_at,
+    saved: run.matched_company_ids.length,
     checked: run.checked ?? null,
     leftOut: (run.left_out ?? []).map((o) => ({ name: null, count: o.count, why: o.reason })),
     suggestions: run.suggestions ?? [],
     nudges: run.nudges ?? [],
     notes: run.notes ?? [],
     ...(run.error ? { error: run.error } : {}),
+    ...(run.steps?.length
+      ? { steps: run.steps.map((s) => ({ ...s, detail: s.detail ?? null })) }
+      : {}),
   };
 }

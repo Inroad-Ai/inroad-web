@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Goal } from "@/lib/workspace/types";
 
-import { activeGoals, checkGoal, goalWords, hasRoom, overlap } from "./goals";
+import { activeGoals, checkGoal, goalWords, hasRoom, moveGoal, overlap } from "./goals";
 
 const goal = (id: string, text: string, extra: Partial<Goal> = {}): Goal => ({
   id,
@@ -75,5 +75,17 @@ describe("limits", () => {
   it("has no room at three active goals", () => {
     const goals = [goal("1", "aaa bbb ccc"), goal("2", "ddd eee fff"), goal("3", "ggg hhh iii")];
     expect(hasRoom(goals)).toBe(false);
+  });
+});
+
+describe("moveGoal", () => {
+  it("moves one goal to a new place and keeps the rest in order", () => {
+    expect(moveGoal(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+    expect(moveGoal(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
+  });
+
+  it("ignores a move off either end", () => {
+    expect(moveGoal(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+    expect(moveGoal(["a", "b"], 1, 2)).toEqual(["a", "b"]);
   });
 });

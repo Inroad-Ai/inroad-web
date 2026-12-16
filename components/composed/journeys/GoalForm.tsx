@@ -13,6 +13,7 @@ import {
   statusOf,
   type GoalCheck,
 } from "@/lib/journeys/goals";
+import { chooseJourney, useJourneyRecommendation } from "@/lib/journeys/recommend";
 import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { JourneyKey } from "@/lib/workspace/types";
@@ -48,7 +49,10 @@ export function GoalForm({
   const [problem, setProblem] = useState<GoalCheck | null>(null);
 
   const trimmed = text.trim();
-  const suggestion = trimmed ? (picked ?? suggestJourney(trimmed)) : null;
+  const recommendation = useJourneyRecommendation(trimmed);
+  const suggestion = trimmed
+    ? chooseJourney(picked, recommendation, suggestJourney(trimmed))
+    : null;
   const full = !hasRoom(goals);
 
   function submit(force = false) {
@@ -106,11 +110,24 @@ export function GoalForm({
         </Field>
       </div>
 
+      {!picked && recommendation.status === "thinking" ? (
+        <p role="status" className="mt-4 text-sm text-ink-muted">
+          Reading what you wrote.
+        </p>
+      ) : null}
+      {!picked && recommendation.status === "unclear" ? (
+        <p role="status" className="mt-4 text-sm text-ink-muted">
+          {recommendation.reason}
+        </p>
+      ) : null}
       {suggestion ? (
         <div className="mt-4">
           <p className="text-sm text-ink">
             We would treat this as <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
           </p>
+          {!picked && recommendation.status === "ready" ? (
+            <p className="mt-1 text-sm text-ink-muted">{recommendation.reason}</p>
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-3">
             {(Object.keys(JOURNEYS) as JourneyKey[])
               .filter((j) => j !== suggestion)

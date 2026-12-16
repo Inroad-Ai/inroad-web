@@ -68,6 +68,7 @@ function defaults(): MockAccount {
       follow_up_cadence: "standard",
       max_sequence_index: 3,
       opportunity_alerts_enabled: true,
+      daily_review_enabled: true,
     },
     learningCleared: false,
     careerArc: null,

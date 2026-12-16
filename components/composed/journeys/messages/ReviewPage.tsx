@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { dataSource } from "@/lib/data/flags";
+import { useLiveReview } from "@/lib/data/review";
 import { useMessages, windowText } from "@/lib/workspace/messages";
 import { approve, edit, reject, send, type Thread } from "@/lib/workspace/messages-machine";
 import { useLookups } from "@/lib/workspace/people-state";
@@ -290,27 +291,48 @@ function ReviewBody() {
   return <TwoPane list={list} detail={detail} detailOpen={open} />;
 }
 
+/** Live mode: the drafts the agents and the person made, each opened on its
+ * person's page, where it is edited and sent. Nothing is sent from here. */
 function LiveReview() {
-  const { threads } = useMessages();
-  const drafts = threads.filter((t) => t.status === "Draft");
-  if (drafts.length === 0) {
+  const { items, loaded } = useLiveReview();
+  if (!loaded) return <p className="text-sm text-ink-muted">Loading your drafts…</p>;
+  if (items.length === 0) {
     return (
-      <EmptyBlock title="No drafts waiting">
-        Every draft is read and sent from its own page. Nothing is waiting.
+      <EmptyBlock
+        title="Nothing is waiting for you"
+        action={
+          <Button href="/messages" variant="quiet" size="sm">
+            Open messages
+          </Button>
+        }
+      >
+        Drafts appear here when Inroad writes them for you.
       </EmptyBlock>
     );
   }
   return (
-    <ul className="divide-y divide-line rounded-md border border-line">
-      {drafts.map((t) => (
-        <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="font-sans-semibold text-ink">{t.personName}</p>
-            <p className="text-sm text-ink-muted">{t.subject}</p>
+    <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+      {items.map((d) => (
+        <li key={`${d.person_id}-${d.sequence_index}`} className="p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm text-ink">
+              <span className="font-sans-semibold">{d.person_name}</span>
+              {d.person_title ? <span className="text-ink-muted">, {d.person_title}</span> : null}
+              <span className="text-ink-muted"> at {d.company_name || d.company_domain}</span>
+            </p>
+            <span className="text-xs text-ink-muted">
+              {d.sequence_index === 0 ? "First message" : `Follow-up ${d.sequence_index}`}
+            </span>
           </div>
-          <Link href={`/messages/${t.personId}`} className="text-sm underline underline-offset-4">
-            Read and send
-          </Link>
+          {d.subject ? (
+            <p className="mt-2 text-sm font-sans-semibold text-ink">{d.subject}</p>
+          ) : null}
+          <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-ink-muted">{d.body}</p>
+          <div className="mt-3">
+            <Button href={`/messages/${d.person_id}`} size="sm">
+              Read and send
+            </Button>
+          </div>
         </li>
       ))}
     </ul>

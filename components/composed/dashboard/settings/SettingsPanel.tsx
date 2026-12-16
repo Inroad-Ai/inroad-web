@@ -17,6 +17,7 @@ import { CadenceOptions } from "./CadenceOptions";
 import { NotificationMatrix } from "./NotificationMatrix";
 import { LearningSection } from "./LearningSection";
 import { GoalsSection } from "./GoalsSection";
+import { DailyReviewToggle } from "./DailyReviewToggle";
 import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
 
 import { SettingRow } from "./SettingRow";
@@ -141,6 +142,13 @@ export function SettingsPanel() {
               description="Public posts that fit you: a hiring post for one of your target roles, or news from a company you saved. Matched on your target roles, skills, location, work preference and saved companies, each with the reasons it was picked. Your resume text, history and contact details are never used."
             >
               <OpportunityAlertsToggle />
+            </DashboardPanel>
+            <DashboardPanel
+              id="daily-review"
+              title="Daily review"
+              description="Once a day, Inroad works through your goals: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Everything waits for you in Ask Inroad and Review. Nothing is sent without your approval."
+            >
+              <DailyReviewToggle />
             </DashboardPanel>
           </>
         ) : null}
