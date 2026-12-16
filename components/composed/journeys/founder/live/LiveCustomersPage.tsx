@@ -3,12 +3,13 @@
 import { useMemo, useRef, useState } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs } from "@/components/ui/Tabs";
-import { customersCsv, leftOut, typeNamer } from "@/lib/founder/customers";
+import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
+import { TextLink } from "@/components/ui/TextLink";
+import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
 
 import { CustomerDetails } from "./CustomerDetails";
 import { CustomersTable } from "./CustomersTable";
@@ -17,9 +18,10 @@ import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const ALL = "all";
 
-const SOON = [
-  { name: "Fit score", line: "A score out of 100, with the points behind it." },
-  { name: "Write a message", line: "A draft made from the proof. You send it yourself." },
+// Shown until their backend exists; each one moves onto the page when it does.
+const HELD = [
+  { name: "Write to the buyer", line: "A draft from the proof, sent only after you approve it." },
+  { name: "Draft ready and Replied", line: "Each customer's status from your messages." },
   { name: "Find companies like these", line: "More customers like the ones you pick." },
 ];
 
@@ -44,11 +46,19 @@ function Customers({ goalId, run, product }: FinishedSearch) {
     [run.customers],
   );
   const typeName = typeNamer(product.customer_types);
-  const types = [...new Set(customers.map((customer) => customer.customer_type))];
+  const chips = segments(
+    customers,
+    product.customer_types.map((type) => type.id),
+  );
+  const buyers = customers.filter((customer) => customer.contact.person).length;
+  const active = chips.length === 1 ? chips[0].id : tab;
+  const chosen = product.customer_types.find((type) => type.id === active);
+  const chosenChip = chips.find((chip) => chip.id === active);
+  const madeOn = listDate(run.finished_at ?? run.created_at);
   const needle = query.trim().toLowerCase();
   const shown = customers.filter(
     (customer) =>
-      (tab === ALL || customer.customer_type === tab) &&
+      (active === ALL || customer.customer_type === active) &&
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
   const picked = shown.find((customer) => customer.rank === pickedRank) ?? shown[0] ?? null;
@@ -58,15 +68,9 @@ function Customers({ goalId, run, product }: FinishedSearch) {
     <div>
       <PageTitle
         title="Customers"
-        sub={`${customers.length} possible ${customers.length === 1 ? "customer" : "customers"} for ${run.product.name}, best first.`}
+        sub={`${customers.length} ${customers.length === 1 ? "customer" : "customers"}, ${buyers} ${buyers === 1 ? "buyer" : "buyers"} found for ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button href="/companies/competitors" size="sm" variant="quiet">
-              Competitors
-            </Button>
-            <Button href="/product" size="sm" variant="quiet">
-              Your product
-            </Button>
             <SearchAgain goalId={goalId} />
             {customers.length > 0 ? (
               <Button
@@ -82,6 +86,11 @@ function Customers({ goalId, run, product }: FinishedSearch) {
         }
       />
 
+      <p className="-mt-2 mb-5 flex flex-wrap gap-4 text-sm">
+        <TextLink href="/companies/competitors">Competitors</TextLink>
+        <TextLink href="/product">Your product</TextLink>
+      </p>
+
       {run.notes?.length ? (
         <ul className="mb-5 space-y-1 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">
           {run.notes.map((note) => (
@@ -90,25 +99,37 @@ function Customers({ goalId, run, product }: FinishedSearch) {
         </ul>
       ) : null}
 
-      {types.length > 1 ? (
+      {chips.length > 0 ? (
         <div className="mb-4">
           <Tabs
-            variant="underline"
-            activeId={tab}
+            activeId={active}
             onChange={setTab}
             items={[
-              { id: ALL, label: "All", count: customers.length },
-              ...types.map((id) => ({
-                id,
-                label: typeName(id),
-                count: customers.filter((customer) => customer.customer_type === id).length,
+              ...(chips.length > 1 ? [{ id: ALL, label: "All", count: customers.length }] : []),
+              ...chips.map((chip) => ({
+                id: chip.id,
+                label: typeName(chip.id),
+                count: chip.customers,
               })),
             ]}
           />
+          {chosen ? (
+            <p className="mt-2 text-sm text-ink-muted">
+              {[
+                chosen.description,
+                chosen.signals.length ? `Signals: ${chosen.signals.join(", ")}` : "",
+                chosenChip
+                  ? `${chosenChip.buyers} of ${chosenChip.customers} with a named buyer`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
           {customers.length > 0 ? (
             <div className="mb-3 max-w-xs">
@@ -147,7 +168,7 @@ function Customers({ goalId, run, product }: FinishedSearch) {
           )}
         </div>
 
-        <aside className="h-fit space-y-5">
+        <aside className="h-fit space-y-5 2xl:max-w-none max-w-2xl">
           <div ref={details} tabIndex={-1} className="scroll-mt-20 outline-none">
             {picked ? <CustomerDetails customer={picked} /> : null}
           </div>
@@ -163,7 +184,7 @@ function Customers({ goalId, run, product }: FinishedSearch) {
               </ul>
             </section>
           ) : null}
-          <ComingSoon items={SOON} />
+          <ComingSoon items={HELD} />
         </aside>
       </div>
     </div>

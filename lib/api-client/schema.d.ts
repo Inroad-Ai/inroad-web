@@ -2722,6 +2722,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/product-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Product Read
+         * @description Reads the founder's own website; the rows it suggests come back on GET /latest.
+         */
+        post: operations["start_product_read_api_goals__goal_id__founder_product_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/product-read/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Latest Product Read */
+        get: operations["get_latest_product_read_api_goals__goal_id__founder_product_read_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search": {
         parameters: {
             query?: never;
@@ -5183,6 +5220,63 @@ export interface components {
             /** Person Id */
             person_id?: string | null;
         };
+        /** ProductReadRun */
+        ProductReadRun: {
+            product?: components["schemas"]["ProductSuggestion"] | null;
+            /** Pages */
+            pages?: components["schemas"]["ReadPage"][];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Website */
+            website: string;
+            /** Error */
+            error?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** ProductReadStart */
+        ProductReadStart: {
+            /**
+             * Website
+             * Format: uri
+             */
+            website: string;
+        };
+        /** ProductSuggestion */
+        ProductSuggestion: {
+            name?: components["schemas"]["Sourced"] | null;
+            one_liner?: components["schemas"]["Sourced"] | null;
+            description?: components["schemas"]["Sourced"] | null;
+            category?: components["schemas"]["Sourced"] | null;
+            /** Kind */
+            kind?: ("software" | "physical" | "service") | null;
+            price?: components["schemas"]["Sourced"] | null;
+            /** Features */
+            features?: components["schemas"]["Sourced"][];
+            /** Works With */
+            works_with?: components["schemas"]["Sourced"][];
+            /** Who Pays */
+            who_pays?: components["schemas"]["Sourced"][];
+            strongest_claim?: components["schemas"]["Sourced"] | null;
+            /** Customers Named */
+            customers_named?: components["schemas"]["Sourced"][];
+            /** Segments */
+            segments?: components["schemas"]["SuggestedSegment"][];
+        };
         /** ProfileOut */
         ProfileOut: {
             /**
@@ -5407,6 +5501,15 @@ export interface components {
          * @enum {string}
          */
         RatingVerdict: "up" | "down";
+        /** ReadPage */
+        ReadPage: {
+            /** Url */
+            url: string;
+            /** Title */
+            title?: string | null;
+            /** Page Type */
+            page_type: string;
+        };
         /** RecentlyFundedOut */
         RecentlyFundedOut: {
             /** Items */
@@ -5816,6 +5919,21 @@ export interface components {
              */
             acquired_via: string;
         };
+        /** Sourced */
+        Sourced: {
+            /** Value */
+            value: string;
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /**
          * SourcedEvidence
          * @description A verbatim excerpt of a fetched page that supports a fact.
@@ -5893,6 +6011,23 @@ export interface components {
         /** StageUpdate */
         StageUpdate: {
             stage: components["schemas"]["CompanyStage"];
+        };
+        /** SuggestedSegment */
+        SuggestedSegment: {
+            /** Name */
+            name: string;
+            /** Why */
+            why: string;
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
         };
         /** TailorIn */
         TailorIn: {
@@ -11947,6 +12082,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FounderRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_product_read_api_goals__goal_id__founder_product_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductReadStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_latest_product_read_api_goals__goal_id__founder_product_read_latest_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReadRun"];
                 };
             };
             /** @description Validation Error */

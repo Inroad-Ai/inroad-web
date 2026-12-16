@@ -14,15 +14,19 @@ const KINDS: { value: ProductKind; label: string }[] = [
   { value: "service", label: "Service" },
 ];
 
+/** `main` holds what every search needs; `more` holds the optional details. */
 export function ProductFields({
   form,
   errors,
   onChange,
+  part,
 }: {
   form: ProductForm;
   errors: FormErrors;
   onChange: (patch: Partial<ProductForm>) => void;
+  part: "main" | "more";
 }) {
+  if (part === "more") return <MoreFields form={form} errors={errors} onChange={onChange} />;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label="Product name" htmlFor="product-name" error={errors.name}>
@@ -30,20 +34,6 @@ export function ProductFields({
           id="product-name"
           value={form.name}
           onChange={(e) => onChange({ name: e.target.value })}
-        />
-      </Field>
-      <Field
-        label="Website (optional)"
-        htmlFor="product-website"
-        error={errors.website}
-        hint="Filling this page in from your website is coming soon."
-      >
-        <Input
-          id="product-website"
-          inputMode="url"
-          value={form.website}
-          placeholder="yourproduct.com"
-          onChange={(e) => onChange({ website: e.target.value })}
         />
       </Field>
       <div className="sm:col-span-2">
@@ -91,6 +81,35 @@ export function ProductFields({
             </option>
           ))}
         </Select>
+      </Field>
+    </div>
+  );
+}
+
+function MoreFields({
+  form,
+  errors,
+  onChange,
+}: {
+  form: ProductForm;
+  errors: FormErrors;
+  onChange: (patch: Partial<ProductForm>) => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field
+        label="Website (optional)"
+        htmlFor="product-website"
+        error={errors.website}
+        hint="Buyers check it before they reply."
+      >
+        <Input
+          id="product-website"
+          inputMode="url"
+          value={form.website}
+          placeholder="yourproduct.com"
+          onChange={(e) => onChange({ website: e.target.value })}
+        />
       </Field>
       <div role="group" aria-labelledby="product-features">
         <Field

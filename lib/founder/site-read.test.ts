@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+
+import type { ProductSuggestion } from "@/lib/api-client/client";
+
+import { emptyCustomerType, formFrom } from "./product";
+import { fillFromSite, siteRows } from "./site-read";
+
+const URL = "https://olostep.com/";
+const FOUND: ProductSuggestion = {
+  name: { value: "Olostep", quote: "Olostep", url: URL },
+  one_liner: { value: "A web scraping API for AI", quote: "The web scraping API for AI", url: URL },
+  price: { value: "From $9 a month", quote: "Plans start at $9", url: URL },
+  kind: "software",
+  features: [{ value: "Batch scraping", quote: "Batch scraping", url: URL }],
+  who_pays: [{ value: "CTO", quote: "", url: "" }],
+  customers_named: [{ value: "Merchkit", quote: "Merchkit", url: URL }],
+  segments: [{ name: "AI agent builders", why: "They need live web data", quote: "", url: "" }],
+};
+
+const empty = () =>
+  formFrom({
+    product: null,
+    customer_types: [],
+    where: null,
+    exclude: { companies: [], kinds: [] },
+  });
+
+describe("siteRows", () => {
+  it("shows each row with its page, or as Inroad's judgement", () => {
+    const rows = siteRows(FOUND);
+
+    expect(rows.find((row) => row.label === "Price")).toMatchObject({ url: URL });
+    expect(rows.find((row) => row.label === "Who pays")).toMatchObject({ value: "CTO", url: null });
+    expect(rows.at(-1)).toMatchObject({ label: "Could buy it", url: null });
+  });
+});
+
+describe("fillFromSite", () => {
+  it("fills an empty form and leaves named customers out of the search", () => {
+    const form = fillFromSite(empty(), FOUND, URL);
+
+    expect(form).toMatchObject({
+      name: "Olostep",
+      website: URL,
+      oneLiner: "A web scraping API for AI",
+      description: "A web scraping API for AI",
+      price: "From $9 a month",
+      features: ["Batch scraping"],
+      excludeCompanies: ["Merchkit"],
+    });
+    expect(form.customerTypes[0]).toMatchObject({
+      name: "AI agent builders",
+      signals: "They need live web data",
+      buyerTitles: ["CTO"],
+    });
+  });
+
+  it("never replaces what the founder typed", () => {
+    const typed = {
+      ...empty(),
+      name: "My name",
+      price: "Free",
+      customerTypes: [{ ...emptyCustomerType(), name: "Shops", description: "Small shops" }],
+    };
+
+    const form = fillFromSite(typed, FOUND, URL);
+
+    expect(form.name).toBe("My name");
+    expect(form.price).toBe("Free");
+    expect(form.customerTypes.map((type) => type.name)).toEqual(["Shops"]);
+  });
+});

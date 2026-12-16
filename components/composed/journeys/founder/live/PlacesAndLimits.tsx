@@ -16,19 +16,22 @@ const KINDS: { value: ExcludeKind; label: string }[] = [
   { value: "government", label: "Government" },
 ];
 
-/** Where to search, and whom to leave out. */
+/** `where` is the place to search; `leaveOut` is whom to skip. */
 export function PlacesAndLimits({
   form,
   errors,
   onChange,
+  part,
 }: {
   form: ProductForm;
   errors: FormErrors;
   onChange: (patch: Partial<ProductForm>) => void;
+  part: "where" | "leaveOut";
 }) {
+  if (part === "leaveOut") return <LeaveOut form={form} errors={errors} onChange={onChange} />;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Where are your customers?" htmlFor="product-scope">
+      <Field label="Which places first?" htmlFor="product-scope">
         <Select
           id="product-scope"
           className="w-full"
@@ -61,6 +64,21 @@ export function PlacesAndLimits({
           </Field>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function LeaveOut({
+  form,
+  errors,
+  onChange,
+}: {
+  form: ProductForm;
+  errors: FormErrors;
+  onChange: (patch: Partial<ProductForm>) => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2" role="group" aria-labelledby="product-exclude">
         <Field
           label="Companies to leave out (optional)"
