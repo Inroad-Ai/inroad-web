@@ -4,8 +4,11 @@ import { useEffect, useRef } from "react";
 
 import { ApiError, saveGoalIntent } from "@/lib/api-client/client";
 import {
+  AS_WIDE_AS_IT_GETS,
   fetchLatestMeetPeopleSearch,
+  fetchMeetGoalPeople,
   startMeetPeopleSearch,
+  type MeetGoalPeople,
   type MeetPeopleRun,
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
@@ -14,13 +17,14 @@ import { isRunning, type MeetIntent } from "./meet-people-view";
 import type { DataState } from "./types";
 import { invalidate, useLive } from "./use-live";
 
-const POLL_MS = 4000;
+const POLL_MS = 2500;
 /** Lost polls in a row a running search survives before it shows an error. */
 const MAX_LOST_POLLS = 4;
 
 type Reloadable<T> = DataState<T> & { reload: () => void };
 
 const key = (goalId: string) => `meet-people:${goalId}`;
+const peopleKey = (goalId: string) => `meet-people:${goalId}:people`;
 
 /** The goal's newest people search, followed until it ends. Null data means
  * none was started yet. */
@@ -32,6 +36,8 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
     async (token, signal) => {
       try {
         const run = await fetchLatestMeetPeopleSearch(goalId as string, token, signal);
+        // A search that just ended changes the goal's lists too.
+        if (running.current && !isRunning(run)) invalidate(peopleKey(goalId as string));
         running.current = isRunning(run) ? run : null;
         lost.current = 0;
         return run;
@@ -64,8 +70,35 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
   return live;
 }
 
+/** Every person the goal's searches found: the newest search, earlier ones,
+ * and the people the user already acts on. */
+export function useMeetGoalPeople(goalId: string | undefined): Reloadable<MeetGoalPeople> {
+  return useLive<MeetGoalPeople>(
+    (token, signal) => fetchMeetGoalPeople(goalId as string, token, signal),
+    peopleKey(goalId ?? ""),
+    Boolean(goalId),
+  );
+}
+
 export async function startMeetSearch(goalId: string): Promise<void> {
   await startMeetPeopleSearch(goalId, await requireAccessToken());
+  invalidate(key(goalId));
+  invalidate("goals");
+}
+
+/** The search as wide as it gets: the API's own words. */
+export class SearchAsWideAsItGets extends Error {}
+
+/** Goes on past the rounds the last search used. */
+export async function findMore(goalId: string): Promise<void> {
+  try {
+    await startMeetPeopleSearch(goalId, await requireAccessToken(), { findMore: true });
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.code === AS_WIDE_AS_IT_GETS) {
+      throw new SearchAsWideAsItGets(caught.message);
+    }
+    throw caught;
+  }
   invalidate(key(goalId));
   invalidate("goals");
 }
