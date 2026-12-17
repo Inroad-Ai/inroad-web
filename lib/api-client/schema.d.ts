@@ -2776,6 +2776,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/meet-people/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Goal People */
+        get: operations["get_goal_people_api_goals__goal_id__meet_people_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search/latest": {
         parameters: {
             query?: never;
@@ -3781,6 +3798,27 @@ export interface components {
             /** Industry */
             industry: string;
         };
+        /**
+         * FitCheck
+         * @description One part of a fit score: did the person's role, field or place match,
+         *     the words that show it, and the points it gave.
+         */
+        FitCheck: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "role" | "field" | "place";
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "match" | "partial" | "unknown" | "no";
+            /** Evidence */
+            evidence: string;
+            /** Points */
+            points: number;
+        };
         /** FittingRoleOut */
         FittingRoleOut: {
             /** Title */
@@ -4319,10 +4357,32 @@ export interface components {
              */
             team_pages_empty: number;
             /**
+             * Team Pages Failed
+             * @default 0
+             */
+            team_pages_failed: number;
+            /**
              * Rounds
              * @default 1
              */
             rounds: number;
+        };
+        /**
+         * MeetGoalPeople
+         * @description Every person a goal's searches found: the newest search first, then
+         *     earlier ones. People the user already acts on are always in in_progress.
+         */
+        MeetGoalPeople: {
+            current?: components["schemas"]["MeetSearchGroup"] | null;
+            /** Earlier */
+            earlier?: components["schemas"]["MeetSearchGroup"][];
+            /** In Progress */
+            in_progress?: components["schemas"]["MeetPerson"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
         };
         /** MeetPeopleRun */
         MeetPeopleRun: {
@@ -4355,6 +4415,14 @@ export interface components {
             error?: string | null;
             /** Error Code */
             error_code?: string | null;
+            /** Progress */
+            progress?: components["schemas"]["MeetProgressStep"][];
+            intent?: components["schemas"]["MeetRunIntent"] | null;
+            /**
+             * No New People
+             * @default false
+             */
+            no_new_people: boolean;
         };
         /** MeetPerson */
         MeetPerson: {
@@ -4383,6 +4451,8 @@ export interface components {
             fit?: number | null;
             /** Why */
             why?: string | null;
+            /** Fit Breakdown */
+            fit_breakdown?: components["schemas"]["FitCheck"][];
             /** Email */
             email?: string | null;
             /** Email Status */
@@ -4393,8 +4463,50 @@ export interface components {
             stage: string;
             /** Outcome */
             outcome?: string | null;
+            /**
+             * Is New
+             * @default false
+             */
+            is_new: boolean;
             /** Sources */
             sources?: components["schemas"]["MeetSource"][];
+        };
+        /**
+         * MeetProgressStep
+         * @description One step of the search as sourcing reports it: names and counts only.
+         */
+        MeetProgressStep: {
+            /** Stage */
+            stage: string;
+            /** State */
+            state: string;
+            /** Label */
+            label: string;
+            /** Detail */
+            detail?: string | null;
+        };
+        /**
+         * MeetRunIntent
+         * @description The words the run searched with, its own copy of the goal's.
+         */
+        MeetRunIntent: {
+            /** Who */
+            who: string;
+            /** Where */
+            where?: string[];
+        };
+        /**
+         * MeetSearchGroup
+         * @description People from searches with the same words on the same day.
+         */
+        MeetSearchGroup: {
+            /** Run Ids */
+            run_ids?: string[];
+            intent?: components["schemas"]["MeetRunIntent"] | null;
+            /** Started At */
+            started_at?: string | null;
+            /** People */
+            people?: components["schemas"]["MeetPerson"][];
         };
         /** MeetSource */
         MeetSource: {
@@ -12167,7 +12279,10 @@ export interface operations {
     };
     start_search_api_goals__goal_id__meet_people_search_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Go on past the rounds the last search used, with its plan. */
+                find_more?: boolean;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -12185,6 +12300,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetPeopleRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_goal_people_api_goals__goal_id__meet_people_people_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetGoalPeople"];
                 };
             };
             /** @description Validation Error */
