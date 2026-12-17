@@ -1,7 +1,13 @@
 /** What a meet people search looks like on screen, worked out from the run
  * alone. Pure, so each state can be tested from a fixture. */
 
-import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import type {
+  FitCheck,
+  MeetGoalPeople,
+  MeetPeopleRun,
+  MeetPerson,
+  MeetSearchGroup,
+} from "@/lib/api-client/meet-people";
 import type { LiveStep } from "@/components/composed/progress/LiveSteps";
 
 export type MeetView = "none" | "running" | "failed" | "needs_detail" | "too_few" | "ready";
@@ -10,20 +16,27 @@ export type MeetView = "none" | "running" | "failed" | "needs_detail" | "too_few
 export const FEW = 3;
 export const TOP = 5;
 
+export const RUNNING_INTRO = "This usually takes one to two minutes. You can leave this page.";
+export const STILL_CHECKING = "Still checking fit and emails";
+export const NO_NEW_PEOPLE = "No new people this time";
+export const NO_WAY_IN = "No way in found yet";
+
 export const STEP_LABELS = [
   "Planning",
   "Searching",
-  "Reading pages",
-  "Checking people",
+  "Reading team pages",
+  "Checking fit",
   "Finding emails",
   "Done",
 ] as const;
+
+const SEARCHING = 1;
 
 // The API's graph nodes, by the step they belong to. send_brief and wait
 // repeat when the search widens.
 const STEP_OF: Record<string, number> = {
   send_brief: 0,
-  wait: 1,
+  wait: SEARCHING,
   team_pages: 2,
   merge_and_gate: 3,
   score: 3,
@@ -50,20 +63,44 @@ export const needsAccounts = (run: MeetPeopleRun | null): boolean =>
 export const shownNotes = (run: MeetPeopleRun | null): string[] =>
   (run?.notes ?? []).filter((n) => !n.startsWith("Connect Hunter or Apollo"));
 
+/** The API's steps so far. Under Searching, each of sourcing's own stages
+ * with what it found ("Reading pages", "7 people named"). */
 export function progressSteps(run: MeetPeopleRun | null): LiveStep[] {
   if (!run) return [];
   const done = run.status === "completed";
   const failed = run.status === "failed";
   const at = done ? STEP_LABELS.length - 1 : (STEP_OF[run.step ?? ""] ?? 0);
-  return STEP_LABELS.slice(0, at + 1).map((label, i) => ({
+  const steps: LiveStep[] = STEP_LABELS.slice(0, at + 1).map((label, i) => ({
     label,
     detail: null,
     state: i < at || done ? "done" : failed ? "failed" : "running",
   }));
+  if (at < SEARCHING) return steps;
+  const sourcing: LiveStep[] = (run.progress ?? []).map((step) => ({
+    label: step.label,
+    detail: step.detail ?? null,
+    state: step.state === "done" || at > SEARCHING || done ? "done" : failed ? "failed" : "running",
+  }));
+  return [...steps.slice(0, SEARCHING + 1), ...sourcing, ...steps.slice(SEARCHING + 1)];
 }
 
 export const topPeople = (run: MeetPeopleRun | null, n = TOP): MeetPerson[] =>
   (run?.people ?? []).slice(0, n);
+
+/** Found while the run goes on: shown before fit and emails are known. */
+export const foundSoFar = (run: MeetPeopleRun | null): MeetPerson[] =>
+  isRunning(run) ? (run?.people ?? []) : [];
+
+/** Finished, and everyone it found was already in the goal. */
+export const noNewPeople = (run: MeetPeopleRun | null): boolean =>
+  Boolean(run && run.status === "completed" && run.no_new_people);
+
+/** The line for a search that found few people, never "We found 0 people". */
+export function fewTitle(run: MeetPeopleRun): string {
+  const count = (run.people ?? []).length;
+  if (noNewPeople(run) || count === 0) return NO_NEW_PEOPLE;
+  return `We found ${count} ${count === 1 ? "person" : "people"}.`;
+}
 
 export type WayIn =
   | { kind: "email"; value: string; status: string }
@@ -76,16 +113,74 @@ const PROFILE_LABELS: [string, string][] = [
   ["website", "Website"],
 ];
 
-/** How to reach them: their email, else a profile link, else nothing yet. */
+/** How to reach them: their email, else a profile link, else nothing yet. A
+ * website link is named by its host: "Profile on adplist.org". */
 export function wayIn(person: MeetPerson): WayIn {
   if (person.email)
     return { kind: "email", value: person.email, status: person.email_status ?? "unknown" };
   for (const [key, label] of PROFILE_LABELS) {
     const url = person.links?.[key];
-    if (url) return { kind: "profile", url, label };
+    if (url)
+      return {
+        kind: "profile",
+        url,
+        label: key === "website" ? `Profile on ${hostOf(url)}` : label,
+      };
   }
   return { kind: "none" };
 }
+
+export type FitResult = FitCheck["result"];
+
+export const FIT_RESULT_LABEL: Record<FitResult, string> = {
+  match: "Matches",
+  partial: "Partly matches",
+  unknown: "Not known",
+  no: "Does not match",
+};
+
+const CRITERION_LABEL: Record<FitCheck["criterion"], string> = {
+  role: "Role",
+  field: "Field",
+  place: "Place",
+};
+
+export interface FitRow {
+  criterion: string;
+  result: FitResult;
+  evidence: string;
+  points: number;
+}
+
+/** The checks behind a fit, one row each, in the API's order. */
+export const fitRows = (person: MeetPerson): FitRow[] =>
+  (person.fit_breakdown ?? []).map((check) => ({
+    criterion: CRITERION_LABEL[check.criterion],
+    result: check.result,
+    evidence: check.evidence,
+    points: check.points,
+  }));
+
+/** The page the fit was judged from. */
+export const fitSource = (person: MeetPerson): string | null => {
+  const url = person.sources?.[0]?.url;
+  return url ? hostOf(url) : null;
+};
+
+/** How an earlier search is named: its words and its day. */
+export function groupTitle(group: MeetSearchGroup): string {
+  const who = group.intent?.who || "An earlier search";
+  const where = group.intent?.where?.length ? `, ${group.intent.where.join(", ")}` : "";
+  const day = seenOn(group.started_at);
+  return `${who}${where}${day ? ` · ${day}` : ""}`;
+}
+
+/** Everyone in the goal, in any group. */
+export const allGoalPeople = (people: MeetGoalPeople): MeetPerson[] => [
+  ...(people.in_progress ?? []),
+  ...(people.current?.people ?? []),
+  ...(people.earlier ?? []).flatMap((group) => group.people ?? []),
+];
 
 export const EMAIL_STATUS_LABEL: Record<string, string> = {
   published: "Published by them",
@@ -140,6 +235,12 @@ export function widenIntent(intent: MeetIntent, prompt: string, answer: string):
 export function detailIntent(intent: MeetIntent, who: string): MeetIntent {
   const value = who.trim();
   return value ? { ...intent, who: value.slice(0, MAX_WHO) } : intent;
+}
+
+/** Somewhere else to look, in place of where the goal looked. */
+export function placeIntent(intent: MeetIntent, where: string): MeetIntent {
+  const value = where.trim();
+  return value ? { ...intent, where: [value.slice(0, MAX_WHO)] } : intent;
 }
 
 export function intentFrom(raw: Record<string, unknown> | undefined): MeetIntent {
