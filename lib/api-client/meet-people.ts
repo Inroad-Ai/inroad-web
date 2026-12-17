@@ -7,17 +7,39 @@ import type { components } from "./schema";
 export type MeetPeopleRun = components["schemas"]["MeetPeopleRun"];
 export type MeetPerson = components["schemas"]["MeetPerson"];
 export type MeetSource = components["schemas"]["MeetSource"];
+export type FitCheck = components["schemas"]["FitCheck"];
+export type MeetProgressStep = components["schemas"]["MeetProgressStep"];
+export type MeetGoalPeople = components["schemas"]["MeetGoalPeople"];
+export type MeetSearchGroup = components["schemas"]["MeetSearchGroup"];
 
 const UNREACHABLE = "Could not reach the people search.";
+/** The API's answer when Find more has no wider round left. */
+export const AS_WIDE_AS_IT_GETS = "search_as_wide_as_it_gets";
 
-/** Starts a search for the goal, or returns the one already running. */
+/** Starts a search for the goal, or returns the one already running. Find
+ * more goes on past the rounds the last search used. */
 export async function startMeetPeopleSearch(
   goalId: string,
   accessToken: string,
+  { findMore = false }: { findMore?: boolean } = {},
 ): Promise<MeetPeopleRun> {
   const result = await apiClient.POST("/api/goals/{goal_id}/meet-people/search", {
+    params: { path: { goal_id: goalId }, query: findMore ? { find_more: true } : {} },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, UNREACHABLE);
+}
+
+/** Every person the goal's searches found, grouped by search. */
+export async function fetchMeetGoalPeople(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MeetGoalPeople> {
+  const result = await apiClient.GET("/api/goals/{goal_id}/meet-people/people", {
     params: { path: { goal_id: goalId } },
     headers: authHeaders(accessToken),
+    signal,
   });
   return unwrap(result, UNREACHABLE);
 }

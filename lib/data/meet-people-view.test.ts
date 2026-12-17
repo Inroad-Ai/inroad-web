@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import type { MeetGoalPeople, MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
 
 import {
+  NO_NEW_PEOPLE,
+  allGoalPeople,
   detailIntent,
+  fewTitle,
+  fitRows,
+  fitSource,
+  foundSoFar,
+  groupTitle,
   intentFrom,
   needsAccounts,
+  noNewPeople,
+  placeIntent,
   progressSteps,
   shownNotes,
   topPeople,
@@ -21,6 +30,7 @@ function person(name: string, extra: Partial<MeetPerson> = {}): MeetPerson {
     title: "Product Manager",
     org: "Payfast",
     stage: "found",
+    is_new: false,
     links: {},
     found_by: ["event"],
     sources: [
@@ -47,6 +57,7 @@ function run(extra: Partial<MeetPeopleRun> = {}): MeetPeopleRun {
     people: FIVE,
     notes: [],
     needs_detail: false,
+    no_new_people: false,
     widen_prompts: [],
     ...extra,
   };
@@ -93,7 +104,7 @@ describe("progressSteps", () => {
     expect(steps.map((s) => [s.label, s.state])).toEqual([
       ["Planning", "done"],
       ["Searching", "done"],
-      ["Reading pages", "running"],
+      ["Reading team pages", "running"],
     ]);
   });
 
@@ -101,6 +112,90 @@ describe("progressSteps", () => {
     const steps = progressSteps(run());
     expect(steps).toHaveLength(6);
     expect(steps.every((s) => s.state === "done")).toBe(true);
+  });
+
+  it("shows each of sourcing's stages with its detail under Searching", () => {
+    const progress = [
+      { stage: "plan", state: "done", label: "Planning the search", detail: "6 searches" },
+      { stage: "pages", state: "started", label: "Reading pages", detail: null },
+    ];
+    const steps = progressSteps(run({ status: "running", step: "wait", progress }));
+    expect(steps.map((s) => [s.label, s.detail, s.state])).toEqual([
+      ["Planning", null, "done"],
+      ["Searching", null, "running"],
+      ["Planning the search", "6 searches", "done"],
+      ["Reading pages", null, "running"],
+    ]);
+    const later = progressSteps(run({ status: "running", step: "score", progress }));
+    expect(later.find((s) => s.label === "Reading pages")?.state).toBe("done");
+    expect(later.at(-1)?.label).toBe("Checking fit");
+  });
+});
+
+describe("a running search", () => {
+  it("shows who it found so far, and nothing once it ends", () => {
+    expect(foundSoFar(run({ status: "running", people: FIVE.slice(0, 2) }))).toHaveLength(2);
+    expect(foundSoFar(run())).toEqual([]);
+  });
+});
+
+describe("a search that found nobody new", () => {
+  it("never says it found 0 people", () => {
+    expect(fewTitle(run({ people: [] }))).toBe(NO_NEW_PEOPLE);
+    expect(fewTitle(run({ people: FIVE.slice(0, 2), no_new_people: true }))).toBe(NO_NEW_PEOPLE);
+    expect(fewTitle(run({ people: FIVE.slice(0, 1) }))).toBe("We found 1 person.");
+    expect(noNewPeople(run({ no_new_people: true }))).toBe(true);
+    expect(noNewPeople(run({ status: "running", no_new_people: true }))).toBe(false);
+  });
+});
+
+describe("why a fit", () => {
+  it("lists each check with its evidence and points, and the page it came from", () => {
+    const p = person("Hina Raza", {
+      fit: 90,
+      fit_breakdown: [
+        { criterion: "role", result: "match", evidence: "Head of Product", points: 50 },
+        { criterion: "field", result: "partial", evidence: "payments", points: 12 },
+        { criterion: "place", result: "unknown", evidence: "not stated", points: 3 },
+      ],
+      sources: [{ kind: "company_site", url: "https://www.sadapay.pk/team", quote: "Hina Raza" }],
+    });
+    expect(fitRows(p)).toEqual([
+      { criterion: "Role", result: "match", evidence: "Head of Product", points: 50 },
+      { criterion: "Field", result: "partial", evidence: "payments", points: 12 },
+      { criterion: "Place", result: "unknown", evidence: "not stated", points: 3 },
+    ]);
+    expect(fitSource(p)).toBe("sadapay.pk");
+    expect(fitRows(person("A B"))).toEqual([]);
+  });
+});
+
+describe("the goal's people", () => {
+  const goalPeople: MeetGoalPeople = {
+    in_progress: [person("Ayesha Khan", { stage: "contacted" })],
+    current: { run_ids: ["r2"], people: [person("Bilal Ahmed")] },
+    earlier: [
+      {
+        run_ids: ["r1"],
+        intent: { who: "Fintech PMs", where: ["Karachi"] },
+        started_at: "2026-12-16T09:00:00Z",
+        people: [person("Sara Malik")],
+      },
+    ],
+    total: 3,
+  };
+
+  it("finds anyone in any group", () => {
+    expect(allGoalPeople(goalPeople).map((p) => p.name)).toEqual([
+      "Ayesha Khan",
+      "Bilal Ahmed",
+      "Sara Malik",
+    ]);
+  });
+
+  it("names an earlier search by its words and day", () => {
+    expect(groupTitle(goalPeople.earlier![0])).toBe("Fintech PMs, Karachi · 16 Dec 2026");
+    expect(groupTitle({ people: [] })).toBe("An earlier search");
   });
 });
 
@@ -121,6 +216,18 @@ describe("topPeople and wayIn", () => {
       label: "LinkedIn",
     });
     expect(wayIn(person("A B"))).toEqual({ kind: "none" });
+  });
+
+  it("names a website profile by its host", () => {
+    const mentor = person("James Nicholls", {
+      org: null,
+      links: { website: "https://adplist.org/mentors/james-nicholls" },
+    });
+    expect(wayIn(mentor)).toEqual({
+      kind: "profile",
+      url: "https://adplist.org/mentors/james-nicholls",
+      label: "Profile on adplist.org",
+    });
   });
 });
 
@@ -147,5 +254,10 @@ describe("changing the goal to search again", () => {
   it("replaces who when more detail is given", () => {
     expect(detailIntent(intent, "Founders").who).toBe("Founders");
     expect(detailIntent(intent, "x".repeat(300)).who).toHaveLength(200);
+  });
+
+  it("looks somewhere else when where is changed", () => {
+    expect(placeIntent(intent, " Karachi ").where).toEqual(["Karachi"]);
+    expect(placeIntent(intent, "  ")).toBe(intent);
   });
 });
