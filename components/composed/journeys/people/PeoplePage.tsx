@@ -292,13 +292,20 @@ function PeopleBody() {
 export function PeoplePage() {
   const { active } = useGoals();
   const meet = active?.journey === "meet_people" && dataSource("meetPeople") === "live";
+  if (meet) {
+    return (
+      <Screen what="your people">
+        <MeetPeopleList />
+      </Screen>
+    );
+  }
   return (
     <Screen what="your people">
       <PageTitle
         title="People"
         sub="People worth meeting, each with the reason, and how you could reach them."
       />
-      {meet ? <MeetPeopleList /> : <PeopleBody />}
+      <PeopleBody />
     </Screen>
   );
 }

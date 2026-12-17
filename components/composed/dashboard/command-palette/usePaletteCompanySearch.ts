@@ -43,7 +43,7 @@ export function usePaletteCompanySearch(query: string): { hits: PaletteHit[] } {
       id: `message:${d.person_id}`,
       group: "Messages",
       label: d.person_name,
-      hint: d.subject ?? d.company_name ?? d.company_domain,
+      hint: d.subject ?? d.company_name ?? d.company_domain ?? "",
       href: `/messages/${d.person_id}`,
     }));
     const all = [...companies, ...people, ...messages];

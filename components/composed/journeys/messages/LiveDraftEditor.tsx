@@ -37,7 +37,7 @@ export function LiveDraftEditor({
       ? {
           id: personId,
           name: waiting.person_name,
-          headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain,
+          headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain ?? "",
         }
       : undefined);
   const {

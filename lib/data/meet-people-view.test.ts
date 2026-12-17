@@ -3,7 +3,18 @@ import { describe, expect, it } from "vitest";
 import type { MeetGoalPeople, MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
 
 import {
+  NO_FILTERS,
+  NOBODY_FOUND,
   NO_NEW_PEOPLE,
+  activeFilters,
+  agoText,
+  filterPeople,
+  fitBand,
+  peopleStats,
+  sortPeople,
+  sourceOf,
+  startErrorMessage,
+  uniquePeople,
   allGoalPeople,
   detailIntent,
   fewTitle,
@@ -141,7 +152,7 @@ describe("a running search", () => {
 
 describe("a search that found nobody new", () => {
   it("never says it found 0 people", () => {
-    expect(fewTitle(run({ people: [] }))).toBe(NO_NEW_PEOPLE);
+    expect(fewTitle(run({ people: [] }))).toBe(NOBODY_FOUND);
     expect(fewTitle(run({ people: FIVE.slice(0, 2), no_new_people: true }))).toBe(NO_NEW_PEOPLE);
     expect(fewTitle(run({ people: FIVE.slice(0, 1) }))).toBe("We found 1 person.");
     expect(noNewPeople(run({ no_new_people: true }))).toBe(true);
@@ -259,5 +270,113 @@ describe("changing the goal to search again", () => {
   it("looks somewhere else when where is changed", () => {
     expect(placeIntent(intent, " Karachi ").where).toEqual(["Karachi"]);
     expect(placeIntent(intent, "  ")).toBe(intent);
+  });
+});
+
+describe("fit bands", () => {
+  it("puts words on a number", () => {
+    expect([95, 80, 79, 65, 64, 10].map(fitBand)).toEqual([
+      "strong",
+      "strong",
+      "good",
+      "good",
+      "possible",
+      "possible",
+    ]);
+    expect(fitBand(null)).toBeNull();
+  });
+});
+
+describe("finding people in the list", () => {
+  const strong = person("Ada Strong", { fit: 90, email: "ada@x.io", is_new: true });
+  const good = person("Bo Good", { fit: 70, title: "Maintainer", found_by: ["github"] });
+  const weak = person("Cy Weak", { fit: 45, org: "Acme" });
+  const turnedDown = person("Di Out", { fit: 88, outcome: "wrong_person" });
+  const talking = person("Ed Talking", { fit: 75, stage: "replied" });
+  const all = [weak, good, turnedDown, strong, talking];
+
+  it("hides people turned down unless asked", () => {
+    expect(filterPeople(all, NO_FILTERS).map((p) => p.name)).not.toContain("Di Out");
+    expect(filterPeople(all, { ...NO_FILTERS, status: "not_relevant" })).toEqual([turnedDown]);
+  });
+
+  it("filters by fit, email, new and where they were found", () => {
+    expect(filterPeople(all, { ...NO_FILTERS, fit: "strong" })).toEqual([strong]);
+    expect(filterPeople(all, { ...NO_FILTERS, fit: "good" })).toEqual([good, strong, talking]);
+    expect(filterPeople(all, { ...NO_FILTERS, withEmail: true })).toEqual([strong]);
+    expect(filterPeople(all, { ...NO_FILTERS, onlyNew: true })).toEqual([strong]);
+    expect(filterPeople(all, { ...NO_FILTERS, source: "github" })).toEqual([good]);
+    expect(sourceOf(strong)).toBe("web");
+  });
+
+  it("splits people to contact from people in touch", () => {
+    expect(filterPeople(all, { ...NO_FILTERS, status: "in_touch" })).toEqual([talking]);
+    expect(filterPeople(all, { ...NO_FILTERS, status: "to_contact" }).map((p) => p.name)).toEqual([
+      "Cy Weak",
+      "Bo Good",
+      "Ada Strong",
+    ]);
+  });
+
+  it("searches every word across name, title, org and place", () => {
+    expect(filterPeople(all, { ...NO_FILTERS, query: "maintainer bo" })).toEqual([good]);
+    expect(filterPeople(all, { ...NO_FILTERS, query: "acme" })).toEqual([weak]);
+    expect(filterPeople(all, { ...NO_FILTERS, query: "nobody" })).toEqual([]);
+  });
+
+  it("sorts by fit, then newest, then name", () => {
+    expect(sortPeople(all, "fit").map((p) => p.name)).toEqual([
+      "Ada Strong",
+      "Di Out",
+      "Ed Talking",
+      "Bo Good",
+      "Cy Weak",
+    ]);
+    expect(sortPeople(all, "newest")[0]).toBe(strong);
+    expect(sortPeople(all, "name")[0]).toBe(strong);
+  });
+
+  it("counts the filters that are on", () => {
+    expect(activeFilters(NO_FILTERS)).toBe(0);
+    expect(activeFilters({ ...NO_FILTERS, query: " x ", withEmail: true, fit: "good" })).toBe(3);
+  });
+
+  it("counts people without those turned down", () => {
+    expect(peopleStats(all)).toEqual({ total: 4, strong: 1, withEmail: 1, fresh: 1 });
+  });
+
+  it("lists each person once across searches", () => {
+    const groups: MeetGoalPeople = {
+      total: 3,
+      current: { run_ids: ["r2"], started_at: null, people: [strong, good] },
+      earlier: [{ run_ids: ["r1"], started_at: null, people: [good, weak] }],
+      in_progress: [],
+    };
+    expect(uniquePeople(groups).map((p) => p.name)).toEqual(["Ada Strong", "Bo Good", "Cy Weak"]);
+  });
+});
+
+describe("start errors and times", () => {
+  it("turns the rate limit into hours or minutes", () => {
+    const limit = "Too many attempts. Try again in 309 minutes.";
+    expect(startErrorMessage(limit, 429)).toBe(
+      "You have used today's searches. You can search again in about 6 hours.",
+    );
+    expect(startErrorMessage("Too many attempts. Try again in 12 minutes.", 429)).toContain(
+      "12 minutes",
+    );
+    expect(startErrorMessage("Too many attempts. Try again in a minute.", 429)).toContain(
+      "1 minute.",
+    );
+    expect(startErrorMessage("Search failed.", 500)).toBe("Search failed.");
+  });
+
+  it("says how long ago", () => {
+    const now = Date.parse("2026-12-17T12:00:00Z");
+    expect(agoText("2026-12-17T11:59:40Z", now)).toBe("just now");
+    expect(agoText("2026-12-17T11:15:00Z", now)).toBe("45 minutes ago");
+    expect(agoText("2026-12-17T09:00:00Z", now)).toBe("3 hours ago");
+    expect(agoText("2026-12-14T12:00:00Z", now)).toBe("3 days ago");
+    expect(agoText(null, now)).toBeNull();
   });
 });

@@ -105,7 +105,19 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       match: (p) => p.startsWith("/projects"),
     });
   }
-  const you: NavItem[] = [
+  if (journey === "meet_people" && dataSource("meetPeople") === "live") {
+    // Discover opens People, and nothing here is about companies or projects.
+    const hidden = new Set(["Discover", "Companies", "Projects"]);
+    return {
+      main: main.filter((item) => !hidden.has(item.label)),
+      you: youItems(),
+    };
+  }
+  return { main, you: youItems() };
+}
+
+function youItems(): NavItem[] {
+  return [
     {
       label: "Profile",
       href: "/profile",
@@ -119,5 +131,4 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       match: (p) => p.startsWith("/settings") || p.startsWith("/integrations"),
     },
   ];
-  return { main, you };
 }

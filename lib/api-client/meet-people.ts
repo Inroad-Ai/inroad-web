@@ -70,3 +70,19 @@ export async function fetchMeetPeopleSearch(
   });
   return unwrap(result, UNREACHABLE);
 }
+
+/** Saves the goal's words and its title together, so the goal switcher names
+ * what the search is for. */
+export async function saveMeetGoal(
+  goalId: string,
+  title: string,
+  intent: Record<string, unknown>,
+  accessToken: string,
+): Promise<void> {
+  const result = await apiClient.PATCH("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    body: { title, intent },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, UNREACHABLE);
+}

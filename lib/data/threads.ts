@@ -93,7 +93,7 @@ export function useLiveThreads(): Thread[] {
           owner: "",
           personId: d.person_id,
           personName: d.person_name,
-          personRole: d.person_title ?? d.company_name ?? d.company_domain,
+          personRole: d.person_title ?? d.company_name ?? d.company_domain ?? "",
           subject: d.subject ?? "",
           body: d.body,
           sources: [],
