@@ -19,6 +19,7 @@ export const TOP = 5;
 export const RUNNING_INTRO = "This usually takes one to two minutes. You can leave this page.";
 export const STILL_CHECKING = "Still checking fit and emails";
 export const NO_NEW_PEOPLE = "No new people this time";
+export const NOBODY_FOUND = "We did not find anyone this time.";
 export const NO_WAY_IN = "No way in found yet";
 
 export const STEP_LABELS = [
@@ -98,7 +99,8 @@ export const noNewPeople = (run: MeetPeopleRun | null): boolean =>
 /** The line for a search that found few people, never "We found 0 people". */
 export function fewTitle(run: MeetPeopleRun): string {
   const count = (run.people ?? []).length;
-  if (noNewPeople(run) || count === 0) return NO_NEW_PEOPLE;
+  if (noNewPeople(run)) return NO_NEW_PEOPLE;
+  if (count === 0) return NOBODY_FOUND;
   return `We found ${count} ${count === 1 ? "person" : "people"}.`;
 }
 
@@ -252,4 +254,165 @@ export function intentFrom(raw: Record<string, unknown> | undefined): MeetIntent
     where: list(raw?.where),
     leave_out: list(raw?.leave_out),
   };
+}
+
+export type FitBand = "strong" | "good" | "possible";
+
+export const FIT_BAND_LABEL: Record<FitBand, string> = {
+  strong: "Strong match",
+  good: "Good match",
+  possible: "Possible match",
+};
+
+const STRONG_FIT = 80;
+const GOOD_FIT = 65;
+
+/** The words for a fit number, so a score is never shown alone. */
+export function fitBand(fit: number | null | undefined): FitBand | null {
+  if (fit == null) return null;
+  if (fit >= STRONG_FIT) return "strong";
+  return fit >= GOOD_FIT ? "good" : "possible";
+}
+
+export type MeetStatus = "all" | "to_contact" | "in_touch" | "not_relevant";
+export type MeetSort = "fit" | "newest" | "name";
+export type MeetSourceFilter = "all" | "web" | "github";
+
+export interface MeetFilters {
+  query: string;
+  fit: "all" | "strong" | "good";
+  withEmail: boolean;
+  onlyNew: boolean;
+  source: MeetSourceFilter;
+  status: MeetStatus;
+  sort: MeetSort;
+}
+
+export const NO_FILTERS: MeetFilters = {
+  query: "",
+  fit: "all",
+  withEmail: false,
+  onlyNew: false,
+  source: "all",
+  status: "all",
+  sort: "fit",
+};
+
+export const isNotRelevant = (person: MeetPerson): boolean => person.outcome === "wrong_person";
+export const isInTouch = (person: MeetPerson): boolean =>
+  person.stage === "contacted" || person.stage === "replied";
+
+/** GitHub profiles and pages on the web are the two places people come from. */
+export const sourceOf = (person: MeetPerson): "github" | "web" =>
+  (person.found_by ?? []).includes("github") ? "github" : "web";
+
+const searchable = (person: MeetPerson): string =>
+  [person.name, person.title, person.org, person.place, person.why]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+function matchesStatus(person: MeetPerson, status: MeetStatus): boolean {
+  if (status === "not_relevant") return isNotRelevant(person);
+  if (isNotRelevant(person)) return false;
+  if (status === "in_touch") return isInTouch(person);
+  return status === "to_contact" ? !isInTouch(person) : true;
+}
+
+export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPerson[] {
+  const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
+  return people.filter((person) => {
+    if (!matchesStatus(person, filters.status)) return false;
+    if (filters.fit !== "all") {
+      const band = fitBand(person.fit);
+      if (band !== "strong" && (filters.fit === "strong" || band !== "good")) return false;
+    }
+    if (filters.withEmail && !person.email) return false;
+    if (filters.onlyNew && !person.is_new) return false;
+    if (filters.source !== "all" && sourceOf(person) !== filters.source) return false;
+    if (!words.length) return true;
+    const text = searchable(person);
+    return words.every((word) => text.includes(word));
+  });
+}
+
+const newest = (person: MeetPerson): number =>
+  Math.max(0, ...(person.sources ?? []).map((s) => Date.parse(s.seen_at ?? "") || 0));
+
+export function sortPeople(people: MeetPerson[], sort: MeetSort): MeetPerson[] {
+  const byName = (a: MeetPerson, b: MeetPerson) => a.name.localeCompare(b.name);
+  const order: Record<MeetSort, (a: MeetPerson, b: MeetPerson) => number> = {
+    fit: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || byName(a, b),
+    newest: (a, b) => Number(b.is_new) - Number(a.is_new) || newest(b) - newest(a) || byName(a, b),
+    name: byName,
+  };
+  return [...people].sort(order[sort]);
+}
+
+/** How many filters are on, for the "Clear" button and the empty state. */
+export function activeFilters(filters: MeetFilters): number {
+  return [
+    filters.query.trim() !== "",
+    filters.fit !== "all",
+    filters.withEmail,
+    filters.onlyNew,
+    filters.source !== "all",
+    filters.status !== "all",
+  ].filter(Boolean).length;
+}
+
+export interface MeetStats {
+  total: number;
+  strong: number;
+  withEmail: number;
+  fresh: number;
+}
+
+/** The numbers above a list. People turned down are not counted. */
+export function peopleStats(people: MeetPerson[]): MeetStats {
+  const kept = people.filter((person) => !isNotRelevant(person));
+  return {
+    total: kept.length,
+    strong: kept.filter((person) => fitBand(person.fit) === "strong").length,
+    withEmail: kept.filter((person) => Boolean(person.email)).length,
+    fresh: kept.filter((person) => person.is_new).length,
+  };
+}
+
+/** Everyone in the goal once, however many searches named them. */
+export function uniquePeople(people: MeetGoalPeople): MeetPerson[] {
+  const seen = new Set<string>();
+  return allGoalPeople(people).filter((person) => {
+    if (seen.has(person.id)) return false;
+    seen.add(person.id);
+    return true;
+  });
+}
+
+const WAIT = /try again in (?:(\d+) (minute|minutes)|a minute)/i;
+
+/** A start failure in words a person can act on. The rate limit names the
+ * wait in minutes; hours read better past 90 of them. */
+export function startErrorMessage(message: string, status?: number): string {
+  if (status !== 429) return message;
+  const match = WAIT.exec(message);
+  const minutes = match?.[1] ? Number(match[1]) : 1;
+  const wait =
+    minutes > 90
+      ? `${Math.ceil(minutes / 60)} hours`
+      : `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  return `You have used today's searches. You can search again in about ${wait}.`;
+}
+
+/** When the last search finished, for "Last searched 3 hours ago". */
+export function agoText(iso: string | null | undefined, now: number = Date.now()): string | null {
+  const then = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(then)) return null;
+  const minutes = Math.max(0, Math.round((now - then) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
 }

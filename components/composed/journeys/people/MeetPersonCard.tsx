@@ -4,31 +4,44 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
 import { Ic } from "@/components/ui/kit";
+import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
+import { actionError, setContacted, setNotRelevant } from "@/lib/data/meet-people";
 import {
   EMAIL_STATUS_LABEL,
+  FIT_BAND_LABEL,
   FIT_RESULT_LABEL,
   NO_WAY_IN,
+  fitBand,
   fitRows,
-  fitSource,
   hostOf,
+  isInTouch,
+  isNotRelevant,
   seenOn,
+  sourceOf,
   wayIn,
+  type FitBand,
   type FitResult,
 } from "@/lib/data/meet-people-view";
+
+const BAND_TONE: Record<FitBand, BadgeTone> = {
+  strong: "success",
+  good: "teal",
+  possible: "neutral",
+};
 
 function WayIn({ person }: { person: MeetPerson }) {
   const way = wayIn(person);
   if (way.kind === "email") {
     const trusted = way.status === "published" || way.status === "verified";
     return (
-      <p className="text-sm text-ink">
-        <TextLink href={`mailto:${way.value}`}>{way.value}</TextLink>{" "}
+      <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
+        <Ic n="mail" size="s" />
+        <TextLink href={`mailto:${way.value}`}>{way.value}</TextLink>
         <Badge tone={trusted ? "success" : "warning"}>
           {EMAIL_STATUS_LABEL[way.status] ?? way.status}
         </Badge>
@@ -47,7 +60,6 @@ function WayIn({ person }: { person: MeetPerson }) {
   return <p className="text-sm text-ink-muted">{NO_WAY_IN}</p>;
 }
 
-/** Tick, half, question mark or cross, with the words for screen readers. */
 function FitMark({ result }: { result: FitResult }) {
   const mark =
     result === "match" ? (
@@ -60,94 +72,176 @@ function FitMark({ result }: { result: FitResult }) {
       </span>
     );
   return (
-    <span className="inline-flex w-5 justify-center text-ink">
+    <span className="inline-flex w-4 justify-center text-ink">
       {mark}
       <span className="sr-only">{FIT_RESULT_LABEL[result]}</span>
     </span>
   );
 }
 
-/** The Fit badge as a button: it opens the checks that make up the score. */
-function FitButton({ person }: { person: MeetPerson }) {
-  const [open, setOpen] = useState(false);
+/** The three questions behind the score, answered in one line each. Open by
+ * default in the detail view; one tap away in a list. */
+function FitChecks({ person, open }: { person: MeetPerson; open: boolean }) {
   const rows = fitRows(person);
-  const source = fitSource(person);
-  const title = `Why Fit ${person.fit}`;
-  if (!rows.length) return <Badge tone="teal">Fit {person.fit}</Badge>;
+  if (!rows.length) return null;
   return (
-    <>
-      <Button variant="quiet" size="xs" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Fit {person.fit}
-      </Button>
-      <Drawer open={open} onClose={() => setOpen(false)} label={title} side="right">
-        <div className="grid gap-4 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-serif text-xl text-ink">{title}</h2>
-            <Button variant="quiet" size="sm" onClick={() => setOpen(false)}>
-              Close
-            </Button>
-          </div>
-          <ul className="divide-y divide-line rounded-md border border-line">
-            {rows.map((row) => (
-              <li key={row.criterion} className="flex items-start gap-3 px-4 py-3 text-sm">
-                <FitMark result={row.result} />
-                <div className="flex-1">
-                  <p className="font-sans-semibold text-ink">{row.criterion}</p>
-                  <p className="text-ink-muted">{row.evidence}</p>
-                </div>
-                <p className="text-ink">{row.points}</p>
-              </li>
-            ))}
-          </ul>
-          {source ? <p className="text-sm text-ink-muted">Based on {source}</p> : null}
-        </div>
-      </Drawer>
-    </>
+    <details open={open} className="group rounded-md border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm">
+        <span className="font-sans-semibold text-ink">Why this fit</span>
+        <span className="flex flex-wrap gap-1.5">
+          {rows.map((row) => (
+            <span
+              key={row.criterion}
+              className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted"
+            >
+              <FitMark result={row.result} />
+              {row.criterion}: {FIT_RESULT_LABEL[row.result]}
+            </span>
+          ))}
+        </span>
+        <span className="ml-auto text-xs text-ink-faint group-open:hidden">Show details</span>
+        <span className="ml-auto hidden text-xs text-ink-faint group-open:inline">Hide</span>
+      </summary>
+      <ul className="divide-y divide-line border-t border-line">
+        {rows.map((row) => (
+          <li key={row.criterion} className="flex items-start gap-3 px-4 py-3 text-sm">
+            <FitMark result={row.result} />
+            <div className="min-w-0 flex-1">
+              <p className="font-sans-semibold text-ink">{row.criterion}</p>
+              <p className="text-ink-muted">{row.evidence}</p>
+            </div>
+            <p className="tabular-nums text-ink-muted">{row.points} pts</p>
+          </li>
+        ))}
+        <li className="flex items-center justify-between px-4 py-3 text-sm">
+          <span className="text-ink-muted">Fit score</span>
+          <span className="font-sans-semibold tabular-nums text-ink">{person.fit} of 100</span>
+        </li>
+      </ul>
+    </details>
   );
 }
 
-/** One person: who they are, why they fit, the pages that name them, and the way in. */
+function Actions({ person, goalId }: { person: MeetPerson; goalId: string | undefined }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const turnedDown = isNotRelevant(person);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (caught) {
+      setError(actionError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {!turnedDown ? (
+          <Button href={`/messages/new?person=${person.id}`} size="xs">
+            {isInTouch(person) ? "Open conversation" : "Write to them"}
+          </Button>
+        ) : null}
+        {goalId && !turnedDown && !isInTouch(person) ? (
+          <Button
+            size="xs"
+            variant="quiet"
+            disabled={busy}
+            onClick={() => run(() => setContacted(goalId, person.id))}
+          >
+            Mark as contacted
+          </Button>
+        ) : null}
+        {goalId ? (
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => run(() => setNotRelevant(goalId, person.id, !turnedDown))}
+          >
+            {turnedDown ? "Bring back" : "Not relevant"}
+          </Button>
+        ) : null}
+      </div>
+      {error ? <Notice className="mt-2">{error}</Notice> : null}
+    </div>
+  );
+}
+
+/** One person: who they are, why they fit in plain words, the page that names
+ * them, how to reach them, and what to do next. */
 export function MeetPersonCard({
   person,
+  goalId,
   detail = false,
 }: {
   person: MeetPerson;
+  goalId?: string;
   detail?: boolean;
 }) {
-  const role = [person.title, person.org].filter(Boolean).join(", ");
-  const sources = detail ? (person.sources ?? []) : (person.sources ?? []).slice(0, 2);
+  const role = [person.title, person.org].filter(Boolean).join(" at ");
+  const sources = detail ? (person.sources ?? []) : (person.sources ?? []).slice(0, 1);
+  const band = fitBand(person.fit);
+  const turnedDown = isNotRelevant(person);
   return (
-    <li className="flex flex-wrap items-start gap-3 px-4 py-4">
-      <Avatar name={person.name} />
-      <div className="min-w-[14rem] flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {detail ? (
-            <p className="font-sans-semibold text-ink">{person.name}</p>
-          ) : (
-            <Link
-              href={`/contacts/${person.id}`}
-              className="font-sans-semibold text-ink underline-offset-4 hover:underline"
-            >
-              {person.name}
-            </Link>
-          )}
-          {person.fit != null ? <FitButton person={person} /> : null}
-          {person.is_new ? <Badge tone="amber">New</Badge> : null}
+    <li className={`px-5 py-6 sm:px-6 ${turnedDown ? "opacity-60" : ""}`}>
+      <div className="flex items-start gap-4">
+        <Avatar name={person.name} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {detail ? (
+              <p className="text-lg font-sans-semibold text-ink">{person.name}</p>
+            ) : (
+              <Link
+                href={`/contacts/${person.id}`}
+                className="text-base font-sans-semibold text-ink underline-offset-4 hover:underline"
+              >
+                {person.name}
+              </Link>
+            )}
+            {person.is_new ? <Badge tone="amber">New</Badge> : null}
+            {isInTouch(person) ? <Badge tone="teal">In touch</Badge> : null}
+            {turnedDown ? <Badge tone="neutral">Not relevant</Badge> : null}
+          </div>
+          {role ? <p className="mt-0.5 text-sm text-ink">{role}</p> : null}
+          <p className="text-sm text-ink-muted">
+            {[person.place, sourceOf(person) === "github" ? "Found on GitHub" : "Found on the web"]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         </div>
-        {role ? <p className="text-sm text-ink">{role}</p> : null}
-        {person.place ? <p className="text-sm text-ink-muted">{person.place}</p> : null}
-        {person.why ? <p className="mt-2 text-sm text-ink">{person.why}</p> : null}
+        {band && person.fit != null ? (
+          <div className="shrink-0 text-right">
+            <Badge tone={BAND_TONE[band]}>{FIT_BAND_LABEL[band]}</Badge>
+            <p className="mt-1 text-xs tabular-nums text-ink-faint">Fit {person.fit} of 100</p>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-4 grid gap-4 sm:pl-14">
+        {person.why ? <p className="text-sm leading-relaxed text-ink">{person.why}</p> : null}
+        <FitChecks person={person} open={detail} />
         {sources.length ? (
-          <ul className="mt-2 grid gap-2" aria-label={`Where ${person.name} is named`}>
+          <ul className="grid gap-3" aria-label={`Where ${person.name} is named`}>
             {sources.map((source) => {
               const date = seenOn(source.seen_at);
               return (
                 <li key={source.url} className="text-sm text-ink-muted">
-                  <TextLink href={source.url} external>
-                    {hostOf(source.url)}
-                  </TextLink>
-                  {date ? ` · read ${date}` : ""}
-                  <q className={`mt-1 block text-ink ${detail ? "" : "line-clamp-3"}`}>
+                  <p>
+                    Named on{" "}
+                    <TextLink href={source.url} external>
+                      {hostOf(source.url)}
+                    </TextLink>
+                    {date ? ` · read ${date}` : ""}
+                  </p>
+                  <q
+                    className={`mt-1 block border-l-2 border-line pl-3 text-ink ${
+                      detail ? "" : "line-clamp-2"
+                    }`}
+                  >
                     {source.quote}
                   </q>
                 </li>
@@ -155,9 +249,8 @@ export function MeetPersonCard({
             })}
           </ul>
         ) : null}
-        <div className="mt-2">
-          <WayIn person={person} />
-        </div>
+        <WayIn person={person} />
+        <Actions person={person} goalId={goalId} />
       </div>
     </li>
   );

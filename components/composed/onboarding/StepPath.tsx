@@ -84,6 +84,7 @@ export function StepPath({
     const question = QUESTIONS[picked]!;
     const value = text(answer, question.key).trim();
     const why = text(answer, "why").trim();
+    const where = text(answer, "where_text").trim();
     return (
       <div>
         <h1 className="text-balance font-display text-title text-ink">{JOURNEYS[picked].name}</h1>
@@ -98,14 +99,28 @@ export function StepPath({
             />
           </Field>
           {picked === "meet_people" ? (
-            <Field label="Why? (optional)" htmlFor="path-why">
-              <Input
-                id="path-why"
-                value={text(answer, "why")}
-                maxLength={MAX_ANSWER}
-                onChange={(e) => setAnswer({ ...answer, why: e.target.value })}
-              />
-            </Field>
+            <>
+              <Field label="Why? (optional)" htmlFor="path-why">
+                <Input
+                  id="path-why"
+                  value={text(answer, "why")}
+                  maxLength={MAX_ANSWER}
+                  onChange={(e) => setAnswer({ ...answer, why: e.target.value })}
+                />
+              </Field>
+              <Field
+                label="Where? (optional)"
+                hint="A city or country, such as Karachi. Leave it empty to search anywhere."
+                htmlFor="path-where"
+              >
+                <Input
+                  id="path-where"
+                  value={text(answer, "where_text")}
+                  maxLength={MAX_ANSWER}
+                  onChange={(e) => setAnswer({ ...answer, where_text: e.target.value })}
+                />
+              </Field>
+            </>
           ) : null}
         </div>
         <div className="mt-6 flex items-center gap-3">
@@ -119,6 +134,7 @@ export function StepPath({
               onChoose(picked, {
                 [question.key]: value,
                 ...(picked === "meet_people" && why ? { why } : {}),
+                ...(picked === "meet_people" && where ? { where: [where] } : {}),
               })
             }
           >

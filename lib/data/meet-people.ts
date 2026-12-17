@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { ApiError, saveGoalIntent } from "@/lib/api-client/client";
+import { ApiError, postPersonOutcome, updatePersonStage } from "@/lib/api-client/client";
 import {
   AS_WIDE_AS_IT_GETS,
   fetchLatestMeetPeopleSearch,
   fetchMeetGoalPeople,
+  saveMeetGoal,
   startMeetPeopleSearch,
   type MeetGoalPeople,
   type MeetPeopleRun,
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
-import { isRunning, type MeetIntent } from "./meet-people-view";
+import { isRunning, startErrorMessage, type MeetIntent } from "./meet-people-view";
 import type { DataState } from "./types";
 import { invalidate, useLive } from "./use-live";
 
@@ -103,11 +104,63 @@ export async function findMore(goalId: string): Promise<void> {
   invalidate("goals");
 }
 
+const MAX_TITLE = 120;
+const goalTitle = (who: string): string => `Meet ${who.trim()}`.slice(0, MAX_TITLE);
+
 /** Saves the changed goal, then searches again with it. */
 export async function searchAgainWith(goalId: string, intent: MeetIntent): Promise<void> {
   const token = await requireAccessToken();
-  await saveGoalIntent(goalId, { ...intent }, token);
+  await saveMeetGoal(goalId, goalTitle(intent.who), { ...intent }, token);
   await startMeetPeopleSearch(goalId, token);
   invalidate(key(goalId));
   invalidate("goals");
+}
+
+/** What to tell the person when an action failed: the rate limit in hours,
+ * anything else in the API's own words. */
+export function actionError(caught: unknown): string {
+  if (caught instanceof ApiError) return startErrorMessage(caught.message, caught.status);
+  return caught instanceof Error ? caught.message : "Something went wrong.";
+}
+
+const firstSearchStarted = new Set<string>();
+
+/** A goal that was never searched gets its first search on its first visit,
+ * so people are waiting. Once per goal per visit: a failure is shown, not
+ * retried in a loop. */
+export function useFirstSearch(
+  goalId: string | undefined,
+  neverSearched: boolean,
+): { starting: boolean; error: string | null } {
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!goalId || !neverSearched || firstSearchStarted.has(goalId)) return;
+    firstSearchStarted.add(goalId);
+    setStarting(true);
+    startMeetSearch(goalId)
+      .catch((caught: unknown) => setError(actionError(caught)))
+      .finally(() => setStarting(false));
+  }, [goalId, neverSearched]);
+  return { starting, error };
+}
+
+/** Marks a person as not relevant, or brings them back. */
+export async function setNotRelevant(
+  goalId: string,
+  personId: string,
+  notRelevant: boolean,
+): Promise<void> {
+  await postPersonOutcome(
+    personId,
+    notRelevant ? "wrong_person" : null,
+    await requireAccessToken(),
+  );
+  invalidate(peopleKey(goalId));
+}
+
+/** Records that the person was contacted. */
+export async function setContacted(goalId: string, personId: string): Promise<void> {
+  await updatePersonStage(personId, "contacted", await requireAccessToken());
+  invalidate(peopleKey(goalId));
 }

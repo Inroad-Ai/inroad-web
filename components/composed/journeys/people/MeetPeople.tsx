@@ -1,175 +1,182 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { MeetGoalPeople, MeetPerson, MeetSearchGroup } from "@/lib/api-client/meet-people";
+import { usePagination } from "@/hooks/usePagination";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
-import { allGoalPeople, groupTitle } from "@/lib/data/meet-people-view";
+import {
+  NO_FILTERS,
+  activeFilters,
+  filterPeople,
+  isInTouch,
+  isNotRelevant,
+  sortPeople,
+  uniquePeople,
+  type MeetFilters,
+  type MeetStatus,
+} from "@/lib/data/meet-people-view";
 import { useGoals } from "@/lib/workspace/goals";
 
 import { MeetPersonCard } from "./MeetPersonCard";
+import { MeetToolbar } from "./MeetToolbar";
+
+const PAGE_SIZE = 10;
 
 function useMeetGoalId(): string | undefined {
   const { active } = useGoals();
   return active?.journey === "meet_people" ? active.id : undefined;
 }
 
-function PeopleList({ people }: { people: MeetPerson[] }) {
+export function PeopleList({ people, goalId }: { people: MeetPerson[]; goalId?: string }) {
   return (
-    <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+    <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
       {people.map((person) => (
-        <MeetPersonCard key={person.id} person={person} />
+        <MeetPersonCard key={person.id} person={person} goalId={goalId} />
       ))}
     </ul>
   );
 }
 
-function Group({
+export function Group({
   title,
   action,
+  sub,
   children,
 }: {
   title: string;
   action?: ReactNode;
+  sub?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl text-ink">{title}</h2>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-2xl text-ink">{title}</h2>
+          {sub ? <p className="mt-1 text-sm text-ink-muted">{sub}</p> : null}
+        </div>
         {action}
       </div>
-      {children}
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
 
-/** People a running search found so far, before fit and emails. */
-export function FoundSoFar({ people, note }: { people: MeetPerson[]; note: string }) {
-  if (!people.length) return null;
-  return (
-    <Group title="Found so far">
-      <p className="mt-1 text-sm text-ink-muted">{note}</p>
-      <PeopleList people={people} />
-    </Group>
-  );
+function statusCounts(people: MeetPerson[]): Record<MeetStatus, number> {
+  const open = people.filter((person) => !isNotRelevant(person));
+  return {
+    all: open.length,
+    to_contact: open.filter((person) => !isInTouch(person)).length,
+    in_touch: open.filter(isInTouch).length,
+    not_relevant: people.length - open.length,
+  };
 }
 
-/** Earlier searches, each closed until opened. */
-export function EarlierSearches({ groups }: { groups: MeetSearchGroup[] }) {
-  if (!groups.length) return null;
-  return (
-    <Group title="Earlier searches">
-      <div className="mt-3 grid gap-2">
-        {groups.map((group, i) => (
-          <details
-            key={group.run_ids?.[0] ?? `earlier-${i}`}
-            className="rounded-md border border-line"
-          >
-            <summary className="cursor-pointer px-4 py-3 text-sm text-ink">
-              {groupTitle(group)} ({(group.people ?? []).length})
-            </summary>
-            <ul className="divide-y divide-line border-t border-line">
-              {(group.people ?? []).map((person) => (
-                <MeetPersonCard key={person.id} person={person} />
-              ))}
-            </ul>
-          </details>
-        ))}
-      </div>
-    </Group>
+/** Everyone the goal's searches found: one list, searchable and filterable.
+ * A new search adds to it, it never replaces it. */
+export function MeetPeopleList() {
+  const goalId = useMeetGoalId();
+  const state = useMeetGoalPeople(goalId);
+  const [filters, setFilters] = useState<MeetFilters>({ ...NO_FILTERS });
+  const everyone = useMemo(
+    () => (state.status === "ready" ? uniquePeople(state.data) : []),
+    [state],
   );
-}
+  const shown = useMemo(
+    () => sortPeople(filterPeople(everyone, filters), filters.sort),
+    [everyone, filters],
+  );
+  const pages = usePagination(shown, PAGE_SIZE);
 
-/** The goal's people: in progress first, then the newest search, then earlier
- * searches. `limit` keeps the home page to its best few; `current` stands in
- * for the newest search while it still runs. */
-export function GroupedPeople({
-  people,
-  limit,
-  current,
-  runningId,
-}: {
-  people: MeetGoalPeople;
-  limit?: number;
-  current?: ReactNode;
-  runningId?: string;
-}) {
-  const inProgress = people.in_progress ?? [];
-  const newest = people.current;
-  const earlier = [...(people.earlier ?? [])];
-  // While a search runs, the last finished one is an earlier search.
-  if (runningId && newest && !newest.run_ids?.includes(runningId) && newest.people?.length) {
-    earlier.unshift(newest);
-  }
-  const newestPeople = runningId ? [] : (newest?.people ?? []);
-  const shown = limit ? newestPeople.slice(0, limit) : newestPeople;
-  const total = people.total ?? 0;
-  const seeAll =
-    limit && total > shown.length ? (
-      <Button href="/contacts" variant="quiet" size="sm">
-        See all {total}
-      </Button>
-    ) : undefined;
+  if (state.status === "loading") return <Skeleton className="h-64" />;
+  if (state.status === "error") return <Notice>{state.message}</Notice>;
+
   return (
-    <div className="grid gap-5">
-      {inProgress.length ? (
-        <Group title="In progress">
-          <PeopleList people={limit ? inProgress.slice(0, limit) : inProgress} />
-        </Group>
-      ) : null}
-      {current}
-      {shown.length ? (
-        <Group title="Your best matches" action={seeAll}>
-          <PeopleList people={shown} />
-        </Group>
-      ) : seeAll ? (
-        <div>{seeAll}</div>
-      ) : null}
-      <EarlierSearches groups={earlier} />
+    <div>
+      <PageTitle
+        title="People"
+        sub="Everyone your searches found. Each person comes with the page that names them."
+        actions={
+          <Button href="/overview" size="sm" variant="quiet">
+            Find more people
+          </Button>
+        }
+      />
+      {!everyone.length ? (
+        <EmptyBlock
+          title="No people yet"
+          action={
+            <Button href="/overview" size="sm">
+              Go to search
+            </Button>
+          }
+        >
+          Start a search from your home page. People appear here as they are found.
+        </EmptyBlock>
+      ) : (
+        <div className="grid gap-5">
+          <MeetToolbar
+            filters={filters}
+            onChange={setFilters}
+            counts={statusCounts(everyone)}
+            shown={shown.length}
+          />
+          {shown.length ? (
+            <>
+              <PeopleList people={pages.pageItems} goalId={goalId} />
+              <Pagination
+                page={pages.page}
+                pageCount={pages.pageCount}
+                total={pages.total}
+                pageSize={pages.pageSize}
+                onChange={pages.setPage}
+              />
+            </>
+          ) : (
+            <EmptyBlock
+              title="No one matches these filters"
+              action={
+                activeFilters(filters) ? (
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    onClick={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
+                  >
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            >
+              Try a different word, or widen the match strength.
+            </EmptyBlock>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-/** Everyone the goal's searches found, grouped by search. */
-export function MeetPeopleList() {
-  const state = useMeetGoalPeople(useMeetGoalId());
-  if (state.status === "loading") return <Skeleton className="h-32" />;
-  if (state.status === "error") return <Notice>{state.message}</Notice>;
-  if (!state.data.total) {
-    return (
-      <EmptyBlock
-        title="No people yet"
-        action={
-          <Button href="/overview" size="sm">
-            Find people
-          </Button>
-        }
-      >
-        Start a search on your home page. Each person comes with the page that names them.
-      </EmptyBlock>
-    );
-  }
-  return <GroupedPeople people={state.data} />;
-}
-
 /** One person from any of the goal's searches, with every page that names them. */
 export function MeetPersonDetail({ id }: { id: string }) {
-  const state = useMeetGoalPeople(useMeetGoalId());
-  if (state.status === "loading") return <Skeleton className="h-32" />;
+  const goalId = useMeetGoalId();
+  const state = useMeetGoalPeople(goalId);
+  if (state.status === "loading") return <Skeleton className="h-64" />;
   if (state.status === "error") return <Notice>{state.message}</Notice>;
-  const person = allGoalPeople(state.data).find((p) => p.id === id);
+  const person = uniquePeople(state.data).find((p) => p.id === id);
   if (!person) {
     return (
       <EmptyBlock
         title="We could not find that person"
         action={
           <Button href="/contacts" variant="quiet" size="sm">
-            Open people
+            Back to people
           </Button>
         }
       >
@@ -178,8 +185,15 @@ export function MeetPersonDetail({ id }: { id: string }) {
     );
   }
   return (
-    <ul className="rounded-md border border-line">
-      <MeetPersonCard person={person} detail />
-    </ul>
+    <div className="grid gap-4">
+      <div>
+        <Button href="/contacts" variant="ghost" size="xs">
+          Back to people
+        </Button>
+      </div>
+      <ul className="overflow-hidden rounded-md border border-line bg-surface">
+        <MeetPersonCard person={person} goalId={goalId} detail />
+      </ul>
+    </div>
   );
 }
