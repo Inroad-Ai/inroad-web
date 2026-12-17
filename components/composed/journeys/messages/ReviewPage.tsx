@@ -318,7 +318,9 @@ function LiveReview() {
             <p className="text-sm text-ink">
               <span className="font-sans-semibold">{d.person_name}</span>
               {d.person_title ? <span className="text-ink-muted">, {d.person_title}</span> : null}
-              <span className="text-ink-muted"> at {d.company_name || d.company_domain}</span>
+              {d.company_name || d.company_domain ? (
+                <span className="text-ink-muted"> at {d.company_name || d.company_domain}</span>
+              ) : null}
             </p>
             <span className="text-xs text-ink-muted">
               {d.sequence_index === 0 ? "First message" : `Follow-up ${d.sequence_index}`}

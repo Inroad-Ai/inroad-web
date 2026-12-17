@@ -6361,13 +6361,10 @@ export interface components {
             person_name: string;
             /** Person Title */
             person_title?: string | null;
-            /**
-             * Company Id
-             * Format: uuid
-             */
-            company_id: string;
+            /** Company Id */
+            company_id?: string | null;
             /** Company Domain */
-            company_domain: string;
+            company_domain?: string | null;
             /** Company Name */
             company_name?: string | null;
             /** Sequence Index */
