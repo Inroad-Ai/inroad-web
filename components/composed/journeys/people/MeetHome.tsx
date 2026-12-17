@@ -11,20 +11,33 @@ import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
-import { searchAgainWith, startMeetSearch, useMeetPeopleSearch } from "@/lib/data/meet-people";
 import {
+  SearchAsWideAsItGets,
+  findMore,
+  searchAgainWith,
+  startMeetSearch,
+  useMeetGoalPeople,
+  useMeetPeopleSearch,
+} from "@/lib/data/meet-people";
+import {
+  RUNNING_INTRO,
+  STILL_CHECKING,
+  TOP,
   detailIntent,
+  fewTitle,
+  foundSoFar,
   intentFrom,
+  isRunning,
   needsAccounts,
+  placeIntent,
   progressSteps,
   shownNotes,
-  topPeople,
   viewOf,
   widenIntent,
 } from "@/lib/data/meet-people-view";
 import type { Goal } from "@/lib/workspace/types";
 
-import { MeetPersonCard } from "./MeetPersonCard";
+import { FoundSoFar, GroupedPeople } from "./MeetPeople";
 
 const DETAIL_CHIPS = ["Founders", "Engineers", "Designers", "Product managers", "Investors"];
 
@@ -78,13 +91,10 @@ function Answer({
 function TooFew({ goal, run }: { goal: Goal; run: MeetPeopleRun }) {
   const [prompt, setPrompt] = useState<string | null>(null);
   const action = useAction();
-  const count = (run.people ?? []).length;
   const intent = intentFrom(goal.intent);
   return (
     <section className="mt-5 rounded-md border border-line p-5">
-      <p className="font-sans-semibold text-ink">
-        We found {count} {count === 1 ? "person" : "people"}.
-      </p>
+      <p className="font-sans-semibold text-ink">{fewTitle(run)}</p>
       <p className="mt-1 text-sm text-ink-muted">
         We only show people a public page names. Help us look wider.
       </p>
@@ -147,14 +157,75 @@ function NeedsDetail({ goal, run }: { goal: Goal; run: MeetPeopleRun }) {
   );
 }
 
+/** Find more has nothing wider to search: the API's words, and a way to
+ * look somewhere else. */
+function AsWideAsItGets({ goal, message }: { goal: Goal; message: string }) {
+  const [change, setChange] = useState<"who" | "where" | null>(null);
+  const action = useAction();
+  const intent = intentFrom(goal.intent);
+  return (
+    <section className="rounded-md border border-line p-5">
+      <p className="font-sans-semibold text-ink">{message}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant={change === "who" ? "primary" : "quiet"}
+          onClick={() => setChange("who")}
+        >
+          Change who
+        </Button>
+        <Button
+          size="sm"
+          variant={change === "where" ? "primary" : "quiet"}
+          onClick={() => setChange("where")}
+        >
+          Change where
+        </Button>
+      </div>
+      {change ? (
+        <Answer
+          label={change === "who" ? "Who do you want to meet?" : "Where should we look?"}
+          busy={action.busy}
+          onSubmit={(value) =>
+            action.run(() =>
+              searchAgainWith(
+                goal.id,
+                change === "who" ? detailIntent(intent, value) : placeIntent(intent, value),
+              ),
+            )
+          }
+        />
+      ) : null}
+      {action.error ? <Notice className="mt-3">{action.error}</Notice> : null}
+    </section>
+  );
+}
+
 function Search({ goal }: { goal: Goal }) {
   const state = useMeetPeopleSearch(goal.id);
+  const people = useMeetGoalPeople(goal.id);
   const action = useAction();
+  const [asWide, setAsWide] = useState<string | null>(null);
   if (state.status === "loading") return <Skeleton className="mt-5 h-32" />;
   if (state.status === "error") return <Notice className="mt-5">{state.message}</Notice>;
   const run = state.data;
   const view = viewOf(run);
+  const running = isRunning(run);
   const start = () => action.run(() => startMeetSearch(goal.id));
+  const more = () =>
+    action.run(async () => {
+      try {
+        await findMore(goal.id);
+        setAsWide(null);
+      } catch (caught) {
+        if (caught instanceof SearchAsWideAsItGets) {
+          setAsWide(caught.message);
+          return;
+        }
+        throw caught;
+      }
+    });
+  const found = <FoundSoFar people={foundSoFar(run)} note={STILL_CHECKING} />;
 
   return (
     <div className="mt-5 grid gap-5">
@@ -172,7 +243,7 @@ function Search({ goal }: { goal: Goal }) {
       {view === "running" ? (
         <LiveSteps
           title="Finding people"
-          intro="This takes about three minutes. You can leave this page."
+          intro={RUNNING_INTRO}
           steps={progressSteps(run)}
           working
         />
@@ -193,28 +264,24 @@ function Search({ goal }: { goal: Goal }) {
           <TextLink href="/integrations">Integrations page</TextLink> to find work emails.
         </Notice>
       ) : null}
-      {(view === "ready" || view === "too_few") && run && topPeople(run).length ? (
-        <section>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-serif text-xl text-ink">Your best matches</h2>
-            <Button href="/contacts" variant="quiet" size="sm">
-              See all {(run.people ?? []).length}
-            </Button>
-          </div>
-          <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-            {topPeople(run).map((person) => (
-              <MeetPersonCard key={person.id} person={person} />
-            ))}
-          </ul>
-        </section>
+      {people.status === "ready" ? (
+        <GroupedPeople
+          people={people.data}
+          limit={TOP}
+          current={running ? found : undefined}
+          runningId={running && run ? run.run_id : undefined}
+        />
+      ) : running ? (
+        found
       ) : null}
       {view === "ready" || view === "too_few" ? (
         <div>
-          <Button variant="quiet" size="sm" onClick={start} disabled={action.busy}>
+          <Button variant="quiet" size="sm" onClick={more} disabled={action.busy}>
             Find more
           </Button>
         </div>
       ) : null}
+      {asWide ? <AsWideAsItGets goal={goal} message={asWide} /> : null}
       {shownNotes(run).length && view !== "running" ? (
         <ul className="grid gap-1 text-sm text-ink-muted" aria-label="Notes">
           {shownNotes(run).map((note) => (
