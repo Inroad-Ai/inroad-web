@@ -7,8 +7,9 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { TagInput } from "@/components/ui/TagInput";
-import { actionError, searchAgainWith } from "@/lib/data/meet-people";
-import { intentFrom, type MeetIntent } from "@/lib/data/meet-people-view";
+import { actionError, searchAgainWith, startNewMeetGoal } from "@/lib/data/meet-people";
+import { intentFrom, isBigChange, type MeetIntent } from "@/lib/data/meet-people-view";
+import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
 function Row({ label, children }: { label: string; children: string | null }) {
@@ -37,31 +38,62 @@ function BriefForm({
   const [leaveOut, setLeaveOut] = useState(intent.leave_out ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const { setActive } = useGoals();
+  const next: MeetIntent = { who: who.trim(), why: why.trim(), where, leave_out: leaveOut };
 
-  const submit = async () => {
+  const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
-      await searchAgainWith(goal.id, {
-        who: who.trim(),
-        why: why.trim(),
-        where,
-        leave_out: leaveOut,
-      });
-      onDone();
+      await work();
     } catch (caught) {
       setError(actionError(caught));
     } finally {
       setBusy(false);
     }
   };
+  const keep = () =>
+    run(async () => {
+      await searchAgainWith(goal.id, next);
+      onDone();
+    });
+  const startNew = () =>
+    run(async () => {
+      setActive(await startNewMeetGoal(next));
+      onDone();
+    });
+  const submit = () => (isBigChange(intent.who, next.who) ? setAsking(true) : void keep());
+
+  if (asking) {
+    return (
+      <div className="grid gap-4" role="group" aria-label="This looks like a different goal">
+        <p className="text-sm text-ink">
+          This looks like a different goal. Start a new one so the people you have found for &ldquo;
+          {intent.who}&rdquo; stay in their own list?
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" loading={busy} onClick={() => void startNew()}>
+            Start a new goal
+          </Button>
+          <Button size="sm" variant="quiet" disabled={busy} onClick={() => void keep()}>
+            Keep it in this goal
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(false)}>
+            Back to editing
+          </Button>
+        </div>
+        {error ? <Notice>{error}</Notice> : null}
+      </div>
+    );
+  }
 
   return (
     <form
       className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (who.trim()) void submit();
+        if (who.trim()) submit();
       }}
     >
       <Field label="Who do you want to meet?" htmlFor="meet-who">
@@ -105,11 +137,19 @@ function BriefForm({
 }
 
 /** What the person asked for, with a way to change it and search again. */
-export function MeetBrief({ goal }: { goal: Goal | undefined }) {
-  const [editing, setEditing] = useState(false);
+export function MeetBrief({
+  goal,
+  editing,
+  onEditingChange,
+}: {
+  goal: Goal | undefined;
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
+}) {
+  const setEditing = onEditingChange;
   const intent = intentFrom(goal?.intent);
   return (
-    <section className="rounded-md border border-line bg-surface p-6">
+    <section id="meet-brief" className="rounded-md border border-line bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className="font-serif text-xl text-ink">Your search</h2>
         {goal && !editing ? (

@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ApiError, postPersonOutcome, updatePersonStage } from "@/lib/api-client/client";
+import {
+  ApiError,
+  createGoalRow,
+  postPersonOutcome,
+  updatePersonStage,
+} from "@/lib/api-client/client";
 import {
   AS_WIDE_AS_IT_GETS,
   fetchLatestMeetPeopleSearch,
@@ -114,6 +119,16 @@ export async function searchAgainWith(goalId: string, intent: MeetIntent): Promi
   await startMeetPeopleSearch(goalId, token);
   invalidate(key(goalId));
   invalidate("goals");
+}
+
+/** Starts a separate goal for a different kind of person and returns its id.
+ * The API starts its first search; if it could not, the goal's page does. The
+ * old goal and its people are untouched. */
+export async function startNewMeetGoal(intent: MeetIntent): Promise<string> {
+  const token = await requireAccessToken();
+  const created = await createGoalRow("meet_people", goalTitle(intent.who), token, { ...intent });
+  invalidate("goals");
+  return created.id;
 }
 
 /** What to tell the person when an action failed: the rate limit in hours,

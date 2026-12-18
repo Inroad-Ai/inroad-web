@@ -4552,6 +4552,8 @@ export interface components {
             needs_detail: boolean;
             /** Widen Prompts */
             widen_prompts?: string[];
+            /** Refine Options */
+            refine_options?: components["schemas"]["RefineOption"][];
             /** Error */
             error?: string | null;
             /** Error Code */
@@ -5788,6 +5790,18 @@ export interface components {
              * @default
              */
             about: string;
+        };
+        /**
+         * RefineOption
+         * @description One way to refine the goal, as the words the next search would use.
+         */
+        RefineOption: {
+            /** Label */
+            label: string;
+            /** Who */
+            who: string;
+            /** Where */
+            where?: string[];
         };
         /** RefreshRequest */
         RefreshRequest: {

@@ -9,7 +9,6 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Stat } from "@/components/ui/Stat";
 import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
 import {
@@ -24,20 +23,17 @@ import {
 } from "@/lib/data/meet-people";
 import {
   RUNNING_INTRO,
-  TOP,
   agoText,
   detailIntent,
   fewTitle,
   foundSoFar,
   intentFrom,
-  isNotRelevant,
   isRunning,
   needsAccounts,
   peopleStats,
   placeIntent,
   progressSteps,
   shownNotes,
-  sortPeople,
   uniquePeople,
   viewOf,
   widenIntent,
@@ -45,7 +41,8 @@ import {
 import type { Goal } from "@/lib/workspace/types";
 
 import { MeetBrief } from "./MeetBrief";
-import { Group, PeopleList } from "./MeetPeople";
+import { MeetRefine } from "./MeetRefine";
+import { Group, PeopleBrowser, PeopleList } from "./MeetPeople";
 
 const DETAIL_CHIPS = ["Founders", "Engineers", "Designers", "Product managers", "Investors"];
 
@@ -228,27 +225,23 @@ function MorePanel({
   );
 }
 
-function StatsRow({
+function Summary({
   stats,
   lastSearched,
 }: {
   stats: ReturnType<typeof peopleStats>;
   lastSearched: string | null;
 }) {
+  const parts = [
+    `${stats.total} ${stats.total === 1 ? "person" : "people"}`,
+    `${stats.strong} strong ${stats.strong === 1 ? "match" : "matches"}`,
+    `${stats.withEmail} with an email`,
+    lastSearched ? `last searched ${lastSearched}` : null,
+  ].filter(Boolean);
   return (
-    <section aria-label="Your people at a glance" className="rounded-md border border-line p-6">
-      <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-        <Stat value={stats.total} label="People found" />
-        <Stat value={stats.strong} label="Strong matches" />
-        <Stat value={stats.withEmail} label="With an email" />
-        <Stat value={stats.fresh} label="New this search" />
-      </div>
-      {lastSearched ? (
-        <p className="mt-5 border-t border-line pt-4 text-sm text-ink-muted">
-          Last searched {lastSearched}
-        </p>
-      ) : null}
-    </section>
+    <p className="text-sm text-ink-muted" role="status">
+      {parts.join(" · ")}
+    </p>
   );
 }
 
@@ -267,7 +260,7 @@ function SearchNotes({ run }: { run: MeetPeopleRun }) {
   );
 }
 
-function Search({ goal }: { goal: Goal }) {
+function Search({ goal, onRefine }: { goal: Goal; onRefine: () => void }) {
   const state = useMeetPeopleSearch(goal.id);
   const goalPeople = useMeetGoalPeople(goal.id);
   const action = useAction();
@@ -306,11 +299,6 @@ function Search({ goal }: { goal: Goal }) {
     });
 
   const stats = peopleStats(everyone);
-  const best = sortPeople(
-    everyone.filter((person) => !isNotRelevant(person)),
-    "fit",
-  );
-  const top = best.slice(0, TOP);
   const known = new Set(everyone.map((person) => person.id));
   const arriving = foundSoFar(run).filter((person) => !known.has(person.id));
   const starting = view === "none" && first.starting;
@@ -362,7 +350,7 @@ function Search({ goal }: { goal: Goal }) {
       ) : null}
       {view === "needs_detail" && run ? <NeedsDetail goal={goal} run={run} /> : null}
 
-      {everyone.length ? <StatsRow stats={stats} lastSearched={lastSearched} /> : null}
+      {everyone.length ? <Summary stats={stats} lastSearched={lastSearched} /> : null}
 
       {arriving.length ? (
         <Group title="Found so far" sub="Fit and emails are still being checked.">
@@ -370,24 +358,17 @@ function Search({ goal }: { goal: Goal }) {
         </Group>
       ) : null}
 
-      {top.length ? (
+      {everyone.length ? (
         <Group
-          title="Your best matches"
-          sub={`The ${top.length === 1 ? "closest fit" : `${top.length} closest fits`}, strongest first.`}
-          action={
-            stats.total > top.length ? (
-              <Button href="/contacts" variant="quiet" size="sm">
-                See all {stats.total} people
-              </Button>
-            ) : (
-              <Button href="/contacts" variant="quiet" size="sm">
-                Open people
-              </Button>
-            )
-          }
+          title="Your people"
+          sub="Strongest fit first. Each person comes with the page that names them."
         >
-          <PeopleList people={top} goalId={goal.id} />
+          <PeopleBrowser everyone={everyone} goalId={goal.id} onRefine={onRefine} />
         </Group>
+      ) : null}
+
+      {run && view !== "running" ? (
+        <MeetRefine goal={goal} options={run.refine_options ?? []} />
       ) : null}
 
       {needsAccounts(run) ? (
@@ -408,14 +389,19 @@ function Search({ goal }: { goal: Goal }) {
 
 /** The meet people home: what they asked for, the search, and the best people found. */
 export function MeetHome({ goal }: { goal: Goal | undefined }) {
+  const [editing, setEditing] = useState(false);
+  const refine = () => {
+    setEditing(true);
+    document.getElementById("meet-brief")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <div className="grid gap-6">
       <PageTitle
         title="People worth meeting"
         sub="Real people a public page names, with the reason they fit."
       />
-      <MeetBrief goal={goal} />
-      {goal ? <Search goal={goal} /> : null}
+      <MeetBrief goal={goal} editing={editing} onEditingChange={setEditing} />
+      {goal ? <Search goal={goal} onRefine={refine} /> : null}
     </div>
   );
 }
