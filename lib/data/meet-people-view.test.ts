@@ -10,7 +10,9 @@ import {
   agoText,
   cleanQuote,
   facetsOf,
+  inTouchPeople,
   isBigChange,
+  nextUp,
   optionLine,
   refineIntent,
   filterPeople,
@@ -518,5 +520,24 @@ describe("changing the goal", () => {
       where: ["Berlin", "Paris"],
       leave_out: ["Recruiters"],
     });
+  });
+});
+
+describe("what needs the person now", () => {
+  const people = [
+    person("Ana One", { fit: 90 }),
+    person("Ben Two", { fit: 85, stage: "contacted" }),
+    person("Cy Three", { fit: 80, outcome: "wrong_person" }),
+    person("Di Four", { fit: 70 }),
+    person("Ed Five", { fit: null }),
+  ];
+
+  it("lists the best fits nobody has written to or set aside", () => {
+    expect(nextUp(people).map((p) => p.name)).toEqual(["Ana One", "Di Four"]);
+    expect(nextUp(people, 1).map((p) => p.name)).toEqual(["Ana One"]);
+  });
+
+  it("lists who has been written to", () => {
+    expect(inTouchPeople(people).map((p) => p.name)).toEqual(["Ben Two"]);
   });
 });
