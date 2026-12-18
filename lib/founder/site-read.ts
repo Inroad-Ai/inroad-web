@@ -53,6 +53,21 @@ export function siteRows(found: ProductSuggestion): SiteRow[] {
   ];
 }
 
+const ONE_LINER_MAX = 300;
+const CATEGORY_MAX = 200;
+
+const clip = (text: string, max: number) => text.trim().slice(0, max).trim();
+
+const firstSentence = (text: string) => text.trim().split(/(?<=[.!?])\s/)[0] ?? "";
+
+function hostOf(website: string): string {
+  try {
+    return new URL(website).hostname.replace(/^www\./, "");
+  } catch {
+    return website;
+  }
+}
+
 const isBlank = (type: CustomerTypeForm) => !type.name.trim() && !type.description.trim();
 
 /** Fills what is still empty, so nothing the founder typed is replaced. Named
@@ -73,20 +88,43 @@ export function fillFromSite(
   }));
   const typed = form.customerTypes.filter((type) => !isBlank(type));
   const named = (found.customers_named ?? []).map((item) => item.value);
+  const name = form.name || found.name?.value || hostOf(website);
+  const description = form.description || found.description?.value || "";
+  // A site rarely states every field; anything missing is taken from what it did say,
+  // so the first search never waits on an optional detail.
+  const oneLiner = clip(
+    form.oneLiner ||
+      found.one_liner?.value ||
+      firstSentence(description) ||
+      found.strongest_claim?.value ||
+      found.category?.value ||
+      name,
+    ONE_LINER_MAX,
+  );
+  const category = clip(form.category || found.category?.value || oneLiner, CATEGORY_MAX);
+  const fallbackType: CustomerTypeForm = {
+    ...emptyCustomerType(),
+    kind: "company",
+    name: clip(titles[0] ? `Teams with a ${titles[0]}` : `Buyers of ${category}`, CATEGORY_MAX),
+    description: oneLiner,
+    signals: oneLiner,
+    buyerTitles: titles,
+  };
+  const withSignals = segments.map((type) => ({ ...type, signals: type.signals || oneLiner }));
   return {
     ...form,
-    name: form.name || found.name?.value || "",
+    name,
     website: form.website || website,
-    oneLiner: form.oneLiner || found.one_liner?.value || "",
-    description: form.description || found.description?.value || found.one_liner?.value || "",
-    category: form.category || found.category?.value || "",
+    oneLiner,
+    description: description || oneLiner,
+    category,
     kind: found.kind && !form.name ? found.kind : form.kind,
     price: form.price || found.price?.value || "",
     features: form.features.length ? form.features : (found.features ?? []).map((f) => f.value),
     worksWith: form.worksWith.length
       ? form.worksWith
       : (found.works_with ?? []).map((item) => item.value),
-    customerTypes: typed.length ? typed : segments.length ? segments : form.customerTypes,
+    customerTypes: typed.length ? typed : withSignals.length ? withSignals : [fallbackType],
     excludeCompanies: [...new Set([...form.excludeCompanies, ...named])],
   };
 }
