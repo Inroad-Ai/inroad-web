@@ -146,10 +146,20 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     });
   }
   if (journey === "meet_people" && dataSource("meetPeople") === "live") {
-    // Discover opens People, and nothing here is about companies or projects.
-    const hidden = new Set(["Discover", "Companies", "Projects"]);
+    // The home page is the people list, so People, Discover, Companies and Projects are not separate places.
+    const hidden = new Set(["Discover", "People", "Companies", "Projects"]);
     return {
-      main: main.filter((item) => !hidden.has(item.label)),
+      main: main
+        .filter((item) => !hidden.has(item.label))
+        .map((item) =>
+          item.label === "Home"
+            ? {
+                ...item,
+                match: (p: string) =>
+                  p.startsWith("/overview") || p.startsWith("/contacts") || p.startsWith("/people"),
+              }
+            : item,
+        ),
       you: youItems(),
     };
   }

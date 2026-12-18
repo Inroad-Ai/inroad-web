@@ -105,11 +105,19 @@ function BriefForm({
 }
 
 /** What the person asked for, with a way to change it and search again. */
-export function MeetBrief({ goal }: { goal: Goal | undefined }) {
-  const [editing, setEditing] = useState(false);
+export function MeetBrief({
+  goal,
+  editing,
+  onEditingChange,
+}: {
+  goal: Goal | undefined;
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
+}) {
+  const setEditing = onEditingChange;
   const intent = intentFrom(goal?.intent);
   return (
-    <section className="rounded-md border border-line bg-surface p-6">
+    <section id="meet-brief" className="rounded-md border border-line bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 className="font-serif text-xl text-ink">Your search</h2>
         {goal && !editing ? (

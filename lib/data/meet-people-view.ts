@@ -314,6 +314,7 @@ export type MeetSourceFilter = "all" | "web" | "github";
 
 export interface MeetFilters {
   query: string;
+  place: string;
   fit: "all" | "strong" | "good";
   withEmail: boolean;
   onlyNew: boolean;
@@ -324,6 +325,7 @@ export interface MeetFilters {
 
 export const NO_FILTERS: MeetFilters = {
   query: "",
+  place: "",
   fit: "all",
   withEmail: false,
   onlyNew: false,
@@ -353,6 +355,8 @@ function matchesStatus(person: MeetPerson, status: MeetStatus): boolean {
   return status === "to_contact" ? !isInTouch(person) : true;
 }
 
+const placeKey = (place: string | null | undefined): string => (place ?? "").trim().toLowerCase();
+
 export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPerson[] {
   const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
   return people.filter((person) => {
@@ -364,6 +368,7 @@ export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPe
     if (filters.withEmail && !person.email) return false;
     if (filters.onlyNew && !person.is_new) return false;
     if (filters.source !== "all" && sourceOf(person) !== filters.source) return false;
+    if (filters.place && placeKey(person.place) !== placeKey(filters.place)) return false;
     if (!words.length) return true;
     const text = searchable(person);
     return words.every((word) => text.includes(word));
@@ -383,10 +388,47 @@ export function sortPeople(people: MeetPerson[], sort: MeetSort): MeetPerson[] {
   return [...people].sort(order[sort]);
 }
 
+/** A list this long gets a box to find a name; shorter ones are read at a glance. */
+export const FIND_BOX_MIN = 20;
+const MAX_PLACES = 6;
+
+export interface MeetFacets {
+  strong: number;
+  withEmail: number;
+  fresh: number;
+  web: number;
+  github: number;
+  places: { name: string; count: number }[];
+}
+
+/** What is in the list, counted for the filter chips. People turned down are not counted. */
+export function facetsOf(people: MeetPerson[]): MeetFacets {
+  const open = people.filter((person) => !isNotRelevant(person));
+  const places = new Map<string, { name: string; count: number }>();
+  for (const person of open) {
+    const key = placeKey(person.place);
+    if (!key) continue;
+    const seen = places.get(key);
+    if (seen) seen.count += 1;
+    else places.set(key, { name: (person.place ?? "").trim(), count: 1 });
+  }
+  return {
+    strong: open.filter((person) => fitBand(person.fit) === "strong").length,
+    withEmail: open.filter((person) => Boolean(person.email)).length,
+    fresh: open.filter((person) => person.is_new).length,
+    web: open.filter((person) => sourceOf(person) === "web").length,
+    github: open.filter((person) => sourceOf(person) === "github").length,
+    places: [...places.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, MAX_PLACES),
+  };
+}
+
 /** How many filters are on, for the "Clear" button and the empty state. */
 export function activeFilters(filters: MeetFilters): number {
   return [
     filters.query.trim() !== "",
+    filters.place !== "",
     filters.fit !== "all",
     filters.withEmail,
     filters.onlyNew,

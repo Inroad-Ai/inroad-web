@@ -9,6 +9,7 @@ import {
   activeFilters,
   agoText,
   cleanQuote,
+  facetsOf,
   filterPeople,
   fitBand,
   peopleStats,
@@ -414,5 +415,36 @@ describe("cleanQuote", () => {
   it("returns null for nothing", () => {
     expect(cleanQuote("", "A B")).toBeNull();
     expect(cleanQuote(null, "A B")).toBeNull();
+  });
+});
+
+describe("filters made from the list", () => {
+  const people = [
+    person("Ana One", { fit: 90, place: "London", email: "a@x.com" }),
+    person("Ben Two", { fit: 70, place: "london ", is_new: true }),
+    person("Cy Three", { fit: 85, place: "Berlin", found_by: ["github"] }),
+    person("Di Four", { fit: 88, place: null, outcome: "wrong_person" }),
+  ];
+
+  it("counts what is in the list, not the people turned down", () => {
+    const facets = facetsOf(people);
+    expect(facets.strong).toBe(2);
+    expect(facets.withEmail).toBe(1);
+    expect(facets.fresh).toBe(1);
+    expect(facets.web).toBe(2);
+    expect(facets.github).toBe(1);
+    expect(facets.places).toEqual([
+      { name: "London", count: 2 },
+      { name: "Berlin", count: 1 },
+    ]);
+  });
+
+  it("keeps the place filter to people in that place, however it is written", () => {
+    const shown = filterPeople(people, { ...NO_FILTERS, place: "London" });
+    expect(shown.map((p) => p.name)).toEqual(["Ana One", "Ben Two"]);
+  });
+
+  it("counts the place as an active filter", () => {
+    expect(activeFilters({ ...NO_FILTERS, place: "Berlin" })).toBe(1);
   });
 });
