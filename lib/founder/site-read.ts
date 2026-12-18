@@ -53,6 +53,17 @@ export function siteRows(found: ProductSuggestion): SiteRow[] {
   ];
 }
 
+/** What the product rows compare a value with to say "From your site": the site rows,
+ * plus the address that was read and the kind of product it stated. */
+export function sourceRows(found: ProductSuggestion | null, website: string): SiteRow[] {
+  if (!found) return [];
+  return [
+    ...siteRows(found),
+    { label: "Website", value: website, url: website, quote: null },
+    ...(found.kind ? [{ label: "Kind", value: found.kind, url: null, quote: null }] : []),
+  ];
+}
+
 const ONE_LINER_MAX = 300;
 const CATEGORY_MAX = 200;
 
@@ -70,6 +81,19 @@ function hostOf(website: string): string {
 
 const isBlank = (type: CustomerTypeForm) => !type.name.trim() && !type.description.trim();
 
+/** The kinds of customer the site named, each as a form row the founder can add. */
+export function segmentTypes(found: ProductSuggestion): CustomerTypeForm[] {
+  const titles = (found.who_pays ?? []).map((item) => item.value);
+  return (found.segments ?? []).map((segment) => ({
+    ...emptyCustomerType(),
+    kind: "company",
+    name: segment.name,
+    description: segment.why,
+    signals: segment.why,
+    buyerTitles: titles,
+  }));
+}
+
 /** Fills what is still empty, so nothing the founder typed is replaced. Named
  * customers are left out of the search: they already buy. */
 export function fillFromSite(
@@ -78,14 +102,7 @@ export function fillFromSite(
   website: string,
 ): ProductForm {
   const titles = (found.who_pays ?? []).map((item) => item.value);
-  const segments: CustomerTypeForm[] = (found.segments ?? []).map((segment) => ({
-    ...emptyCustomerType(),
-    kind: "company",
-    name: segment.name,
-    description: segment.why,
-    signals: segment.why,
-    buyerTitles: titles,
-  }));
+  const segments = segmentTypes(found);
   const typed = form.customerTypes.filter((type) => !isBlank(type));
   const named = (found.customers_named ?? []).map((item) => item.value);
   const name = form.name || found.name?.value || hostOf(website);
