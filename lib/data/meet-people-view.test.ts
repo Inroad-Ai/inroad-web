@@ -109,10 +109,15 @@ describe("the accounts note", () => {
   const note = "Connect Hunter or Apollo on the Integrations page to find work emails";
 
   it("is found and kept out of the other notes", () => {
-    const r = run({ notes: [note, "We found 2 people."] });
+    const r = run({ notes: [note, "Some places were skipped."] });
     expect(needsAccounts(r)).toBe(true);
-    expect(shownNotes(r)).toEqual(["We found 2 people."]);
+    expect(shownNotes(r)).toEqual(["Some places were skipped."]);
     expect(needsAccounts(run())).toBe(false);
+  });
+
+  it("drops the count note, which the status strip already says", () => {
+    const r = run({ notes: ["We found 2 people. Try a wider place or more roles to find more."] });
+    expect(shownNotes(r)).toEqual([]);
   });
 });
 
