@@ -566,3 +566,18 @@ export const refineIntent = (
 
 export const SEARCH_COUNT_NOTE =
   "This counts as one of your 3 searches a day. People you already have stay in your list.";
+
+/** Who to write to first: the best fits nobody has written to or turned down. */
+export function nextUp(people: MeetPerson[], n = 4): MeetPerson[] {
+  return sortPeople(
+    people.filter((person) => !isNotRelevant(person) && !isInTouch(person) && person.fit != null),
+    "fit",
+  ).slice(0, n);
+}
+
+/** People already written to, newest search first. */
+export const inTouchPeople = (people: MeetPerson[]): MeetPerson[] =>
+  sortPeople(
+    people.filter((person) => isInTouch(person) && !isNotRelevant(person)),
+    "newest",
+  );
