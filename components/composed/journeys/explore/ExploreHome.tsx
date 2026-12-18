@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
-import { INDUSTRIES, matchIndustry } from "@/lib/workspace/fixtures/explore";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { askQuestion, useExploreIndustries } from "@/lib/data/explore";
 import { useGoals } from "@/lib/workspace/goals";
 
 import { useLastVisited, useSaved } from "./hooks";
@@ -20,8 +21,11 @@ function ExploreHomeBody() {
   const last = useLastVisited();
   const { hasGoal } = useGoals();
   const { counts } = useSaved();
+  const industries = useExploreIndustries();
   const [text, setText] = useState("");
-  const [miss, setMiss] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [miss, setMiss] = useState<{ asked: string; covered: string[] } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   return (
     <div>
@@ -32,11 +36,24 @@ function ExploreHomeBody() {
 
       <form
         className="mb-6 flex max-w-2xl flex-wrap gap-2"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          const hit = matchIndustry(text);
-          if (hit) router.push(`/explore/${hit.slug}`);
-          else setMiss(text.trim() || "nothing");
+          const asked = text.trim();
+          setFailed(null);
+          if (asked.length < 2) {
+            setMiss({ asked: "", covered: [] });
+            return;
+          }
+          setBusy(true);
+          try {
+            const answer = await askQuestion(asked);
+            if ("href" in answer) router.push(answer.href);
+            else setMiss({ asked, covered: answer.covered });
+          } catch (caught) {
+            setFailed(caught instanceof Error ? caught.message : "Something went wrong.");
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         <label htmlFor="explore-q" className="sr-only">
@@ -46,19 +63,27 @@ function ExploreHomeBody() {
           id="explore-q"
           className="min-w-0 flex-1"
           value={text}
+          maxLength={300}
           onChange={(e) => {
             setText(e.target.value);
             setMiss(null);
           }}
           placeholder="For example: batteries, grid storage, clinics"
         />
-        <Button type="submit">Find</Button>
+        <Button type="submit" disabled={busy}>
+          Find
+        </Button>
       </form>
       {miss ? (
         <Notice tone="neutral" boxed className="mb-6 max-w-2xl">
-          {miss === "nothing"
-            ? "Type a word first, or pick one of the six industries below."
-            : `No industry matches "${miss}" yet. Pick one of the six industries below.`}
+          {miss.asked === ""
+            ? "Type a few words first, or pick one of the industries below."
+            : `We do not cover "${miss.asked}" yet. Pick one of the industries below.`}
+        </Notice>
+      ) : null}
+      {failed ? (
+        <Notice boxed className="mb-6 max-w-2xl">
+          {failed}
         </Notice>
       ) : null}
 
@@ -77,11 +102,18 @@ function ExploreHomeBody() {
       ) : null}
 
       <section>
-        <h2 className="font-serif text-xl text-ink">Six industries</h2>
-        <ul className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {INDUSTRIES.map((i) => {
-            const total = i.subAreas.reduce((n, a) => n + a.companies, 0);
-            return (
+        <h2 className="font-serif text-xl text-ink">Industries</h2>
+        {industries.status === "loading" ? (
+          <Skeleton className="mt-3 h-48 rounded-md" />
+        ) : industries.status === "error" ? (
+          <Notice className="mt-3">{industries.message}</Notice>
+        ) : industries.data.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            No industry is ready yet. Each one opens once we have read enough of its companies.
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {industries.data.map((i) => (
               <li key={i.slug} className="rounded-md border border-line p-4">
                 <Link
                   href={`/explore/${i.slug}`}
@@ -91,15 +123,18 @@ function ExploreHomeBody() {
                 </Link>
                 <p className="mt-1 text-sm text-ink-muted">{i.blurb}</p>
                 <p className="mt-3 text-xs text-ink-faint">
-                  {i.subAreas.length} sub-areas, {total} companies
+                  {i.subAreas.length ? `${i.subAreas.length} sub-areas, ` : ""}
+                  {i.companiesTotal} companies
                 </p>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {i.subAreas.map((a) => `${a.name} (${a.companies})`).join(", ")}
-                </p>
+                {i.subAreas.length ? (
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {i.subAreas.map((a) => `${a.name} (${a.companies})`).join(", ")}
+                  </p>
+                ) : null}
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="mt-8 rounded-md bg-surface-raised px-4 py-3">

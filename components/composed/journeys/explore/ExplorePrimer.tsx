@@ -7,10 +7,10 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago } from "@/lib/workspace/dates";
-import { industryBySlug } from "@/lib/workspace/fixtures/explore";
+import { useExploreIndustry, useExplorePrimer, type ExploreIndustry } from "@/lib/data/explore";
 
 import { useRememberVisit } from "./hooks";
-import { IndustryNav, UnknownIndustry, useIndustrySlug } from "./industry";
+import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
 /** Turns [1] markers into links to the source list. */
@@ -36,13 +36,17 @@ function Cited({ text }: { text: string }) {
 }
 
 function PrimerBody({ slug }: { slug: string }) {
-  const industry = industryBySlug(slug);
+  const state = useExploreIndustry(slug);
+  const industry = state.status === "ready" ? state.data : null;
   useRememberVisit(
     industry ? { href: `/explore/${slug}/primer`, label: `${industry.name}: primer` } : null,
   );
+  return <Loaded state={state}>{(i) => <PrimerView slug={slug} industry={i} />}</Loaded>;
+}
 
-  if (!industry) return <UnknownIndustry />;
-  const primer = industry.primer;
+function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustry }) {
+  const state = useExplorePrimer(slug);
+  const primer = state.status === "ready" ? state.data : null;
 
   return (
     <div>
@@ -62,7 +66,7 @@ function PrimerBody({ slug }: { slug: string }) {
       />
       <IndustryNav slug={slug} current="primer" />
 
-      {primer ? (
+      {state.status === "loading" ? null : primer ? (
         <article className="max-w-prose">
           <p className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <span>{primer.readMinutes} minute read</span>
@@ -84,12 +88,13 @@ function PrimerBody({ slug }: { slug: string }) {
             <ol className="mt-2 space-y-2 text-sm text-ink-muted">
               {primer.sources.map((s, i) => (
                 <li
-                  key={s.url}
+                  key={`${i}:${s.url}`}
                   id={`source-${i + 1}`}
                   className="flex flex-wrap items-center gap-2"
                 >
                   <span>
-                    [{i + 1}] {s.name}, {s.url}
+                    [{i + 1}] {s.name}
+                    {s.url ? `, ${s.url}` : ""}
                   </span>
                   <Provenance kind="public" />
                   <span className="text-xs text-ink-faint">Read {ago(s.readDaysAgo)}</span>
@@ -102,12 +107,12 @@ function PrimerBody({ slug }: { slug: string }) {
         <EmptyBlock
           title="No primer yet for this industry"
           action={
-            <Button href="/explore/climate-tech/primer" variant="quiet" size="sm">
-              Read the climate tech primer
+            <Button href={`/explore/${slug}`} variant="quiet" size="sm">
+              Back to {industry.name}
             </Button>
           }
         >
-          A primer needs at least five sources read. Climate tech has one.
+          A primer is written once enough sources are read, and every sentence names its source.
         </EmptyBlock>
       )}
     </div>

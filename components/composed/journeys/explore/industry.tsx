@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { DEFAULT_INDUSTRY } from "@/lib/workspace/fixtures/explore";
+import { Notice } from "@/components/ui/Notice";
+import { Skeleton } from "@/components/ui/Skeleton";
+import type { DataState } from "@/lib/data/types";
+
+/** Where /people, /moving and /primer open without an industry in the URL. */
+export const DEFAULT_INDUSTRY = "climate-tech";
 
 /** The industry in the URL, or the default for the short routes /people, /moving and /primer. */
 export function useIndustrySlug(prop?: string): string {
@@ -23,9 +29,25 @@ export function UnknownIndustry() {
         </Button>
       }
     >
-      Pick one of the six industries on the Explore page.
+      We do not cover it yet. Pick one of the industries on the Explore page.
     </EmptyBlock>
   );
+}
+
+/** Loading, error and "no such industry" for every Explore read. */
+export function Loaded<T>({
+  state,
+  children,
+  missing = <UnknownIndustry />,
+}: {
+  state: DataState<T | null>;
+  children: (data: T) => ReactNode;
+  missing?: ReactNode;
+}) {
+  if (state.status === "loading") return <Skeleton className="h-64 rounded-md" />;
+  if (state.status === "error") return <Notice>{state.message}</Notice>;
+  if (state.data === null) return <>{missing}</>;
+  return <>{children(state.data)}</>;
 }
 
 /** Links between the pages of one industry. */

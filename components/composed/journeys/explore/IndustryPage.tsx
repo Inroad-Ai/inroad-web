@@ -9,20 +9,29 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { Switch } from "@/components/ui/Switch";
-import { industryBySlug } from "@/lib/workspace/fixtures/explore";
+import { useExploreIndustry, type ExploreIndustry } from "@/lib/data/explore";
 
 import { GoalMaker } from "./GoalMaker";
 import { useRememberVisit } from "./hooks";
-import { IndustryNav, UnknownIndustry, useIndustrySlug } from "./industry";
+import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
+/** A count that was not read shows as "not known yet", never as 0. */
+function count(n: number | null) {
+  return n === null ? <span className="text-ink-faint">Not known yet</span> : n;
+}
+
 function IndustryBody({ slug }: { slug: string }) {
-  const industry = industryBySlug(slug);
+  const state = useExploreIndustry(slug);
+  const industry = state.status === "ready" ? state.data : null;
+  useRememberVisit(industry ? { href: `/explore/${slug}`, label: industry.name } : null);
+  return <Loaded state={state}>{(i) => <IndustryView slug={slug} industry={i} />}</Loaded>;
+}
+
+function IndustryView({ slug, industry }: { slug: string; industry: ExploreIndustry }) {
   const [showFit, setShowFit] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
-  useRememberVisit(industry ? { href: `/explore/${slug}`, label: industry.name } : null);
-
-  if (!industry) return <UnknownIndustry />;
+  const canShowFit = industry.subAreas.some((a) => a.fit);
 
   return (
     <div>
@@ -61,10 +70,12 @@ function IndustryBody({ slug }: { slug: string }) {
       <section className="mb-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-xl text-ink">Sub-industries</h2>
-          <label className="flex items-center gap-2 text-sm text-ink-muted">
-            <Switch checked={showFit} onChange={setShowFit} label="Show which fit you" />
-            Show which fit you
-          </label>
+          {canShowFit ? (
+            <label className="flex items-center gap-2 text-sm text-ink-muted">
+              <Switch checked={showFit} onChange={setShowFit} label="Show which fit you" />
+              Show which fit you
+            </label>
+          ) : null}
         </div>
         <div className="mt-3 overflow-x-auto rounded-md border border-line">
           <table className="w-full text-left text-sm">
@@ -82,9 +93,9 @@ function IndustryBody({ slug }: { slug: string }) {
                 <tr key={a.name}>
                   <td className="px-4 py-2 text-ink">{a.name}</td>
                   <td className="px-4 py-2 text-ink">{a.companies}</td>
-                  <td className="px-4 py-2 text-ink">{a.rounds12m}</td>
-                  <td className="px-4 py-2 text-ink">{a.hiring90d}</td>
-                  {showFit ? (
+                  <td className="px-4 py-2 text-ink">{count(a.rounds12m)}</td>
+                  <td className="px-4 py-2 text-ink">{count(a.hiring90d)}</td>
+                  {showFit && a.fit ? (
                     <td className="px-4 py-2 text-ink">
                       <span className="flex flex-wrap items-center gap-2">
                         <span>{a.fit.level}</span>
@@ -92,6 +103,8 @@ function IndustryBody({ slug }: { slug: string }) {
                       </span>
                       <span className="block text-xs text-ink-muted">{a.fit.why}</span>
                     </td>
+                  ) : showFit ? (
+                    <td className="px-4 py-2 text-ink-faint">Not known yet</td>
                   ) : null}
                 </tr>
               ))}
@@ -114,7 +127,12 @@ function IndustryBody({ slug }: { slug: string }) {
 
       <section className="mb-8">
         <h2 className="font-serif text-xl text-ink">Problems companies say they solve</h2>
-        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+        {industry.problems.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            Not enough companies share a problem yet. We list a problem once several say it.
+          </p>
+        ) : null}
+        <ul className="mt-3 divide-y divide-line rounded-md border border-line empty:hidden">
           {industry.problems.map((p) => (
             <li key={p.slug} className="flex flex-wrap items-start justify-between gap-3 p-4">
               <div className="min-w-0 max-w-xl">
@@ -132,16 +150,18 @@ function IndustryBody({ slug }: { slug: string }) {
         </ul>
       </section>
 
-      <section className="mb-4">
-        <h2 className="font-serif text-xl text-ink">In one paragraph</h2>
-        <p className="mt-2 max-w-prose font-serif text-base leading-relaxed text-ink">
-          {industry.paragraph}
-        </p>
-        <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
-          <Provenance kind="inferred" label="Written by Inroad" />
-          <span>From the pages and announcements counted above.</span>
-        </p>
-      </section>
+      {industry.paragraph ? (
+        <section className="mb-4">
+          <h2 className="font-serif text-xl text-ink">In one paragraph</h2>
+          <p className="mt-2 max-w-prose font-serif text-base leading-relaxed text-ink">
+            {industry.paragraph}
+          </p>
+          <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
+            <Provenance kind="inferred" label="Written by Inroad" />
+            <span>From the pages and announcements counted above.</span>
+          </p>
+        </section>
+      ) : null}
     </div>
   );
 }

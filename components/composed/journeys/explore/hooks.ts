@@ -12,12 +12,19 @@ import {
   type LastVisited,
   type SavedItem,
 } from "@/lib/workspace/explore-state";
+import { liveSavedEnabled, useLiveFollows, useLiveSaved } from "@/lib/data/saved";
 import { readUser, useUserState, writeUser } from "@/lib/workspace/store";
 
 export type SaveInput = Omit<SavedItem, "savedAt">;
 
 /** What the user saved while exploring. Feeds /saved and the Home side panel. */
 export function useSaved() {
+  const live = useLiveSaved();
+  const local = useLocalSaved();
+  return liveSavedEnabled() ? live : local;
+}
+
+function useLocalSaved() {
   const [items, setItems] = useUserState<SavedItem[]>(SAVED_KEY, NO_SAVED);
 
   const isSaved = useCallback((id: string) => items.some((i) => i.id === id), [items]);
@@ -48,9 +55,16 @@ export function useSaved() {
 
 /** People and communities the user follows. The other side is never told. */
 export function useFollows() {
+  const live = useLiveFollows();
+  const local = useLocalFollows();
+  return liveSavedEnabled() ? live : local;
+}
+
+function useLocalFollows() {
   const [follows, setFollows] = useUserState<string[]>(FOLLOWS_KEY, NO_FOLLOWS);
   const toggle = useCallback(
-    (id: string) =>
+    // The live hook also takes the name, kind and page; browser storage keeps only the id.
+    (id: string, ..._rest: unknown[]) =>
       setFollows((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id])),
     [setFollows],
   );

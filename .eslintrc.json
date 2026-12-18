@@ -21,13 +21,6 @@
       "files": [
         "components/composed/journeys/HomePage.tsx",
         "components/composed/journeys/company/CompanyPage.tsx",
-        "components/composed/journeys/explore/ExploreHome.tsx",
-        "components/composed/journeys/explore/ExploreMoving.tsx",
-        "components/composed/journeys/explore/ExplorePeople.tsx",
-        "components/composed/journeys/explore/ExplorePrimer.tsx",
-        "components/composed/journeys/explore/IndustryPage.tsx",
-        "components/composed/journeys/explore/ProblemPage.tsx",
-        "components/composed/journeys/explore/industry.tsx",
         "components/composed/journeys/founder/CompetitorsPage.tsx",
         "components/composed/journeys/founder/FounderCustomers.tsx",
         "components/composed/journeys/founder/FounderPeople.tsx",
