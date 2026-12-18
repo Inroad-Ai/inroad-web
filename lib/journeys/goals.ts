@@ -38,7 +38,7 @@ export const activeGoals = (goals: Goal[]) => goals.filter((g) => statusOf(g) ==
 
 export type GoalCheck =
   | { ok: true }
-  | { ok: false; reason: "short" | "long" | "limit"; message: string }
+  | { ok: false; reason: "short" | "long" | "limit" | "failed"; message: string }
   /** The same goal, which cannot be added again. */
   | { ok: false; reason: "duplicate"; message: string; existing: Goal }
   /** A close match. The person may still add it. */
@@ -85,6 +85,24 @@ export function checkGoal(text: string, goals: Goal[], ignoreId?: string): GoalC
     };
   }
   return { ok: true };
+}
+
+const ASKING =
+  /^(?:i\s+(?:really\s+)?(?:want|would like|need|hope|wish)\s+to\s+)?(?:meet|find|connect with|talk to|speak with|get introduced to)\s+/i;
+
+/** "I want to meet climate founders" is a wish; the people searched for are "climate founders". */
+function whoFrom(sentence: string): string {
+  const who = sentence.replace(ASKING, "").trim();
+  return who ? who.charAt(0).toUpperCase() + who.slice(1) : sentence;
+}
+
+/** What each journey needs to exist, taken from the sentence the person wrote: Meet people needs
+ * who to meet, Explore an industry. The others start from the profile and need nothing here. */
+export function starterIntent(journey: string, text: string): Record<string, unknown> {
+  const words = text.trim();
+  if (journey === "meet_people") return { who: whoFrom(words).slice(0, 200) };
+  if (journey === "explore") return { industry: words.slice(0, 120) };
+  return {};
 }
 
 /** Whether another goal may be active, for adding, resuming or reopening. */

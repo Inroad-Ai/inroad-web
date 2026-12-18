@@ -47,6 +47,7 @@ export function GoalForm({
   const [text, setText] = useState(initial);
   const [picked, setPicked] = useState<JourneyKey | null>(null);
   const [problem, setProblem] = useState<GoalCheck | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const trimmed = text.trim();
   const recommendation = useJourneyRecommendation(trimmed);
@@ -55,9 +56,11 @@ export function GoalForm({
     : null;
   const full = !hasRoom(goals);
 
-  function submit(force = false) {
+  async function submit(force = false) {
     if (!suggestion) return;
-    const result = addGoal(trimmed, suggestion, force);
+    setBusy(true);
+    const result = await addGoal(trimmed, suggestion, force);
+    setBusy(false);
     if (result.ok) {
       setText("");
       setPicked(null);
@@ -163,7 +166,7 @@ export function GoalForm({
                 <button
                   type="button"
                   className="underline underline-offset-4"
-                  onClick={() => submit(true)}
+                  onClick={() => void submit(true)}
                 >
                   Add anyway
                 </button>
@@ -175,8 +178,9 @@ export function GoalForm({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
+          loading={busy}
           disabled={!suggestion || full || trimmed.length < MIN_GOAL_LENGTH}
-          onClick={() => submit()}
+          onClick={() => void submit()}
         >
           {submitLabel}
         </Button>

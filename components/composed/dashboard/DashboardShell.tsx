@@ -90,7 +90,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <Link href="/overview" className="brand" aria-label="Inroad home">
                     <Logo />
                   </Link>
-                  <GoalSwitcher />
+                  <GoalSwitcher onNavigate={() => setNavOpen(false)} />
                   <button
                     type="button"
                     className="ni"

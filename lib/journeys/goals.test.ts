@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { Goal } from "@/lib/workspace/types";
 
-import { activeGoals, checkGoal, goalWords, hasRoom, moveGoal, overlap } from "./goals";
+import {
+  activeGoals,
+  checkGoal,
+  goalWords,
+  hasRoom,
+  moveGoal,
+  overlap,
+  starterIntent,
+} from "./goals";
 
 const goal = (id: string, text: string, extra: Partial<Goal> = {}): Goal => ({
   id,
@@ -87,5 +95,37 @@ describe("moveGoal", () => {
   it("ignores a move off either end", () => {
     expect(moveGoal(["a", "b"], 0, -1)).toEqual(["a", "b"]);
     expect(moveGoal(["a", "b"], 1, 2)).toEqual(["a", "b"]);
+  });
+});
+
+describe("starterIntent", () => {
+  it("gives Meet people the who and Explore the industry, from the sentence", () => {
+    expect(starterIntent("meet_people", "  Product leaders who mentor  ")).toEqual({
+      who: "Product leaders who mentor",
+    });
+    expect(starterIntent("explore", "Climate tech")).toEqual({ industry: "Climate tech" });
+  });
+
+  it("searches for the people, not for the wish", () => {
+    expect(starterIntent("meet_people", "I want to meet climate tech founders in Berlin")).toEqual({
+      who: "Climate tech founders in Berlin",
+    });
+    expect(starterIntent("meet_people", "Find product leaders who mentor")).toEqual({
+      who: "Product leaders who mentor",
+    });
+    expect(starterIntent("meet_people", "Design hiring managers")).toEqual({
+      who: "Design hiring managers",
+    });
+  });
+
+  it("keeps each within what the API accepts", () => {
+    const long = "x".repeat(400);
+    expect((starterIntent("meet_people", long).who as string).length).toBe(200);
+    expect((starterIntent("explore", long).industry as string).length).toBe(120);
+  });
+
+  it("needs nothing for the journeys that start from the profile", () => {
+    expect(starterIntent("job_seeker", "Find a backend role")).toEqual({});
+    expect(starterIntent("founder", "Sell to dentists")).toEqual({});
   });
 });

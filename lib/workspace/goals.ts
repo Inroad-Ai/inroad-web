@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
-import { createGoalRow, renameGoalRow, reorderGoals, setGoalState } from "@/lib/api-client/client";
+import {
+  ApiError,
+  createGoalRow,
+  deleteGoalRow,
+  renameGoalRow,
+  reorderGoals,
+  setGoalState,
+} from "@/lib/api-client/client";
 import { selectedGoal, setSelectedGoal } from "@/lib/api-client/selected-goal";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { dataSource } from "@/lib/data/flags";
@@ -15,6 +22,7 @@ import {
   checkGoal,
   hasRoom,
   LIMIT_MESSAGE,
+  starterIntent,
   statusOf,
   type GoalCheck,
 } from "@/lib/journeys/goals";
@@ -132,22 +140,44 @@ export function useGoals() {
 
   const save = useCallback((next: Goal[]) => setStored(next), [setStored]);
 
-  const sync = useCallback(<T>(work: (token: string) => Promise<T>, then?: (result: T) => void) => {
-    setSyncError(null);
-    requireAccessToken()
-      .then(work)
-      .then((result) => then?.(result))
-      .catch(() => setSyncError("That change did not go through. Try again."))
-      .finally(() => invalidate("goals"));
-  }, []);
+  /** Runs a change against the API and waits for it. A failure is returned with the API's own
+   * words, so the screen that asked can show it where the person is looking. */
+  const apply = useCallback(
+    async <T>(work: (token: string) => Promise<T>): Promise<{ ok: true; value: T } | GoalCheck> => {
+      setSyncError(null);
+      try {
+        const value = await work(await requireAccessToken());
+        return { ok: true as const, value };
+      } catch (caught) {
+        const message =
+          caught instanceof ApiError && caught.status !== 0
+            ? caught.message
+            : "That change did not go through. Try again.";
+        setSyncError(message);
+        return { ok: false, reason: "failed", message } as GoalCheck;
+      } finally {
+        invalidate("goals");
+      }
+    },
+    [],
+  );
 
-  /** Adds a goal after checking it. A close match is only added when `force` is set. */
+  /** Adds a goal after checking it. A close match is only added when `force` is set. The new goal
+   * becomes the active one once the API has it, so the pages switch to its journey. */
   const addGoal = useCallback(
-    (text: string, journey: JourneyKey, force = false): GoalCheck => {
+    async (text: string, journey: JourneyKey, force = false): Promise<GoalCheck> => {
       const check = checkGoal(text, goals);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
       if (!hasRoom(goals)) {
         return { ok: false, reason: "limit", message: LIMIT_MESSAGE };
+      }
+      if (liveMode) {
+        const made = await apply((token) =>
+          createGoalRow(journey, text, token, starterIntent(journey, text)),
+        );
+        if (!("value" in made)) return made;
+        setActiveId(made.value.id);
+        return { ok: true };
       }
       const goal: Goal = {
         id: `goal-${Date.now().toString(36)}`,
@@ -156,24 +186,17 @@ export function useGoals() {
         paused: false,
         createdAt: Date.now(),
       };
-      if (liveMode) {
-        sync(
-          (token) => createGoalRow(journey, text, token),
-          (created) => setActiveId(created.id),
-        );
-        return { ok: true };
-      }
       save([...goals, goal]);
       setActiveId(goal.id);
       return { ok: true };
     },
-    [goals, save, setActiveId, sync],
+    [goals, save, setActiveId, apply, liveMode],
   );
 
   const patch = useCallback(
-    (id: string, change: Partial<Goal>) => {
+    async (id: string, change: Partial<Goal>): Promise<GoalCheck> => {
       if (liveMode) {
-        sync(async (token) => {
+        const done = await apply(async (token) => {
           if (change.text !== undefined) await renameGoalRow(id, change.text, token);
           if (change.done === true) await setGoalState(id, "done", token);
           else if (change.paused === true) await setGoalState(id, "pause", token);
@@ -181,11 +204,25 @@ export function useGoals() {
             await setGoalState(id, "resume", token);
           }
         });
-        return;
+        return "value" in done ? { ok: true } : done;
       }
       save(goals.map((g) => (g.id === id ? { ...g, ...change } : g)));
+      return { ok: true };
     },
-    [goals, save, liveMode, sync],
+    [goals, save, liveMode, apply],
+  );
+
+  /** Removes the goal for good, with what its searches found. Finishing is the gentle way out. */
+  const deleteGoal = useCallback(
+    async (id: string): Promise<GoalCheck> => {
+      if (liveMode) {
+        const done = await apply((token) => deleteGoalRow(id, token));
+        return "value" in done ? { ok: true } : done;
+      }
+      save(goals.filter((g) => g.id !== id));
+      return { ok: true };
+    },
+    [goals, save, liveMode, apply],
   );
 
   /** Changes the text or journey. Runs the same checks as adding. */
@@ -195,6 +232,16 @@ export function useGoals() {
       if (!check.ok && !(check.reason === "similar" && force)) return check;
       patch(id, { text: text.trim(), journey });
       return { ok: true };
+    },
+    [goals, patch],
+  );
+
+  /** Gives the goal new words, and says what went wrong if the API refused. */
+  const renameGoal = useCallback(
+    async (id: string, text: string, force = false): Promise<GoalCheck> => {
+      const check = checkGoal(text, goals, id);
+      if (!check.ok && !(check.reason === "similar" && force)) return check;
+      return patch(id, { text: text.trim() });
     },
     [goals, patch],
   );
@@ -213,24 +260,20 @@ export function useGoals() {
   const reorder = useCallback(
     (ids: string[]) => {
       if (liveMode) {
-        sync((token) => reorderGoals(ids, token));
+        void apply((token) => reorderGoals(ids, token));
         return;
       }
       const byId = new Map(goals.map((g) => [g.id, g]));
       save(ids.map((id) => byId.get(id)).filter((g): g is Goal => Boolean(g)));
     },
-    [goals, save, liveMode, sync],
-  );
-
-  const remove = useCallback(
-    (id: string) => (liveMode ? patch(id, { done: true }) : save(goals.filter((g) => g.id !== id))),
-    [goals, save, liveMode, patch],
+    [goals, save, liveMode, apply],
   );
 
   return {
     goals,
     active,
-    hasGoal: goals.length > 0,
+    /** An active goal is open. Finished and paused goals do not count. */
+    hasGoal: active !== null,
     goalsLoaded: !liveMode || liveGoals.loaded,
     /** The goals could not be read; screens stop waiting for them. */
     goalsFailed: liveMode && liveGoals.failed,
@@ -239,8 +282,9 @@ export function useGoals() {
     setActive: setActiveId,
     addGoal,
     editGoal,
+    renameGoal,
     reorder,
-    remove,
+    deleteGoal,
     pause: (id: string) => patch(id, { paused: true }),
     resume: (id: string) => withRoom(id, { paused: false }),
     finish: (id: string) => patch(id, { done: true }),
