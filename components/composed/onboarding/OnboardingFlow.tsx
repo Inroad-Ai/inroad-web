@@ -27,7 +27,7 @@ import type {
   UnderstandResult,
 } from "@/lib/api-client/pending-paths";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { firstProductOf, startFirstWork } from "@/lib/data/founder";
+import { firstProductOf, startFirstWork, type ProductRef } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
 import {
   checkAnswers,
@@ -42,6 +42,7 @@ import { StepFound, splitFullName, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepProduct } from "./StepProduct";
+import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
 import { StepUnderstood } from "./StepUnderstood";
 
@@ -84,6 +85,7 @@ export function OnboardingFlow() {
   const [ready, setReady] = useState(false);
   const [product, setProduct] = useState<FirstProduct | null>(null);
   const [checkProduct, setCheckProduct] = useState(false);
+  const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
@@ -350,13 +352,24 @@ export function OnboardingFlow() {
       const website = answers.hasSite ? websiteFrom(answers.website) : null;
       try {
         const first = await firstProductOf(goalId);
-        if (first) await startFirstWork(first, website);
+        if (first) {
+          await startFirstWork(first, website);
+          if (website) {
+            setReading({ target: first, website });
+            return;
+          }
+        }
       } catch {
         // Setup is saved; Home offers the same start again.
       }
       router.replace("/overview");
       router.refresh();
     }, "We could not finish your setup. Try again.");
+  }
+
+  function openHome() {
+    router.replace("/overview");
+    router.refresh();
   }
 
   async function finishHelper(offer: string | null, visible: boolean) {
@@ -515,6 +528,14 @@ export function OnboardingFlow() {
           error={error}
           onChoose={chooseJourney}
         />
+      </OnboardingFrame>
+    );
+  }
+
+  if (reading) {
+    return (
+      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+        <StepReading target={reading.target} website={reading.website} onDone={openHome} />
       </OnboardingFrame>
     );
   }
