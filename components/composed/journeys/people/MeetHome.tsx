@@ -41,6 +41,7 @@ import {
 import type { Goal } from "@/lib/workspace/types";
 
 import { MeetBrief } from "./MeetBrief";
+import { MeetRefine } from "./MeetRefine";
 import { Group, PeopleBrowser, PeopleList } from "./MeetPeople";
 
 const DETAIL_CHIPS = ["Founders", "Engineers", "Designers", "Product managers", "Investors"];
@@ -364,6 +365,10 @@ function Search({ goal, onRefine }: { goal: Goal; onRefine: () => void }) {
         >
           <PeopleBrowser everyone={everyone} goalId={goal.id} onRefine={onRefine} />
         </Group>
+      ) : null}
+
+      {run && view !== "running" ? (
+        <MeetRefine goal={goal} options={run.refine_options ?? []} />
       ) : null}
 
       {needsAccounts(run) ? (

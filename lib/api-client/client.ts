@@ -1791,9 +1791,14 @@ export async function createGoalRow(
   journey: string,
   title: string,
   accessToken: string,
+  intent?: Record<string, unknown>,
 ): Promise<GoalRow> {
   const result = await client.POST("/api/goals", {
-    body: { journey, title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    body: {
+      journey,
+      title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE,
+      ...(intent ? { intent } : {}),
+    },
     headers: authHeaders(accessToken),
   });
   return unwrap(result, ONBOARDING_UNREACHABLE);

@@ -44,6 +44,7 @@ const STEP_OF: Record<string, number> = {
   merge_and_gate: 3,
   score: 3,
   find_emails: 4,
+  refine: 4,
   save: 5,
 };
 
@@ -355,7 +356,10 @@ function matchesStatus(person: MeetPerson, status: MeetStatus): boolean {
   return status === "to_contact" ? !isInTouch(person) : true;
 }
 
-const placeKey = (place: string | null | undefined): string => (place ?? "").trim().toLowerCase();
+/** "Berlin, Germany" and "Hamburg, Germany" are one place to filter by: Germany. */
+const placeName = (place: string | null | undefined): string =>
+  (place ?? "").split(",").at(-1)?.trim() ?? "";
+const placeKey = (place: string | null | undefined): string => placeName(place).toLowerCase();
 
 export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPerson[] {
   const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -410,7 +414,7 @@ export function facetsOf(people: MeetPerson[]): MeetFacets {
     if (!key) continue;
     const seen = places.get(key);
     if (seen) seen.count += 1;
-    else places.set(key, { name: (person.place ?? "").trim(), count: 1 });
+    else places.set(key, { name: placeName(person.place), count: 1 });
   }
   return {
     strong: open.filter((person) => fitBand(person.fit) === "strong").length,
@@ -492,3 +496,55 @@ export function agoText(iso: string | null | undefined, now: number = Date.now()
   const days = Math.round(hours / 24);
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
+
+const FILLER = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "for",
+  "in",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+  "who",
+  "with",
+  "that",
+  "from",
+]);
+
+const wordsOf = (text: string): Set<string> =>
+  new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word && !FILLER.has(word))
+      .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word)),
+  );
+
+/** A new "who" that shares less than half its words with the old one is a
+ * different goal, not a refinement of it. */
+export function isBigChange(before: string, after: string): boolean {
+  const a = wordsOf(before);
+  const b = wordsOf(after);
+  if (!a.size || !b.size) return false;
+  const shared = [...a].filter((word) => b.has(word)).length;
+  return shared / Math.min(a.size, b.size) < 0.5;
+}
+
+/** What a refine option would search for, in one line. */
+export function optionLine(option: { who: string; where?: string[] }): string {
+  const where = option.where?.length ? ` in ${option.where.join(", ")}` : "";
+  return `${option.who}${where}`;
+}
+
+/** The goal's words with the option's who and where, and the same why. */
+export const refineIntent = (
+  intent: MeetIntent,
+  option: { who: string; where?: string[] },
+): MeetIntent => ({ ...intent, who: option.who, where: option.where ?? [] });
+
+export const SEARCH_COUNT_NOTE =
+  "This counts as one of your 3 searches a day. People you already have stay in your list.";
