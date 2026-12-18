@@ -210,6 +210,38 @@ export const hostOf = (url: string): string => {
   }
 };
 
+const QUOTE_BEFORE = 60;
+const QUOTE_AFTER = 160;
+const QUOTE_MIN = 20;
+
+/** A source quote as plain words: page markup removed, and cut to the part
+ * around the name when the saved text is longer. Null when nothing readable
+ * is left. */
+export function cleanQuote(quote: string | null | undefined, name?: string): string | null {
+  if (!quote) return null;
+  const plain = quote
+    .replace(/\[\s*!\[[^\]]*\]\([^)]*\)\s*\]\([^)]*\)/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^[\]\n]*)\]\(\s*[^)\s]*(?:\s+"[^"]*")?\s*\)/g, "$1")
+    .replace(/(?:https?:\/\/|www\.)[^\s)\]]+/g, " ")
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]*/gm, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/[[\]]/g, " ")
+    .replace(/^\s*[)\]]+\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length < QUOTE_MIN) return null;
+  const at = name ? plain.indexOf(name) : -1;
+  if (at === -1 || plain.length <= QUOTE_BEFORE + QUOTE_AFTER + (name?.length ?? 0)) return plain;
+  let start = Math.max(0, at - QUOTE_BEFORE);
+  const space = plain.indexOf(" ", start);
+  if (start > 0 && space !== -1 && space < at) start = space + 1;
+  let end = Math.min(plain.length, at + name!.length + QUOTE_AFTER);
+  if (end < plain.length)
+    end = plain.lastIndexOf(" ", end) > at ? plain.lastIndexOf(" ", end) : end;
+  return `${start > 0 ? "..." : ""}${plain.slice(start, end)}${end < plain.length ? "..." : ""}`;
+}
+
 export interface MeetIntent {
   who: string;
   why?: string;

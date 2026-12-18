@@ -8,6 +8,7 @@ import {
   NO_NEW_PEOPLE,
   activeFilters,
   agoText,
+  cleanQuote,
   filterPeople,
   fitBand,
   peopleStats,
@@ -378,5 +379,40 @@ describe("start errors and times", () => {
     expect(agoText("2026-12-17T09:00:00Z", now)).toBe("3 hours ago");
     expect(agoText("2026-12-14T12:00:00Z", now)).toBe("3 days ago");
     expect(agoText(null, now)).toBeNull();
+  });
+});
+
+describe("cleanQuote", () => {
+  it("drops headings, images and link targets", () => {
+    const raw =
+      "### #2.2 Martin Eriksson, Entrepreneur, Author, Speaker and Product Leader ![](https://cdn.example.com/a.webp) [Profile](https://example.com/p)";
+    expect(cleanQuote(raw, "Martin Eriksson")).toBe(
+      "#2.2 Martin Eriksson, Entrepreneur, Author, Speaker and Product Leader Profile",
+    );
+  });
+
+  it("drops a page menu that is only links", () => {
+    expect(cleanQuote("[Home](/) / [Explore](/explore) /", "Brennan Collins")).toBeNull();
+  });
+
+  it("cuts a long page text to the part around the name", () => {
+    const filler = "word ".repeat(60);
+    const quote = cleanQuote(
+      `${filler}Ravi Barnwal is a Product Leader. ${filler}`,
+      "Ravi Barnwal",
+    );
+    expect(quote).toContain("Ravi Barnwal is a Product Leader.");
+    expect(quote!.length).toBeLessThan(260);
+    expect(quote!.startsWith("...")).toBe(true);
+  });
+
+  it("keeps a short clean sentence as it is", () => {
+    const text = "Apoorva Sharma is the Head of Product at Google.";
+    expect(cleanQuote(text, "Apoorva Sharma")).toBe(text);
+  });
+
+  it("returns null for nothing", () => {
+    expect(cleanQuote("", "A B")).toBeNull();
+    expect(cleanQuote(null, "A B")).toBeNull();
   });
 });

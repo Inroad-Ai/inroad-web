@@ -16,6 +16,7 @@ import {
   FIT_BAND_LABEL,
   FIT_RESULT_LABEL,
   NO_WAY_IN,
+  cleanQuote,
   fitBand,
   fitRows,
   hostOf,
@@ -228,6 +229,7 @@ export function MeetPersonCard({
           <ul className="grid gap-3" aria-label={`Where ${person.name} is named`}>
             {sources.map((source) => {
               const date = seenOn(source.seen_at);
+              const quote = cleanQuote(source.quote, person.name);
               return (
                 <li key={source.url} className="text-sm text-ink-muted">
                   <p>
@@ -237,13 +239,15 @@ export function MeetPersonCard({
                     </TextLink>
                     {date ? ` · read ${date}` : ""}
                   </p>
-                  <q
-                    className={`mt-1 block border-l-2 border-line pl-3 text-ink ${
-                      detail ? "" : "line-clamp-2"
-                    }`}
-                  >
-                    {source.quote}
-                  </q>
+                  {quote ? (
+                    <q
+                      className={`mt-1 block border-l-2 border-line pl-3 text-ink ${
+                        detail ? "" : "line-clamp-2"
+                      }`}
+                    >
+                      {quote}
+                    </q>
+                  ) : null}
                 </li>
               );
             })}
