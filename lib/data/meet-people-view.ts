@@ -63,9 +63,12 @@ export function viewOf(run: MeetPeopleRun | null): MeetView {
 export const needsAccounts = (run: MeetPeopleRun | null): boolean =>
   (run?.notes ?? []).some((n) => n.startsWith("Connect Hunter or Apollo"));
 
-/** Notes worth showing: the accounts note has its own block. */
+/** Notes worth showing: the accounts note has its own block, and the count
+ * note repeats the status strip above the list. */
 export const shownNotes = (run: MeetPeopleRun | null): string[] =>
-  (run?.notes ?? []).filter((n) => !n.startsWith("Connect Hunter or Apollo"));
+  (run?.notes ?? []).filter(
+    (n) => !n.startsWith("Connect Hunter or Apollo") && !/^We found \d+ /.test(n),
+  );
 
 /** The API's steps so far. Under Searching, each of sourcing's own stages
  * with what it found ("Reading pages", "7 people named"). */
