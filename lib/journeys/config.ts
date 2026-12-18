@@ -64,8 +64,48 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
   },
 };
 
+const isCompetitors = (p: string) => p.startsWith("/companies/competitors");
+
+/** Founders work per product: Discover holds the research, Customers the list. */
+function founderMain(): NavItem[] {
+  return [
+    { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
+    {
+      label: "Discover",
+      href: "/research",
+      icon: "compass",
+      match: (p) => p.startsWith("/research") || isCompetitors(p),
+    },
+    {
+      label: "Customers",
+      href: "/companies",
+      icon: "target",
+      match: (p) => p.startsWith("/companies") && !isCompetitors(p),
+    },
+    {
+      label: "People",
+      href: "/contacts",
+      icon: "users",
+      match: (p) => p.startsWith("/contacts") || p.startsWith("/people"),
+    },
+    { label: "Messages", href: "/messages", icon: "mail", match: (p) => p.startsWith("/messages") },
+    {
+      label: "Your product",
+      href: "/product",
+      icon: "layers",
+      match: (p) => p.startsWith("/product"),
+    },
+  ];
+}
+
+/** The live founder journey has its own areas; every other journey shares one layout. */
+export function hasProductNav(journey: JourneyKey): boolean {
+  return journey === "founder" && dataSource("founder") === "live";
+}
+
 /** The same areas in the same order for every journey. */
 export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] } {
+  if (hasProductNav(journey)) return { main: founderMain(), you: youItems() };
   const cfg = JOURNEY_CONFIG[journey];
   const main: NavItem[] = [
     { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },

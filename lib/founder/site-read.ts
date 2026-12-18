@@ -90,3 +90,11 @@ export function fillFromSite(
     excludeCompanies: [...new Set([...form.excludeCompanies, ...named])],
   };
 }
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The site row a saved value came from, or null when the founder typed it. */
+export function siteSource(rows: SiteRow[], label: string, value: string): SiteRow | null {
+  if (!value.trim()) return null;
+  return rows.find((found) => found.label === label && same(found.value, value)) ?? null;
+}

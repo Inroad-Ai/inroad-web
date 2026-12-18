@@ -1,20 +1,65 @@
 "use client";
 
-import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
+import type { ReactNode } from "react";
+
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { Notice } from "@/components/ui/Notice";
 import type { FounderRun } from "@/lib/api-client/client";
-import { useFounderProduct, useFounderSearch } from "@/lib/data/founder";
+import {
+  useFirstSearch,
+  useFounderProduct,
+  useFounderSearch,
+  useProductChoice,
+  type FirstSearch,
+  type ProductRef,
+} from "@/lib/data/founder";
 import { listDate } from "@/lib/founder/customers";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
+
+import { Searching } from "./SearchGate";
 
 interface NextStep {
   title: string;
   why: string;
   href: string;
   cta: string;
+}
+
+function siteStep(first: FirstSearch): NextStep | null {
+  switch (first.phase) {
+    case "reading":
+      return {
+        title: `Reading ${first.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}`,
+        why: "About a minute. Then we start looking for customers by ourselves.",
+        href: "/product",
+        cta: "See product",
+      };
+    case "starting":
+      return {
+        title: "Starting your first search",
+        why: "Your product is filled in from your site.",
+        href: "/product",
+        cta: "See product",
+      };
+    case "missing":
+      return {
+        title: "One thing is missing before we search",
+        why: "Your site did not say everything the search needs. Add it and we start.",
+        href: "/product",
+        cta: "Add it",
+      };
+    case "unread":
+      return {
+        title: "We could not read your site",
+        why: first.error ?? "Answer a few short questions instead, and we start the search.",
+        href: "/product",
+        cta: "Answer them",
+      };
+    default:
+      return null;
+  }
 }
 
 function nextStep(product: FounderIntent, run: FounderRun | null): NextStep {
@@ -57,16 +102,6 @@ function nextStep(product: FounderIntent, run: FounderRun | null): NextStep {
     cta: "Find customers",
   };
 }
-
-// Shown until their backend exists.
-const HELD = [
-  {
-    name: "Contacted, replies and demos",
-    line: "Counts from your messages once they link to customers.",
-  },
-  { name: "Buyer replied", line: "A row here when a buyer writes back." },
-  { name: "Competitor changed something", line: "A row here when a competitor changes its site." },
-];
 
 function TopCustomers({ run }: { run: FounderRun }) {
   const top = [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank).slice(0, 3);
@@ -173,10 +208,39 @@ function RecentActivity({ run }: { run: FounderRun | null }) {
   );
 }
 
+/** Home for the product on screen; a goal saved before any product asks for one. */
+export function FounderHome({ goalId, lead }: { goalId: string; lead?: ReactNode }) {
+  const { list, current } = useProductChoice(goalId);
+  if (list.status === "error") {
+    return <Notice boxed>Could not load your products. Refresh to try again.</Notice>;
+  }
+  if (list.status !== "ready") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (!current) {
+    return (
+      <div className="min-w-0 space-y-6">
+        {lead}
+        <div className="flex h-fit items-center justify-between gap-4 rounded-md border border-line p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-sans-semibold text-ink">Add your product</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              Customers and competitors are found for one product at a time.
+            </p>
+          </div>
+          <Button href="/product/new" variant="quiet" size="sm" className="shrink-0">
+            Add a product
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return <FounderToday key={current.id} target={{ goalId, productId: current.id }} lead={lead} />;
+}
+
 /** The founder's Home: next step, best customers, recent activity, and the pipeline beside them. */
-export function FounderToday({ goalId }: { goalId: string }) {
-  const product = useFounderProduct(goalId);
-  const search = useFounderSearch(goalId);
+export function FounderToday({ target, lead }: { target: ProductRef; lead?: ReactNode }) {
+  const product = useFounderProduct(target);
+  const search = useFounderSearch(target);
+  const first = useFirstSearch(target);
   if (product.status === "error" || search.status === "error") {
     return <Notice boxed>Could not load your search. Refresh to try again.</Notice>;
   }
@@ -185,13 +249,16 @@ export function FounderToday({ goalId }: { goalId: string }) {
   }
   const run = search.data;
   const done = run?.status === "completed" && (run.customers?.length ?? 0) > 0;
-  const next = nextStep(product.data, run);
+  const next = (!run && siteStep(first)) || nextStep(product.data, run);
   const noWebsite = isComplete(product.data) && !product.data.product?.website;
   return (
     <>
       <div className="min-w-0 space-y-6">
+        {lead}
         {done && run ? (
           <TopCustomers run={run} />
+        ) : run?.status === "pending" || run?.status === "running" ? (
+          <Searching run={run} />
         ) : (
           <div className="flex h-fit items-center justify-between gap-4 rounded-md border border-line p-4">
             <div className="min-w-0 flex-1">
@@ -217,7 +284,6 @@ export function FounderToday({ goalId }: { goalId: string }) {
       </div>
       <aside className="h-fit space-y-5">
         <Pipeline run={run} />
-        <ComingSoon items={HELD} />
       </aside>
     </>
   );
