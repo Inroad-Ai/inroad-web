@@ -96,6 +96,12 @@ function whoFrom(sentence: string): string {
   return who ? who.charAt(0).toUpperCase() + who.slice(1) : sentence;
 }
 
+/** The name a new goal gets: Meet people goals are named for who is met, like the ones made in setup. */
+export function starterTitle(journey: string, text: string): string {
+  const words = text.trim();
+  return journey === "meet_people" ? `Meet ${whoFrom(words)}`.slice(0, 120) : words.slice(0, 120);
+}
+
 /** What each journey needs to exist, taken from the sentence the person wrote: Meet people needs
  * who to meet, Explore an industry. The others start from the profile and need nothing here. */
 export function starterIntent(journey: string, text: string): Record<string, unknown> {

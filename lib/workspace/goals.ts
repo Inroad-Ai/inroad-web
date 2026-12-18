@@ -23,6 +23,7 @@ import {
   hasRoom,
   LIMIT_MESSAGE,
   starterIntent,
+  starterTitle,
   statusOf,
   type GoalCheck,
 } from "@/lib/journeys/goals";
@@ -173,7 +174,7 @@ export function useGoals() {
       }
       if (liveMode) {
         const made = await apply((token) =>
-          createGoalRow(journey, text, token, starterIntent(journey, text)),
+          createGoalRow(journey, starterTitle(journey, text), token, starterIntent(journey, text)),
         );
         if (!("value" in made)) return made;
         setActiveId(made.value.id);

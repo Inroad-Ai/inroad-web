@@ -10,6 +10,7 @@ import {
   moveGoal,
   overlap,
   starterIntent,
+  starterTitle,
 } from "./goals";
 
 const goal = (id: string, text: string, extra: Partial<Goal> = {}): Goal => ({
@@ -95,6 +96,15 @@ describe("moveGoal", () => {
   it("ignores a move off either end", () => {
     expect(moveGoal(["a", "b"], 0, -1)).toEqual(["a", "b"]);
     expect(moveGoal(["a", "b"], 1, 2)).toEqual(["a", "b"]);
+  });
+});
+
+describe("starterTitle", () => {
+  it("names a Meet people goal for who is met, and leaves the others as written", () => {
+    expect(starterTitle("meet_people", "I want to meet climate founders")).toBe(
+      "Meet Climate founders",
+    );
+    expect(starterTitle("job_seeker", "Find a backend role")).toBe("Find a backend role");
   });
 });
 
