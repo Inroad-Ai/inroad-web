@@ -951,8 +951,15 @@ export interface FounderBriefJob {
   steps?: JobStep[];
 }
 
-export async function startFounderBrief(accessToken: string): Promise<FounderBriefJob> {
-  const result = await client.POST("/api/founder-brief", { headers: authHeaders(accessToken) });
+/** With a product id, the brief is about that product from now on. */
+export async function startFounderBrief(
+  accessToken: string,
+  productId?: string,
+): Promise<FounderBriefJob> {
+  const result = await client.POST("/api/founder-brief", {
+    params: { query: productId ? { product_id: productId } : {} },
+    headers: authHeaders(accessToken),
+  });
   return unwrap(result, OUTREACH_UNREACHABLE) as FounderBriefJob;
 }
 
@@ -1864,10 +1871,85 @@ export async function saveGoalIntent(
   return unwrap(result, FOUNDER_UNREACHABLE);
 }
 
-/** Starts a search for the goal's saved product, or returns the one already running. */
-export async function startCustomerSearch(goalId: string, accessToken: string): Promise<void> {
-  const result = await client.POST("/api/goals/{goal_id}/founder/customers", {
+export type FounderProductRow = components["schemas"]["FounderProductOut"];
+export type FounderProductList = components["schemas"]["FounderProductListOut"];
+export type FounderProductIntent = components["schemas"]["FounderProductIn"]["intent"];
+
+export async function fetchFounderProducts(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderProductList> {
+  const result = await client.GET("/api/goals/{goal_id}/founder/products", {
     params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function fetchFounderProductRow(
+  goalId: string,
+  productId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderProductRow> {
+  const result = await client.GET("/api/goals/{goal_id}/founder/products/{product_id}", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function createFounderProductRow(
+  goalId: string,
+  intent: FounderProductIntent,
+  accessToken: string,
+): Promise<FounderProductRow> {
+  const result = await client.POST("/api/goals/{goal_id}/founder/products", {
+    params: { path: { goal_id: goalId } },
+    body: { intent },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+/** Replaces the product's saved details with `intent`. */
+export async function saveFounderProductRow(
+  goalId: string,
+  productId: string,
+  intent: FounderProductIntent,
+  accessToken: string,
+): Promise<FounderProductRow> {
+  const result = await client.PUT("/api/goals/{goal_id}/founder/products/{product_id}", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    body: { intent },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function deleteFounderProductRow(
+  goalId: string,
+  productId: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE("/api/goals/{goal_id}/founder/products/{product_id}", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+/** Starts a search for the product as saved, or returns the one already running. */
+export async function startCustomerSearch(
+  goalId: string,
+  productId: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/goals/{goal_id}/founder/products/{product_id}/customers", {
+    params: { path: { goal_id: goalId, product_id: productId } },
     headers: authHeaders(accessToken),
   });
   unwrap(result, FOUNDER_UNREACHABLE);
@@ -1875,14 +1957,18 @@ export async function startCustomerSearch(goalId: string, accessToken: string): 
 
 export async function fetchLatestCustomerSearch(
   goalId: string,
+  productId: string,
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<FounderRun> {
-  const result = await client.GET("/api/goals/{goal_id}/founder/customers/latest", {
-    params: { path: { goal_id: goalId } },
-    headers: authHeaders(accessToken),
-    signal,
-  });
+  const result = await client.GET(
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/latest",
+    {
+      params: { path: { goal_id: goalId, product_id: productId } },
+      headers: authHeaders(accessToken),
+      signal,
+    },
+  );
   return unwrap(result, FOUNDER_UNREACHABLE);
 }
 
@@ -1892,27 +1978,35 @@ const READ_UNREACHABLE = "Could not reach the website reader.";
 
 export async function startProductRead(
   goalId: string,
+  productId: string,
   website: string,
   accessToken: string,
 ): Promise<void> {
-  const result = await client.POST("/api/goals/{goal_id}/founder/product-read", {
-    params: { path: { goal_id: goalId } },
-    body: { website },
-    headers: authHeaders(accessToken),
-  });
+  const result = await client.POST(
+    "/api/goals/{goal_id}/founder/products/{product_id}/product-read",
+    {
+      params: { path: { goal_id: goalId, product_id: productId } },
+      body: { website },
+      headers: authHeaders(accessToken),
+    },
+  );
   unwrap(result, READ_UNREACHABLE);
 }
 
 export async function fetchLatestProductRead(
   goalId: string,
+  productId: string,
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<ProductReadRun> {
-  const result = await client.GET("/api/goals/{goal_id}/founder/product-read/latest", {
-    params: { path: { goal_id: goalId } },
-    headers: authHeaders(accessToken),
-    signal,
-  });
+  const result = await client.GET(
+    "/api/goals/{goal_id}/founder/products/{product_id}/product-read/latest",
+    {
+      params: { path: { goal_id: goalId, product_id: productId } },
+      headers: authHeaders(accessToken),
+      signal,
+    },
+  );
   return unwrap(result, READ_UNREACHABLE);
 }
 

@@ -2,35 +2,22 @@
 
 import { useState } from "react";
 
-import { FilterChip } from "@/components/composed/journeys/company/parts";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { RowLink } from "@/components/composed/workspace/Claim";
-import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
-import type { FounderBrief, FounderCustomer } from "@/lib/api-client/client";
+import type { FounderBrief, FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
 import { waysToReach } from "@/lib/founder/customers";
 
 import { OutLink } from "./OutLink";
-import { SearchGate } from "./SearchGate";
-
-const READY = [
-  { name: "Your product", line: "What you sell and who could buy it.", href: "/product" },
-  { name: "Customers", line: "Who could buy it, with proof.", href: "/companies" },
-  { name: "Competitors", line: "Who sells something similar.", href: "/companies/competitors" },
-];
-
-const VIEWS = [
-  { id: "market", label: "Market" },
-  { id: "partners", label: "Partnerships" },
-  { id: "gtm", label: "Go to market" },
-] as const;
+import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-md border border-line p-4 text-sm text-ink-muted">{children}</p>;
@@ -54,6 +41,19 @@ function BriefGate({
         intro="From your customer search, our company data and what customers say on their own pages. About half a minute; you can leave this page."
         steps={state.steps}
       />
+    );
+  }
+  if (state.phase === "other") {
+    return (
+      <div className="rounded-md border border-line p-4">
+        <p className="text-sm text-ink">
+          Your market brief was built for {state.product}. Build one for this product; it then takes
+          the place of that one.
+        </p>
+        <Button size="sm" className="mt-3" onClick={build}>
+          Build the brief
+        </Button>
+      </div>
     );
   }
   if (state.phase === "none" || state.phase === "failed") {
@@ -243,66 +243,146 @@ function Gtm({ brief }: { brief: FounderBrief }) {
   );
 }
 
-export function LiveResearchPage() {
-  const { state, build } = useFounderBrief();
-  const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("market");
+type HubTab = "overview" | "market" | "partners" | "investors";
+
+const HUB_TABS: { id: HubTab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "market", label: "Market" },
+  { id: "partners", label: "Partners and channels" },
+  { id: "investors", label: "Investors" },
+];
+
+function HubCard({
+  name,
+  line,
+  count,
+  href,
+  onOpen,
+}: {
+  name: string;
+  line: string;
+  count?: string;
+  href?: string;
+  onOpen?: () => void;
+}) {
+  const soon = !href && !onOpen;
   return (
-    <div className="max-w-3xl space-y-6">
-      <PageTitle title="Discover" sub="Your market, partners and how to reach buyers." />
-      <ul className="divide-y divide-line rounded-md border border-line">
-        {READY.map((item) => (
-          <li key={item.href} className="flex items-center justify-between gap-4 p-4">
-            <div>
-              <p className="font-sans-semibold text-ink">{item.name}</p>
-              <p className="text-sm text-ink-muted">{item.line}</p>
-            </div>
-            <RowLink href={item.href}>Open</RowLink>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center gap-2">
-        {VIEWS.map((v) => (
-          <FilterChip key={v.id} active={view === v.id} onClick={() => setView(v.id)}>
-            {v.label}
-          </FilterChip>
-        ))}
-        {state.phase === "done" ? (
+    <li className="flex flex-col justify-between gap-3 rounded-md border border-line p-4">
+      <div>
+        <p className="flex items-center justify-between gap-2 font-sans-semibold text-ink">
+          {name}
+          {soon ? <Badge tone="neutral">Soon</Badge> : null}
+        </p>
+        {count ? <p className="mt-1 font-serif text-xl text-ink">{count}</p> : null}
+        <p className="mt-1 text-sm text-ink-muted">{line}</p>
+      </div>
+      {href ? (
+        <RowLink href={href}>Open</RowLink>
+      ) : onOpen ? (
+        <Button variant="quiet" size="xs" className="self-start" onClick={onOpen}>
+          Open
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+function Overview({
+  run,
+  brief,
+  open,
+}: {
+  run: FounderRun;
+  brief: BriefState;
+  open: (tab: HubTab) => void;
+}) {
+  const customers = run.customers ?? [];
+  const buyers = customers.filter((customer) => customer.contact.person).length;
+  const done = brief.phase === "done" && brief.brief.searched ? brief.brief : null;
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <HubCard
+        name="Customers"
+        count={plural(customers.length, "company")}
+        line="Who could buy it, with proof."
+        href="/companies"
+      />
+      <HubCard
+        name="Buyers"
+        count={plural(buyers, "person")}
+        line="The people to write to at those companies."
+        href="/contacts"
+      />
+      <HubCard
+        name="Competitors"
+        count={plural(run.competitors?.length ?? 0, "company")}
+        line="Who sells something similar."
+        href="/companies/competitors"
+      />
+      <HubCard
+        name="Investors"
+        count={done ? plural(done.people.investors.length, "investor") : undefined}
+        line="Investors whose portfolio lists one of your competitors."
+        onOpen={() => open("investors")}
+      />
+      <HubCard
+        name="Partners and channels"
+        count={done ? plural(done.partners.length, "partner") : undefined}
+        line="Companies that serve the same buyers, and where buyers gather."
+        onOpen={() => open("partners")}
+      />
+      <HubCard name="Co-founders" line="People with the skills you are missing." />
+    </ul>
+  );
+}
+
+/** Everything researched for the product on screen, one tab per kind. */
+export function LiveResearchPage() {
+  return <SearchGate title="Discover">{(search) => <Hub {...search} />}</SearchGate>;
+}
+
+function Hub({ target, run }: FinishedSearch) {
+  const { state, build } = useFounderBrief(target);
+  const [tab, setTab] = useState<HubTab>("overview");
+  return (
+    <div className="max-w-5xl space-y-6">
+      <PageTitle title="Discover" sub={`Everything we found for ${run.product.name}.`} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          variant="underline"
+          items={HUB_TABS}
+          activeId={tab}
+          onChange={(id) => setTab(id as HubTab)}
+        />
+        {tab !== "overview" && state.phase === "done" ? (
           <Button size="sm" variant="quiet" onClick={build}>
             Build again
           </Button>
         ) : null}
       </div>
-      <BriefGate state={state} build={build}>
-        {(brief) =>
-          view === "market" ? (
-            <Market brief={brief} />
-          ) : view === "partners" ? (
-            <Partners brief={brief} />
-          ) : (
-            <Gtm brief={brief} />
-          )
-        }
-      </BriefGate>
+      {tab === "overview" ? (
+        <Overview run={run} brief={state} open={setTab} />
+      ) : (
+        <BriefGate state={state} build={build}>
+          {(brief) =>
+            tab === "market" ? (
+              <Market brief={brief} />
+            ) : tab === "investors" ? (
+              <InvestorList brief={brief} />
+            ) : (
+              <div className="space-y-8">
+                <Partners brief={brief} />
+                <Gtm brief={brief} />
+              </div>
+            )
+          }
+        </BriefGate>
+      )}
     </div>
   );
 }
-
-const PEOPLE_TABS = [
-  { id: "buyers", label: "Buyers" },
-  { id: "investors", label: "Investors" },
-  { id: "founders", label: "Similar founders" },
-  { id: "advisors", label: "Advisors" },
-  { id: "cofounders", label: "Co-founders" },
-];
-
-const PEOPLE_HELD: Record<string, { name: string; line: string }[]> = {
-  founders: [{ name: "Similar founders", line: "Founders who sell to the same kind of customer." }],
-  advisors: [{ name: "Advisors", line: "Experts in your market." }],
-  cofounders: [
-    { name: "Co-founders", line: "People with the skills you are missing." },
-    { name: "Request an introduction", line: "The other person accepts or declines." },
-  ],
-};
 
 function Buyers({ customers }: { customers: FounderCustomer[] }) {
   const named = [...customers]
@@ -353,51 +433,37 @@ function Buyers({ customers }: { customers: FounderCustomer[] }) {
   );
 }
 
-function Investors() {
-  const { state, build } = useFounderBrief();
+function InvestorList({ brief }: { brief: FounderBrief }) {
   return (
-    <BriefGate state={state} build={build}>
-      {(brief) => (
-        <section>
-          <p className="text-sm text-ink-muted">
-            Investors whose portfolio lists one of your competitors.
-          </p>
-          {brief.people.investors.length ? (
-            <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-              {brief.people.investors.map((i) => (
-                <li key={i.name} className="p-4 text-sm">
-                  <p className="font-sans-semibold text-ink">{i.name}</p>
-                  <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-3">
-              <Empty>No investor in our data lists your competitors yet.</Empty>
-            </div>
-          )}
-        </section>
+    <section>
+      <p className="text-sm text-ink-muted">
+        Investors whose portfolio lists one of your competitors.
+      </p>
+      {brief.people.investors.length ? (
+        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+          {brief.people.investors.map((i) => (
+            <li key={i.name} className="p-4 text-sm">
+              <p className="font-sans-semibold text-ink">{i.name}</p>
+              <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-3">
+          <Empty>No investor in our data lists your competitors yet.</Empty>
+        </div>
       )}
-    </BriefGate>
+    </section>
   );
 }
 
 export function LivePeoplePage() {
-  const [tab, setTab] = useState(PEOPLE_TABS[0].id);
-  const label = PEOPLE_TABS.find((item) => item.id === tab)?.label ?? "";
   return (
     <SearchGate title="People">
       {({ run }) => (
         <div className="max-w-3xl space-y-5">
-          <PageTitle title="People" sub={`The people to talk to about ${run.product.name}.`} />
-          <Tabs variant="underline" activeId={tab} onChange={setTab} items={PEOPLE_TABS} />
-          {tab === "buyers" ? (
-            <Buyers customers={run.customers ?? []} />
-          ) : tab === "investors" ? (
-            <Investors />
-          ) : (
-            <ComingSoon title={`${label}: coming soon`} items={PEOPLE_HELD[tab] ?? []} />
-          )}
+          <PageTitle title="People" sub={`The buyers to talk to about ${run.product.name}.`} />
+          <Buyers customers={run.customers ?? []} />
         </div>
       )}
     </SearchGate>

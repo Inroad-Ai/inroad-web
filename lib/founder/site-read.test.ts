@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 
 import { emptyCustomerType, formFrom } from "./product";
-import { fillFromSite, siteRows } from "./site-read";
+import { fillFromSite, siteRows, siteSource } from "./site-read";
 
 const URL = "https://olostep.com/";
 const FOUND: ProductSuggestion = {
@@ -68,5 +68,20 @@ describe("fillFromSite", () => {
     expect(form.name).toBe("My name");
     expect(form.price).toBe("Free");
     expect(form.customerTypes.map((type) => type.name)).toEqual(["Shops"]);
+  });
+});
+
+describe("siteSource", () => {
+  const rows = [
+    { label: "Price", value: "$29 a month", url: "https://x.app/pricing", quote: null },
+  ];
+
+  it("finds the page a saved value was read from", () => {
+    expect(siteSource(rows, "Price", " $29 A month")?.url).toBe("https://x.app/pricing");
+  });
+
+  it("treats a changed or empty value as typed by the founder", () => {
+    expect(siteSource(rows, "Price", "$39 a month")).toBeNull();
+    expect(siteSource(rows, "Price", "")).toBeNull();
   });
 });

@@ -23,7 +23,7 @@ import {
 import { useUserState } from "@/lib/workspace/store";
 import type { Person } from "@/lib/workspace/types";
 
-import { LivePeoplePage } from "./live/LiveSoonPages";
+import { LivePeoplePage } from "./live/LiveDiscoverPages";
 
 const TABS = (Object.keys(FOUNDER_GROUPS) as FounderTab[]).map((id) => ({
   id,

@@ -10,7 +10,7 @@ import { Provenance } from "@/components/ui/Provenance";
 import { TextLink } from "@/components/ui/TextLink";
 import { UrlInput } from "@/components/ui/UrlInput";
 import type { ProductSuggestion } from "@/lib/api-client/client";
-import { startReadMySite, useProductRead } from "@/lib/data/founder";
+import { startReadMySite, useProductRead, type ProductRef } from "@/lib/data/founder";
 import { websiteFrom } from "@/lib/founder/product";
 import { siteRows, type SiteRow } from "@/lib/founder/site-read";
 
@@ -39,15 +39,15 @@ function SuggestedRow({ row }: { row: SiteRow }) {
 }
 
 export function ReadMySite({
-  goalId,
+  target,
   website,
   onUse,
 }: {
-  goalId: string;
+  target: ProductRef;
   website: string;
   onUse: (found: ProductSuggestion, website: string) => void;
 }) {
-  const read = useProductRead(goalId);
+  const read = useProductRead(target);
   const [typed, setTyped] = useState(website);
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export function ReadMySite({
     setStarting(true);
     setProblem(null);
     try {
-      await startReadMySite(goalId, address);
+      await startReadMySite(target, address);
     } catch (caught) {
       setProblem(caught instanceof Error ? caught.message : "That did not start. Try again.");
     } finally {

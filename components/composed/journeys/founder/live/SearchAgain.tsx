@@ -1,5 +1,6 @@
 "use client";
 
+import type { ProductRef } from "@/lib/data/founder";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -9,9 +10,9 @@ import { Notice } from "@/components/ui/Notice";
 import { useStartSearch } from "./SearchGate";
 
 /** Asks first: the new search takes the place of the list on screen. */
-export function SearchAgain({ goalId }: { goalId: string }) {
+export function SearchAgain({ target }: { target: ProductRef }) {
   const [asking, setAsking] = useState(false);
-  const { start, busy, error } = useStartSearch(goalId);
+  const { start, busy, error } = useStartSearch(target);
   return (
     <>
       <Button size="sm" variant="quiet" onClick={() => setAsking(true)}>

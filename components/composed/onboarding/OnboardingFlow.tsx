@@ -27,12 +27,21 @@ import type {
   UnderstandResult,
 } from "@/lib/api-client/pending-paths";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { firstProductOf, startFirstWork } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
+import {
+  checkAnswers,
+  firstProduct,
+  intentFromAnswers,
+  type FirstProduct,
+} from "@/lib/founder/first-product";
+import { websiteFrom } from "@/lib/founder/product";
 
-import { OnboardingFrame } from "./OnboardingFrame";
+import { FOUNDER_STEPS, OnboardingFrame } from "./OnboardingFrame";
 import { StepFound, splitFullName, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepPath, type PathIntent } from "./StepPath";
+import { StepProduct } from "./StepProduct";
 import { StepTell } from "./StepTell";
 import { StepUnderstood } from "./StepUnderstood";
 
@@ -73,6 +82,8 @@ export function OnboardingFlow() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [product, setProduct] = useState<FirstProduct | null>(null);
+  const [checkProduct, setCheckProduct] = useState(false);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
@@ -278,6 +289,13 @@ export function OnboardingFlow() {
       setError("Add your first and last name.");
       return;
     }
+    if (journey === "founder") {
+      // The goal is created at the end of step 5, with the product.
+      patch({ journey }, 5);
+      go(5);
+      return;
+    }
+    setDraft((current) => ({ ...current, journey }));
     let sent = intent;
     if (journey === "job_seeker") {
       const role = typeof intent.target_role === "string" ? intent.target_role.trim() : "";
@@ -296,7 +314,47 @@ export function OnboardingFlow() {
         go(5);
         return;
       }
-      router.replace(journey === "founder" ? "/product" : "/overview");
+      router.replace("/overview");
+      router.refresh();
+    }, "We could not finish your setup. Try again.");
+  }
+
+  async function finishFounder(answers: FirstProduct) {
+    if (!token || !me || finishing.current) return;
+    setCheckProduct(true);
+    if (Object.keys(checkAnswers(answers)).length > 0) return;
+    const profile = profileFromDraft(me.email);
+    if (!profile) {
+      go(1);
+      setError("Add your first and last name.");
+      return;
+    }
+    finishing.current = true;
+    await run(async () => {
+      let goalId: string;
+      try {
+        const done = await completeOnboarding(
+          {
+            journey: "founder",
+            profile,
+            title: draft.goal,
+            intent: { ...intentFromAnswers(answers) },
+          },
+          token,
+        );
+        goalId = done.goal.id;
+      } catch (caught) {
+        finishing.current = false;
+        throw caught;
+      }
+      const website = answers.hasSite ? websiteFrom(answers.website) : null;
+      try {
+        const first = await firstProductOf(goalId);
+        if (first) await startFirstWork(first, website);
+      } catch {
+        // Setup is saved; Home offers the same start again.
+      }
+      router.replace("/overview");
       router.refresh();
     }, "We could not finish your setup. Try again.");
   }
@@ -456,6 +514,34 @@ export function OnboardingFlow() {
           busy={busy}
           error={error}
           onChoose={chooseJourney}
+        />
+      </OnboardingFrame>
+    );
+  }
+
+  if (draft.journey === "founder") {
+    const answers = product ?? firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null);
+    return (
+      <OnboardingFrame
+        step={5}
+        total={FOUNDER_STEPS}
+        footer={
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => go(4)}>
+              Back
+            </Button>
+            <Button loading={busy} onClick={() => void finishFounder(answers)}>
+              Finish and find customers
+            </Button>
+          </>
+        }
+      >
+        <StepProduct
+          answers={answers}
+          errors={checkProduct ? checkAnswers(answers) : {}}
+          suggestedSite={rowsByKey.get("website")?.value ?? null}
+          error={error}
+          onChange={(next) => setProduct({ ...answers, ...next })}
         />
       </OnboardingFrame>
     );
