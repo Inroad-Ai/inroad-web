@@ -162,6 +162,8 @@ describe("a search that found nobody new", () => {
     expect(fewTitle(run({ people: [] }))).toBe(NOBODY_FOUND);
     expect(fewTitle(run({ people: FIVE.slice(0, 2), no_new_people: true }))).toBe(NO_NEW_PEOPLE);
     expect(fewTitle(run({ people: FIVE.slice(0, 1) }))).toBe("We found 1 person.");
+    expect(fewTitle(run({ people: FIVE.slice(0, 2) }), 5)).toBe("Your last search found 2 people.");
+    expect(fewTitle(run({ people: FIVE.slice(0, 2) }), 2)).toBe("We found 2 people.");
     expect(noNewPeople(run({ no_new_people: true }))).toBe(true);
     expect(noNewPeople(run({ status: "running", no_new_people: true }))).toBe(false);
   });

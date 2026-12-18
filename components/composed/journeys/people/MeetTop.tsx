@@ -280,7 +280,7 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
   if (view === "too_few" && run) {
     return (
       <div className="rounded-md border border-line px-4 py-3 text-sm">
-        <p className="font-sans-semibold text-ink">{fewTitle(run)}</p>
+        <p className="font-sans-semibold text-ink">{fewTitle(run, frame.everyone.length)}</p>
         <p className="mt-1 text-ink-muted">
           We only show people a public page names. Help us look wider.
         </p>

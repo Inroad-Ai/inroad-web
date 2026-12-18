@@ -100,11 +100,12 @@ export const noNewPeople = (run: MeetPeopleRun | null): boolean =>
   Boolean(run && run.status === "completed" && run.no_new_people);
 
 /** The line for a search that found few people, never "We found 0 people". */
-export function fewTitle(run: MeetPeopleRun): string {
+export function fewTitle(run: MeetPeopleRun, total = 0): string {
   const count = (run.people ?? []).length;
   if (noNewPeople(run)) return NO_NEW_PEOPLE;
   if (count === 0) return NOBODY_FOUND;
-  return `We found ${count} ${count === 1 ? "person" : "people"}.`;
+  const found = `${count} ${count === 1 ? "person" : "people"}`;
+  return total > count ? `Your last search found ${found}.` : `We found ${found}.`;
 }
 
 export type WayIn =
