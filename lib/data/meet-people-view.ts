@@ -227,12 +227,30 @@ export function cleanQuote(quote: string | null | undefined, name?: string): str
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^[\]\n]*)\]\(\s*[^)\s]*(?:\s+"[^"]*")?\s*\)/g, "$1")
     .replace(/(?:https?:\/\/|www\.)[^\s)\]]+/g, " ")
+    .replace(/<[^>]*>/g, " ")
     .replace(/^[ \t]{0,3}#{1,6}[ \t]*/gm, "")
     .replace(/\*\*|__|`/g, "")
     .replace(/[[\]]/g, " ")
     .replace(/^\s*[)\]]+\s*/, "")
     .replace(/\s+/g, " ")
     .trim();
+  if (plain.length < QUOTE_MIN) return null;
+  return aroundName(plain, name);
+}
+
+const LIST_BREAKS = /[\u2192\u00bb|\u2022\u00b7]/g;
+
+/** Cuts a run of page text to the part about the person: it starts after the
+ * last list break before the name (a card for someone else comes first on a
+ * team grid) and, when long, ends a little after it. */
+function aroundName(text: string, name?: string): string | null {
+  let plain = text;
+  const at0 = name ? plain.indexOf(name) : -1;
+  if (at0 > 0) {
+    const breaks = [...plain.slice(0, at0).matchAll(LIST_BREAKS)];
+    const last = breaks.at(-1);
+    if (last?.index !== undefined) plain = plain.slice(last.index + 1).trim();
+  }
   if (plain.length < QUOTE_MIN) return null;
   const at = name ? plain.indexOf(name) : -1;
   if (at === -1 || plain.length <= QUOTE_BEFORE + QUOTE_AFTER + (name?.length ?? 0)) return plain;
