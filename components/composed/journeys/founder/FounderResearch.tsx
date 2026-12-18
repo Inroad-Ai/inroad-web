@@ -31,7 +31,7 @@ import {
 } from "@/lib/workspace/fixtures/founder";
 import { useUserState } from "@/lib/workspace/store";
 
-import { LiveResearchPage } from "./live/LiveSoonPages";
+import { LiveResearchPage } from "./live/LiveDiscoverPages";
 
 type View = "market" | "partners" | "gtm";
 

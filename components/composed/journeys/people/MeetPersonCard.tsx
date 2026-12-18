@@ -15,7 +15,9 @@ import {
   EMAIL_STATUS_LABEL,
   FIT_BAND_LABEL,
   FIT_RESULT_LABEL,
+  NO_FIT_DETAILS,
   NO_WAY_IN,
+  cleanQuote,
   fitBand,
   fitRows,
   hostOf,
@@ -83,7 +85,9 @@ function FitMark({ result }: { result: FitResult }) {
  * default in the detail view; one tap away in a list. */
 function FitChecks({ person, open }: { person: MeetPerson; open: boolean }) {
   const rows = fitRows(person);
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return person.fit != null ? <p className="text-sm text-ink-muted">{NO_FIT_DETAILS}</p> : null;
+  }
   return (
     <details open={open} className="group rounded-md border border-line bg-surface">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm">
@@ -228,6 +232,7 @@ export function MeetPersonCard({
           <ul className="grid gap-3" aria-label={`Where ${person.name} is named`}>
             {sources.map((source) => {
               const date = seenOn(source.seen_at);
+              const quote = cleanQuote(source.quote, person.name);
               return (
                 <li key={source.url} className="text-sm text-ink-muted">
                   <p>
@@ -237,13 +242,15 @@ export function MeetPersonCard({
                     </TextLink>
                     {date ? ` · read ${date}` : ""}
                   </p>
-                  <q
-                    className={`mt-1 block border-l-2 border-line pl-3 text-ink ${
-                      detail ? "" : "line-clamp-2"
-                    }`}
-                  >
-                    {source.quote}
-                  </q>
+                  {quote ? (
+                    <q
+                      className={`mt-1 block border-l-2 border-line pl-3 text-ink ${
+                        detail ? "" : "line-clamp-2"
+                      }`}
+                    >
+                      {quote}
+                    </q>
+                  ) : null}
                 </li>
               );
             })}

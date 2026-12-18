@@ -7,7 +7,7 @@ import { useState } from "react";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
-import { FounderToday } from "@/components/composed/journeys/founder/live/FounderToday";
+import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
@@ -258,10 +258,7 @@ function HomeBody() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {liveFounder ? (
-          <div>
-            <WaitingInReview />
-            <FounderToday key={active.id} goalId={active.id} />
-          </div>
+          <FounderHome key={active.id} goalId={active.id} lead={<WaitingInReview />} />
         ) : live ? (
           <div>
             <MatchStatus />

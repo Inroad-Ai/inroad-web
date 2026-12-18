@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-import { navFor } from "@/lib/journeys/config";
+import { hasProductNav, navFor, type NavItem } from "@/lib/journeys/config";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
@@ -18,6 +18,7 @@ import { AskProvider } from "@/components/composed/ask/AskProvider";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
+import { ProductMenu } from "./ProductMenu";
 import { ThemeMenu } from "./ThemeMenu";
 import { Av, Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
@@ -29,6 +30,7 @@ const TITLES: [string, string][] = [
   ["/opportunities", "Discover"],
   ["/explore", "Discover"],
   ["/saved", "Saved"],
+  ["/product/new", "Add a product"],
   ["/product", "Your product"],
   ["/contacts", "People"],
   ["/people", "People"],
@@ -43,8 +45,12 @@ const TITLES: [string, string][] = [
   ["/notifications", "Notifications"],
 ];
 
-function titleFor(path: string): string {
-  return TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "";
+/** Founders name the header after their own areas, so Companies reads as Customers. */
+function titleFor(path: string, founderNav: NavItem[] | null): string {
+  const fromNav = path.startsWith("/product")
+    ? undefined
+    : founderNav?.find((item) => item.match(path))?.label;
+  return fromNav ?? TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "";
 }
 export function DashboardShell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -54,6 +60,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const { fullName } = useCurrentUser();
   const { journey } = useGoals();
   const nav = navFor(journey);
+  const productNav = hasProductNav(journey);
   const unread = useUnreadNotifications();
   const initials = fullName
     ? fullName
@@ -147,9 +154,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       <MenuIcon className="h-[18px] w-[18px]" />
                     </button>
                     <div className="crumb">
-                      <b>{titleFor(path)}</b>
+                      <b>{titleFor(path, productNav ? nav.main : null)}</b>
                     </div>
                     <span className="sp" />
+                    {productNav ? <ProductMenu /> : null}
                     {FEATURES.askInroad ? <AskButton /> : null}
                     <ThemeMenu />
                     <Link

@@ -8,6 +8,11 @@ import {
   NO_NEW_PEOPLE,
   activeFilters,
   agoText,
+  cleanQuote,
+  facetsOf,
+  isBigChange,
+  optionLine,
+  refineIntent,
   filterPeople,
   fitBand,
   peopleStats,
@@ -378,5 +383,120 @@ describe("start errors and times", () => {
     expect(agoText("2026-12-17T09:00:00Z", now)).toBe("3 hours ago");
     expect(agoText("2026-12-14T12:00:00Z", now)).toBe("3 days ago");
     expect(agoText(null, now)).toBeNull();
+  });
+});
+
+describe("cleanQuote", () => {
+  it("drops headings, images and link targets", () => {
+    const raw =
+      "### #2.2 Martin Eriksson, Entrepreneur, Author, Speaker and Product Leader ![](https://cdn.example.com/a.webp) [Profile](https://example.com/p)";
+    expect(cleanQuote(raw, "Martin Eriksson")).toBe(
+      "#2.2 Martin Eriksson, Entrepreneur, Author, Speaker and Product Leader Profile",
+    );
+  });
+
+  it("drops a page menu that is only links", () => {
+    expect(cleanQuote("[Home](/) / [Explore](/explore) /", "Brennan Collins")).toBeNull();
+  });
+
+  it("cuts a long page text to the part around the name", () => {
+    const filler = "word ".repeat(60);
+    const quote = cleanQuote(
+      `${filler}Ravi Barnwal is a Product Leader. ${filler}`,
+      "Ravi Barnwal",
+    );
+    expect(quote).toContain("Ravi Barnwal is a Product Leader.");
+    expect(quote!.length).toBeLessThan(260);
+    expect(quote!.startsWith("...")).toBe(true);
+  });
+
+  it("keeps a short clean sentence as it is", () => {
+    const text = "Apoorva Sharma is the Head of Product at Google.";
+    expect(cleanQuote(text, "Apoorva Sharma")).toBe(text);
+  });
+
+  it("returns null for nothing", () => {
+    expect(cleanQuote("", "A B")).toBeNull();
+    expect(cleanQuote(null, "A B")).toBeNull();
+  });
+});
+
+describe("filters made from the list", () => {
+  const people = [
+    person("Ana One", { fit: 90, place: "London", email: "a@x.com" }),
+    person("Ben Two", { fit: 70, place: "london ", is_new: true }),
+    person("Cy Three", { fit: 85, place: "Berlin", found_by: ["github"] }),
+    person("Di Four", { fit: 88, place: null, outcome: "wrong_person" }),
+  ];
+
+  it("counts what is in the list, not the people turned down", () => {
+    const facets = facetsOf(people);
+    expect(facets.strong).toBe(2);
+    expect(facets.withEmail).toBe(1);
+    expect(facets.fresh).toBe(1);
+    expect(facets.web).toBe(2);
+    expect(facets.github).toBe(1);
+    expect(facets.places).toEqual([
+      { name: "London", count: 2 },
+      { name: "Berlin", count: 1 },
+    ]);
+  });
+
+  it("keeps the place filter to people in that place, however it is written", () => {
+    const shown = filterPeople(people, { ...NO_FILTERS, place: "London" });
+    expect(shown.map((p) => p.name)).toEqual(["Ana One", "Ben Two"]);
+  });
+
+  it("groups cities under their country", () => {
+    const here = [
+      person("A One", { place: "Berlin, Germany" }),
+      person("B Two", { place: "Hamburg, Germany" }),
+      person("C Three", { place: "Paris, France" }),
+    ];
+    expect(facetsOf(here).places).toEqual([
+      { name: "Germany", count: 2 },
+      { name: "France", count: 1 },
+    ]);
+    expect(filterPeople(here, { ...NO_FILTERS, place: "Germany" })).toHaveLength(2);
+  });
+
+  it("counts the place as an active filter", () => {
+    expect(activeFilters({ ...NO_FILTERS, place: "Berlin" })).toBe(1);
+  });
+});
+
+describe("changing the goal", () => {
+  it("treats a new place or a small rewording as the same goal", () => {
+    expect(isBigChange("Product leaders who mentor", "Product leaders who mentor")).toBe(false);
+    expect(isBigChange("Product leaders who mentor", "Product leader mentors")).toBe(false);
+    expect(isBigChange("Product managers at fintech startups", "Product managers at fintech")).toBe(
+      false,
+    );
+  });
+
+  it("treats a different kind of person as a different goal", () => {
+    expect(isBigChange("Product leaders who mentor", "Open source maintainers")).toBe(true);
+    expect(isBigChange("Product leaders who mentor", "Heads of design at banks")).toBe(true);
+  });
+
+  it("does not ask when a side is empty", () => {
+    expect(isBigChange("", "Open source maintainers")).toBe(false);
+  });
+
+  it("words what an option would search and keeps the why", () => {
+    const option = { who: "Product leaders", where: ["Berlin", "Paris"] };
+    expect(optionLine(option)).toBe("Product leaders in Berlin, Paris");
+    expect(optionLine({ who: "Product leaders", where: [] })).toBe("Product leaders");
+    expect(
+      refineIntent(
+        { who: "Old", why: "Advice", where: ["London"], leave_out: ["Recruiters"] },
+        option,
+      ),
+    ).toEqual({
+      who: "Product leaders",
+      why: "Advice",
+      where: ["Berlin", "Paris"],
+      leave_out: ["Recruiters"],
+    });
   });
 });

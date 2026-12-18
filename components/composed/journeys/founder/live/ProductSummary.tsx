@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
-
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import type { FounderIntent } from "@/lib/founder/product";
 import { splitList } from "@/lib/founder/product";
+import { siteSource, type SiteRow } from "@/lib/founder/site-read";
+
+import { OutLink } from "./OutLink";
 
 const KIND = { software: "Software", physical: "Physical product", service: "Service" };
 
@@ -15,7 +16,18 @@ const EXCLUDE = {
   government: "government",
 };
 
-function Row({ label, value, onEdit }: { label: string; value: ReactNode; onEdit: () => void }) {
+function Row({
+  label,
+  value,
+  site,
+  onEdit,
+}: {
+  label: string;
+  value: string | null | undefined;
+  site: SiteRow[];
+  onEdit: () => void;
+}) {
+  const from = siteSource(site, label, value ?? "");
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] gap-4 border-b border-line py-4">
       <dt className="text-sm text-ink-muted">{label}</dt>
@@ -23,7 +35,18 @@ function Row({ label, value, onEdit }: { label: string; value: ReactNode; onEdit
         {value || <span className="text-ink-muted">Not given</span>}
         {value ? (
           <div className="mt-1">
-            <Provenance kind="told" label="Typed by you" />
+            {from ? (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <Provenance kind="public" label="From your site" />
+                {from.url ? (
+                  <OutLink href={from.url}>
+                    {from.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                  </OutLink>
+                ) : null}
+              </span>
+            ) : (
+              <Provenance kind="told" label="You told us" />
+            )}
           </div>
         ) : null}
       </dd>
@@ -42,14 +65,17 @@ function wherePhrase(where: FounderIntent["where"]): string {
   return where.countries.join(", ");
 }
 
-/** The saved product as rows to confirm. Every value is shown as typed by the founder. */
+/** The saved product as rows to confirm, each marked with where it came from. */
 export function ProductSummary({
   saved,
+  site,
   showMore,
   onToggleMore,
   onEdit,
 }: {
   saved: FounderIntent;
+  /** What the last read of the founder's site found; empty when it was never read. */
+  site: SiteRow[];
   showMore: boolean;
   onToggleMore: () => void;
   onEdit: () => void;
@@ -68,17 +94,27 @@ export function ProductSummary({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div>
         <dl className="border-t border-line">
-          <Row label="What it does" value={product.one_liner} onEdit={onEdit} />
-          <Row label="Who pays" value={whoPays.join(", ")} onEdit={onEdit} />
-          <Row label="Price" value={product.price} onEdit={onEdit} />
-          <Row label="Category" value={product.category} onEdit={onEdit} />
+          <Row label="What it does" value={product.one_liner} site={site} onEdit={onEdit} />
+          <Row label="Who pays" value={whoPays.join(", ")} site={site} onEdit={onEdit} />
+          <Row label="Price" value={product.price} site={site} onEdit={onEdit} />
+          <Row label="Category" value={product.category} site={site} onEdit={onEdit} />
           {showMore ? (
             <>
-              <Row label="Description" value={product.description} onEdit={onEdit} />
-              <Row label="Kind" value={KIND[product.kind]} onEdit={onEdit} />
-              <Row label="Website" value={product.website} onEdit={onEdit} />
-              <Row label="Features" value={product.features.join(", ")} onEdit={onEdit} />
-              <Row label="Works with" value={product.works_with.join(", ")} onEdit={onEdit} />
+              <Row label="Description" value={product.description} site={site} onEdit={onEdit} />
+              <Row label="Kind" value={KIND[product.kind]} site={site} onEdit={onEdit} />
+              <Row label="Website" value={product.website} site={site} onEdit={onEdit} />
+              <Row
+                label="Features"
+                value={product.features.join(", ")}
+                site={site}
+                onEdit={onEdit}
+              />
+              <Row
+                label="Works with"
+                value={product.works_with.join(", ")}
+                site={site}
+                onEdit={onEdit}
+              />
             </>
           ) : null}
         </dl>

@@ -2505,7 +2505,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Brief */
+        /**
+         * Start Brief
+         * @description With a product id, the brief is about that product.
+         */
         post: operations["start_brief_api_founder_brief_post"];
         delete?: never;
         options?: never;
@@ -2706,7 +2709,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/founder/customers": {
+    "/api/goals/{goal_id}/founder/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Products */
+        get: operations["list_products_api_goals__goal_id__founder_products_get"];
+        put?: never;
+        /** Create Product */
+        post: operations["create_product_api_goals__goal_id__founder_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Product */
+        get: operations["get_product_api_goals__goal_id__founder_products__product_id__get"];
+        /** Update Product */
+        put: operations["update_product_api_goals__goal_id__founder_products__product_id__put"];
+        post?: never;
+        /** Delete Product */
+        delete: operations["delete_product_api_goals__goal_id__founder_products__product_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers": {
         parameters: {
             query?: never;
             header?: never;
@@ -2716,14 +2756,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start Search */
-        post: operations["start_search_api_goals__goal_id__founder_customers_post"];
+        post: operations["start_search_api_goals__goal_id__founder_products__product_id__customers_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/founder/customers/latest": {
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -2731,7 +2771,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Latest Search */
-        get: operations["get_latest_search_api_goals__goal_id__founder_customers_latest_get"];
+        get: operations["get_latest_search_api_goals__goal_id__founder_products__product_id__customers_latest_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2740,7 +2780,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/founder/customers/{run_id}": {
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/{run_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2748,7 +2788,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Search */
-        get: operations["get_search_api_goals__goal_id__founder_customers__run_id__get"];
+        get: operations["get_search_api_goals__goal_id__founder_products__product_id__customers__run_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2757,7 +2797,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/founder/product-read": {
+    "/api/goals/{goal_id}/founder/products/{product_id}/product-read": {
         parameters: {
             query?: never;
             header?: never;
@@ -2770,14 +2810,14 @@ export interface paths {
          * Start Product Read
          * @description Reads the founder's own website; the rows it suggests come back on GET /latest.
          */
-        post: operations["start_product_read_api_goals__goal_id__founder_product_read_post"];
+        post: operations["start_product_read_api_goals__goal_id__founder_products__product_id__product_read_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/founder/product-read/latest": {
+    "/api/goals/{goal_id}/founder/products/{product_id}/product-read/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -2785,7 +2825,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Latest Product Read */
-        get: operations["get_latest_product_read_api_goals__goal_id__founder_product_read_latest_get"];
+        get: operations["get_latest_product_read_api_goals__goal_id__founder_products__product_id__product_read_latest_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3814,6 +3854,24 @@ export interface components {
             phone?: string | null;
             contact: components["schemas"]["Contact"];
         };
+        /** CustomerType */
+        CustomerType: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "company" | "place" | "community" | "person";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Signals */
+            signals: string[];
+            /** Buyer Titles */
+            buyer_titles?: string[];
+        };
         /** DiscoverQueryOut */
         DiscoverQueryOut: {
             /** Slug */
@@ -3989,6 +4047,13 @@ export interface components {
          * @enum {string}
          */
         EmailStatus: "published" | "verified" | "accept_all" | "unverified" | "guessed" | "bounced" | "unknown";
+        /** Exclude */
+        Exclude: {
+            /** Companies */
+            companies?: string[];
+            /** Kinds */
+            kinds?: ("giants" | "chains" | "agencies" | "competitors" | "government")[];
+        };
         /** ExploreAskIn */
         ExploreAskIn: {
             /** Question */
@@ -4062,6 +4127,82 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * FounderIntent
+         * @description What a founder goal searches for. The goal is created before the product
+         *     page is filled in, so every part may be missing until then.
+         */
+        FounderIntent: {
+            product?: components["schemas"]["FounderProduct"] | null;
+            /** Customer Types */
+            customer_types?: components["schemas"]["CustomerType"][];
+            where?: components["schemas"]["Where"] | null;
+            exclude?: components["schemas"]["Exclude"];
+        };
+        /** FounderProduct */
+        FounderProduct: {
+            /** Name */
+            name: string;
+            /** Website */
+            website?: string | null;
+            /** One Liner */
+            one_liner: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string;
+            /** Features */
+            features?: string[];
+            /** Works With */
+            works_with?: string[];
+            /** Price */
+            price?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "software" | "physical" | "service";
+        };
+        /**
+         * FounderProductIn
+         * @description The whole product as the founder saves it; parts may still be missing.
+         */
+        FounderProductIn: {
+            intent?: components["schemas"]["FounderIntent"];
+        };
+        /** FounderProductListOut */
+        FounderProductListOut: {
+            /** Items */
+            items: components["schemas"]["FounderProductOut"][];
+            /** Max Products */
+            max_products: number;
+        };
+        /** FounderProductOut */
+        FounderProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            intent: components["schemas"]["FounderIntent"];
+            /** Brief Requested At */
+            brief_requested_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * FounderRun
@@ -4702,6 +4843,8 @@ export interface components {
             needs_detail: boolean;
             /** Widen Prompts */
             widen_prompts?: string[];
+            /** Refine Options */
+            refine_options?: components["schemas"]["RefineOption"][];
             /** Error */
             error?: string | null;
             /** Error Code */
@@ -6144,6 +6287,18 @@ export interface components {
              */
             about: string;
         };
+        /**
+         * RefineOption
+         * @description One way to refine the goal, as the words the next search would use.
+         */
+        RefineOption: {
+            /** Label */
+            label: string;
+            /** Who */
+            who: string;
+            /** Where */
+            where?: string[];
+        };
         /** RefreshRequest */
         RefreshRequest: {
             /** Refresh Token */
@@ -6926,6 +7081,18 @@ export interface components {
             week_start: string;
             /** Count */
             count: number;
+        };
+        /** Where */
+        Where: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "worldwide" | "countries" | "cities";
+            /** Countries */
+            countries?: string[];
+            /** Cities */
+            cities?: string[];
         };
         /** WorkHistoryEntry */
         WorkHistoryEntry: {
@@ -12249,7 +12416,9 @@ export interface operations {
     };
     start_brief_api_founder_brief_post: {
         parameters: {
-            query?: never;
+            query?: {
+                product_id?: string | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -12745,7 +12914,7 @@ export interface operations {
             };
         };
     };
-    start_search_api_goals__goal_id__founder_customers_post: {
+    list_products_api_goals__goal_id__founder_products_get: {
         parameters: {
             query?: never;
             header?: {
@@ -12753,6 +12922,181 @@ export interface operations {
             };
             path: {
                 goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_api_goals__goal_id__founder_products_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_api_goals__goal_id__founder_products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_api_goals__goal_id__founder_products__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_product_api_goals__goal_id__founder_products__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_search_api_goals__goal_id__founder_products__product_id__customers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
             };
             cookie?: never;
         };
@@ -12778,7 +13122,7 @@ export interface operations {
             };
         };
     };
-    get_latest_search_api_goals__goal_id__founder_customers_latest_get: {
+    get_latest_search_api_goals__goal_id__founder_products__product_id__customers_latest_get: {
         parameters: {
             query?: never;
             header?: {
@@ -12786,6 +13130,7 @@ export interface operations {
             };
             path: {
                 goal_id: string;
+                product_id: string;
             };
             cookie?: never;
         };
@@ -12811,7 +13156,7 @@ export interface operations {
             };
         };
     };
-    get_search_api_goals__goal_id__founder_customers__run_id__get: {
+    get_search_api_goals__goal_id__founder_products__product_id__customers__run_id__get: {
         parameters: {
             query?: never;
             header?: {
@@ -12819,6 +13164,7 @@ export interface operations {
             };
             path: {
                 goal_id: string;
+                product_id: string;
                 run_id: string;
             };
             cookie?: never;
@@ -12845,7 +13191,7 @@ export interface operations {
             };
         };
     };
-    start_product_read_api_goals__goal_id__founder_product_read_post: {
+    start_product_read_api_goals__goal_id__founder_products__product_id__product_read_post: {
         parameters: {
             query?: never;
             header?: {
@@ -12853,6 +13199,7 @@ export interface operations {
             };
             path: {
                 goal_id: string;
+                product_id: string;
             };
             cookie?: never;
         };
@@ -12882,7 +13229,7 @@ export interface operations {
             };
         };
     };
-    get_latest_product_read_api_goals__goal_id__founder_product_read_latest_get: {
+    get_latest_product_read_api_goals__goal_id__founder_products__product_id__product_read_latest_get: {
         parameters: {
             query?: never;
             header?: {
@@ -12890,6 +13237,7 @@ export interface operations {
             };
             path: {
                 goal_id: string;
+                product_id: string;
             };
             cookie?: never;
         };

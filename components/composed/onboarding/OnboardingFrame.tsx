@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 
 const TOTAL_STEPS = 4;
+/** Founders answer one more step about their product. */
+export const FOUNDER_STEPS = 5;
 
 /** Content widths. Narrow suits one column of questions, wide suits a list with a side panel. */
 const WIDTHS = { narrow: "max-w-[720px]", wide: "max-w-5xl" } as const;
@@ -11,18 +13,20 @@ const WIDTHS = { narrow: "max-w-[720px]", wide: "max-w-5xl" } as const;
 /** 52px header with progress, scrolling body, sticky 64px footer for the step actions. */
 export function OnboardingFrame({
   step,
+  total = TOTAL_STEPS,
   optional = false,
   width = "narrow",
   footer,
   children,
 }: {
   step: number;
+  total?: number;
   optional?: boolean;
   width?: keyof typeof WIDTHS;
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const reached = Math.min(step, TOTAL_STEPS);
+  const reached = Math.min(step, total);
   return (
     <div className="flex min-h-svh flex-col bg-paper">
       <header className="shrink-0 border-b border-line">
@@ -31,7 +35,7 @@ export function OnboardingFrame({
             <Logo />
           </Link>
           <p className="font-mono text-xs text-ink-muted">
-            {optional ? "Optional" : `Step ${step} of ${TOTAL_STEPS}`}
+            {optional ? "Optional" : `Step ${step} of ${total}`}
           </p>
           <Link href="/" className="text-sm font-sans-semibold text-ink-muted hover:text-ink">
             Save and finish later
@@ -41,11 +45,11 @@ export function OnboardingFrame({
           role="progressbar"
           aria-label="Setup progress"
           aria-valuemin={1}
-          aria-valuemax={TOTAL_STEPS}
+          aria-valuemax={total}
           aria-valuenow={reached}
           className="flex h-0.5 gap-0.5"
         >
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <span
               key={i}
               className={`flex-1 transition-colors duration-base ease-standard ${

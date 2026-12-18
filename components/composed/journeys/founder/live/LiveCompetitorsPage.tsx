@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
@@ -14,14 +13,6 @@ import type { FounderIntent } from "@/lib/founder/product";
 
 import { OutLink } from "./OutLink";
 import { SearchGate } from "./SearchGate";
-
-// Shown until their backend exists; each one moves onto the page when it does.
-const HELD = [
-  { name: "Add a competitor", line: "Name one the search missed." },
-  { name: "Price, features and hiring", line: "Read from each competitor's pages, with sources." },
-  { name: "Change alerts", line: "Before and after, when a competitor changes its site." },
-  { name: "Where you differ", line: "What you do better, and what you lack." },
-];
 
 const FIRST = 4;
 
@@ -74,9 +65,9 @@ function Competitors({ run, product }: { run: FounderRun; product: FounderIntent
         sub={`${competitors.length} found on the web for ${run.product.name}${readOn ? `, ${readOn}` : ""}.`}
       />
       <p className="-mt-2 mb-5 text-sm">
-        <TextLink href="/companies">Customers</TextLink>
+        <TextLink href="/research">Back to Discover</TextLink>
       </p>
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+      <div>
         <div className="min-w-0">
           {competitors.length === 0 ? (
             <div className="mb-4">
@@ -139,9 +130,6 @@ function Competitors({ run, product }: { run: FounderRun; product: FounderIntent
             </Button>
           ) : null}
         </div>
-        <aside className="h-fit max-w-2xl 2xl:max-w-none">
-          <ComingSoon items={HELD} />
-        </aside>
       </div>
     </div>
   );

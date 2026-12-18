@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Avatar } from "@/components/ui/Avatar";
@@ -9,7 +9,7 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
-import { progressOf, STATUS_LABEL, type StepState } from "@/lib/projects/projects";
+import { progressOf, runAction, STATUS_LABEL, type StepState } from "@/lib/projects/projects";
 import { ALL_COMPANIES, suggestedPeopleFor } from "@/lib/workspace/fixtures";
 
 import { STATUS_TONE } from "./ProjectsPage";
@@ -26,7 +26,8 @@ const STATE_ICON: Record<StepState, string> = {
 function RunBody() {
   const { id } = useParams<{ id: string }>();
   const now = useNow();
-  const { projects, pause, resume, approve } = useProjects();
+  const router = useRouter();
+  const { projects, pause, resume, approve, retry } = useProjects();
   const project = projects.find((p) => p.id === id || p.clientId === id);
 
   if (!project) {
@@ -62,6 +63,8 @@ function RunBody() {
         drafts: progress.status === "waiting" || progress.status === "done" ? people.length : 0,
       };
   const waiting = progress.status === "waiting";
+  const action = runAction(progress.status, project.paused);
+  const stoppedNote = progress.status === "failed" ? live?.note : null;
 
   return (
     <div>
@@ -69,18 +72,27 @@ function RunBody() {
         title={project.name}
         sub={project.sentence}
         actions={
-          progress.status === "done" ? null : project.paused ? (
+          action === "retry" ? (
+            <Button
+              size="sm"
+              onClick={() =>
+                void retry(project).then((next) => next && router.push(`/projects/${next}`))
+              }
+            >
+              Try again
+            </Button>
+          ) : action === "resume" ? (
             <Button size="sm" onClick={() => resume(project)}>
               Resume
             </Button>
-          ) : waiting ? null : (
+          ) : action === "pause" ? (
             <Button size="sm" variant="quiet" onClick={() => pause(project)}>
               Pause
             </Button>
-          )
+          ) : null
         }
       />
-      <div className="mb-6 flex items-center gap-3">
+      <div className={`flex items-center gap-3 ${stoppedNote ? "mb-3" : "mb-6"}`}>
         <Badge tone={STATUS_TONE[progress.status]} dot>
           {STATUS_LABEL[progress.status]}
         </Badge>
@@ -88,6 +100,12 @@ function RunBody() {
           <RouteLine progress={progress} />
         </div>
       </div>
+
+      {stoppedNote ? (
+        <p role="status" className="mb-6 text-sm text-ink">
+          {stoppedNote}
+        </p>
+      ) : null}
 
       {waiting ? (
         <section className="mb-8 animate-fade-in rounded-md border border-signal-amber/50 bg-signal-amber-subtle p-4">

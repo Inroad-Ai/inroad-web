@@ -10,27 +10,32 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Ic } from "@/components/ui/kit";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
 import type { FounderRun } from "@/lib/api-client/client";
-import { startFounderSearch, useFounderProduct, useFounderSearch } from "@/lib/data/founder";
+import {
+  startFounderSearch,
+  useFounderProduct,
+  useFounderSearch,
+  type ProductRef,
+} from "@/lib/data/founder";
 import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
 
-import { GoalGate, LoadingRows } from "./GoalGate";
+import { LoadingRows, ProductGate } from "./GoalGate";
 
 export interface FinishedSearch {
-  goalId: string;
+  target: ProductRef;
   run: FounderRun;
   product: FounderIntent;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
-export function useStartSearch(goalId: string) {
+export function useStartSearch(target: ProductRef) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function start() {
     setBusy(true);
     setError(null);
     try {
-      await startFounderSearch(goalId);
+      await startFounderSearch(target);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The search did not start. Try again.");
     } finally {
@@ -40,7 +45,7 @@ export function useStartSearch(goalId: string) {
   return { start, busy, error };
 }
 
-function Searching({ run }: { run: FounderRun }) {
+export function Searching({ run }: { run: FounderRun }) {
   const seconds = useElapsedSeconds(Date.parse(run.created_at));
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const steps = searchSteps(run.progress as SearchEvent[] | undefined);
@@ -86,15 +91,15 @@ function Searching({ run }: { run: FounderRun }) {
 }
 
 function NoResults({
-  goalId,
+  target,
   product,
   run,
 }: {
-  goalId: string;
+  target: ProductRef;
   product: FounderIntent;
   run: FounderRun | null;
 }) {
-  const { start, busy, error } = useStartSearch(goalId);
+  const { start, busy, error } = useStartSearch(target);
   if (!isComplete(product)) {
     return (
       <EmptyBlock
@@ -138,20 +143,20 @@ function NoResults({
 }
 
 function SearchBody({
-  goalId,
+  target,
   title,
   children,
 }: {
-  goalId: string;
+  target: ProductRef;
   title: string;
   children: (search: FinishedSearch) => ReactNode;
 }) {
-  const product = useFounderProduct(goalId);
-  const search = useFounderSearch(goalId);
+  const product = useFounderProduct(target);
+  const search = useFounderSearch(target);
 
   if (product.status === "ready" && search.status === "ready") {
     if (search.data?.status === "completed") {
-      return <>{children({ goalId, run: search.data, product: product.data })}</>;
+      return <>{children({ target, run: search.data, product: product.data })}</>;
     }
     const isActive = search.data?.status === "pending" || search.data?.status === "running";
     return (
@@ -160,7 +165,7 @@ function SearchBody({
         {search.data && isActive ? (
           <Searching run={search.data} />
         ) : (
-          <NoResults goalId={goalId} product={product.data} run={search.data} />
+          <NoResults target={target} product={product.data} run={search.data} />
         )}
       </>
     );
@@ -191,12 +196,12 @@ export function SearchGate({
   children: (search: FinishedSearch) => ReactNode;
 }) {
   return (
-    <GoalGate title={title}>
-      {(goalId) => (
-        <SearchBody goalId={goalId} title={title}>
+    <ProductGate title={title}>
+      {(target) => (
+        <SearchBody target={target} title={title}>
           {children}
         </SearchBody>
       )}
-    </GoalGate>
+    </ProductGate>
   );
 }

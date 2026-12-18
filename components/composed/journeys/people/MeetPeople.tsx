@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Pagination } from "@/components/ui/Pagination";
@@ -14,6 +14,7 @@ import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import {
   NO_FILTERS,
   activeFilters,
+  facetsOf,
   filterPeople,
   isInTouch,
   isNotRelevant,
@@ -79,88 +80,80 @@ function statusCounts(people: MeetPerson[]): Record<MeetStatus, number> {
   };
 }
 
-/** Everyone the goal's searches found: one list, searchable and filterable.
- * A new search adds to it, it never replaces it. */
-export function MeetPeopleList() {
-  const goalId = useMeetGoalId();
-  const state = useMeetGoalPeople(goalId);
+/** Everyone the goal's searches found, as one list with filters made from what is
+ * in it. A new search adds to it, it never replaces it. */
+export function PeopleBrowser({
+  everyone,
+  goalId,
+  onRefine,
+}: {
+  everyone: MeetPerson[];
+  goalId?: string;
+  onRefine?: () => void;
+}) {
   const [filters, setFilters] = useState<MeetFilters>({ ...NO_FILTERS });
-  const everyone = useMemo(
-    () => (state.status === "ready" ? uniquePeople(state.data) : []),
-    [state],
-  );
+  const facets = useMemo(() => facetsOf(everyone), [everyone]);
+  const counts = useMemo(() => statusCounts(everyone), [everyone]);
   const shown = useMemo(
     () => sortPeople(filterPeople(everyone, filters), filters.sort),
     [everyone, filters],
   );
   const pages = usePagination(shown, PAGE_SIZE);
-
-  if (state.status === "loading") return <Skeleton className="h-64" />;
-  if (state.status === "error") return <Notice>{state.message}</Notice>;
-
+  const clear = () => setFilters({ ...NO_FILTERS, sort: filters.sort });
   return (
-    <div>
-      <PageTitle
-        title="People"
-        sub="Everyone your searches found. Each person comes with the page that names them."
-        actions={
-          <Button href="/overview" size="sm" variant="quiet">
-            Find more people
-          </Button>
-        }
+    <div className="grid gap-5">
+      <MeetToolbar
+        filters={filters}
+        onChange={setFilters}
+        counts={counts}
+        facets={facets}
+        total={counts[filters.status]}
+        shown={shown.length}
       />
-      {!everyone.length ? (
+      {shown.length ? (
+        <>
+          <PeopleList people={pages.pageItems} goalId={goalId} />
+          <Pagination
+            page={pages.page}
+            pageCount={pages.pageCount}
+            total={pages.total}
+            pageSize={pages.pageSize}
+            onChange={pages.setPage}
+          />
+        </>
+      ) : (
         <EmptyBlock
-          title="No people yet"
+          title={activeFilters(filters) ? "No one in this list matches" : "No one here yet"}
           action={
-            <Button href="/overview" size="sm">
-              Go to search
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {activeFilters(filters) ? (
+                <Button size="sm" variant="quiet" onClick={clear}>
+                  Clear filters
+                </Button>
+              ) : null}
+              {onRefine ? (
+                <Button size="sm" variant="quiet" onClick={onRefine}>
+                  Change who or where
+                </Button>
+              ) : null}
+            </div>
           }
         >
-          Start a search from your home page. People appear here as they are found.
+          These filters only narrow the people already found. To look for different people, change
+          who or where in your search.
         </EmptyBlock>
-      ) : (
-        <div className="grid gap-5">
-          <MeetToolbar
-            filters={filters}
-            onChange={setFilters}
-            counts={statusCounts(everyone)}
-            shown={shown.length}
-          />
-          {shown.length ? (
-            <>
-              <PeopleList people={pages.pageItems} goalId={goalId} />
-              <Pagination
-                page={pages.page}
-                pageCount={pages.pageCount}
-                total={pages.total}
-                pageSize={pages.pageSize}
-                onChange={pages.setPage}
-              />
-            </>
-          ) : (
-            <EmptyBlock
-              title="No one matches these filters"
-              action={
-                activeFilters(filters) ? (
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    onClick={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
-                  >
-                    Clear filters
-                  </Button>
-                ) : undefined
-              }
-            >
-              Try a different word, or widen the match strength.
-            </EmptyBlock>
-          )}
-        </div>
       )}
     </div>
   );
+}
+
+/** The old people list now lives on the home page. */
+export function MeetPeopleList() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/overview");
+  }, [router]);
+  return <Skeleton className="h-64" />;
 }
 
 /** One person from any of the goal's searches, with every page that names them. */
@@ -175,7 +168,7 @@ export function MeetPersonDetail({ id }: { id: string }) {
       <EmptyBlock
         title="We could not find that person"
         action={
-          <Button href="/contacts" variant="quiet" size="sm">
+          <Button href="/overview" variant="quiet" size="sm">
             Back to people
           </Button>
         }
@@ -187,7 +180,7 @@ export function MeetPersonDetail({ id }: { id: string }) {
   return (
     <div className="grid gap-4">
       <div>
-        <Button href="/contacts" variant="ghost" size="xs">
+        <Button href="/overview" variant="ghost" size="xs">
           Back to people
         </Button>
       </div>

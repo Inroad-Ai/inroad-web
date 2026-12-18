@@ -7,7 +7,6 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs } from "@/components/ui/Tabs";
-import { ComingSoon } from "@/components/composed/workspace/ComingSoon";
 import { TextLink } from "@/components/ui/TextLink";
 import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
 
@@ -17,13 +16,6 @@ import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const ALL = "all";
-
-// Shown until their backend exists; each one moves onto the page when it does.
-const HELD = [
-  { name: "Write to the buyer", line: "A draft from the proof, sent only after you approve it." },
-  { name: "Draft ready and Replied", line: "Each customer's status from your messages." },
-  { name: "Find companies like these", line: "More customers like the ones you pick." },
-];
 
 function download(name: string, csv: string) {
   // The mark at the start tells Excel the file is UTF-8, so names keep their accents.
@@ -35,7 +27,7 @@ function download(name: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
-function Customers({ goalId, run, product }: FinishedSearch) {
+function Customers({ target, run, product }: FinishedSearch) {
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
   const [pickedRank, setPickedRank] = useState<number | null>(null);
@@ -71,7 +63,7 @@ function Customers({ goalId, run, product }: FinishedSearch) {
         sub={`${customers.length} ${customers.length === 1 ? "customer" : "customers"}, ${buyers} ${buyers === 1 ? "buyer" : "buyers"} found for ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <SearchAgain goalId={goalId} />
+            <SearchAgain target={target} />
             {customers.length > 0 ? (
               <Button
                 size="sm"
@@ -184,7 +176,6 @@ function Customers({ goalId, run, product }: FinishedSearch) {
               </ul>
             </section>
           ) : null}
-          <ComingSoon items={HELD} />
         </aside>
       </div>
     </div>
