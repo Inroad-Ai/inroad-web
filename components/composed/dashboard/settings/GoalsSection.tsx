@@ -40,7 +40,7 @@ function GoalRow({
   onMove: (from: number, to: number) => void;
   onDropAt: (to: number) => void;
 }) {
-  const { editGoal, pause, resume, finish, reopen, remove } = useGoals();
+  const { editGoal, pause, resume, finish, reopen, deleteGoal } = useGoals();
   const status = statusOf(goal);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(goal.text);
@@ -112,10 +112,18 @@ function GoalRow({
       {confirming ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink">
-            Delete this goal? Saved companies, people and messages stay.
+            Delete this goal for good? The people, companies and messages it found go with it. Mark
+            it done instead to keep them.
           </span>
-          <Button size="xs" variant="quiet" onClick={() => remove(goal.id)}>
-            Delete
+          <Button
+            size="xs"
+            variant="quiet"
+            onClick={async () => {
+              const result = await deleteGoal(goal.id);
+              if (!result.ok) setProblem(result);
+            }}
+          >
+            Delete for good
           </Button>
           <Button size="xs" variant="ghost" onClick={() => setConfirming(false)}>
             Keep it

@@ -1,9 +1,9 @@
-import { fetchGoals, fetchProfile } from "@/lib/api-client/client";
+import { fetchProfile } from "@/lib/api-client/client";
 
-/** True when the person has a profile and at least one goal, in any status. */
+/** True when the person has a profile. Goals come and go: deleting the last one sends them to
+ * "add a goal" on the home page, not back through setup. */
 export async function isOnboarded(accessToken: string): Promise<boolean> {
-  const [profile, goals] = await Promise.all([fetchProfile(accessToken), fetchGoals(accessToken)]);
-  return Boolean(profile) && goals.length > 0;
+  return Boolean(await fetchProfile(accessToken));
 }
 
 /** Where to land someone who just signed in. */

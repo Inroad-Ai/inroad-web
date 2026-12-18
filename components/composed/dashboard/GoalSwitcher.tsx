@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { GoalDialog } from "@/components/composed/dashboard/GoalDialog";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
@@ -15,13 +16,19 @@ import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
  * goals, then add or manage. With no goal it simply asks for one. Pausing, finishing and deleting
  * live in Settings, so the menu stays about switching.
  */
-export function GoalSwitcher() {
+export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const { id: userId } = useCurrentUser();
   const { goals, active, setActive, resume } = useGoals();
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   // Until the signed-in user is read, hold the space rather than flash an empty state.
+  const goHome = () => {
+    router.push("/overview");
+    onNavigate?.();
+  };
+
   if (userId === "anon") return <div className="goalsw" aria-hidden style={{ minHeight: 52 }} />;
 
   const paused = goals.filter((g) => statusOf(g) === "paused");
@@ -40,7 +47,7 @@ export function GoalSwitcher() {
       onSelect: () => {
         if (g.id === active?.id) return;
         setActive(g.id);
-        router.push("/overview");
+        goHome();
       },
     })),
     ...paused.map((g) => ({
@@ -55,11 +62,14 @@ export function GoalSwitcher() {
         const result = resume(g.id);
         if (result.ok) {
           setActive(g.id);
-          router.push("/overview");
+          goHome();
         }
       },
     })),
     { key: "new", label: <>Add a goal</>, onSelect: () => setCreating(true) },
+    ...(active
+      ? [{ key: "edit", label: <>Rename or remove this goal</>, onSelect: () => setEditing(true) }]
+      : []),
     ...(goals.length > 0
       ? [
           {
@@ -107,12 +117,25 @@ export function GoalSwitcher() {
         <GoalForm
           plain
           title="Add a goal"
-          intro="One sentence. We suggest a path, and you stay on this page."
+          intro="One sentence. We suggest a path and open it for you."
           submitLabel="Add goal"
-          onAdded={() => setCreating(false)}
+          onAdded={() => {
+            setCreating(false);
+            goHome();
+          }}
           onCancel={() => setCreating(false)}
         />
       </Modal>
+      {editing && active ? (
+        <GoalDialog
+          goal={active}
+          onClose={() => setEditing(false)}
+          onChanged={() => {
+            setEditing(false);
+            goHome();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

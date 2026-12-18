@@ -225,6 +225,16 @@ function HomeBody() {
   // Until the goals arrive the page does not know which journey it is for.
   if (live && !goalsLoaded && !goalsFailed) return <Skeleton className="h-64" />;
 
+  // No active goal: the only thing to do is add one, so nothing else is shown.
+  if (live && goalsLoaded && !active && params.get("goal") !== "new") {
+    return (
+      <div>
+        <PageTitle title="What next?" sub="Add a goal and we set up a workspace for it." />
+        <AddGoalCard />
+      </div>
+    );
+  }
+
   if (live && hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
     return <JourneyHome goal={active} journey={journey} />;
   }

@@ -1817,6 +1817,15 @@ export async function renameGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Deletes the goal and, with it, what its searches found. Finishing keeps everything. */
+export async function deleteGoalRow(goalId: string, accessToken: string): Promise<void> {
+  const result = await client.DELETE("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.response.status !== 204) unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
 /** Saves the goals' order, most important first; the API returns them in that order. */
 export async function reorderGoals(goalIds: string[], accessToken: string): Promise<GoalRow[]> {
   const result = await client.POST("/api/goals/order", {
