@@ -119,9 +119,18 @@ export function GoalForm({
         </p>
       ) : null}
       {!picked && recommendation.status === "unclear" ? (
-        <p role="status" className="mt-4 text-sm text-ink-muted">
-          {recommendation.reason}
-        </p>
+        <div className="mt-4">
+          <p role="status" className="text-sm text-ink-muted">
+            {recommendation.reason} Or pick the path yourself:
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(Object.keys(JOURNEYS) as JourneyKey[]).map((j) => (
+              <Button key={j} size="xs" variant="quiet" onClick={() => setPicked(j)}>
+                {JOURNEYS[j].name}
+              </Button>
+            ))}
+          </div>
+        </div>
       ) : null}
       {suggestion ? (
         <div className="mt-4">
