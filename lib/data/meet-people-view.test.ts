@@ -415,6 +415,26 @@ describe("cleanQuote", () => {
     expect(cleanQuote(text, "Apoorva Sharma")).toBe(text);
   });
 
+  it("drops page tags, leaving nothing when only the name was inside them", () => {
+    expect(cleanQuote("<h2>Anna Szostek</h2>", "Anna Szostek")).toBeNull();
+    expect(cleanQuote("[ <h2>Dana Ritter</h2>", "Dana Ritter")).toBeNull();
+  });
+
+  it("starts at the person when other people's cards come first on the page", () => {
+    expect(
+      cleanQuote(
+        "Daniel Käser Migros Online Mentor:inProfil ansehen \u2192 Edgar Kussberg Group Product Manager",
+        "Edgar Kussberg",
+      ),
+    ).toBe("Edgar Kussberg Group Product Manager");
+    expect(
+      cleanQuote(
+        "ansehen \u2192 Noam Ben-Haim Uber Mentor:inProfil ansehen \u2192 Tilke Judd Founding Product Manager",
+        "Tilke Judd",
+      ),
+    ).toBe("Tilke Judd Founding Product Manager");
+  });
+
   it("returns null for nothing", () => {
     expect(cleanQuote("", "A B")).toBeNull();
     expect(cleanQuote(null, "A B")).toBeNull();
