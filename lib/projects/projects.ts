@@ -136,6 +136,16 @@ export function progressOf(p: Project, now: number): Progress {
   return { steps, status: p.paused ? "paused" : "running" };
 }
 
+/** The one button the run page shows: a stopped project is retried, not paused. */
+export function runAction(
+  status: Progress["status"],
+  paused: boolean,
+): "pause" | "resume" | "retry" | null {
+  if (status === "failed") return "retry";
+  if (status === "done" || status === "waiting") return null;
+  return paused ? "resume" : "pause";
+}
+
 export const STATUS_LABEL: Record<Progress["status"], string> = {
   running: "Running",
   waiting: "Waiting for you",

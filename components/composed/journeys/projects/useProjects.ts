@@ -115,12 +115,34 @@ export function useProjects() {
     [act, patch],
   );
 
+  /** Starts a new project with the same words on the same goal; returns its id. */
+  const retry = useCallback(
+    async (p: Project): Promise<string | null> => {
+      const token = await ensureValidAccessToken();
+      if (!token || !p.live) return null;
+      const created = await startProject(p.live.goal_id, p.sentence, token).catch(() => null);
+      await refresh();
+      return created?.id ?? null;
+    },
+    [refresh],
+  );
+
   const remove = useCallback(
     (id: string) => setProjects((prev) => prev.filter((p) => p.id !== id)),
     [setProjects],
   );
 
-  return { projects: LIVE ? live : stored, add, patch, pause, resume, approve, remove, live: LIVE };
+  return {
+    projects: LIVE ? live : stored,
+    add,
+    patch,
+    pause,
+    resume,
+    approve,
+    retry,
+    remove,
+    live: LIVE,
+  };
 }
 
 /** The current time, refreshed every second, for screens that show live progress. */
