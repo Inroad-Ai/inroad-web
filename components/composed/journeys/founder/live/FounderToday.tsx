@@ -15,7 +15,7 @@ import {
   type FirstSearch,
   type ProductRef,
 } from "@/lib/data/founder";
-import { listDate } from "@/lib/founder/customers";
+import { customerHref, listDate } from "@/lib/founder/customers";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
 
 import { Searching } from "./SearchGate";
@@ -134,7 +134,12 @@ function TopCustomers({ run }: { run: FounderRun }) {
                   )}
                 </p>
               </div>
-              <Button href="/companies" variant="quiet" size="sm" className="shrink-0">
+              <Button
+                href={customerHref(run.run_id, customer.rank)}
+                variant="quiet"
+                size="sm"
+                className="shrink-0"
+              >
                 Open
               </Button>
             </li>

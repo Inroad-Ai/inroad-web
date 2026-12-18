@@ -136,6 +136,8 @@ function Customers({ target, run, product }: FinishedSearch) {
           ) : null}
           {shown.length > 0 ? (
             <CustomersTable
+              runId={run.run_id}
+              competitors={run.competitors ?? []}
               customers={shown}
               picked={picked}
               onPick={(customer) => {
