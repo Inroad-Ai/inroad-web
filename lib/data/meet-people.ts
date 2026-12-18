@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   createGoalRow,
+  enrichPerson,
   postPersonOutcome,
   updatePersonStage,
 } from "@/lib/api-client/client";
@@ -158,6 +159,15 @@ export function useFirstSearch(
       .finally(() => setStarting(false));
   }, [goalId, neverSearched]);
   return { starting, error };
+}
+
+/** Asks the user's own connected email finder for the person's address. False
+ * when nothing connected had one; the people lists reload either way. */
+export async function lookUpEmail(goalId: string, personId: string): Promise<boolean> {
+  const row = await enrichPerson(personId, await requireAccessToken());
+  invalidate(peopleKey(goalId));
+  invalidate("people");
+  return Boolean(row.email);
 }
 
 /** Marks a person as not relevant, or brings them back. */

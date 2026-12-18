@@ -322,8 +322,8 @@ function PersonBody({ id }: { id: string }) {
 export function PersonPage() {
   const { id } = useParams<{ id: string }>();
   const person = usePerson(id);
-  const { active, goalsLoaded } = useGoals();
-  if (!goalsLoaded) {
+  const { active, goalsLoaded, goalsFailed } = useGoals();
+  if (!goalsLoaded && !goalsFailed) {
     return (
       <Screen what="this person">
         <PageTitle title="Person" />

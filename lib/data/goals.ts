@@ -9,7 +9,7 @@ import { useLive } from "./use-live";
 const NONE: Goal[] = [];
 
 /** The signed-in user's goals from the API. Empty until loaded or in mock mode. */
-export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
+export function useLiveGoals(): { goals: Goal[]; loaded: boolean; failed: boolean } {
   const live = dataSource("companies") === "live";
   const state = useLive(
     async (token, signal) =>
@@ -26,8 +26,8 @@ export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
     live,
   );
   return state.status === "ready"
-    ? { goals: state.data, loaded: true }
-    : { goals: NONE, loaded: false };
+    ? { goals: state.data, loaded: true, failed: false }
+    : { goals: NONE, loaded: false, failed: state.status === "error" };
 }
 
 /** Whether a job seeker goal is open. The job data endpoints answer 404 without one.
