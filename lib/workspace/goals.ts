@@ -232,6 +232,8 @@ export function useGoals() {
     active,
     hasGoal: goals.length > 0,
     goalsLoaded: !liveMode || liveGoals.loaded,
+    /** The goals could not be read; screens stop waiting for them. */
+    goalsFailed: liveMode && liveGoals.failed,
     /** With no goal, the product behaves like Explore. */
     journey: (active?.journey ?? "explore") as JourneyKey,
     setActive: setActiveId,

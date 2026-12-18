@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
+import { FindEmail } from "./FindEmail";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
@@ -36,8 +37,9 @@ const BAND_TONE: Record<FitBand, BadgeTone> = {
   possible: "neutral",
 };
 
-function WayIn({ person }: { person: MeetPerson }) {
+function WayIn({ person, goalId }: { person: MeetPerson; goalId?: string }) {
   const way = wayIn(person);
+  const look = goalId ? <FindEmail goalId={goalId} personId={person.id} /> : null;
   if (way.kind === "email") {
     const trusted = way.status === "published" || way.status === "verified";
     return (
@@ -52,14 +54,22 @@ function WayIn({ person }: { person: MeetPerson }) {
   }
   if (way.kind === "profile") {
     return (
-      <p className="text-sm text-ink">
-        <TextLink href={way.url} external>
-          {way.label}
-        </TextLink>
-      </p>
+      <div className="grid gap-2">
+        <p className="text-sm text-ink">
+          <TextLink href={way.url} external>
+            {way.label}
+          </TextLink>
+        </p>
+        {look}
+      </div>
     );
   }
-  return <p className="text-sm text-ink-muted">{NO_WAY_IN}</p>;
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm text-ink-muted">{NO_WAY_IN}</p>
+      {look}
+    </div>
+  );
 }
 
 function FitMark({ result }: { result: FitResult }) {
@@ -256,7 +266,7 @@ export function MeetPersonCard({
             })}
           </ul>
         ) : null}
-        <WayIn person={person} />
+        <WayIn person={person} goalId={goalId} />
         <Actions person={person} goalId={goalId} />
       </div>
     </li>
