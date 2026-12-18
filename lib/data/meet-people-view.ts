@@ -21,6 +21,8 @@ export const STILL_CHECKING = "Still checking fit and emails";
 export const NO_NEW_PEOPLE = "No new people this time";
 export const NOBODY_FOUND = "We did not find anyone this time.";
 export const NO_WAY_IN = "No way in found yet";
+export const NO_FIT_DETAILS =
+  "This score has no breakdown saved. Search again and each score will come with its reasons.";
 
 export const STEP_LABELS = [
   "Planning",

@@ -15,6 +15,7 @@ import {
   EMAIL_STATUS_LABEL,
   FIT_BAND_LABEL,
   FIT_RESULT_LABEL,
+  NO_FIT_DETAILS,
   NO_WAY_IN,
   cleanQuote,
   fitBand,
@@ -84,7 +85,9 @@ function FitMark({ result }: { result: FitResult }) {
  * default in the detail view; one tap away in a list. */
 function FitChecks({ person, open }: { person: MeetPerson; open: boolean }) {
   const rows = fitRows(person);
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return person.fit != null ? <p className="text-sm text-ink-muted">{NO_FIT_DETAILS}</p> : null;
+  }
   return (
     <details open={open} className="group rounded-md border border-line bg-surface">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm">
