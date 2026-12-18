@@ -34,7 +34,7 @@ export function StepCheckProduct({
   onFind: () => void;
 }) {
   return (
-    <div>
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-balance font-display text-title text-ink">
         {found
           ? `Here is what we found on ${bare(website)}. Is this right?`

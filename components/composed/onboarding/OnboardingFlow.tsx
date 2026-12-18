@@ -602,7 +602,7 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+      <OnboardingFrame step={5} total={FOUNDER_STEPS} width="wide">
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
