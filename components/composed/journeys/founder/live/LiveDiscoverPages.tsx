@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
@@ -14,7 +15,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderBrief, FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
-import { waysToReach } from "@/lib/founder/customers";
+import { customerHref, waysToReach } from "@/lib/founder/customers";
 
 import { OutLink } from "./OutLink";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
@@ -384,7 +385,7 @@ function Hub({ target, run }: FinishedSearch) {
   );
 }
 
-function Buyers({ customers }: { customers: FounderCustomer[] }) {
+function Buyers({ runId, customers }: { runId: string; customers: FounderCustomer[] }) {
   const named = [...customers]
     .sort((a, b) => a.rank - b.rank)
     .filter((customer) => customer.contact.person);
@@ -410,7 +411,12 @@ function Buyers({ customers }: { customers: FounderCustomer[] }) {
               </p>
               <p className="text-sm text-ink-muted">
                 {person.title ? `${person.title}, ` : ""}
-                <OutLink href={customer.url}>{customer.name}</OutLink>
+                <Link
+                  href={customerHref(runId, customer.rank)}
+                  className="underline underline-offset-4"
+                >
+                  {customer.name}
+                </Link>
               </p>
               <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{customer.why}</p>
               <p className="mt-1 break-words text-sm text-ink">
@@ -463,7 +469,7 @@ export function LivePeoplePage() {
       {({ run }) => (
         <div className="max-w-3xl space-y-5">
           <PageTitle title="People" sub={`The buyers to talk to about ${run.product.name}.`} />
-          <Buyers customers={run.customers ?? []} />
+          <Buyers runId={run.run_id} customers={run.customers ?? []} />
         </div>
       )}
     </SearchGate>
