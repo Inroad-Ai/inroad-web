@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ProductSuggestion } from "@/lib/api-client/client";
 
-import { emptyCustomerType, formFrom } from "./product";
+import { checkForm, emptyCustomerType, formFrom } from "./product";
 import { fillFromSite, siteRows, siteSource } from "./site-read";
 
 const URL = "https://olostep.com/";
@@ -36,6 +36,28 @@ describe("siteRows", () => {
 });
 
 describe("fillFromSite", () => {
+  it("fills every required field from a site that gave no one-liner or segments", () => {
+    const thin: ProductSuggestion = {
+      name: { value: "Olostep", quote: "", url: URL },
+      description: {
+        value: "Everything an AI agent needs to search and scrape the web. One API.",
+        quote: "",
+        url: URL,
+      },
+      category: { value: "Web Data Infrastructure", quote: "", url: URL },
+      kind: "software",
+    };
+    const form = fillFromSite(empty(), thin, URL);
+
+    expect(form.oneLiner).toBe("Everything an AI agent needs to search and scrape the web.");
+    expect(form.customerTypes[0].name).toBe("Buyers of Web Data Infrastructure");
+    expect(checkForm(form)).toEqual({});
+  });
+
+  it("names the product after its site when the site never says the name", () => {
+    expect(fillFromSite(empty(), {}, "https://www.ledgerly.app/").name).toBe("ledgerly.app");
+  });
+
   it("fills an empty form and leaves named customers out of the search", () => {
     const form = fillFromSite(empty(), FOUND, URL);
 

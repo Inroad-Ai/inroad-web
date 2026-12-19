@@ -31,8 +31,8 @@ function siteStep(first: FirstSearch): NextStep | null {
   switch (first.phase) {
     case "reading":
       return {
-        title: `Reading ${first.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}`,
-        why: "About a minute. Then we start looking for customers by ourselves.",
+        title: "Getting your first search ready",
+        why: "It starts by itself in about a minute.",
         href: "/product",
         cta: "See product",
       };

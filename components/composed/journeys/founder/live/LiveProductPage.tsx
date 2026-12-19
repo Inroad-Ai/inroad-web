@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { StepProduct } from "@/components/composed/onboarding/StepProduct";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
@@ -9,12 +9,14 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
+import type { ProductSuggestion } from "@/lib/api-client/client";
 import {
   productName,
   removeFounderProduct,
   saveFounderProduct,
   startFirstWork,
   startFounderSearch,
+  startReadMySite,
   useFirstSearch,
   useFounderProduct,
   useProductChoice,
@@ -28,79 +30,146 @@ import {
   type FirstProduct,
 } from "@/lib/founder/first-product";
 import {
-  isComplete,
-  checkForm,
+  checkRequired,
   formFrom,
   intentFrom,
+  isComplete,
   websiteFrom,
+  withDefaults,
   type FounderIntent,
   type ProductForm,
 } from "@/lib/founder/product";
-import { fillFromSite, siteRows, type SiteRow } from "@/lib/founder/site-read";
+import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 import { useGoals } from "@/lib/workspace/goals";
 
-import { CustomerTypesEditor } from "./CustomerTypesEditor";
 import { LoadingRows, ProductGate } from "./GoalGate";
-import { PlacesAndLimits } from "./PlacesAndLimits";
-import { ProductFields } from "./ProductFields";
-import { ProductSummary } from "./ProductSummary";
-import { ReadMySite } from "./ReadMySite";
+import { ProductCards } from "./ProductCards";
+import { ProductSaveBar, scrollToInvalid } from "./ProductSaveBar";
 
 type Busy = "save" | "search" | null;
 
-const MORE_FIELDS = ["website", "features", "worksWith", "price"];
-const LEAVE_OUT_FIELDS = ["excludeCompanies"];
+const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+/** How many of the form's single-value rows have something in them. */
+function filledCount(form: ProductForm): number {
+  const lists = [form.features, form.worksWith, form.excludeCompanies];
+  const texts = [
+    form.name,
+    form.oneLiner,
+    form.website,
+    form.category,
+    form.description,
+    form.price,
+  ];
+  return (
+    texts.filter((text) => text.trim()).length +
+    lists.filter((list) => list.length > 0).length +
+    form.customerTypes.filter((type) => type.name.trim()).length
+  );
+}
+
+interface ReadNote {
+  tone: "success" | "error";
+  text: string;
+}
 
 function ProductEditor({
   target,
   saved,
   site,
+  found,
   start,
 }: {
   target: ProductRef;
   saved: FounderIntent;
   site: SiteRow[];
+  found: ProductSuggestion | null;
   /** A form already filled from the site, opened with what is still missing marked. */
   start?: ProductForm;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProductForm>(() => start ?? formFrom(saved));
-  const [checking, setChecking] = useState(Boolean(start));
+  const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
   const [current, setCurrent] = useState<FounderIntent>(saved);
-  const [editing, setEditing] = useState(!isComplete(saved));
-  const [showMore, setShowMore] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(
-    () => start !== undefined && Object.keys(checkForm(start)).some((f) => MORE_FIELDS.includes(f)),
-  );
-  const [leaveOutOpen, setLeaveOutOpen] = useState(false);
+  const [note, setNote] = useState<ReadNote | null>(null);
+  const [starting, setStarting] = useState(false);
+  const read = useProductRead(target);
+  const latest = read.status === "ready" ? read.data : null;
+  const waiting = useRef<{ before: string | null } | null>(null);
 
-  // Errors stay quiet until the first try, then follow every change.
-  const errors = checking ? checkForm(form) : {};
+  const baseline = useMemo(() => JSON.stringify(formFrom(current)), [current]);
+  const dirty = JSON.stringify(form) !== baseline;
+  const reading =
+    starting ||
+    (waiting.current !== null &&
+      (!latest || latest.status === "running" || latest.status === "pending"));
+
   const change = (patch: Partial<ProductForm>) => {
-    setForm((current) => ({ ...current, ...patch }));
+    setForm((now) => ({ ...now, ...patch }));
     setIsSaved(false);
   };
+
+  useEffect(() => {
+    if (!waiting.current || !latest || latest.run_id === waiting.current.before) return;
+    if (latest.status === "pending" || latest.status === "running") return;
+    waiting.current = null;
+    if (latest.status !== "completed" || !latest.product) {
+      setNote({ tone: "error", text: "We could not read your site. Your rows did not change." });
+      return;
+    }
+    const next = fillFromSite(form, latest.product, latest.website);
+    const filled = filledCount(next) - filledCount(form);
+    setForm(next);
+    setIsSaved(false);
+    setNote({
+      tone: "success",
+      text:
+        filled > 0
+          ? `Read ${bare(latest.website)}: ${filled} empty ${filled === 1 ? "row" : "rows"} filled. Check them below.`
+          : `Read ${bare(latest.website)}: nothing new to fill. Your rows did not change.`,
+    });
+  }, [latest, form]);
+
+  async function readAgain() {
+    const address = websiteFrom(form.website);
+    if (!address) {
+      setNote({ tone: "error", text: "Add your website first, like olostep.com." });
+      return;
+    }
+    setNote(null);
+    waiting.current = { before: latest?.run_id ?? null };
+    setStarting(true);
+    try {
+      await startReadMySite(target, address);
+    } catch (caught) {
+      waiting.current = null;
+      setNote({
+        tone: "error",
+        text: caught instanceof Error ? caught.message : "That did not start. Try again.",
+      });
+    } finally {
+      setStarting(false);
+    }
+  }
 
   async function submit(next: "save" | "search") {
     setChecking(true);
     setProblem(null);
-    const found = Object.keys(checkForm(form));
-    if (found.length > 0) {
-      if (found.some((field) => MORE_FIELDS.includes(field))) setMoreOpen(true);
-      if (found.some((field) => LEAVE_OUT_FIELDS.includes(field))) setLeaveOutOpen(true);
-      setProblem("Some details are missing. They are marked above.");
+    if (Object.keys(checkRequired(form)).length > 0) {
+      setProblem("Some required rows are empty. They are marked in red.");
+      scrollToInvalid();
       return;
     }
     setBusy(next);
     try {
-      const stored = await saveFounderProduct(target, intentFrom(form));
+      const stored = await saveFounderProduct(target, intentFrom(withDefaults(form)));
       setForm(formFrom(stored));
       setCurrent(stored);
       setIsSaved(true);
-      setEditing(false);
+      setChecking(false);
       if (next === "search") {
         await startFounderSearch(target);
         router.push("/companies");
@@ -112,182 +181,71 @@ function ProductEditor({
     }
   }
 
-  async function confirm() {
-    setBusy("search");
-    setProblem(null);
-    try {
-      await startFounderSearch(target);
-      router.push("/companies");
-    } catch (caught) {
-      setProblem(caught instanceof Error ? caught.message : "The search did not start. Try again.");
-      setBusy(null);
-    }
-  }
-
-  const readMySite = (
-    <ReadMySite
-      target={target}
-      website={current.product?.website ?? ""}
-      onUse={(found, website) => {
-        setForm((now) => fillFromSite(now, found, website));
-        setEditing(true);
-        setMoreOpen(true);
-        setIsSaved(false);
-      }}
-    />
-  );
-
-  const name = current.product?.name;
-  const title = name && !editing ? `${name}, as Inroad understands it` : "Your product";
-
-  if (!editing) {
-    return (
-      <div className="max-w-5xl">
-        <PageTitle
-          title={title}
-          sub="Check each row. Every search for customers uses it."
-          actions={<RemoveProduct target={target} />}
-        />
-        {readMySite}
-        <ProductSummary
-          saved={current}
-          site={site}
-          showMore={showMore}
-          onToggleMore={() => setShowMore((open) => !open)}
-          onEdit={() => {
-            setEditing(true);
-            setIsSaved(false);
-          }}
-        />
-        {problem ? (
-          <Notice boxed className="mt-6">
-            {problem}
-          </Notice>
-        ) : isSaved ? (
-          <Notice tone="success" boxed className="mt-6">
-            Your product is ready.
-          </Notice>
-        ) : null}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button
-            loading={busy === "search"}
-            disabled={busy !== null}
-            onClick={() => void confirm()}
-          >
-            Confirm and find customers
-          </Button>
-          <Button variant="quiet" disabled={busy !== null} onClick={() => setEditing(true)}>
-            Edit
-          </Button>
-          <span className="text-sm text-ink-muted">A search takes about 2 to 3 minutes.</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-3xl">
       <PageTitle
-        title={title}
+        title="Your product"
         sub={
           start
             ? "We filled this from your site. Add what is marked, then we start the search."
             : "Described once. Every search uses it."
         }
-      />
-      {readMySite}
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit("search");
-        }}
-      >
-        <ProductFields form={form} errors={errors} onChange={change} part="main" />
-        <Button
-          type="button"
-          className="mt-4"
-          size="xs"
-          variant="quiet"
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen((open) => !open)}
-        >
-          {moreOpen ? "Hide details" : "More details: website, price, features"}
-        </Button>
-        {moreOpen ? (
-          <div className="mt-4">
-            <ProductFields form={form} errors={errors} onChange={change} part="more" />
-          </div>
-        ) : null}
-
-        <h2 className="mt-8 font-serif text-xl text-ink">Who could buy it</h2>
-        <p className="mb-3 mt-1 text-sm text-ink-muted">
-          Up to 6 kinds of customer. Each one becomes a tab in your results.
-        </p>
-        <CustomerTypesEditor
-          types={form.customerTypes}
-          errors={errors}
-          onChange={(customerTypes) => change({ customerTypes })}
-        />
-
-        <h2 className="mb-3 mt-8 font-serif text-xl text-ink">Questions that change the search</h2>
-        <PlacesAndLimits form={form} errors={errors} onChange={change} part="where" />
-        <Button
-          type="button"
-          className="mt-4"
-          size="xs"
-          variant="quiet"
-          aria-expanded={leaveOutOpen}
-          onClick={() => setLeaveOutOpen((open) => !open)}
-        >
-          {leaveOutOpen ? "Hide options" : "More options: who to leave out"}
-        </Button>
-        {leaveOutOpen ? (
-          <div className="mt-4">
-            <PlacesAndLimits form={form} errors={errors} onChange={change} part="leaveOut" />
-          </div>
-        ) : null}
-
-        {problem ? (
-          <Notice boxed className="mt-6">
-            {problem}
-          </Notice>
-        ) : isSaved ? (
-          <Notice tone="success" boxed className="mt-6">
-            Saved.
-          </Notice>
-        ) : null}
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button type="submit" loading={busy === "search"} disabled={busy !== null}>
-            Confirm and find customers
-          </Button>
-          <Button
-            type="button"
-            variant="quiet"
-            loading={busy === "save"}
-            disabled={busy !== null}
-            onClick={() => void submit("save")}
-          >
-            Save
-          </Button>
-          {isComplete(current) ? (
+        actions={
+          <>
             <Button
-              type="button"
-              variant="ghost"
+              size="sm"
+              loading={busy === "search"}
               disabled={busy !== null}
-              onClick={() => {
-                setForm(formFrom(current));
-                setChecking(false);
-                setProblem(null);
-                setEditing(false);
-              }}
+              onClick={() => void submit("search")}
             >
-              Cancel
+              Research my product again
             </Button>
-          ) : null}
-          <span className="text-sm text-ink-muted">A search takes about 2 to 3 minutes.</span>
+            <RemoveProduct target={target} />
+          </>
+        }
+      />
+      {note ? (
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <Notice tone={note.tone} boxed className="flex-1">
+            {note.text}
+          </Notice>
+          <Button type="button" size="xs" variant="ghost" onClick={() => setNote(null)}>
+            Dismiss
+          </Button>
         </div>
-      </form>
+      ) : null}
+      <ProductCards
+        form={form}
+        site={site}
+        found={found}
+        checking={checking}
+        readAgain={{ reading, onRead: () => void readAgain() }}
+        onChange={change}
+      />
+      {isSaved && !dirty ? (
+        <Notice tone="success" boxed className="mt-6">
+          Saved.
+        </Notice>
+      ) : null}
+      <ProductSaveBar visible={dirty} message="You have unsaved changes." problem={problem}>
+        <Button
+          type="button"
+          variant="quiet"
+          loading={busy === "save"}
+          disabled={busy !== null}
+          onClick={() => void submit("save")}
+        >
+          Save
+        </Button>
+        <Button
+          type="button"
+          loading={busy === "search"}
+          disabled={busy !== null}
+          onClick={() => void submit("search")}
+        >
+          Save and search again
+        </Button>
+      </ProductSaveBar>
     </div>
   );
 }
@@ -420,13 +378,25 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
     return <ErrorBlock what="your product" onRetry={product.reload} />;
   }
   const latest = read.status === "ready" ? read.data : null;
-  const site = latest?.status === "completed" && latest.product ? siteRows(latest.product) : [];
+  const site =
+    latest?.status === "completed" && latest.product
+      ? sourceRows(latest.product, latest.website)
+      : [];
+  const found = latest?.status === "completed" ? (latest.product ?? null) : null;
 
   if (!isComplete(product.data)) {
     if (first.phase === "reading") return <ReadingSite website={first.website} />;
     if (first.phase === "starting") return <ReadingSite website={latest?.website ?? ""} />;
     if (first.phase === "missing") {
-      return <ProductEditor target={target} saved={product.data} site={site} start={first.form} />;
+      return (
+        <ProductEditor
+          target={target}
+          saved={product.data}
+          site={site}
+          found={found}
+          start={first.form}
+        />
+      );
     }
     return (
       <ShortProduct
@@ -437,7 +407,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
       />
     );
   }
-  return <ProductEditor target={target} saved={product.data} site={site} />;
+  return <ProductEditor target={target} saved={product.data} site={site} found={found} />;
 }
 
 export function LiveProductPage() {
