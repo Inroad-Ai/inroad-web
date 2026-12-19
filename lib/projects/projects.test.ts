@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { newProject, planFor, progressOf, projectName } from "./projects";
+import { newProject, planFor, progressOf, projectName, runAction } from "./projects";
 
 const T0 = 1_000_000;
 
@@ -38,5 +38,14 @@ describe("projects", () => {
     const late = progressOf(p, T0 + 600_000);
     expect(early.status).toBe("paused");
     expect(late.steps.map((s) => s.state)).toEqual(early.steps.map((s) => s.state));
+  });
+
+  it("offers the run page one button for where the project is", () => {
+    expect(runAction("running", false)).toBe("pause");
+    expect(runAction("running", true)).toBe("resume");
+    expect(runAction("paused", true)).toBe("resume");
+    expect(runAction("failed", false)).toBe("retry");
+    expect(runAction("waiting", false)).toBeNull();
+    expect(runAction("done", false)).toBeNull();
   });
 });

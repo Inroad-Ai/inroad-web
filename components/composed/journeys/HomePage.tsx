@@ -15,6 +15,7 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Provenance } from "@/components/ui/Provenance";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { dataSource } from "@/lib/data/flags";
 import { closingLine } from "@/lib/data/match-closing";
@@ -206,7 +207,7 @@ function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
 function HomeBody() {
   const params = useSearchParams();
   const { firstName, user } = useCurrentUser();
-  const { active, journey, hasGoal, goalsLoaded } = useGoals();
+  const { active, journey, hasGoal, goalsLoaded, goalsFailed } = useGoals();
   const goalError = useGoalSyncError();
   const [welcomed, setWelcomed] = useUserState<boolean>("welcomed", NO_FLAG);
   const [dismissed, setDismissed] = useUserState<string[]>("nudgesDismissed", NO_DISMISSED);
@@ -220,6 +221,19 @@ function HomeBody() {
   // A live founder already sees their next step, so the fixed reminder would repeat or contradict it.
   const nudge = liveFounder ? null : NUDGES[journey];
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
+
+  // Until the goals arrive the page does not know which journey it is for.
+  if (live && !goalsLoaded && !goalsFailed) return <Skeleton className="h-64" />;
+
+  // No active goal: the only thing to do is add one, so nothing else is shown.
+  if (live && goalsLoaded && !active && params.get("goal") !== "new") {
+    return (
+      <div>
+        <PageTitle title="What next?" sub="Add a goal and we set up a workspace for it." />
+        <AddGoalCard />
+      </div>
+    );
+  }
 
   if (live && hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
     return <JourneyHome goal={active} journey={journey} />;

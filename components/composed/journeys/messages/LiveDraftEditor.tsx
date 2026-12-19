@@ -10,8 +10,11 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
+import { dataSource } from "@/lib/data/flags";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { usePeople } from "@/lib/data/people";
+import { useGoals } from "@/lib/workspace/goals";
+import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
 import { useLiveReview } from "@/lib/data/review";
 import type { Person } from "@/lib/workspace/types";
 
@@ -60,6 +63,11 @@ export function LiveDraftEditor({
 }) {
   const people = usePeople();
   const review = useLiveReview();
+  const { active } = useGoals();
+  const meetGoalId =
+    active?.journey === "meet_people" && dataSource("meetPeople") === "live"
+      ? active.id
+      : undefined;
   const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
   const waiting = review.items.find((d) => d.person_id === personId);
   const person: Recipient | undefined =
@@ -139,7 +147,9 @@ export function LiveDraftEditor({
           ) : (
             <span className="text-ink-muted">
               No email yet.{" "}
-              {listed ? (
+              {meetGoalId ? (
+                <FindEmail goalId={meetGoalId} personId={person.id} />
+              ) : listed ? (
                 <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
                   Look it up on their page
                 </Link>
@@ -166,8 +176,10 @@ export function LiveDraftEditor({
               {phase === "writing" ? "Writing" : "Write a draft"}
             </Button>
             <p className="mt-2 text-sm text-ink-muted">
-              The draft uses what was found about the company and this person. You change it before
-              anything goes out.
+              {meetGoalId
+                ? "The draft uses why this person fits and the page that names them."
+                : "The draft uses what was found about the company and this person."}{" "}
+              You change it before anything goes out.
             </p>
           </div>
         ) : (

@@ -146,7 +146,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     });
   }
   if (journey === "meet_people" && dataSource("meetPeople") === "live") {
-    // Discover opens People, and nothing here is about companies or projects.
+    // Home is what needs doing now and People is everyone found; nothing here is about companies.
     const hidden = new Set(["Discover", "Companies", "Projects"]);
     return {
       main: main.filter((item) => !hidden.has(item.label)),

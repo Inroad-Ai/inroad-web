@@ -21,6 +21,8 @@ export const STILL_CHECKING = "Still checking fit and emails";
 export const NO_NEW_PEOPLE = "No new people this time";
 export const NOBODY_FOUND = "We did not find anyone this time.";
 export const NO_WAY_IN = "No way in found yet";
+export const NO_FIT_DETAILS =
+  "This score has no breakdown saved. Search again and each score will come with its reasons.";
 
 export const STEP_LABELS = [
   "Planning",
@@ -42,6 +44,7 @@ const STEP_OF: Record<string, number> = {
   merge_and_gate: 3,
   score: 3,
   find_emails: 4,
+  refine: 4,
   save: 5,
 };
 
@@ -60,9 +63,12 @@ export function viewOf(run: MeetPeopleRun | null): MeetView {
 export const needsAccounts = (run: MeetPeopleRun | null): boolean =>
   (run?.notes ?? []).some((n) => n.startsWith("Connect Hunter or Apollo"));
 
-/** Notes worth showing: the accounts note has its own block. */
+/** Notes worth showing: the accounts note has its own block, and the count
+ * note repeats the status strip above the list. */
 export const shownNotes = (run: MeetPeopleRun | null): string[] =>
-  (run?.notes ?? []).filter((n) => !n.startsWith("Connect Hunter or Apollo"));
+  (run?.notes ?? []).filter(
+    (n) => !n.startsWith("Connect Hunter or Apollo") && !/^We found \d+ /.test(n),
+  );
 
 /** The API's steps so far. Under Searching, each of sourcing's own stages
  * with what it found ("Reading pages", "7 people named"). */
@@ -97,11 +103,12 @@ export const noNewPeople = (run: MeetPeopleRun | null): boolean =>
   Boolean(run && run.status === "completed" && run.no_new_people);
 
 /** The line for a search that found few people, never "We found 0 people". */
-export function fewTitle(run: MeetPeopleRun): string {
+export function fewTitle(run: MeetPeopleRun, total = 0): string {
   const count = (run.people ?? []).length;
   if (noNewPeople(run)) return NO_NEW_PEOPLE;
   if (count === 0) return NOBODY_FOUND;
-  return `We found ${count} ${count === 1 ? "person" : "people"}.`;
+  const found = `${count} ${count === 1 ? "person" : "people"}`;
+  return total > count ? `Your last search found ${found}.` : `We found ${found}.`;
 }
 
 export type WayIn =
@@ -210,6 +217,56 @@ export const hostOf = (url: string): string => {
   }
 };
 
+const QUOTE_BEFORE = 60;
+const QUOTE_AFTER = 160;
+const QUOTE_MIN = 20;
+
+/** A source quote as plain words: page markup removed, and cut to the part
+ * around the name when the saved text is longer. Null when nothing readable
+ * is left. */
+export function cleanQuote(quote: string | null | undefined, name?: string): string | null {
+  if (!quote) return null;
+  const plain = quote
+    .replace(/\[\s*!\[[^\]]*\]\([^)]*\)\s*\]\([^)]*\)/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^[\]\n]*)\]\(\s*[^)\s]*(?:\s+"[^"]*")?\s*\)/g, "$1")
+    .replace(/(?:https?:\/\/|www\.)[^\s)\]]+/g, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]*/gm, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/[[\]]/g, " ")
+    .replace(/^\s*[)\]]+\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length < QUOTE_MIN) return null;
+  return aroundName(plain, name);
+}
+
+const LIST_BREAKS = /[\u2192\u00bb|\u2022\u00b7]/g;
+
+/** Cuts a run of page text to the part about the person: it starts after the
+ * last list break before the name (a card for someone else comes first on a
+ * team grid) and, when long, ends a little after it. */
+function aroundName(text: string, name?: string): string | null {
+  let plain = text;
+  const at0 = name ? plain.indexOf(name) : -1;
+  if (at0 > 0) {
+    const breaks = [...plain.slice(0, at0).matchAll(LIST_BREAKS)];
+    const last = breaks.at(-1);
+    if (last?.index !== undefined) plain = plain.slice(last.index + 1).trim();
+  }
+  if (plain.length < QUOTE_MIN) return null;
+  const at = name ? plain.indexOf(name) : -1;
+  if (at === -1 || plain.length <= QUOTE_BEFORE + QUOTE_AFTER + (name?.length ?? 0)) return plain;
+  let start = Math.max(0, at - QUOTE_BEFORE);
+  const space = plain.indexOf(" ", start);
+  if (start > 0 && space !== -1 && space < at) start = space + 1;
+  let end = Math.min(plain.length, at + name!.length + QUOTE_AFTER);
+  if (end < plain.length)
+    end = plain.lastIndexOf(" ", end) > at ? plain.lastIndexOf(" ", end) : end;
+  return `${start > 0 ? "..." : ""}${plain.slice(start, end)}${end < plain.length ? "..." : ""}`;
+}
+
 export interface MeetIntent {
   who: string;
   why?: string;
@@ -280,6 +337,7 @@ export type MeetSourceFilter = "all" | "web" | "github";
 
 export interface MeetFilters {
   query: string;
+  place: string;
   fit: "all" | "strong" | "good";
   withEmail: boolean;
   onlyNew: boolean;
@@ -290,6 +348,7 @@ export interface MeetFilters {
 
 export const NO_FILTERS: MeetFilters = {
   query: "",
+  place: "",
   fit: "all",
   withEmail: false,
   onlyNew: false,
@@ -319,6 +378,11 @@ function matchesStatus(person: MeetPerson, status: MeetStatus): boolean {
   return status === "to_contact" ? !isInTouch(person) : true;
 }
 
+/** "Berlin, Germany" and "Hamburg, Germany" are one place to filter by: Germany. */
+const placeName = (place: string | null | undefined): string =>
+  (place ?? "").split(",").at(-1)?.trim() ?? "";
+const placeKey = (place: string | null | undefined): string => placeName(place).toLowerCase();
+
 export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPerson[] {
   const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
   return people.filter((person) => {
@@ -330,6 +394,7 @@ export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPe
     if (filters.withEmail && !person.email) return false;
     if (filters.onlyNew && !person.is_new) return false;
     if (filters.source !== "all" && sourceOf(person) !== filters.source) return false;
+    if (filters.place && placeKey(person.place) !== placeKey(filters.place)) return false;
     if (!words.length) return true;
     const text = searchable(person);
     return words.every((word) => text.includes(word));
@@ -349,10 +414,47 @@ export function sortPeople(people: MeetPerson[], sort: MeetSort): MeetPerson[] {
   return [...people].sort(order[sort]);
 }
 
+/** A list this long gets a box to find a name; shorter ones are read at a glance. */
+export const FIND_BOX_MIN = 20;
+const MAX_PLACES = 6;
+
+export interface MeetFacets {
+  strong: number;
+  withEmail: number;
+  fresh: number;
+  web: number;
+  github: number;
+  places: { name: string; count: number }[];
+}
+
+/** What is in the list, counted for the filter chips. People turned down are not counted. */
+export function facetsOf(people: MeetPerson[]): MeetFacets {
+  const open = people.filter((person) => !isNotRelevant(person));
+  const places = new Map<string, { name: string; count: number }>();
+  for (const person of open) {
+    const key = placeKey(person.place);
+    if (!key) continue;
+    const seen = places.get(key);
+    if (seen) seen.count += 1;
+    else places.set(key, { name: placeName(person.place), count: 1 });
+  }
+  return {
+    strong: open.filter((person) => fitBand(person.fit) === "strong").length,
+    withEmail: open.filter((person) => Boolean(person.email)).length,
+    fresh: open.filter((person) => person.is_new).length,
+    web: open.filter((person) => sourceOf(person) === "web").length,
+    github: open.filter((person) => sourceOf(person) === "github").length,
+    places: [...places.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, MAX_PLACES),
+  };
+}
+
 /** How many filters are on, for the "Clear" button and the empty state. */
 export function activeFilters(filters: MeetFilters): number {
   return [
     filters.query.trim() !== "",
+    filters.place !== "",
     filters.fit !== "all",
     filters.withEmail,
     filters.onlyNew,
@@ -416,3 +518,70 @@ export function agoText(iso: string | null | undefined, now: number = Date.now()
   const days = Math.round(hours / 24);
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
+
+const FILLER = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "for",
+  "in",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+  "who",
+  "with",
+  "that",
+  "from",
+]);
+
+const wordsOf = (text: string): Set<string> =>
+  new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word && !FILLER.has(word))
+      .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word)),
+  );
+
+/** A new "who" that shares less than half its words with the old one is a
+ * different goal, not a refinement of it. */
+export function isBigChange(before: string, after: string): boolean {
+  const a = wordsOf(before);
+  const b = wordsOf(after);
+  if (!a.size || !b.size) return false;
+  const shared = [...a].filter((word) => b.has(word)).length;
+  return shared / Math.min(a.size, b.size) < 0.5;
+}
+
+/** What a refine option would search for, in one line. */
+export function optionLine(option: { who: string; where?: string[] }): string {
+  const where = option.where?.length ? ` in ${option.where.join(", ")}` : "";
+  return `${option.who}${where}`;
+}
+
+/** The goal's words with the option's who and where, and the same why. */
+export const refineIntent = (
+  intent: MeetIntent,
+  option: { who: string; where?: string[] },
+): MeetIntent => ({ ...intent, who: option.who, where: option.where ?? [] });
+
+export const SEARCH_COUNT_NOTE =
+  "This counts as one of your 3 searches a day. People you already have stay in your list.";
+
+/** Who to write to first: the best fits nobody has written to or turned down. */
+export function nextUp(people: MeetPerson[], n = 4): MeetPerson[] {
+  return sortPeople(
+    people.filter((person) => !isNotRelevant(person) && !isInTouch(person) && person.fit != null),
+    "fit",
+  ).slice(0, n);
+}
+
+/** People already written to, newest search first. */
+export const inTouchPeople = (people: MeetPerson[]): MeetPerson[] =>
+  sortPeople(
+    people.filter((person) => isInTouch(person) && !isNotRelevant(person)),
+    "newest",
+  );

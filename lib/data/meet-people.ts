@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ApiError, postPersonOutcome, updatePersonStage } from "@/lib/api-client/client";
+import {
+  ApiError,
+  createGoalRow,
+  enrichPerson,
+  postPersonOutcome,
+  updatePersonStage,
+} from "@/lib/api-client/client";
 import {
   AS_WIDE_AS_IT_GETS,
   fetchLatestMeetPeopleSearch,
@@ -116,6 +122,16 @@ export async function searchAgainWith(goalId: string, intent: MeetIntent): Promi
   invalidate("goals");
 }
 
+/** Starts a separate goal for a different kind of person and returns its id.
+ * The API starts its first search; if it could not, the goal's page does. The
+ * old goal and its people are untouched. */
+export async function startNewMeetGoal(intent: MeetIntent): Promise<string> {
+  const token = await requireAccessToken();
+  const created = await createGoalRow("meet_people", goalTitle(intent.who), token, { ...intent });
+  invalidate("goals");
+  return created.id;
+}
+
 /** What to tell the person when an action failed: the rate limit in hours,
  * anything else in the API's own words. */
 export function actionError(caught: unknown): string {
@@ -143,6 +159,15 @@ export function useFirstSearch(
       .finally(() => setStarting(false));
   }, [goalId, neverSearched]);
   return { starting, error };
+}
+
+/** Asks the user's own connected email finder for the person's address. False
+ * when nothing connected had one; the people lists reload either way. */
+export async function lookUpEmail(goalId: string, personId: string): Promise<boolean> {
+  const row = await enrichPerson(personId, await requireAccessToken());
+  invalidate(peopleKey(goalId));
+  invalidate("people");
+  return Boolean(row.email);
 }
 
 /** Marks a person as not relevant, or brings them back. */

@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { loadState } from "@/lib/mock/store";
 import { ago } from "@/lib/workspace/dates";
 import { usePerson } from "@/lib/data/people";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { dataSource } from "@/lib/data/flags";
 import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
@@ -321,7 +322,15 @@ function PersonBody({ id }: { id: string }) {
 export function PersonPage() {
   const { id } = useParams<{ id: string }>();
   const person = usePerson(id);
-  const { active } = useGoals();
+  const { active, goalsLoaded, goalsFailed } = useGoals();
+  if (!goalsLoaded && !goalsFailed) {
+    return (
+      <Screen what="this person">
+        <PageTitle title="Person" />
+        <Skeleton className="h-64" />
+      </Screen>
+    );
+  }
   if (active?.journey === "meet_people" && dataSource("meetPeople") === "live") {
     return (
       <Screen what="this person">

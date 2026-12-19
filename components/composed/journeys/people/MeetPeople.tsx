@@ -1,30 +1,37 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePagination } from "@/hooks/usePagination";
-import type { MeetPerson } from "@/lib/api-client/meet-people";
+import { TextLink } from "@/components/ui/TextLink";
+import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import {
   NO_FILTERS,
   activeFilters,
+  facetsOf,
   filterPeople,
   isInTouch,
   isNotRelevant,
+  needsAccounts,
+  shownNotes,
   sortPeople,
   uniquePeople,
   type MeetFilters,
   type MeetStatus,
 } from "@/lib/data/meet-people-view";
 import { useGoals } from "@/lib/workspace/goals";
+import type { Goal } from "@/lib/workspace/types";
 
+import { GoalBar, SearchStatus } from "./MeetTop";
 import { MeetPersonCard } from "./MeetPersonCard";
+import { useMeetFrame } from "./useMeetFrame";
 import { MeetToolbar } from "./MeetToolbar";
 
 const PAGE_SIZE = 10;
@@ -79,86 +86,109 @@ function statusCounts(people: MeetPerson[]): Record<MeetStatus, number> {
   };
 }
 
-/** Everyone the goal's searches found: one list, searchable and filterable.
- * A new search adds to it, it never replaces it. */
-export function MeetPeopleList() {
-  const goalId = useMeetGoalId();
-  const state = useMeetGoalPeople(goalId);
-  const [filters, setFilters] = useState<MeetFilters>({ ...NO_FILTERS });
-  const everyone = useMemo(
-    () => (state.status === "ready" ? uniquePeople(state.data) : []),
-    [state],
-  );
+/** Everyone the goal's searches found, as one list with filters made from what is
+ * in it. A new search adds to it, it never replaces it. */
+export function PeopleBrowser({ everyone, goalId }: { everyone: MeetPerson[]; goalId?: string }) {
+  const asked = useSearchParams().get("status");
+  const [filters, setFilters] = useState<MeetFilters>({
+    ...NO_FILTERS,
+    status: STATUSES.includes(asked as MeetStatus) ? (asked as MeetStatus) : "all",
+  });
+  const facets = useMemo(() => facetsOf(everyone), [everyone]);
+  const counts = useMemo(() => statusCounts(everyone), [everyone]);
   const shown = useMemo(
     () => sortPeople(filterPeople(everyone, filters), filters.sort),
     [everyone, filters],
   );
   const pages = usePagination(shown, PAGE_SIZE);
-
-  if (state.status === "loading") return <Skeleton className="h-64" />;
-  if (state.status === "error") return <Notice>{state.message}</Notice>;
-
+  const clear = () => setFilters({ ...NO_FILTERS, sort: filters.sort });
   return (
-    <div>
-      <PageTitle
-        title="People"
-        sub="Everyone your searches found. Each person comes with the page that names them."
-        actions={
-          <Button href="/overview" size="sm" variant="quiet">
-            Find more people
-          </Button>
-        }
+    <div className="grid gap-5">
+      <MeetToolbar
+        filters={filters}
+        onChange={setFilters}
+        counts={counts}
+        facets={facets}
+        total={counts[filters.status]}
+        shown={shown.length}
       />
-      {!everyone.length ? (
+      {shown.length ? (
+        <>
+          <PeopleList people={pages.pageItems} goalId={goalId} />
+          <Pagination
+            page={pages.page}
+            pageCount={pages.pageCount}
+            total={pages.total}
+            pageSize={pages.pageSize}
+            onChange={pages.setPage}
+          />
+        </>
+      ) : (
         <EmptyBlock
-          title="No people yet"
+          title={activeFilters(filters) ? "No one in this list matches" : "No one here yet"}
           action={
-            <Button href="/overview" size="sm">
-              Go to search
-            </Button>
+            activeFilters(filters) ? (
+              <Button size="sm" variant="quiet" onClick={clear}>
+                Clear filters
+              </Button>
+            ) : undefined
           }
         >
-          Start a search from your home page. People appear here as they are found.
+          These filters only narrow the people already found. To look for different people, change
+          who or where in your search.
         </EmptyBlock>
-      ) : (
-        <div className="grid gap-5">
-          <MeetToolbar
-            filters={filters}
-            onChange={setFilters}
-            counts={statusCounts(everyone)}
-            shown={shown.length}
-          />
-          {shown.length ? (
-            <>
-              <PeopleList people={pages.pageItems} goalId={goalId} />
-              <Pagination
-                page={pages.page}
-                pageCount={pages.pageCount}
-                total={pages.total}
-                pageSize={pages.pageSize}
-                onChange={pages.setPage}
-              />
-            </>
-          ) : (
-            <EmptyBlock
-              title="No one matches these filters"
-              action={
-                activeFilters(filters) ? (
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    onClick={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
-                  >
-                    Clear filters
-                  </Button>
-                ) : undefined
-              }
-            >
-              Try a different word, or widen the match strength.
-            </EmptyBlock>
-          )}
-        </div>
       )}
+    </div>
+  );
+}
+
+const STATUSES: MeetStatus[] = ["to_contact", "in_touch", "not_relevant"];
+
+function SearchNotes({ run }: { run: MeetPeopleRun }) {
+  const notes = shownNotes(run);
+  if (!notes.length) return null;
+  return (
+    <details className="rounded-md border border-line px-4 py-3 text-sm">
+      <summary className="cursor-pointer text-ink-muted hover:text-ink">About this search</summary>
+      <ul className="mt-3 grid gap-2 text-ink-muted" aria-label="Notes">
+        {notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Everyone the goal's searches found: the one place to browse, filter and work through them. */
+export function MeetPeopleList() {
+  const { active, goalsLoaded } = useGoals();
+  if (!goalsLoaded) return <Skeleton className="h-64" />;
+  if (!active || active.journey !== "meet_people") return null;
+  return <PeopleScreen goal={active} />;
+}
+
+function PeopleScreen({ goal }: { goal: Goal }) {
+  const frame = useMeetFrame(goal);
+  if (frame.loading) return <Skeleton className="h-64" />;
+  const count = frame.everyone.length;
+  return (
+    <div className="grid gap-5">
+      <div>
+        <h1 className="font-serif text-2xl text-ink">People</h1>
+        <p className="text-sm text-ink-muted">
+          {count ? `${count} found so far, each with the page that names them.` : "Nobody yet."}
+        </p>
+      </div>
+      <GoalBar goal={goal} frame={frame} />
+      <SearchStatus goal={goal} frame={frame} />
+      {count ? <PeopleBrowser everyone={frame.everyone} goalId={goal.id} /> : null}
+      {needsAccounts(frame.run) ? (
+        <Notice tone="neutral" boxed>
+          Connect Hunter or Apollo on the{" "}
+          <TextLink href="/integrations">Integrations page</TextLink> to find work emails.
+        </Notice>
+      ) : null}
+      {frame.run && !frame.running ? <SearchNotes run={frame.run} /> : null}
     </div>
   );
 }
