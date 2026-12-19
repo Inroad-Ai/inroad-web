@@ -264,13 +264,36 @@ function SendLater({
   const [when, setWhen] = useState("");
   if (scheduledFor) {
     return (
-      <Notice tone="neutral" boxed>
-        Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes this
-        back.{" "}
-        <button type="button" className="underline underline-offset-4" onClick={onCancel}>
-          Cancel the send
-        </button>
-      </Notice>
+      <div className="space-y-3">
+        <Notice tone="neutral" boxed>
+          Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes
+          this back.{" "}
+          <button type="button" className="underline underline-offset-4" onClick={onCancel}>
+            Cancel the send
+          </button>
+        </Notice>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Change the time" htmlFor="msg-send-at">
+            <Input
+              id="msg-send-at"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
+          </Field>
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={disabled || !when}
+            onClick={() => {
+              onSchedule(new Date(when));
+              setWhen("");
+            }}
+          >
+            Move it
+          </Button>
+        </div>
+      </div>
     );
   }
   return (

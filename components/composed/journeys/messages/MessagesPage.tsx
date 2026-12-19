@@ -17,10 +17,18 @@ import { matchesFilter, sortThreads, type ThreadFilter } from "@/lib/workspace/m
 
 import { StatusTag } from "./StatusTag";
 
-const FILTERS: ThreadFilter[] = ["All", "Replied", "Waiting", "Needs you"];
+const FILTERS: ThreadFilter[] = ["All", "Needs you", "Scheduled", "Sent", "Replied"];
+
+function gmailLink(threadId: string): string {
+  return `https://mail.google.com/mail/u/0/#all/${threadId}`;
+}
+
+function when(iso: string): string {
+  return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
 
 function MessagesBody() {
-  const { threads } = useMessages();
+  const { threads, stats } = useMessages();
   const [filter, setFilter] = useState<ThreadFilter>("All");
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
@@ -68,6 +76,14 @@ function MessagesBody() {
           </Button>
         ) : null}
       </div>
+      {stats ? (
+        <p className="mb-3 text-sm text-ink-muted">
+          {stats.sentLast24h === 0
+            ? "Nothing has gone out in the last 24 hours."
+            : `${stats.sentLast24h} sent in the last 24 hours.`}{" "}
+          {stats.scheduled > 0 ? `${stats.scheduled} waiting for their send time.` : null}
+        </p>
+      ) : null}
       <div className="mb-3 max-w-xs">
         <Input
           type="search"
@@ -112,7 +128,9 @@ function MessagesBody() {
                     </Link>
                     <p className="truncate text-sm text-ink-muted">{t.personRole}</p>
                     <p className="truncate text-sm text-ink">{t.subject}</p>
-                    {last ? (
+                    {t.status === "Scheduled" && t.scheduledFor ? (
+                      <p className="text-xs text-ink-muted">Goes out {when(t.scheduledFor)}</p>
+                    ) : last ? (
                       <p className="text-xs text-ink-faint">
                         {last.text} {ago(last.daysAgo)}
                       </p>
@@ -121,7 +139,17 @@ function MessagesBody() {
                   <div className="flex flex-col items-end gap-2">
                     <StatusTag status={t.status} />
                     {t.status === "Replied" ? (
-                      <span className="flex gap-3 text-sm">
+                      <span className="flex flex-wrap justify-end gap-3 text-sm">
+                        {t.gmailThreadId ? (
+                          <a
+                            href={gmailLink(t.gmailThreadId)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline underline-offset-4"
+                          >
+                            Open their reply in Gmail
+                          </a>
+                        ) : null}
                         <Link
                           href={`/messages/${t.personId}?do=times`}
                           className="underline underline-offset-4"
@@ -144,7 +172,11 @@ function MessagesBody() {
                         }
                         className="text-sm underline underline-offset-4"
                       >
-                        {t.status === "Ready for review" ? "Review" : "Open thread"}
+                        {t.status === "Ready for review"
+                          ? "Review"
+                          : t.status === "Scheduled"
+                            ? "Change the time"
+                            : "Open thread"}
                       </Link>
                     )}
                   </div>

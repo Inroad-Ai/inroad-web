@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from "react";
 
 import { dataSource } from "@/lib/data/flags";
-import { useLiveThreads } from "@/lib/data/threads";
+import { useLiveMessages } from "@/lib/data/threads";
 import { loadState } from "@/lib/mock/store";
 
 import { ALL_PEOPLE, personById } from "./fixtures";
@@ -322,7 +322,7 @@ export function useMessages() {
   const email = user?.email ?? "";
   const [stored, setStored] = useUserState<Thread[] | null>(THREADS_KEY, NO_THREADS);
   const [settings] = useOutreachSettings();
-  const liveThreads = useLiveThreads();
+  const { threads: liveThreads, stats } = useLiveMessages();
   const live = dataSource("people") === "live";
   const threads = useMemo(
     () => (live ? liveThreads : (stored ?? seedsFor(email))),
@@ -359,6 +359,7 @@ export function useMessages() {
 
   return {
     threads,
+    stats,
     settings,
     email,
     senderName: settings.senderName || fullName,
