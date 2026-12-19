@@ -273,6 +273,8 @@ export function OnboardingFlow() {
       work_preference: fields.work_preference,
       regions: fields.regions,
       skills: fields.skills.length ? fields.skills : undefined,
+      // Read from "who you are"; omitted when not stated so a saved answer stays.
+      stated_years: fields.years_experience ?? undefined,
       linkedin_url: value("linkedin"),
       github_url: value("github"),
       portfolio_url: value("website"),
