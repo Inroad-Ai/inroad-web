@@ -66,7 +66,7 @@ function defaults(): MockAccount {
     llm: {},
     settings: {
       follow_up_cadence: "standard",
-      max_sequence_index: 3,
+      max_sequence_index: 2,
       opportunity_alerts_enabled: true,
       daily_review_enabled: true,
     },
