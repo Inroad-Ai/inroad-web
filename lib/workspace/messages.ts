@@ -34,7 +34,7 @@ export interface OutreachSettings {
 }
 
 /** Messages per person, first one included. */
-export const CADENCE_MAX: Record<Cadence, number> = { Light: 3, Standard: 5, Aggressive: 6 };
+export const CADENCE_MAX: Record<Cadence, number> = { Light: 2, Standard: 3, Aggressive: 4 };
 
 export const DEFAULT_SETTINGS: OutreachSettings = {
   senderName: "",
