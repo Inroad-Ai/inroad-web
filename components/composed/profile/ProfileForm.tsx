@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
+import { ReadinessCard } from "@/components/composed/journeys/jobseeker/ReadinessCard";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { plural } from "@/lib/format";
+import { useGoals } from "@/lib/workspace/goals";
 import { CareerArcManager } from "./CareerArcManager";
 import { CertificatesEditor } from "./CertificatesEditor";
 import { EducationEditor } from "./EducationEditor";
@@ -73,6 +75,7 @@ export function ProfileForm() {
   const controller = useProfileForm();
   const { profile, form, validationErrors: errors, update } = controller;
   const [tab, setTab] = useState<Tab>("story");
+  const { active } = useGoals();
   const [previewing, setPreviewing] = useState(false);
   // The career arc saves on its own, so keep what it saved: switching tabs
   // would otherwise bring back the copy loaded with the page.
@@ -139,6 +142,15 @@ export function ProfileForm() {
         </div>
       ) : (
         <>
+          {active?.journey === "job_seeker" ? (
+            <ReadinessCard
+              goalId={active.id}
+              profile={profile ?? null}
+              locked={controller.isDirty}
+              onSaved={(saved) => saved && controller.replaceProfile(saved)}
+              onImport={() => setTab("documents")}
+            />
+          ) : null}
           <div style={{ marginTop: 22 }}>
             <Tabs
               items={TABS.map((item) => ({
