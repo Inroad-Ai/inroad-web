@@ -176,6 +176,7 @@ export type MessageStatus =
   | "Draft"
   | "Ready for review"
   | "Approved"
+  | "Scheduled"
   | "Sent"
   | "Replied"
   | "Follow-up due"

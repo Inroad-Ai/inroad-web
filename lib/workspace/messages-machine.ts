@@ -39,6 +39,12 @@ export interface Thread {
   events: ThreadEvent[];
   suggestion?: Suggestion;
   recipient?: string;
+  /** When the next email in the thread goes out, if one is scheduled. */
+  scheduledFor?: string;
+  /** The Gmail thread of the first email sent, to open the conversation there. */
+  gmailThreadId?: string;
+  /** When the last email went out. */
+  lastSentAt?: string;
 }
 
 const LIVE: MessageStatus[] = ["Draft", "Ready for review", "Approved"];
@@ -220,7 +226,7 @@ export function logOwnReply(t: Thread, text: string): Thread {
   };
 }
 
-export type ThreadFilter = "All" | "Replied" | "Waiting" | "Needs you";
+export type ThreadFilter = "All" | "Needs you" | "Scheduled" | "Sent" | "Replied";
 
 export function matchesFilter(t: Thread, f: ThreadFilter): boolean {
   switch (f) {
@@ -228,8 +234,10 @@ export function matchesFilter(t: Thread, f: ThreadFilter): boolean {
       return true;
     case "Replied":
       return t.status === "Replied";
-    case "Waiting":
-      return t.status === "Sent";
+    case "Scheduled":
+      return t.status === "Scheduled";
+    case "Sent":
+      return t.sequence.sent > 0;
     case "Needs you":
       return (
         t.status === "Draft" ||
@@ -248,6 +256,7 @@ export const STATUS_ORDER: MessageStatus[] = [
   "Ready for review",
   "Approved",
   "Draft",
+  "Scheduled",
   "Sent",
   "Stopped",
 ];
