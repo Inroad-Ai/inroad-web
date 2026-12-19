@@ -15,6 +15,7 @@ import { AskButton } from "@/components/composed/ask/AskButton";
 import { IntroduceProvider } from "@/components/composed/journeys/people/IntroduceDrawer";
 import { WriteProvider } from "@/components/composed/journeys/messages/WriteDrawer";
 import { AskProvider } from "@/components/composed/ask/AskProvider";
+import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/ReadinessNotice";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
@@ -171,7 +172,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       ) : null}
                     </Link>
                   </header>
-                  <main className="content">{children}</main>
+                  <main className="content">
+                    <ReadinessNotice />
+                    {children}
+                  </main>
                 </div>
               </div>
             </div>
