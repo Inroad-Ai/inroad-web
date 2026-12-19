@@ -17,7 +17,7 @@ import { dataSource } from "@/lib/data/flags";
 import { usePeople } from "@/lib/data/people";
 import { ALL_PEOPLE, personById } from "@/lib/workspace/fixtures";
 
-import { LiveDraftEditor } from "./LiveDraftEditor";
+import { LivePersonEditor } from "./LivePersonEditor";
 import { buildDraft, useMessages, windowText } from "@/lib/workspace/messages";
 import { edit, isLive, newDraft, submitForReview } from "@/lib/workspace/messages-machine";
 import { useLookups } from "@/lib/workspace/people-state";
@@ -200,7 +200,7 @@ export function DraftEditor(props: {
   compact?: boolean;
 }) {
   if (dataSource("people") === "live") {
-    return <LiveDraftEditor personId={props.personId} compact={props.compact} />;
+    return <LivePersonEditor personId={props.personId} compact={props.compact} />;
   }
   return <MockDraftEditor {...props} />;
 }

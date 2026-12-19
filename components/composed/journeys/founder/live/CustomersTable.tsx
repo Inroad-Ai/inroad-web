@@ -5,7 +5,7 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { ExternalLinkIcon } from "@/components/ui/Icons";
-import type { FounderCustomer } from "@/lib/api-client/client";
+import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
 import { usesCompetitors, type FounderCompetitor } from "@/lib/founder/competitors";
 import {
   customerHref,
@@ -15,10 +15,19 @@ import {
   webLink,
   type CustomerStatus,
 } from "@/lib/founder/customers";
+import { contactFor, statusLabel, type ContactStatus } from "@/lib/founder/outreach";
 
 const TONE: Record<CustomerStatus, BadgeTone> = {
   Researched: "neutral",
   "Find buyer": "warning",
+};
+
+const MESSAGE_TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
+  draft: "amber",
+  scheduled: "teal",
+  sent: "success",
+  contacted: "success",
+  replied: "teal",
 };
 
 function domainOf(url: string | null | undefined, name: string): string {
@@ -32,13 +41,17 @@ function domainOf(url: string | null | undefined, name: string): string {
 /** Company, Signals, Buyer, Why now, Status: the design's columns for F-04. */
 export function CustomersTable({
   runId,
+  productId,
   competitors,
+  contacts,
   customers,
   picked,
   onPick,
 }: {
   runId: string;
+  productId: string;
   competitors: FounderCompetitor[];
+  contacts: FounderContact[];
   customers: FounderCustomer[];
   picked: FounderCustomer | null;
   onPick: (customer: FounderCustomer) => void;
@@ -65,6 +78,8 @@ export function CustomersTable({
             const status = customerStatus(customer);
             const active = customer === picked;
             const uses = usesCompetitors(customer, competitors);
+            const found = contactFor(contacts, productId, customer);
+            const message = found && found.status !== "none" ? found : null;
             return (
               <tr
                 key={customer.rank}
@@ -141,9 +156,18 @@ export function CustomersTable({
                   </button>
                 </td>
                 <td className="px-3 py-3 align-top">
-                  <Badge tone={TONE[status]} dot>
-                    {status}
-                  </Badge>
+                  {message ? (
+                    <Badge
+                      tone={MESSAGE_TONE[message.status as Exclude<ContactStatus, "none">]}
+                      dot
+                    >
+                      {statusLabel(message.status)}
+                    </Badge>
+                  ) : (
+                    <Badge tone={TONE[status]} dot>
+                      {status}
+                    </Badge>
+                  )}
                 </td>
                 <td className="px-3 py-3 align-top">
                   <Button

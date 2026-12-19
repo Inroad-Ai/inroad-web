@@ -26,6 +26,7 @@ import {
 } from "@/lib/founder/customers";
 
 import { OutLink } from "./OutLink";
+import { WriteMessage } from "./WriteMessage";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const NOT_FOUND = <span className="text-ink-faint">Not found</span>;
@@ -182,11 +183,7 @@ function Replaced() {
   );
 }
 
-export function CustomerView({
-  run,
-  product,
-  rank,
-}: Omit<FinishedSearch, "target"> & { rank: string }) {
+export function CustomerView({ target, run, product, rank }: FinishedSearch & { rank: string }) {
   const runParam = useSearchParams().get("run");
   const customer = findCustomer(run, rank, runParam);
   if (customer === "replaced") return <Replaced />;
@@ -223,27 +220,30 @@ export function CustomerView({
         </div>
       </div>
 
-      <header className="mb-6 flex items-start gap-4">
-        <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="md" />
-        <div className="min-w-0">
-          <h1 className="break-words font-display text-title text-ink">{customer.name}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-            <Badge>{KIND_LABEL[customer.kind]}</Badge>
-            <span>{typeName}</span>
-            <span aria-hidden>·</span>
-            <span>
-              #{place} of {total}
-            </span>
-            {site ? (
-              <>
-                <span aria-hidden>·</span>
-                <TextLink href={site} external>
-                  {domainOf(customer)}
-                </TextLink>
-              </>
-            ) : null}
-          </p>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="md" />
+          <div className="min-w-0">
+            <h1 className="break-words font-display text-title text-ink">{customer.name}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+              <Badge>{KIND_LABEL[customer.kind]}</Badge>
+              <span>{typeName}</span>
+              <span aria-hidden>·</span>
+              <span>
+                #{place} of {total}
+              </span>
+              {site ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <TextLink href={site} external>
+                    {domainOf(customer)}
+                  </TextLink>
+                </>
+              ) : null}
+            </p>
+          </div>
         </div>
+        <WriteMessage target={target} runId={run.run_id} customer={customer} />
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

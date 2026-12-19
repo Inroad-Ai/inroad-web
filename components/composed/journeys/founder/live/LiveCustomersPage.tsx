@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
+import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
 
 import { CustomerDetails } from "./CustomerDetails";
@@ -28,6 +29,7 @@ function download(name: string, csv: string) {
 }
 
 function Customers({ target, run, product }: FinishedSearch) {
+  const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
   const [pickedRank, setPickedRank] = useState<number | null>(null);
@@ -137,6 +139,8 @@ function Customers({ target, run, product }: FinishedSearch) {
           {shown.length > 0 ? (
             <CustomersTable
               runId={run.run_id}
+              productId={target.productId}
+              contacts={contacts.status === "ready" ? contacts.data : []}
               competitors={run.competitors ?? []}
               customers={shown}
               picked={picked}

@@ -121,12 +121,20 @@ export class ApiError extends Error {
   /** The backend's machine-readable error code, when it sent one. Callers
    * branch on this rather than matching on message text. */
   readonly code: string | null;
+  /** Extra facts the backend sent with the error, such as `can_send_anyway`. */
+  readonly details: Record<string, unknown> | null;
 
-  constructor(message: string, status: number, code: string | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    code: string | null = null,
+    details: Record<string, unknown> | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -136,9 +144,15 @@ interface ApiResult<T> {
   response: Response;
 }
 
-function errorEnvelope(body: unknown): { code?: string; message?: string } | null {
+function errorEnvelope(
+  body: unknown,
+): { code?: string; message?: string; details?: Record<string, unknown> | null } | null {
   if (body && typeof body === "object" && "error" in body) {
-    const envelope = (body as { error?: { code?: string; message?: string } }).error;
+    const envelope = (
+      body as {
+        error?: { code?: string; message?: string; details?: Record<string, unknown> | null };
+      }
+    ).error;
     if (envelope && typeof envelope === "object") return envelope;
   }
   return null;
@@ -169,6 +183,7 @@ function unwrap<T>(result: ApiResult<T>, unreachable: string): T {
       describeFailure(response.status, error),
       response.status,
       errorEnvelope(error)?.code ?? null,
+      errorEnvelope(error)?.details ?? null,
     );
   }
   if (data === undefined) {
@@ -833,9 +848,13 @@ export async function sendOutreachEmail(
   sequenceIndex: number,
   accessToken: string,
   signal?: AbortSignal,
+  allowRisky = false,
 ): Promise<GmailSend> {
   const result = await client.POST("/api/people/{person_id}/outreach/send/{sequence_index}", {
-    params: { path: { person_id: personId, sequence_index: sequenceIndex } },
+    params: {
+      path: { person_id: personId, sequence_index: sequenceIndex },
+      query: allowRisky ? { allow_risky: true } : undefined,
+    },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -1841,6 +1860,7 @@ export async function setGoalState(
 
 export type FounderRun = components["schemas"]["FounderRun"];
 export type FounderCustomer = components["schemas"]["Customer"];
+export type FounderContact = components["schemas"]["FounderContactOut"];
 
 const FOUNDER_UNREACHABLE = "Could not reach the customer search.";
 
@@ -2221,3 +2241,47 @@ export async function projectAction(
 /** For the per-journey call files beside this one (meet-people.ts), so they
  * share the one transport, mock switch and error handling. */
 export { authHeaders, client as apiClient, unwrap };
+
+// --- founder outreach ---
+
+/** Saves a customer as a person to write to. Nothing is written or sent. */
+export async function startFounderContact(
+  goalId: string,
+  productId: string,
+  body: { runId: string; rank: number },
+  accessToken: string,
+): Promise<FounderContact> {
+  const result = await client.POST("/api/goals/{goal_id}/founder/products/{product_id}/outreach", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    body: { run_id: body.runId, rank: body.rank },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function fetchFounderContacts(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderContact[]> {
+  const result = await client.GET("/api/goals/{goal_id}/founder/outreach", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function saveFounderContactEmail(
+  goalId: string,
+  personId: string,
+  email: string,
+  accessToken: string,
+): Promise<FounderContact> {
+  const result = await client.PATCH("/api/goals/{goal_id}/founder/outreach/{person_id}", {
+    params: { path: { goal_id: goalId, person_id: personId } },
+    body: { email },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
