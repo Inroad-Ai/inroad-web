@@ -12,6 +12,7 @@ import type { Goal } from "@/lib/workspace/types";
 
 import { PeopleList } from "./MeetPeople";
 import { GoalBar, SearchStatus } from "./MeetTop";
+import { PreviewList } from "./PreviewList";
 import { useMeetFrame } from "./useMeetFrame";
 
 function Section({
@@ -73,9 +74,12 @@ function Home({ goal }: { goal: Goal }) {
       <SearchStatus goal={goal} frame={frame} />
       <WaitingInReview />
 
-      {frame.arriving.length ? (
+      {frame.arriving.length || frame.preview.length ? (
         <Section title="Found so far" sub="Fit and emails are still being checked.">
-          <PeopleList people={frame.arriving} goalId={goal.id} />
+          <div className="grid gap-3">
+            {frame.arriving.length ? <PeopleList people={frame.arriving} goalId={goal.id} /> : null}
+            {frame.preview.length ? <PreviewList people={frame.preview} /> : null}
+          </div>
         </Section>
       ) : null}
 

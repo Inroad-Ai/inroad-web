@@ -33,6 +33,7 @@ import { GoalBar, SearchStatus } from "./MeetTop";
 import { MeetPersonCard } from "./MeetPersonCard";
 import { useMeetFrame } from "./useMeetFrame";
 import { MeetToolbar } from "./MeetToolbar";
+import { PreviewList } from "./PreviewList";
 
 const PAGE_SIZE = 10;
 
@@ -181,6 +182,11 @@ function PeopleScreen({ goal }: { goal: Goal }) {
       </div>
       <GoalBar goal={goal} frame={frame} />
       <SearchStatus goal={goal} frame={frame} />
+      {frame.preview.length ? (
+        <Group title="Found so far" sub="Fit and emails are still being checked.">
+          <PreviewList people={frame.preview} />
+        </Group>
+      ) : null}
       {count ? <PeopleBrowser everyone={frame.everyone} goalId={goal.id} /> : null}
       {needsAccounts(frame.run) ? (
         <Notice tone="neutral" boxed>

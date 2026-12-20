@@ -33,6 +33,7 @@ import {
   needsAccounts,
   noNewPeople,
   placeIntent,
+  previewPeople,
   progressSteps,
   shownNotes,
   topPeople,
@@ -159,6 +160,24 @@ describe("a running search", () => {
   it("shows who it found so far, and nothing once it ends", () => {
     expect(foundSoFar(run({ status: "running", people: FIVE.slice(0, 2) }))).toHaveLength(2);
     expect(foundSoFar(run())).toEqual([]);
+  });
+});
+
+describe("people named while the search runs", () => {
+  const preview = [
+    { name: "Ayesha Khan", title: "Product Manager", org: "Payfast" },
+    { name: "Omar Siddiqui", title: "Designer", org: "Tag" },
+  ];
+
+  it("lists them until the search ends", () => {
+    expect(previewPeople(run({ status: "running", preview }), [])).toHaveLength(2);
+    expect(previewPeople(run({ status: "completed", preview }), [])).toEqual([]);
+    expect(previewPeople(null, [])).toEqual([]);
+  });
+
+  it("leaves out anyone already in a list, whatever the letter case", () => {
+    const shown = previewPeople(run({ status: "running", preview }), [person("AYESHA KHAN")]);
+    expect(shown.map((p) => p.name)).toEqual(["Omar Siddiqui"]);
   });
 });
 
