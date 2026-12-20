@@ -53,6 +53,9 @@ export type Connection = components["schemas"]["ConnectionOut"];
 export type ConnectionProvider =
   paths["/api/connections/{provider}"]["put"]["parameters"]["path"]["provider"];
 export type ResumeParseResult = components["schemas"]["ResumeParseResult"];
+export type Readiness = components["schemas"]["ReadinessOut"];
+export type ReadinessQuestion = components["schemas"]["QuestionOut"];
+export type ReadinessAnswers = components["schemas"]["QuestionAnswers"];
 export type OutreachDraft = components["schemas"]["OutreachDraftOut"];
 export type OutreachChannel = components["schemas"]["OutreachChannel"];
 export type GmailDraft = components["schemas"]["GmailDraftOut"];
@@ -413,6 +416,37 @@ export async function startMatchRun(
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as PipelineRunOut;
+}
+
+const READINESS_UNREACHABLE = "Could not reach your profile check.";
+
+/** How ready the profile is to search, and the few questions worth asking.
+ * A 404 with code job_seeker_readiness_disabled means the feature is off. */
+export async function fetchReadiness(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Readiness> {
+  const result = await client.GET("/api/goals/{goal_id}/job-seeker/readiness", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, READINESS_UNREACHABLE);
+}
+
+/** Saves the answers given and returns the new readiness, with new questions. */
+export async function answerReadiness(
+  goalId: string,
+  body: ReadinessAnswers,
+  accessToken: string,
+): Promise<Readiness> {
+  const result = await client.POST("/api/goals/{goal_id}/job-seeker/readiness/answers", {
+    params: { path: { goal_id: goalId } },
+    body,
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, READINESS_UNREACHABLE);
 }
 
 export async function getLatestMatchRun(

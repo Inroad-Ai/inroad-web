@@ -166,6 +166,8 @@ export function useProfileForm() {
     applyParsedResume,
     applyDeletedResume,
     save,
+    // Something else saved the profile (the readiness questions): show that.
+    replaceProfile: setProfile,
   };
 }
 
