@@ -39,8 +39,8 @@ export const KNOWN_PROVIDERS = [
     eyebrow: "Send from your inbox",
     description:
       "Puts a drafted outreach email into your own Gmail Drafts, or sends it from your " +
-      "account after you confirm the recipient. Every send is one you asked for; nothing " +
-      "goes out on its own, and Inroad cannot read your existing mail.",
+      "account. Nothing goes out on its own unless you turn on automatic sending, and " +
+      "Inroad cannot read your existing mail.",
     logoSrc: "/logos/gmail.svg",
     authMode: "oauth",
     keyNote: null,

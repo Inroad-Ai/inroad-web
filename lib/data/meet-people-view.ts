@@ -101,6 +101,13 @@ export const topPeople = (run: MeetPeopleRun | null, n = TOP): MeetPerson[] =>
 export const foundSoFar = (run: MeetPeopleRun | null): MeetPerson[] =>
   isRunning(run) ? (run?.people ?? []) : [];
 
+/** Saved people to show under "Found so far". The people list holds early finds too, so only a
+ * scored entry there takes someone out. */
+export function arrivingPeople(run: MeetPeopleRun | null, listed: MeetPerson[]): MeetPerson[] {
+  const scored = new Set(listed.filter((person) => person.fit != null).map((person) => person.id));
+  return foundSoFar(run).filter((person) => !scored.has(person.id));
+}
+
 /** People a running search has named that are not in a list yet, each name
  * once. They are replaced by the saved list when the search ends. */
 export function previewPeople(

@@ -18,7 +18,7 @@ export function DailyReviewToggle() {
         label="Daily review"
         hint={
           enabled
-            ? "On. Each day Inroad looks for new matches, writes first messages and follow-ups, and tells you about news at your companies. Nothing is sent until you approve it."
+            ? "On. Each day Inroad looks for new matches, writes first messages and follow-ups, and tells you about news at your companies. Follow-ups wait for you; first messages follow your sending mode."
             : "Off. Inroad does nothing in the background for you."
         }
       >

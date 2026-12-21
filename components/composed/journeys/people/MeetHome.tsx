@@ -40,7 +40,7 @@ function Section({
   );
 }
 
-/** Drafts written and waiting to be read. Nothing is sent until the person sends it. */
+/** Drafts written and not sent yet. */
 function WaitingInReview() {
   const review = useLiveReview();
   const count = review.items.length;
@@ -51,7 +51,7 @@ function WaitingInReview() {
         <span className="font-sans-semibold">
           {count === 1 ? "1 message waits" : `${count} messages wait`}
         </span>{" "}
-        for you to read. Nothing is sent until you send it.
+        for you to read.
       </p>
       <Button href="/messages/review" size="sm">
         Read them

@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
+import { useSettings } from "@/hooks/useSettings";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { usePeople } from "@/lib/data/people";
 import { useGoals } from "@/lib/workspace/goals";
@@ -93,6 +94,8 @@ export function LiveDraftEditor({
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const { settings, loading: settingsLoading } = useSettings();
+  const automatic = settings?.sending_mode === "automatic";
 
   useEffect(() => {
     setSubject(draft?.subject ?? "");
@@ -101,10 +104,12 @@ export function LiveDraftEditor({
 
   const wrote = useRef(false);
   useEffect(() => {
-    if (!autoWrite || wrote.current || phase !== "idle" || draft) return;
+    // In automatic mode writing can send, so it waits for the person to ask.
+    if (!autoWrite || settingsLoading || automatic) return;
+    if (wrote.current || phase !== "idle" || draft) return;
     wrote.current = true;
     void generate();
-  }, [autoWrite, phase, draft, generate]);
+  }, [autoWrite, settingsLoading, automatic, phase, draft, generate]);
 
   const waitingForLists = !recipient && (people.status === "loading" || !review.loaded);
   if (waitingForLists || phase === "loading") {
@@ -166,16 +171,26 @@ export function LiveDraftEditor({
             Sent. This is exactly what went out.
           </Notice>
         ) : null}
+        {automatic && !sent && !draft?.scheduledFor ? (
+          <Notice tone="neutral" boxed>
+            Automatic sending is on. If a new draft passes the checks it is sent a few minutes after
+            it is written, and you can cancel or edit it before then.{" "}
+            <Link href="/settings#outreach" className="underline underline-offset-4">
+              Change this in Settings
+            </Link>
+            .
+          </Notice>
+        ) : null}
         {!draft ? (
           <div>
-            <Button size="sm" onClick={generate} disabled={busy}>
+            <Button size="sm" onClick={generate} disabled={busy || settingsLoading}>
               {phase === "writing" ? "Writing" : "Write a draft"}
             </Button>
             <p className="mt-2 text-sm text-ink-muted">
               {meetGoalId
                 ? "The draft uses why this person fits and the page that names them."
-                : "The draft uses what was found about the company and this person."}{" "}
-              You change it before anything goes out.
+                : "The draft uses what was found about the company and this person."}
+              {automatic ? null : " You change it before anything goes out."}
             </p>
           </div>
         ) : (
