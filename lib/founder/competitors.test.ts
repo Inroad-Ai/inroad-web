@@ -24,7 +24,7 @@ const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   rank: 1,
   found_by: ["competitor_customers"],
   proof: [{ quote: "Trusted by Acme", url: "https://www.firecrawl.dev/customers" }],
-  contact: { route: "none" },
+  contact: { route: "none", people_found: false },
   ...change,
 });
 
