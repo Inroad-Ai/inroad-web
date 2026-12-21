@@ -108,6 +108,7 @@ export function starterIntent(journey: string, text: string): Record<string, unk
   const words = text.trim();
   if (journey === "meet_people") return { who: whoFrom(words).slice(0, 200) };
   if (journey === "explore") return { industry: words.slice(0, 120) };
+  if (journey === "general") return { what: words.slice(0, 300) };
   return {};
 }
 

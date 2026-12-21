@@ -10,4 +10,10 @@ describe("navFor", () => {
     expect(labels("explore")).not.toContain("Projects");
     expect(labels("explore")).toContain("Discover");
   });
+
+  it("gives a goal that fits no path its research page and nothing it does not have", () => {
+    const items = navFor("general").main;
+    expect(items.map((i) => i.label)).toEqual(["Home", "Discover", "Messages"]);
+    expect(items.find((i) => i.label === "Discover")?.match("/goal")).toBe(true);
+  });
 });

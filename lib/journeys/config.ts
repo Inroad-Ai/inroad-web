@@ -61,6 +61,16 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
     companiesLabel: "Companies",
     peopleLabel: "People",
   },
+  general: {
+    key: "general",
+    label: "Something else",
+    discoverHref: "/goal",
+    peopleHref: "/goal",
+    homeTitle: "What we are finding for you",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
 };
 
 const isCompetitors = (p: string) => p.startsWith("/companies/competitors");
@@ -116,6 +126,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
         p.startsWith("/research") ||
         p.startsWith("/opportunities") ||
         p.startsWith("/explore") ||
+        p.startsWith("/goal") ||
         p.startsWith("/saved") ||
         p.startsWith("/product"),
     },
@@ -147,6 +158,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
   const hidden: Partial<Record<JourneyKey, string[]>> = {
     meet_people: ["Discover", "Companies", "Projects"],
     explore: ["People", "Projects"],
+    general: ["People", "Companies", "Projects"],
   };
   return {
     main: main.filter((item) => !hidden[journey]?.includes(item.label)),

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
@@ -49,6 +50,12 @@ const NUDGES: Record<JourneyKey, { id: string; text: string; href: string; cta: 
     text: "Connect your email to find people you already know.",
     href: "/settings",
     cta: "Open connections",
+  },
+  general: {
+    id: "n-research",
+    text: "See what we found and what to look into next.",
+    href: "/goal",
+    cta: "Open research",
   },
 };
 
@@ -230,6 +237,7 @@ function HomeBody() {
   if (hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
     return <JourneyHome goal={active} journey={journey} />;
   }
+  if (hasGoal && journey === "general" && !showAdd) return <GoalResearch />;
 
   return (
     <div>

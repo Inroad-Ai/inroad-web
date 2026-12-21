@@ -1988,6 +1988,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discover/query-results/live-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Live Search */
+        post: operations["start_live_search_api_discover_query_results_live_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discover/query-results/live-search/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll Live Search */
+        get: operations["poll_live_search_api_discover_query_results_live_search__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discover/query-results/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Results */
+        post: operations["save_results_api_discover_query_results_save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/today": {
         parameters: {
             query?: never;
@@ -2397,6 +2448,24 @@ export interface paths {
         get: operations["get_run_api_goals__goal_id__runs__run_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goal Research Overview */
+        get: operations["goal_research_overview_api_goals__goal_id__research_get"];
+        put?: never;
+        /** Run Goal Research */
+        post: operations["run_goal_research_api_goals__goal_id__research_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3180,6 +3249,24 @@ export interface components {
             edits?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * AvailableFilters
+         * @description What the shown results offer to filter by, so the page needs no guess.
+         */
+        AvailableFilters: {
+            /** Locations */
+            locations?: string[];
+            /** Skills Found */
+            skills_found?: string[];
+            /** Seniority Levels */
+            seniority_levels?: string[];
+            /** Work Modes */
+            work_modes?: string[];
+            /** Date Range Start */
+            date_range_start?: string | null;
+            /** Date Range End */
+            date_range_end?: string | null;
         };
         /**
          * BackerOut
@@ -4053,6 +4140,11 @@ export interface components {
             slug: string;
             /** Limit */
             limit?: number | null;
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
         };
         /** DiscoverQueryResultsOut */
         DiscoverQueryResultsOut: {
@@ -4070,6 +4162,14 @@ export interface components {
             truncated: boolean;
             /** Items */
             items: components["schemas"]["DiscoverResultItem"][];
+            available_filters?: components["schemas"]["AvailableFilters"] | null;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /** Cached At */
+            cached_at?: string | null;
         };
         /** DiscoverResultItem */
         DiscoverResultItem: {
@@ -4098,6 +4198,19 @@ export interface components {
             reasons: string[];
             /** Signal Count */
             signal_count: number;
+            /** Posting City */
+            posting_city?: string | null;
+            /** Posting Country */
+            posting_country?: string | null;
+            /** Workplace Type */
+            workplace_type?: string | null;
+            /** Seniority */
+            seniority?: string | null;
+            /** Posting Date */
+            posting_date?: string | null;
+            /** Matched Skills */
+            matched_skills?: string[];
+            score_breakdown?: components["schemas"]["ScoreBreakdown"] | null;
         };
         /** DoNotContactIn */
         DoNotContactIn: {
@@ -4665,6 +4778,15 @@ export interface components {
              */
             updated_at: string;
         };
+        /** GoalResults */
+        GoalResults: {
+            /** Status */
+            status: string;
+            /** Run Id */
+            run_id?: string | null;
+            /** Items */
+            items?: components["schemas"]["ResultItem"][];
+        };
         /** GoalUpdate */
         GoalUpdate: {
             /** Title */
@@ -4898,6 +5020,29 @@ export interface components {
             proof_url: string;
             /** Quote */
             quote: string;
+        };
+        /** LiveSearchIn */
+        LiveSearchIn: {
+            /** Slug */
+            slug: string;
+        };
+        /** LiveSearchOut */
+        LiveSearchOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "searching" | "done" | "failed" | "not_found";
+            /** Items */
+            items?: components["schemas"]["DiscoverResultItem"][];
+        };
+        /** LiveSearchStarted */
+        LiveSearchStarted: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -5464,7 +5609,7 @@ export interface components {
              * Journey
              * @enum {string}
              */
-            journey: "job_seeker" | "founder" | "explore" | "meet_people";
+            journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general";
             profile: components["schemas"]["ProfileUpsert"];
             /**
              * Title
@@ -5501,7 +5646,7 @@ export interface components {
              */
             goal: string;
             /** Journey */
-            journey?: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
+            journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
         };
         /** OnboardingDraftOut */
@@ -5522,7 +5667,7 @@ export interface components {
             /** Goal */
             goal: string;
             /** Journey */
-            journey: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
+            journey: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
         };
         /** OptionOut */
@@ -6063,6 +6208,15 @@ export interface components {
          * @enum {string}
          */
         PipelineRunStatus: "pending" | "running" | "completed" | "failed";
+        /** PlanStatusOut */
+        PlanStatusOut: {
+            /** Status */
+            status: string;
+            /** Steps */
+            steps?: {
+                [key: string]: unknown;
+            }[];
+        };
         /**
          * PostingContact
          * @description Someone a posting itself names: who the role reports to
@@ -6618,6 +6772,13 @@ export interface components {
             /** Fresh Until */
             fresh_until?: string | null;
         };
+        /** ResearchOut */
+        ResearchOut: {
+            plan: components["schemas"]["PlanStatusOut"];
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+            results: components["schemas"]["GoalResults"];
+        };
         /**
          * ResearchRunSummary
          * @description One research_runs row without its raw_response, for the history list.
@@ -6639,6 +6800,11 @@ export interface components {
             from_cache: boolean;
             /** Elapsed Ms */
             elapsed_ms: number;
+        };
+        /** ResearchStart */
+        ResearchStart: {
+            /** Suggestion */
+            suggestion?: number | null;
         };
         /** ResearchStatus */
         ResearchStatus: {
@@ -6667,6 +6833,34 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /**
+         * ResultItem
+         * @description One result of a goal's search, as the person's screen shows it. Never an
+         *     email address: only whether one is held.
+         */
+        ResultItem: {
+            /** Name */
+            name: string;
+            /** Detail */
+            detail?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Why */
+            why?: string | null;
+            /** Fit */
+            fit?: number | null;
+            /** Stage */
+            stage?: string | null;
+            /** Person */
+            person?: string | null;
+            /** Person Title */
+            person_title?: string | null;
+            /**
+             * Has Email
+             * @default false
+             */
+            has_email: boolean;
         };
         /** ResumeParseResult */
         ResumeParseResult: {
@@ -6850,6 +7044,38 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** SaveResultItem */
+        SaveResultItem: {
+            /** Domain */
+            domain: string;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Fit Score */
+            fit_score?: number | null;
+            /** Fit Reasons */
+            fit_reasons?: string[];
+        };
+        /** SaveResultsIn */
+        SaveResultsIn: {
+            /** Items */
+            items: components["schemas"]["SaveResultItem"][];
+            /**
+             * Research
+             * @default false
+             */
+            research: boolean;
+        };
+        /** SaveResultsOut */
+        SaveResultsOut: {
+            /** Saved */
+            saved: number;
+            /** Already Saved */
+            already_saved: number;
+            /** Researching */
+            researching: boolean;
+        };
         /** ScheduleSendIn */
         ScheduleSendIn: {
             /**
@@ -6857,6 +7083,21 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /** ScoreBreakdown */
+        ScoreBreakdown: {
+            /** Role Score */
+            role_score: number;
+            /** Skill Score */
+            skill_score: number;
+            /** Freshness Score */
+            freshness_score: number;
+            /** Role Detail */
+            role_detail: string;
+            /** Skills Detail */
+            skills_detail: string;
+            /** Freshness Detail */
+            freshness_detail: string;
         };
         /** SendLogList */
         SendLogList: {
@@ -7078,6 +7319,16 @@ export interface components {
              */
             url: string;
         };
+        /**
+         * SuggestionOut
+         * @description A next step the person can press. The objective stays on the server.
+         */
+        SuggestionOut: {
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+        };
         /** TailorIn */
         TailorIn: {
             /** Role */
@@ -7230,7 +7481,7 @@ export interface components {
              * Suggested Journey
              * @enum {string}
              */
-            suggested_journey: "job_seeker" | "founder" | "explore" | "meet_people";
+            suggested_journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general";
             fields: components["schemas"]["UnderstandFields"];
         };
         /** UnderstandRow */
@@ -11497,6 +11748,109 @@ export interface operations {
             };
         };
     };
+    start_live_search_api_discover_query_results_live_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSearchStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    poll_live_search_api_discover_query_results_live_search__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_results_api_discover_query_results_save_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveResultsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_queue_api_today_get: {
         parameters: {
             query?: never;
@@ -12405,6 +12759,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_research_overview_api_goals__goal_id__research_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_goal_research_api_goals__goal_id__research_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

@@ -139,3 +139,11 @@ describe("starterIntent", () => {
     expect(starterIntent("founder", "Sell to dentists")).toEqual({});
   });
 });
+
+describe("a goal that fits no path", () => {
+  it("is saved with what the person wrote", () => {
+    expect(starterIntent("general", "  find freelance design clients ")).toEqual({
+      what: "find freelance design clients",
+    });
+  });
+});

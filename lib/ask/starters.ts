@@ -21,6 +21,7 @@ export const ASK_STARTERS: Record<JourneyKey, string[]> = {
     "Who invests in this space?",
     "What did you find?",
   ],
+  general: ["What did you find?", "What should I look into next?", "Research this further"],
   meet_people: [
     "Who did you find for me?",
     "Find more people to meet",
