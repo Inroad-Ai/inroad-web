@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 
 import { OutcomeUndoNotice } from "../people/OutcomeUndoNotice";
 import type { OutcomeAction } from "../people/useOutcomeAction";
-import { Section } from "../v2/kit";
+import { Section } from "@/components/ui/kit";
 import { AbsenceNotice } from "./AbsenceNotice";
 import { PersonRow } from "./PersonRow";
 

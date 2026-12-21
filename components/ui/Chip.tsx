@@ -1,0 +1,23 @@
+import type { ButtonHTMLAttributes } from "react";
+
+/** A small pill button: filled when chosen, dashed when it only offers to add something. */
+export function Chip({
+  selected = false,
+  dashed = false,
+  className = "",
+  ...props
+}: { selected?: boolean; dashed?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const look = selected
+    ? "bg-ink text-on-ink"
+    : dashed
+      ? "border border-dashed border-line-strong text-ink-muted hover:text-ink"
+      : "border border-line-strong bg-surface text-ink hover:bg-surface-raised";
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      className={`inline-flex h-8 max-w-full items-center rounded-full px-3 text-sm font-sans-medium transition duration-fast ease-standard ${look} ${className}`}
+      {...props}
+    />
+  );
+}

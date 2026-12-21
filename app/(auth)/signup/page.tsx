@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 
-import { AuthForm } from "@/components/composed/auth/AuthForm";
+import { SignupAside } from "@/components/composed/auth/AuthAsides";
+import { AuthSplit } from "@/components/composed/auth/AuthSplit";
+import { AuthEntry } from "@/components/composed/auth/AuthEntry";
 
 export const metadata: Metadata = { title: "Create your account - Inroad" };
 
 export default function SignupPage() {
-  return <AuthForm mode="signup" />;
+  return (
+    <AuthSplit aside={<SignupAside />}>
+      <AuthEntry mode="signup" />
+    </AuthSplit>
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Backdrop + centered panel. Escape and a backdrop click both close it; the
@@ -34,7 +35,9 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  // Drawn at the body, not where it was written. A dialog opened from inside the sidebar would
+  // otherwise sit in the sidebar's stacking context and paint underneath the page.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50 p-4"
       onClick={onClose}
@@ -54,6 +57,7 @@ export function Modal({
         </h2>
         <div className="mt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

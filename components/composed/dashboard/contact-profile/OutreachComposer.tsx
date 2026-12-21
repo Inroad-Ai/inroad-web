@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { PersonDetail } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { Ic } from "../v2/kit";
+import { Ic } from "@/components/ui/kit";
 import type { UseOutreachDraftsResult } from "@/hooks/useOutreachDrafts";
 import { OutreachDrafts } from "./OutreachDrafts";
 

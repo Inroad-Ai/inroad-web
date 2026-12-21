@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 export type BadgeTone = "amber" | "teal" | "rose" | "neutral" | "success" | "warning";
 
 const TONES: Record<BadgeTone, { pill: string; dot: string }> = {
-  amber: { pill: "bg-signal-amber-subtle text-ink", dot: "bg-signal-amber" },
+  amber: { pill: "bg-signal-amber-subtle text-amber-ink", dot: "bg-signal-amber" },
   teal: { pill: "bg-signal-teal-subtle text-signal-teal", dot: "bg-current" },
   rose: { pill: "bg-muted-rose-subtle text-muted-rose", dot: "bg-current" },
   neutral: { pill: "bg-ink/5 text-ink-muted", dot: "bg-current" },

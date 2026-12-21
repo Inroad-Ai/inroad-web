@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { Notice } from "@/components/ui/Notice";
 
-import { Btn } from "../v2/kit";
+import { Btn } from "@/components/ui/kit";
 import { MissingProfileNotice } from "./MissingProfileNotice";
 import { useFindCompanies } from "./useFindCompanies";
 
