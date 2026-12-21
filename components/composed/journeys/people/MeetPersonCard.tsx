@@ -214,7 +214,7 @@ function Actions({ person, goalId }: { person: MeetPerson; goalId: string | unde
         <Menu
           label={`More for ${person.name}`}
           items={items}
-          size="icon"
+          size="compact"
           trigger={<span aria-hidden>⋯</span>}
         />
       </div>
@@ -267,7 +267,7 @@ export function MeetPersonCard({
           ) : null}
         </div>
         {band && person.fit != null ? (
-          <span className="mt-0.5 shrink-0">
+          <span className="flex h-8 shrink-0 items-center">
             <Badge tone={BAND_TONE[band]}>
               {FIT_BAND_LABEL[band]} · {person.fit}
             </Badge>

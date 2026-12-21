@@ -27,6 +27,7 @@ import {
   fewTitle,
   fitRows,
   fitSource,
+  arrivingPeople,
   foundSoFar,
   groupTitle,
   intentFrom,
@@ -186,6 +187,19 @@ describe("a running search", () => {
   it("shows who it found so far, and nothing once it ends", () => {
     expect(foundSoFar(run({ status: "running", people: FIVE.slice(0, 2) }))).toHaveLength(2);
     expect(foundSoFar(run())).toEqual([]);
+  });
+});
+
+describe("found so far after the page is opened again", () => {
+  const early = person("Sara Ali", { fit: null });
+  const running = run({ status: "running", people: [early] });
+
+  it("keeps an unscored find that the people list already holds", () => {
+    expect(arrivingPeople(running, [early])).toEqual([early]);
+  });
+
+  it("leaves out someone the list already has with a score", () => {
+    expect(arrivingPeople(running, [person("Sara Ali", { fit: 80 })])).toEqual([]);
   });
 });
 

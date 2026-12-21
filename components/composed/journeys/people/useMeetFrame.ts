@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import type { MeetPeopleRun, MeetPerson, MeetPreviewPerson } from "@/lib/api-client/meet-people";
 import { useFirstSearch, useMeetGoalPeople, useMeetPeopleSearch } from "@/lib/data/meet-people";
 import {
-  foundSoFar,
+  arrivingPeople,
   isRunning,
   previewPeople,
   uniquePeople,
@@ -49,9 +49,8 @@ export function useMeetFrame(goal: Goal): MeetFrame {
   );
 
   const run = search.status === "ready" ? search.data : null;
-  const known = new Set(everyone.map((person) => person.id));
   const view = viewOf(run);
-  const arriving = foundSoFar(run).filter((person) => !known.has(person.id));
+  const arriving = arrivingPeople(run, everyone);
   return {
     loading: search.status === "loading",
     error: search.status === "error" ? search.message : null,
