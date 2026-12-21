@@ -779,6 +779,22 @@ export async function fetchReviewQueue(
   return unwrap(result, OUTREACH_UNREACHABLE).items;
 }
 
+export type BatchApproveResult = components["schemas"]["BatchApproveOut"];
+
+/** Schedules the saved email of each person for one step (0 the first message), spread out so
+ * they do not leave in a burst. People the send guard refuses come back in `skipped`. */
+export async function approveBatch(
+  personIds: string[],
+  sequenceIndex: number,
+  accessToken: string,
+): Promise<BatchApproveResult> {
+  const result = await client.POST("/api/outreach/approve-batch", {
+    body: { person_ids: personIds, sequence_index: sequenceIndex },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 /** Queues a draft and returns its run (the one already in flight, if any);
  * poll getOutreachDraftRun for the drafts. Once it completes it replaces
  * whatever was at this sequence position, saved edits included.

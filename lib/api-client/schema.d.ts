@@ -4322,6 +4322,11 @@ export interface components {
          * @enum {string}
          */
         EmailStatus: "published" | "verified" | "accept_all" | "unverified" | "guessed" | "bounced" | "unknown";
+        /** EvidenceBadge */
+        EvidenceBadge: {
+            status: components["schemas"]["EvidenceStatus"];
+            strength?: components["schemas"]["Strength"] | null;
+        };
         /** EvidencePack */
         EvidencePack: {
             /**
@@ -5286,6 +5291,7 @@ export interface components {
             is_new: boolean;
             /** Sources */
             sources?: components["schemas"]["MeetSource"][];
+            evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /**
          * MeetPreviewPerson
@@ -6084,6 +6090,7 @@ export interface components {
             updated_at: string;
             /** Company Domain */
             company_domain: string;
+            evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /** PersonListResponse */
         PersonListResponse: {
@@ -7511,6 +7518,8 @@ export interface components {
             /** Daily Review Enabled */
             daily_review_enabled: boolean;
             sending_mode: components["schemas"]["SendingMode"];
+            /** Auto Follow Ups */
+            auto_follow_ups: boolean;
             routine: components["schemas"]["RoutineOut"];
         };
         /**
@@ -7524,6 +7533,8 @@ export interface components {
             /** Daily Review Enabled */
             daily_review_enabled?: boolean | null;
             sending_mode?: components["schemas"]["SendingMode"] | null;
+            /** Auto Follow Ups */
+            auto_follow_ups?: boolean | null;
             routine?: components["schemas"]["RoutineUpdate"] | null;
         };
         /** ValidationError */
@@ -7575,6 +7586,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /** WeeklyCompanyCount */
         WeeklyCompanyCount: {
