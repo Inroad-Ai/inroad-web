@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
-import { actionError, searchAgainWith } from "@/lib/data/meet-people";
+import { actionError, searchAgainWith, stopThenSearch } from "@/lib/data/meet-people";
 import {
   SEARCH_COUNT_NOTE,
   intentFrom,
@@ -16,12 +16,22 @@ import {
 import type { Goal } from "@/lib/workspace/types";
 
 import { BriefForm } from "./MeetBrief";
+import { RunningChoice } from "./RunningChoice";
 
 /** Change who, why, where or who to leave out, and search again. */
-export function BriefDialog({ goal, onClose }: { goal: Goal; onClose: () => void }) {
+export function BriefDialog({
+  goal,
+  running,
+  onClose,
+}: {
+  goal: Goal;
+  /** The search going on now, if one is. */
+  running: MeetPeopleRun | null;
+  onClose: () => void;
+}) {
   return (
     <Modal open onClose={onClose} title="Edit your search">
-      <BriefForm goal={goal} intent={intentFrom(goal.intent)} onDone={onClose} />
+      <BriefForm goal={goal} intent={intentFrom(goal.intent)} running={running} onDone={onClose} />
     </Modal>
   );
 }
@@ -32,11 +42,13 @@ type Option = NonNullable<MeetPeopleRun["refine_options"]>[number];
 export function RefineDialog({
   goal,
   options,
+  running,
   onClose,
   onEdit,
 }: {
   goal: Goal;
   options: Option[];
+  running: MeetPeopleRun | null;
   onClose: () => void;
   onEdit: () => void;
 }) {
@@ -44,12 +56,17 @@ export function RefineDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const confirm = async () => {
+  const confirm = async (keep?: boolean) => {
     if (!chosen) return;
     setBusy(true);
     setError(null);
+    const intent = refineIntent(intentFrom(goal.intent), chosen);
     try {
-      await searchAgainWith(goal.id, refineIntent(intentFrom(goal.intent), chosen));
+      if (running && keep !== undefined) {
+        await stopThenSearch(goal.id, running.run_id, keep, intent);
+      } else {
+        await searchAgainWith(goal.id, intent);
+      }
       onClose();
     } catch (caught) {
       setError(actionError(caught));
@@ -86,7 +103,17 @@ export function RefineDialog({
           ))}
         </ul>
       ) : null}
-      {chosen ? (
+      {chosen && running ? (
+        <div className="mt-4 rounded-md bg-surface-raised p-4">
+          <RunningChoice
+            running={running}
+            busy={busy}
+            onStop={(keep) => void confirm(keep)}
+            onWait={onClose}
+          />
+          {error ? <Notice className="mt-3">{error}</Notice> : null}
+        </div>
+      ) : chosen ? (
         <div className="mt-4 rounded-md bg-surface-raised p-4" role="group">
           <p className="text-sm text-ink-muted">{SEARCH_COUNT_NOTE}</p>
           <div className="mt-3 flex flex-wrap gap-2">

@@ -11,7 +11,8 @@ import type {
 } from "@/lib/api-client/meet-people";
 import type { LiveStep } from "@/components/composed/progress/LiveSteps";
 
-export type MeetView = "none" | "running" | "failed" | "needs_detail" | "too_few" | "ready";
+export type MeetView =
+  "none" | "running" | "failed" | "stopped" | "needs_detail" | "too_few" | "ready";
 
 /** Fewer than this after the widest round is shown as "too few". */
 export const FEW = 3;
@@ -56,6 +57,7 @@ export function viewOf(run: MeetPeopleRun | null): MeetView {
   if (!run) return "none";
   if (isRunning(run)) return "running";
   if (run.status === "failed") return "failed";
+  if (run.stop) return "stopped";
   if (run.needs_detail) return "needs_detail";
   return (run.people ?? []).length < FEW ? "too_few" : "ready";
 }
@@ -108,6 +110,17 @@ export function previewPeople(
   if (!isRunning(run)) return [];
   const taken = new Set(listed.map((person) => person.name.trim().toLowerCase()));
   return (run?.preview ?? []).filter((person) => !taken.has(person.name.trim().toLowerCase()));
+}
+
+/** Everyone this search has found so far, saved or only named, each once. */
+export function foundByRun(run: MeetPeopleRun | null): { name: string; line: string }[] {
+  const seen = new Set<string>();
+  return [...(run?.people ?? []), ...(run?.preview ?? [])].flatMap((person) => {
+    const name = person.name.trim().toLowerCase();
+    if (seen.has(name)) return [];
+    seen.add(name);
+    return [{ name: person.name, line: [person.title, person.org].filter(Boolean).join(" at ") }];
+  });
 }
 
 /** Finished, and everyone it found was already in the goal. */
@@ -581,7 +594,7 @@ export const refineIntent = (
 ): MeetIntent => ({ ...intent, who: option.who, where: option.where ?? [] });
 
 export const SEARCH_COUNT_NOTE =
-  "This counts as one of your 3 searches a day. People you already have stay in your list.";
+  "This counts as one of your searches for today. People you already have stay in your list.";
 
 /** Who to write to first: the best fits nobody has written to or turned down. */
 export function nextUp(people: MeetPerson[], n = 4): MeetPerson[] {
