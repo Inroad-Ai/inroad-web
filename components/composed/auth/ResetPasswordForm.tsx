@@ -8,8 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ApiError, resetPassword } from "@/lib/api-client/client";
-import { resolvePostAuthPath } from "@/lib/auth";
-import { storeTokens } from "@/lib/auth-native/browser";
+import { finishSignIn } from "@/lib/auth-flow";
 import { MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/password";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
@@ -43,8 +42,7 @@ export function ResetPasswordForm() {
     // sign in with.
     try {
       const tokens = await resetPassword(token, password);
-      storeTokens(tokens);
-      router.push(await resolvePostAuthPath(tokens.access_token));
+      router.push(await finishSignIn(tokens));
       router.refresh();
     } catch (resetError) {
       setError(

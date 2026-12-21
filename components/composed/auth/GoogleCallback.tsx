@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { resolvePostAuthPath } from "@/lib/auth";
-import { storeTokens } from "@/lib/auth-native/browser";
+import { finishSignIn } from "@/lib/auth-flow";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
@@ -40,12 +39,11 @@ export function GoogleCallback() {
       return;
     }
 
-    storeTokens({ access_token: accessToken, refresh_token: refreshToken, token_type: "bearer" });
     // Drop the tokens out of the address bar before anything else renders,
     // so they aren't sitting in history or on screen.
     window.history.replaceState(null, "", window.location.pathname);
 
-    resolvePostAuthPath(accessToken)
+    finishSignIn({ access_token: accessToken, refresh_token: refreshToken, token_type: "bearer" })
       .then((path) => {
         router.replace(path);
         router.refresh();

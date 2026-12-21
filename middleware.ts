@@ -10,11 +10,24 @@ import { verifyAccessToken } from "@/lib/auth-native/verify";
 
 const GATED_PREFIXES = [
   "/onboarding",
-  "/research",
-  "/settings",
-  "/profile",
-  "/companies",
   "/overview",
+  "/research",
+  "/opportunities",
+  "/companies",
+  "/contacts",
+  "/messages",
+  "/explore",
+  "/people",
+  "/moving",
+  "/primer",
+  "/saved",
+  "/product",
+  "/projects",
+  "/profile",
+  "/settings",
+  "/integrations",
+  "/notifications",
+  "/coach",
 ];
 
 export async function middleware(request: NextRequest) {

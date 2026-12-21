@@ -1,20 +1,14 @@
 /** Anchors for the landing page's sections, shared by the nav and footer. */
 export const SECTION_IDS = {
   top: "top",
-  story: "story",
-  afterStory: "after-story",
+  journeys: "journeys",
   how: "how",
-  features: "features",
-  stories: "stories",
-  pricing: "pricing",
+  trust: "trust",
   faq: "faq",
 } as const;
 
 export const NAV_LINKS = [
-  { label: "The story", id: SECTION_IDS.story },
+  { label: "Journeys", id: SECTION_IDS.journeys },
   { label: "How it works", id: SECTION_IDS.how },
-  { label: "Features", id: SECTION_IDS.features },
-  { label: "Stories", id: SECTION_IDS.stories },
-  { label: "Pricing", id: SECTION_IDS.pricing },
   { label: "FAQ", id: SECTION_IDS.faq },
 ] as const;

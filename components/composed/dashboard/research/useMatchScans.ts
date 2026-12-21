@@ -30,6 +30,7 @@ function failedRun(error: string, needsProfile = false): MatchRun {
     checked: 0,
     leftOut: [],
     notes: [],
+    suggestions: [],
     needsProfile,
   };
 }
@@ -132,6 +133,7 @@ export function useMatchScans() {
           checked: 0,
           leftOut: [],
           notes: [],
+          suggestions: [],
         },
         ...previous,
       ]);

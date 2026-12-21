@@ -18,7 +18,10 @@ const SUMMARY_DEPARTMENTS = 3;
 export function OpenRolesSection({ brief }: { brief: CompanyBrief }) {
   const { roles, board, careersUrl, momentum } = brief;
   const [expanded, setExpanded] = useState(roles.fitting === 0);
-  if (roles.listed === 0 && roles.fitting === 0 && !board && !careersUrl) return null;
+  // Roles that fit are listed above. The rest of the board is not relevant to
+  // this person, so it is not shown or counted.
+  if (roles.fitting > 0) return null;
+  if (roles.listed === 0 && !board && !careersUrl) return null;
 
   return (
     <DashboardPanel

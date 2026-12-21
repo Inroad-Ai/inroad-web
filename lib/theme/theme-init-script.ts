@@ -9,7 +9,7 @@ import {
 // Runs before first paint so the stored theme is in place before anything
 // renders. It repeats the resolve logic from resolve-theme.ts because it has
 // to be plain text; the constants are shared so the keys cannot drift. If
-// storage throws, nothing is set and tokens.css falls back to night.
+// storage throws, nothing is set and tokens.css falls back to light.
 export const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
 )});if(${JSON.stringify(THEME_PREFERENCES)}.indexOf(p)<0)p=${JSON.stringify(

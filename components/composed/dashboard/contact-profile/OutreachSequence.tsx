@@ -2,7 +2,7 @@ import type { OutreachDraft } from "@/lib/api-client/client";
 import { formatTimestamp } from "@/lib/format";
 import type { PersonDetail } from "@/lib/types";
 
-import { Ic } from "../v2/kit";
+import { Ic } from "@/components/ui/kit";
 
 interface Step {
   title: string;

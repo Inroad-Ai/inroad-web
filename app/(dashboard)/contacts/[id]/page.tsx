@@ -1,6 +1,5 @@
-import { ContactProfile } from "@/components/composed/dashboard/contact-profile/ContactProfile";
+import { PersonPage } from "@/components/composed/journeys/people/PersonPage";
 
-export default async function ContactProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <ContactProfile personId={id} />;
+export default function Page() {
+  return <PersonPage />;
 }

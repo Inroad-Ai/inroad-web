@@ -7,7 +7,7 @@ import type { CardState } from "@/lib/types";
 const STATES: Record<CardState, string> = {
   idle: "bg-ink/20",
   pending: "bg-signal-teal animate-pulse-dot",
-  done: "bg-signal-amber",
+  done: "bg-success",
   failed: "bg-muted-rose",
 };
 

@@ -6,13 +6,63 @@
 
 import type { MatchRunResult, Person, PersonOutcome } from "@/lib/types";
 
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 
 interface Json<T> {
   content: { "application/json": T };
 }
 
+/** The journeys a person can choose between at the end of onboarding. */
+export type JourneyId = "job_seeker" | "founder" | "explore" | "meet_people";
+
+export type PrefillRow = components["schemas"]["DraftRow"];
+export type OnboardingDraft = components["schemas"]["OnboardingDraftOut"];
+export type UnderstandResult = components["schemas"]["UnderstandOut"];
+export type UnderstandRow = components["schemas"]["UnderstandRow"];
+
+/** What the screens show of a goal. The API keeps a list of goals; the
+ * onboarding and sign-in screens only need the first one's text and journey. */
+export interface GoalOut {
+  text: string | null;
+  journey: JourneyId | null;
+}
+
+export interface HelperOut {
+  offer: string;
+  visible: boolean;
+}
+
+interface Detail {
+  detail: string;
+}
+
 interface PendingPaths {
+  "/api/auth/magic-link": {
+    post: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: { content: { "application/json": { email: string; mode: "signup" | "login" } } };
+      responses: { 200: Json<Detail & { status: "sent" | "exists" }> };
+    };
+  };
+  "/api/auth/magic-link/verify": {
+    post: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: { content: { "application/json": { token: string } } };
+      responses: { 200: Json<components["schemas"]["TokenPair"]> };
+    };
+  };
+  "/api/helpers/me": {
+    get: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody?: never;
+      responses: { 200: Json<HelperOut | null> };
+    };
+    put: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: { content: { "application/json": HelperOut } };
+      responses: { 200: Json<HelperOut> };
+    };
+  };
   "/api/companies/match": Omit<paths["/api/companies/match"], "get"> & {
     get: {
       parameters: { query?: { limit?: number }; header?: never; path?: never; cookie?: never };

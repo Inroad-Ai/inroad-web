@@ -36,7 +36,7 @@ export function ResearchSteps({ run }: { run: ResearchRun }) {
                       <CheckCircleIcon />
                     </span>
                   ) : state?.status === "running" ? (
-                    <span className="inline-flex text-signal-amber">
+                    <span className="inline-flex text-amber-ink">
                       <SpinnerIcon />
                     </span>
                   ) : (

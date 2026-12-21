@@ -4,7 +4,7 @@ import { OUTCOME_LABEL, suggestNoReply } from "@/lib/outcomes";
 import { PERSON_OUTCOMES, type Person, type PersonOutcome } from "@/lib/types";
 import { Menu } from "@/components/ui/Menu";
 
-import { Tag } from "../v2/kit";
+import { Tag } from "@/components/ui/kit";
 
 /** One-click ways to record how reaching someone went. `chips` lays the
  * options out as toggles; `menu` folds them into one button for dense rows.

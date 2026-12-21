@@ -11,7 +11,8 @@
 
 import { jwtVerify } from "jose";
 
-const secret = process.env.JWT_SECRET ? new TextEncoder().encode(process.env.JWT_SECRET) : null;
+const signingKey = process.env.JWT_SECRET;
+const secret = signingKey ? new TextEncoder().encode(signingKey) : null;
 
 export async function verifyAccessToken(token: string): Promise<string | null> {
   if (!secret) return null;

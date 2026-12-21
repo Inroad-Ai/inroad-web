@@ -9,9 +9,9 @@ import { useSettings } from "@/hooks/useSettings";
 // Total messages per channel = 1 initial + the follow-ups. Mirrors
 // FOLLOW_UP_COUNTS in app/schemas/settings.py.
 const CADENCE_OPTIONS: { value: FollowUpCadence; label: string; description: string }[] = [
-  { value: "light", label: "Light", description: "3 follow-ups, 4 emails total" },
-  { value: "standard", label: "Standard", description: "5 follow-ups, 6 emails total" },
-  { value: "aggressive", label: "Aggressive", description: "6 follow-ups, 7 emails total" },
+  { value: "light", label: "Light", description: "1 follow-up, 2 emails total" },
+  { value: "standard", label: "Standard", description: "2 follow-ups, 3 emails total" },
+  { value: "aggressive", label: "Aggressive", description: "3 follow-ups, 4 emails total" },
 ];
 
 /** Saves on click: there is no form around it and nothing else to confirm. */

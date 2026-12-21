@@ -13,6 +13,8 @@ export interface MatchRun {
   leftOut: { reason: string; count: number }[];
   /** Why the list may be incomplete (searches that did not answer). */
   notes: string[];
+  /** What to change on the profile when nothing fit. */
+  suggestions: string[];
   /** The scan never started because the account has no profile. */
   needsProfile?: boolean;
 }
@@ -38,6 +40,7 @@ export function fromResult(result: MatchRunResult): Partial<MatchRun> {
     checked: result.checked ?? 0,
     leftOut: result.left_out ?? [],
     notes: result.notes ?? [],
+    suggestions: result.suggestions ?? [],
   };
 }
 
