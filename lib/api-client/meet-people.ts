@@ -9,6 +9,7 @@ export type MeetPerson = components["schemas"]["MeetPerson"];
 export type MeetSource = components["schemas"]["MeetSource"];
 export type FitCheck = components["schemas"]["FitCheck"];
 export type MeetProgressStep = components["schemas"]["MeetProgressStep"];
+export type MeetPreviewPerson = components["schemas"]["MeetPreviewPerson"];
 export type MeetGoalPeople = components["schemas"]["MeetGoalPeople"];
 export type MeetSearchGroup = components["schemas"]["MeetSearchGroup"];
 

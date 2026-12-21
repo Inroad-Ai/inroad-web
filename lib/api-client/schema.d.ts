@@ -4649,6 +4649,8 @@ export interface components {
             error_code?: string | null;
             /** Progress */
             progress?: components["schemas"]["MeetProgressStep"][];
+            /** Preview */
+            preview?: components["schemas"]["MeetPreviewPerson"][];
             intent?: components["schemas"]["MeetRunIntent"] | null;
             /**
              * No New People
@@ -4702,6 +4704,23 @@ export interface components {
             is_new: boolean;
             /** Sources */
             sources?: components["schemas"]["MeetSource"][];
+        };
+        /**
+         * MeetPreviewPerson
+         * @description Someone a running search has found, before scoring and the email
+         *     lookup. Shown while the run goes on; the saved list replaces it.
+         */
+        MeetPreviewPerson: {
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
+            /** Place */
+            place?: string | null;
+            /** Source Url */
+            source_url?: string | null;
         };
         /**
          * MeetProgressStep

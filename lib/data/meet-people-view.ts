@@ -6,6 +6,7 @@ import type {
   MeetGoalPeople,
   MeetPeopleRun,
   MeetPerson,
+  MeetPreviewPerson,
   MeetSearchGroup,
 } from "@/lib/api-client/meet-people";
 import type { LiveStep } from "@/components/composed/progress/LiveSteps";
@@ -97,6 +98,17 @@ export const topPeople = (run: MeetPeopleRun | null, n = TOP): MeetPerson[] =>
 /** Found while the run goes on: shown before fit and emails are known. */
 export const foundSoFar = (run: MeetPeopleRun | null): MeetPerson[] =>
   isRunning(run) ? (run?.people ?? []) : [];
+
+/** People a running search has named that are not in a list yet, each name
+ * once. They are replaced by the saved list when the search ends. */
+export function previewPeople(
+  run: MeetPeopleRun | null,
+  listed: MeetPerson[],
+): MeetPreviewPerson[] {
+  if (!isRunning(run)) return [];
+  const taken = new Set(listed.map((person) => person.name.trim().toLowerCase()));
+  return (run?.preview ?? []).filter((person) => !taken.has(person.name.trim().toLowerCase()));
+}
 
 /** Finished, and everyone it found was already in the goal. */
 export const noNewPeople = (run: MeetPeopleRun | null): boolean =>
