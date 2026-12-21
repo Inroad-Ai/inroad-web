@@ -1142,6 +1142,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/outreach/approve-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Batch
+         * @description Schedules the saved email draft for each person, spread out from
+         *     `start_at`. People the send guard refuses come back in `skipped`.
+         */
+        post: operations["approve_batch_api_outreach_approve_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/outreach/approve-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Batch
+         * @description Schedules the saved email draft for each person, spread out from
+         *     `start_at`. People the send guard refuses come back in `skipped`.
+         */
+        post: operations["approve_batch_api_goals__goal_id__job_seeker_outreach_approve_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outreach/auto-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Auto Log
+         * @description What automatic sending did for this goal and why, newest first.
+         */
+        get: operations["list_auto_log_api_outreach_auto_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/outreach/auto-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Auto Log
+         * @description What automatic sending did for this goal and why, newest first.
+         */
+        get: operations["list_auto_log_api_goals__goal_id__job_seeker_outreach_auto_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}/outreach-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Evidence Pack */
+        get: operations["get_evidence_pack_api_people__person_id__outreach_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/people/{person_id}/outreach-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Evidence Pack */
+        get: operations["get_evidence_pack_api_goals__goal_id__job_seeker_people__person_id__outreach_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/signup": {
         parameters: {
             query?: never;
@@ -2025,6 +2141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/job-seeker/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Waiting */
+        get: operations["waiting_api_goals__goal_id__job_seeker_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/messages": {
         parameters: {
             query?: never;
@@ -2042,15 +2175,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/job-seeker/review": {
+    "/api/goals/{goal_id}/job-seeker/messages": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Waiting */
-        get: operations["waiting_api_goals__goal_id__job_seeker_review_get"];
+        /** Threads */
+        get: operations["threads_api_goals__goal_id__job_seeker_messages_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3064,6 +3197,50 @@ export interface components {
          * @enum {string}
          */
         Background: "resume" | "links" | "none";
+        /** BatchApproveIn */
+        BatchApproveIn: {
+            /** Person Ids */
+            person_ids: string[];
+            /**
+             * Sequence Index
+             * @default 0
+             */
+            sequence_index: number;
+            /** Start At */
+            start_at?: string | null;
+        };
+        /** BatchApproveOut */
+        BatchApproveOut: {
+            /** Scheduled */
+            scheduled: components["schemas"]["BatchSlot"][];
+            /** Skipped */
+            skipped: components["schemas"]["BatchSkipped"][];
+        };
+        /** BatchSkipped */
+        BatchSkipped: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** BatchSlot */
+        BatchSlot: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
+        };
         /** Body_parse_resume_api_resume_parse_post */
         Body_parse_resume_api_resume_parse_post: {
             /** File */
@@ -3734,6 +3911,13 @@ export interface components {
             email?: components["schemas"]["ContactEmail"] | null;
             /** Link */
             link?: string | null;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /**
+             * People Found
+             * @default false
+             */
+            people_found: boolean;
         };
         /** ContactEmail */
         ContactEmail: {
@@ -3808,6 +3992,8 @@ export interface components {
             proof: components["schemas"]["app__pipelines__founder_customers__schemas__founder__Proof"][];
             /** Found By */
             found_by?: string[];
+            /** Found With */
+            found_with?: components["schemas"]["FoundWith"][];
             /** Address */
             address?: string | null;
             /** Phone */
@@ -4023,6 +4209,22 @@ export interface components {
          * @enum {string}
          */
         EmailStatus: "published" | "verified" | "accept_all" | "unverified" | "guessed" | "bounced" | "unknown";
+        /** EvidencePack */
+        EvidencePack: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            status: components["schemas"]["EvidenceStatus"];
+            /** Facts */
+            facts?: components["schemas"]["Fact"][];
+        };
+        /**
+         * EvidenceStatus
+         * @enum {string}
+         */
+        EvidenceStatus: "ready" | "thin" | "needs_context";
         /** Exclude */
         Exclude: {
             /** Companies */
@@ -4035,6 +4237,29 @@ export interface components {
             /** Industry */
             industry: string;
         };
+        /** Fact */
+        Fact: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            kind: components["schemas"]["FactKind"];
+            /** Source Url */
+            source_url?: string | null;
+            /** Seen At */
+            seen_at?: string | null;
+            strength: components["schemas"]["Strength"];
+            /**
+             * Quotable
+             * @default true
+             */
+            quotable: boolean;
+        };
+        /**
+         * FactKind
+         * @enum {string}
+         */
+        FactKind: "work" | "bio" | "page" | "reason";
         /** FieldOut */
         FieldOut: {
             /** Key */
@@ -4050,7 +4275,7 @@ export interface components {
             specialties: string[];
             /** Asks Shifts */
             asks_shifts: boolean;
-            proof: components["schemas"]["app__pipelines__job_seeker__core__fields__Proof"];
+            proof: components["schemas"]["app__services__career_fields__Proof"];
         };
         /**
          * FitCheck
@@ -4097,6 +4322,16 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * FoundWith
+         * @description One source and the exact query or word that found a customer.
+         */
+        FoundWith: {
+            /** Source */
+            source: string;
+            /** Query */
+            query: string;
         };
         /** FounderContactEmailIn */
         FounderContactEmailIn: {
@@ -4972,10 +5207,66 @@ export interface components {
             /** Seen At */
             seen_at?: string | null;
         };
+        /** MessageEmail */
+        MessageEmail: {
+            /** Sequence Index */
+            sequence_index: number;
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body: string;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /** Send Error */
+            send_error?: string | null;
+            /** Gmail Thread Id */
+            gmail_thread_id?: string | null;
+        };
+        /** MessageList */
+        MessageList: {
+            /** Items */
+            items: components["schemas"]["MessageThread"][];
+            /** Sent Last 24H */
+            sent_last_24h: number;
+            /** Scheduled */
+            scheduled: number;
+        };
         /** MessageResponse */
         MessageResponse: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * MessageThread
+         * @description Everyone the person has written to, with each email in order.
+         */
+        MessageThread: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Person Title */
+            person_title?: string | null;
+            /** Person Email */
+            person_email?: string | null;
+            /** Company Name */
+            company_name?: string | null;
+            /** Stage */
+            stage: string;
+            /** Outcome */
+            outcome?: string | null;
+            /** Emails */
+            emails: components["schemas"]["MessageEmail"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** NewsItem */
         NewsItem: {
@@ -6291,6 +6582,11 @@ export interface components {
              * @default 0
              */
             not_a_fit: number;
+            /**
+             * Over The Limit
+             * @default 0
+             */
+            over_the_limit: number;
         };
         /** ResearchBatchIn */
         ResearchBatchIn: {
@@ -6403,62 +6699,6 @@ export interface components {
             /** Languages */
             languages?: components["schemas"]["LanguageEntry"][];
         };
-        /** MessageEmail */
-        MessageEmail: {
-            /** Sequence Index */
-            sequence_index: number;
-            /** Subject */
-            subject?: string | null;
-            /** Body */
-            body: string;
-            /** Sent At */
-            sent_at?: string | null;
-            /** Scheduled For */
-            scheduled_for?: string | null;
-            /** Send Error */
-            send_error?: string | null;
-            /** Gmail Thread Id */
-            gmail_thread_id?: string | null;
-        };
-        /** MessageList */
-        MessageList: {
-            /** Items */
-            items: components["schemas"]["MessageThread"][];
-            /** Sent Last 24H */
-            sent_last_24h: number;
-            /** Scheduled */
-            scheduled: number;
-        };
-        /**
-         * MessageThread
-         * @description Everyone the person has written to, with each email in order.
-         */
-        MessageThread: {
-            /**
-             * Person Id
-             * Format: uuid
-             */
-            person_id: string;
-            /** Person Name */
-            person_name: string;
-            /** Person Title */
-            person_title?: string | null;
-            /** Person Email */
-            person_email?: string | null;
-            /** Company Name */
-            company_name?: string | null;
-            /** Stage */
-            stage: string;
-            /** Outcome */
-            outcome?: string | null;
-            /** Emails */
-            emails: components["schemas"]["MessageEmail"][];
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
         /** ReviewQueue */
         ReviewQueue: {
             /** Items */
@@ -6544,6 +6784,31 @@ export interface components {
              */
             team_size: number;
         };
+        /** RoutineOut */
+        RoutineOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Hour */
+            hour: number;
+            /** Timezone */
+            timezone: string;
+            /** Daily Limit */
+            daily_limit: number;
+        };
+        /**
+         * RoutineUpdate
+         * @description Only the fields sent are changed.
+         */
+        RoutineUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Hour */
+            hour?: number | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Daily Limit */
+            daily_limit?: number | null;
+        };
         /** RunCreate */
         RunCreate: {
             /** Kind */
@@ -6593,11 +6858,44 @@ export interface components {
              */
             send_at: string;
         };
-        /** StopSearchIn */
-        StopSearchIn: {
-            /** Keep */
-            keep: boolean;
+        /** SendLogList */
+        SendLogList: {
+            /** Items */
+            items: components["schemas"]["SendLogOut"][];
+            /** Total */
+            total: number;
         };
+        /** SendLogOut */
+        SendLogOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Sequence Index */
+            sequence_index: number;
+            /** Action */
+            action: string;
+            /** Reason */
+            reason: string;
+            /** Send At */
+            send_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * SendingMode
+         * @enum {string}
+         */
+        SendingMode: "manual" | "automatic";
         /**
          * ShiftOption
          * @enum {string}
@@ -6751,6 +7049,18 @@ export interface components {
         StageUpdate: {
             stage: components["schemas"]["CompanyStage"];
         };
+        /** StopSearchIn */
+        StopSearchIn: {
+            /** Keep */
+            keep: boolean;
+        };
+        /**
+         * Strength
+         * @description 3 names a specific piece of work, 2 points at one without showing it,
+         *     1 is a generic bio or title line.
+         * @enum {integer}
+         */
+        Strength: 1 | 2 | 3;
         /** SuggestedSegment */
         SuggestedSegment: {
             /** Name */
@@ -6949,6 +7259,8 @@ export interface components {
             opportunity_alerts_enabled: boolean;
             /** Daily Review Enabled */
             daily_review_enabled: boolean;
+            sending_mode: components["schemas"]["SendingMode"];
+            routine: components["schemas"]["RoutineOut"];
         };
         /**
          * UserSettingsUpdate
@@ -6960,6 +7272,8 @@ export interface components {
             opportunity_alerts_enabled?: boolean | null;
             /** Daily Review Enabled */
             daily_review_enabled?: boolean | null;
+            sending_mode?: components["schemas"]["SendingMode"] | null;
+            routine?: components["schemas"]["RoutineUpdate"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -7089,7 +7403,7 @@ export interface components {
          * Proof
          * @enum {string}
          */
-        app__pipelines__job_seeker__core__fields__Proof: "github" | "portfolio" | "none";
+        app__services__career_fields__Proof: "github" | "portfolio" | "none";
     };
     responses: never;
     parameters: never;
@@ -9362,6 +9676,210 @@ export interface operations {
             };
         };
     };
+    approve_batch_api_outreach_approve_batch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchApproveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_batch_api_goals__goal_id__job_seeker_outreach_approve_batch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchApproveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_auto_log_api_outreach_auto_log_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendLogList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_auto_log_api_goals__goal_id__job_seeker_outreach_auto_log_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendLogList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_pack_api_people__person_id__outreach_evidence_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidencePack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_pack_api_goals__goal_id__job_seeker_people__person_id__outreach_evidence_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidencePack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     signup_api_auth_signup_post: {
         parameters: {
             query?: never;
@@ -11241,37 +11759,6 @@ export interface operations {
             };
         };
     };
-    threads_api_messages_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     waiting_api_review_get: {
         parameters: {
             query?: never;
@@ -11321,6 +11808,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    threads_api_messages_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    threads_api_goals__goal_id__job_seeker_messages_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageList"];
                 };
             };
             /** @description Validation Error */
@@ -13437,7 +13986,7 @@ export interface operations {
             };
         };
     };
-    get_search_api_goals__goal_id__meet_people_search__run_id__get: {
+    stop_search_api_goals__goal_id__meet_people_search__run_id__stop_post: {
         parameters: {
             query?: never;
             header?: {
@@ -13449,7 +13998,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopSearchIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -13471,7 +14024,7 @@ export interface operations {
             };
         };
     };
-    stop_search_api_goals__goal_id__meet_people_search__run_id__stop_post: {
+    get_search_api_goals__goal_id__meet_people_search__run_id__get: {
         parameters: {
             query?: never;
             header?: {
@@ -13483,11 +14036,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StopSearchIn"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

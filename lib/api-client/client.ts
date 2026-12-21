@@ -61,6 +61,7 @@ export type GmailDraft = components["schemas"]["GmailDraftOut"];
 export type GmailSend = components["schemas"]["GmailSendOut"];
 export type UserSettings = components["schemas"]["UserSettingsOut"];
 export type FollowUpCadence = components["schemas"]["FollowUpCadence"];
+export type SendingMode = components["schemas"]["SendingMode"];
 export type UserSettingsUpdate = components["schemas"]["UserSettingsUpdate"];
 export type Notification = components["schemas"]["NotificationOut"];
 export type NotificationPage = components["schemas"]["NotificationPage"];
@@ -2376,4 +2377,21 @@ export async function saveFounderContactEmail(
     headers: authHeaders(accessToken),
   });
   return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export type SendLogList = components["schemas"]["SendLogList"];
+export type SendLogEntry = components["schemas"]["SendLogOut"];
+
+/** What automatic sending did, newest first, with the reason for each decision. */
+export async function fetchAutoSendLog(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SendLogList> {
+  const result = await client.GET("/api/outreach/auto-log", {
+    params: { query: { limit: 20 } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE);
 }
