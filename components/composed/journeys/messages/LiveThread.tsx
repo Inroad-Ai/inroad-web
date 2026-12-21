@@ -10,7 +10,7 @@ import type { PersonOutcome } from "@/lib/types";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { invalidate } from "@/lib/data/use-live";
 
-import { LiveDraftEditor } from "./LiveDraftEditor";
+import { LivePersonEditor } from "./LivePersonEditor";
 
 const OUTCOMES: { value: PersonOutcome; label: string }[] = [
   { value: "bounced", label: "It bounced" },
@@ -41,7 +41,7 @@ export function LiveThread({ personId }: { personId: string }) {
 
   return (
     <div className="space-y-6">
-      <LiveDraftEditor personId={personId} />
+      <LivePersonEditor personId={personId} />
       <section className="border-t border-line pt-5">
         <h2 className="font-serif text-lg text-ink">How did it go?</h2>
         <div className="mt-3 flex flex-wrap gap-3">

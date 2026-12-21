@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
 import {
+  customerHref,
   customersCsv,
   customerStatus,
+  findCustomer,
   firstSignal,
   leftOut,
+  positionOf,
   segments,
   typeNamer,
   waysToReach,
@@ -121,4 +124,42 @@ it("counts customers and named buyers per segment, in the saved order", () => {
     { id: "a", customers: 2, buyers: 1 },
     { id: "b", customers: 1, buyers: 0 },
   ]);
+});
+
+describe("customer pages", () => {
+  const run = {
+    run_id: "run-2",
+    customers: [
+      customer({ rank: 3, name: "C" }),
+      customer({ rank: 1, name: "A" }),
+      customer({ rank: 2, name: "B" }),
+    ],
+  } as unknown as FounderRun;
+
+  it("makes an address that carries the run", () => {
+    expect(customerHref("run-2", 3)).toBe("/companies/customers/3?run=run-2");
+  });
+
+  it("finds the customer of the same run by rank", () => {
+    const found = findCustomer(run, "2", "run-2");
+    expect(found !== "replaced" && found.name).toBe("B");
+  });
+
+  it("says replaced for another run, a missing run, or a rank not in the list", () => {
+    expect(findCustomer(run, "2", "run-1")).toBe("replaced");
+    expect(findCustomer(run, "2", null)).toBe("replaced");
+    expect(findCustomer(run, "9", "run-2")).toBe("replaced");
+    expect(findCustomer(run, "two", "run-2")).toBe("replaced");
+  });
+
+  it("gives the neighbours in rank order, not list order", () => {
+    const [first, second, third] = [1, 2, 3].map((rank) => {
+      const found = findCustomer(run, String(rank), "run-2");
+      if (found === "replaced") throw new Error("missing");
+      return positionOf(run, found);
+    });
+    expect([first.place, first.previous, first.next?.name]).toEqual([1, null, "B"]);
+    expect([second.previous?.name, second.next?.name]).toEqual(["A", "C"]);
+    expect([third.place, third.total, third.next]).toEqual([3, 3, null]);
+  });
 });

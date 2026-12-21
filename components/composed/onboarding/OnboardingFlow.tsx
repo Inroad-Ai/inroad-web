@@ -18,6 +18,8 @@ import {
   saveOnboardingDraft,
   understandOnboarding,
   type CurrentUser,
+  type ProductReadRun,
+  type ProductSuggestion,
   type ProfileUpsert,
 } from "@/lib/api-client/client";
 import type {
@@ -27,7 +29,14 @@ import type {
   UnderstandResult,
 } from "@/lib/api-client/pending-paths";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { firstProductOf, startFirstWork } from "@/lib/data/founder";
+import {
+  firstProductOf,
+  saveFounderProduct,
+  startFirstWork,
+  startFounderSearch,
+  startReadMySite,
+  type ProductRef,
+} from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
 import {
   checkAnswers,
@@ -35,13 +44,24 @@ import {
   intentFromAnswers,
   type FirstProduct,
 } from "@/lib/founder/first-product";
-import { websiteFrom } from "@/lib/founder/product";
+import {
+  checkRequired,
+  formFrom,
+  intentFrom,
+  websiteFrom,
+  withDefaults,
+  type ProductForm,
+} from "@/lib/founder/product";
+import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 
 import { FOUNDER_STEPS, OnboardingFrame } from "./OnboardingFrame";
+import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
+import { StepCheckProduct } from "./StepCheckProduct";
 import { StepFound, splitFullName, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepProduct } from "./StepProduct";
+import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
 import { StepUnderstood } from "./StepUnderstood";
 
@@ -68,6 +88,14 @@ function splitName(name: string | null, email: string): [string, string] {
   return [parts[0] ?? "", parts.slice(1).join(" ")];
 }
 
+interface RowsStep {
+  target: ProductRef;
+  website: string;
+  found: ProductSuggestion | null;
+  form: ProductForm;
+  site: SiteRow[];
+}
+
 const hasFullName = (name: string | null) => splitFullName(name)[1] !== "";
 
 export function OnboardingFlow() {
@@ -84,6 +112,9 @@ export function OnboardingFlow() {
   const [ready, setReady] = useState(false);
   const [product, setProduct] = useState<FirstProduct | null>(null);
   const [checkProduct, setCheckProduct] = useState(false);
+  const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
+  const [rows, setRows] = useState<RowsStep | null>(null);
+  const [checkRows, setCheckRows] = useState(false);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
@@ -352,13 +383,55 @@ export function OnboardingFlow() {
       const website = answers.hasSite ? websiteFrom(answers.website) : null;
       try {
         const first = await firstProductOf(goalId);
-        if (first) await startFirstWork(first, website);
+        if (first) {
+          if (website) {
+            await startReadMySite(first, website);
+            setReading({ target: first, website });
+            return;
+          }
+          await startFirstWork(first, null);
+        }
       } catch {
         // Setup is saved; Home offers the same start again.
       }
       router.replace("/overview");
       router.refresh();
     }, "We could not finish your setup. Try again.");
+  }
+
+  function readDone(read: ProductReadRun | null) {
+    if (!reading) return;
+    const base = formFrom(intentFromAnswers(product ?? firstProduct(draft.goal, null)));
+    const found = read?.product ?? null;
+    setRows({
+      target: reading.target,
+      website: reading.website,
+      found,
+      form: found
+        ? fillFromSite(base, found, reading.website)
+        : { ...base, website: reading.website },
+      site: sourceRows(found, reading.website),
+    });
+    setReading(null);
+  }
+
+  async function startSearch() {
+    if (!rows) return;
+    setCheckRows(true);
+    if (Object.keys(checkRequired(rows.form)).length > 0) {
+      scrollToInvalid();
+      return;
+    }
+    await run(async () => {
+      await saveFounderProduct(rows.target, intentFrom(withDefaults(rows.form)));
+      await startFounderSearch(rows.target);
+      openHome();
+    }, "We could not start your search. Try again.");
+  }
+
+  function openHome() {
+    router.replace("/overview");
+    router.refresh();
   }
 
   async function finishHelper(offer: string | null, visible: boolean) {
@@ -516,6 +589,32 @@ export function OnboardingFlow() {
           busy={busy}
           error={error}
           onChoose={chooseJourney}
+        />
+      </OnboardingFrame>
+    );
+  }
+
+  if (reading) {
+    return (
+      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+        <StepReading target={reading.target} website={reading.website} onRead={readDone} />
+      </OnboardingFrame>
+    );
+  }
+
+  if (rows) {
+    return (
+      <OnboardingFrame step={5} total={FOUNDER_STEPS} width="wide">
+        <StepCheckProduct
+          website={rows.website}
+          found={rows.found}
+          form={rows.form}
+          site={rows.site}
+          checking={checkRows}
+          busy={busy}
+          error={error}
+          onChange={(patch) => setRows({ ...rows, form: { ...rows.form, ...patch } })}
+          onFind={() => void startSearch()}
         />
       </OnboardingFrame>
     );

@@ -1,61 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Button } from "@/components/ui/Button";
-import { Provenance } from "@/components/ui/Provenance";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderRun } from "@/lib/api-client/client";
-import { listDate } from "@/lib/founder/customers";
-import type { FounderIntent } from "@/lib/founder/product";
+import { customersOf } from "@/lib/founder/competitors";
+import { customerHref, listDate } from "@/lib/founder/customers";
 
 import { OutLink } from "./OutLink";
 import { SearchGate } from "./SearchGate";
 
-const FIRST = 4;
+const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-interface Column {
-  key: string;
-  name: string;
-  positioning: string;
-  website: string | null;
-  source: "told" | "public" | "inferred";
-}
-
-function columnsFor(run: FounderRun, product: FounderIntent, showAll: boolean): Column[] {
+/** One row per competitor: who they are and which of your customers their own pages list. */
+export function CompetitorsList({ run }: { run: FounderRun }) {
   const competitors = run.competitors ?? [];
-  const shown = showAll ? competitors : competitors.slice(0, FIRST);
-  return [
-    {
-      key: "you",
-      name: `${product.product?.name ?? run.product.name} (you)`,
-      positioning: product.product?.one_liner ?? "",
-      website: product.product?.website ?? null,
-      source: "told",
-    },
-    ...shown.map((competitor) => ({
-      key: competitor.website,
-      name: competitor.name,
-      positioning: competitor.about,
-      website: competitor.website,
-      source: "public" as const,
-    })),
-    {
-      key: "status-quo",
-      name: "Doing it by hand",
-      positioning: "What customers use today when they buy nothing.",
-      website: null,
-      source: "inferred",
-    },
-  ];
-}
-
-function Competitors({ run, product }: { run: FounderRun; product: FounderIntent }) {
-  const [showAll, setShowAll] = useState(false);
-  const competitors = run.competitors ?? [];
-  const columns = columnsFor(run, product, showAll);
+  const customers = run.customers ?? [];
   const readOn = listDate(run.finished_at ?? run.created_at);
 
   return (
@@ -67,70 +29,62 @@ function Competitors({ run, product }: { run: FounderRun; product: FounderIntent
       <p className="-mt-2 mb-5 text-sm">
         <TextLink href="/research">Back to Discover</TextLink>
       </p>
-      <div>
-        <div className="min-w-0">
-          {competitors.length === 0 ? (
-            <div className="mb-4">
-              <EmptyBlock title="No competitors found">
-                Check that your product&apos;s category uses the words a buyer would search for.
-              </EmptyBlock>
-            </div>
-          ) : null}
-          <div className="overflow-x-auto rounded-md border border-line">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="text-2xs uppercase tracking-wide text-ink-muted">
-                  <th className="px-4 py-2 font-sans-medium">
-                    <span className="sr-only">Row</span>
-                  </th>
-                  {columns.map((column) => (
-                    <th key={column.key} className="min-w-44 px-4 py-2 font-sans-medium">
-                      {column.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                <tr>
-                  <th className="px-4 py-3 align-top font-sans-semibold text-ink">Positioning</th>
-                  {columns.map((column) => (
-                    <td key={column.key} className="px-4 py-3 align-top text-ink">
-                      {column.positioning || <span className="text-ink-muted">Not found</span>}
-                      <div className="mt-2">
-                        <Provenance kind={column.source} />
-                      </div>
+      {competitors.length === 0 ? (
+        <EmptyBlock title="No competitors found">
+          Check that your product&apos;s category uses the words a buyer would search for.
+        </EmptyBlock>
+      ) : (
+        <div className="overflow-x-auto rounded-md border border-line">
+          <table className="w-full table-fixed text-left text-sm">
+            <thead className="text-2xs uppercase tracking-wide text-ink-muted">
+              <tr>
+                <th className="w-1/4 px-3 py-2 font-sans-medium">Competitor</th>
+                <th className="w-5/12 px-3 py-2 font-sans-medium">What they do</th>
+                <th className="w-1/3 px-3 py-2 font-sans-medium">Their customers we found</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {competitors.map((competitor) => {
+                const theirs = customersOf(competitor, customers);
+                return (
+                  <tr key={competitor.website}>
+                    <td className="px-3 py-3 align-top">
+                      <p className="break-words font-sans-semibold text-ink">{competitor.name}</p>
+                      <p className="mt-0.5 break-all text-xs text-ink-muted">
+                        <OutLink href={competitor.website}>{bare(competitor.website)}</OutLink>
+                      </p>
                     </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th className="px-4 py-3 align-top font-sans-semibold text-ink">Website</th>
-                  {columns.map((column) => (
-                    <td key={column.key} className="break-all px-4 py-3 align-top">
-                      {column.website ? (
-                        <OutLink href={column.website}>
-                          {column.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
-                        </OutLink>
+                    <td className="px-3 py-3 align-top text-ink-muted">
+                      {competitor.about || "Not found"}
+                    </td>
+                    <td className="px-3 py-3 align-top">
+                      {theirs.length > 0 ? (
+                        <>
+                          <p className="text-ink">{theirs.length}</p>
+                          <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                            {theirs.map((customer) => (
+                              <li key={customer.rank}>
+                                <Link
+                                  href={customerHref(run.run_id, customer.rank)}
+                                  className="underline underline-offset-4"
+                                >
+                                  {customer.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
                       ) : (
-                        <span className="text-ink-muted">None</span>
+                        <span className="text-ink-muted">No customers found on their pages.</span>
                       )}
                     </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          {competitors.length > FIRST ? (
-            <Button
-              className="mt-3"
-              size="sm"
-              variant="quiet"
-              onClick={() => setShowAll((current) => !current)}
-            >
-              {showAll ? "Show fewer" : `Show all ${competitors.length}`}
-            </Button>
-          ) : null}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -138,7 +92,7 @@ function Competitors({ run, product }: { run: FounderRun; product: FounderIntent
 export function LiveCompetitorsPage() {
   return (
     <SearchGate title="Competitors">
-      {({ run, product }) => <Competitors key={run.run_id} run={run} product={product} />}
+      {({ run }) => <CompetitorsList key={run.run_id} run={run} />}
     </SearchGate>
   );
 }

@@ -2841,6 +2841,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Contact
+         * @description Saves the customer as a person to write to. No message is written and
+         *     nothing is sent; asking again for the same customer returns the same one.
+         */
+        post: operations["start_contact_api_goals__goal_id__founder_products__product_id__outreach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contacts
+         * @description Every customer of the goal the founder started to write to, all
+         *     products, newest first.
+         */
+        get: operations["list_contacts_api_goals__goal_id__founder_outreach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Contact Email
+         * @description An address the founder typed: kept as unverified, so sending needs the
+         *     usual second click.
+         */
+        patch: operations["set_contact_email_api_goals__goal_id__founder_outreach__person_id__patch"];
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search": {
         parameters: {
             query?: never;
@@ -3713,6 +3776,22 @@ export interface components {
             phone?: string | null;
             contact: components["schemas"]["Contact"];
         };
+        /**
+         * CustomerSite
+         * @description What the customer's home page says, read when the first message is written.
+         */
+        CustomerSite: {
+            /** Url */
+            url: string;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Headings */
+            headings?: string[];
+            /** Text */
+            text?: string | null;
+        };
         /** CustomerType */
         CustomerType: {
             /** Id */
@@ -3980,6 +4059,70 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** FounderContactEmailIn */
+        FounderContactEmailIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** FounderContactIn */
+        FounderContactIn: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Rank */
+            rank: number;
+        };
+        /** FounderContactOut */
+        FounderContactOut: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Customer Key */
+            customer_key: string;
+            customer: components["schemas"]["Customer"];
+            /** Competitors */
+            competitors: components["schemas"]["ListingCompetitor"][];
+            site?: components["schemas"]["CustomerSite"] | null;
+            /** Named Buyer */
+            named_buyer: boolean;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Email Status */
+            email_status?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "replied" | "contacted" | "sent" | "scheduled" | "draft" | "none";
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /** Contacted At */
+            contacted_at?: string | null;
         };
         /**
          * FounderIntent
@@ -4463,6 +4606,25 @@ export interface components {
             url: string;
             /** Raw Text */
             raw_text: string;
+        };
+        /**
+         * ListingCompetitor
+         * @description A competitor whose own customer page lists the customer.
+         */
+        ListingCompetitor: {
+            /** Name */
+            name: string;
+            /** Website */
+            website: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /** Proof Url */
+            proof_url: string;
+            /** Quote */
+            quote: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -12917,6 +13079,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductReadRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_contact_api_goals__goal_id__founder_products__product_id__outreach_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contacts_api_goals__goal_id__founder_outreach_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderContactOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_contact_email_api_goals__goal_id__founder_outreach__person_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderContactEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderContactOut"];
                 };
             };
             /** @description Validation Error */

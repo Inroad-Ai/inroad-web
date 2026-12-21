@@ -10,6 +10,8 @@ const COUNTRIES = [...allCountries]
   .sort((left, right) => left.name.localeCompare(right.name));
 const NAMES = new Map<string, string>(COUNTRIES.map(({ name, code }) => [code, name]));
 
+export const countryName = (code: string): string => NAMES.get(code) ?? code;
+
 export function CountryPicker({
   id,
   selected,
