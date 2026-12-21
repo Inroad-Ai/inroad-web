@@ -25,6 +25,7 @@ import {
 import type { Goal } from "@/lib/workspace/types";
 
 import { BriefDialog, RefineDialog } from "./MeetDialogs";
+import { StopSearch } from "./StopSearch";
 import type { MeetFrame } from "./useMeetFrame";
 
 const DETAIL_CHIPS = ["Founders", "Engineers", "Designers", "Product managers", "Investors"];
@@ -54,6 +55,7 @@ export function GoalBar({ goal, frame }: { goal: Goal; frame: MeetFrame }) {
   const [asWide, setAsWide] = useState<string | null>(null);
   const action = useAction();
   const hasRun = frame.run !== null;
+  const running = frame.running ? frame.run : null;
 
   const more = () =>
     action.run(async () => {
@@ -114,11 +116,14 @@ export function GoalBar({ goal, frame }: { goal: Goal; frame: MeetFrame }) {
         </div>
       ) : null}
       {action.error ? <Notice className="mt-3">{action.error}</Notice> : null}
-      {dialog === "edit" ? <BriefDialog goal={goal} onClose={() => setDialog(null)} /> : null}
+      {dialog === "edit" ? (
+        <BriefDialog goal={goal} running={running} onClose={() => setDialog(null)} />
+      ) : null}
       {dialog === "refine" ? (
         <RefineDialog
           goal={goal}
           options={frame.run?.refine_options ?? []}
+          running={running}
           onClose={() => setDialog(null)}
           onEdit={() => setDialog("edit")}
         />
@@ -157,7 +162,15 @@ function Answer({
   );
 }
 
-function Strip({ title, children }: { title: string; children?: React.ReactNode }) {
+function Strip({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="rounded-md border border-line px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -165,6 +178,7 @@ function Strip({ title, children }: { title: string; children?: React.ReactNode 
         <p role="status" className="font-sans-semibold text-ink">
           {title}
         </p>
+        {action ? <div className="ml-auto">{action}</div> : null}
       </div>
       {children}
     </div>
@@ -211,8 +225,13 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
     const steps = progressSteps(run);
     const now = steps.find((step) => step.state === "running") ?? steps[steps.length - 1];
     const so = frame.arriving.length + frame.everyone.length;
+    const looking = frame.everyone.length ? "Looking for more people" : "Finding people";
     return (
-      <Strip title={frame.everyone.length ? "Looking for more people" : "Finding people"}>
+      <Strip
+        title={run.stop ? "Stopping the search" : looking}
+        action={run.stop ? null : <StopSearch goalId={goal.id} run={run} />}
+      >
+        {run.intent?.who ? <p className="mt-1 text-ink">Searching for {run.intent.who}</p> : null}
         <p className="mt-1 text-ink-muted">
           {now ? `${now.label}${now.detail ? `: ${now.detail}` : ""}. ` : ""}
           {so ? "People you already have stay in your list." : "People appear as they are found."}
@@ -240,6 +259,15 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
           Try again
         </Button>
         {action.error ? <Notice className="mt-3">{action.error}</Notice> : null}
+      </div>
+    );
+  }
+
+  if (view === "stopped" && run) {
+    return (
+      <div className="rounded-md border border-line px-4 py-3 text-sm">
+        <p className="font-sans-semibold text-ink">Search stopped</p>
+        {run.notes?.[0] ? <p className="mt-1 text-ink-muted">{run.notes[0]}</p> : null}
       </div>
     );
   }

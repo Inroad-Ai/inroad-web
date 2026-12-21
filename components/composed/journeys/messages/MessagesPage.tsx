@@ -137,6 +137,11 @@ function MessagesBody() {
                     </Link>
                     <p className="truncate text-sm text-ink-muted">{t.personRole}</p>
                     <p className="truncate text-sm text-ink">{t.subject}</p>
+                    {t.sendError ? (
+                      <p className={`text-xs ${t.scheduledFor ? "text-ink-muted" : "text-danger"}`}>
+                        {t.sendError}
+                      </p>
+                    ) : null}
                     {t.status === "Scheduled" && t.scheduledFor ? (
                       <p className="text-xs text-ink-muted">Goes out {when(t.scheduledFor)}</p>
                     ) : last ? (

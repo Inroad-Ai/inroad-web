@@ -38,6 +38,7 @@ import {
   shownNotes,
   topPeople,
   viewOf,
+  foundByRun,
   wayIn,
   widenIntent,
 } from "./meet-people-view";
@@ -81,6 +82,31 @@ function run(extra: Partial<MeetPeopleRun> = {}): MeetPeopleRun {
     ...extra,
   };
 }
+
+describe("a stopped search", () => {
+  it("says it was stopped, not that too few were found", () => {
+    expect(viewOf(run({ stop: "discard", people: [] }))).toBe("stopped");
+    expect(viewOf(run({ stop: "keep" }))).toBe("stopped");
+    expect(viewOf(run({ stop: "keep", status: "running" }))).toBe("running");
+  });
+
+  it("lists what the search has so far, saved or only named, once each", () => {
+    const [first] = FIVE;
+    const found = foundByRun(
+      run({
+        status: "running",
+        people: [first],
+        preview: [
+          { name: first.name.toUpperCase(), source_url: "https://x.io" },
+          { name: "New Person", title: "Engineer", org: "Acme", source_url: "https://x.io" },
+        ],
+      }),
+    );
+
+    expect(found.map((p) => p.name)).toEqual([first.name, "New Person"]);
+    expect(found[1].line).toBe("Engineer at Acme");
+  });
+});
 
 describe("viewOf", () => {
   it("is none before any search", () => {

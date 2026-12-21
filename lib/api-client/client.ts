@@ -1783,6 +1783,41 @@ export async function fetchMessages(
   return unwrap(result, "Could not reach your messages.");
 }
 
+export type DoNotContact = components["schemas"]["DoNotContactOut"];
+
+const DNC_UNREACHABLE = "Could not reach your never contact list.";
+
+/** Addresses and domains the API never sends to, from any goal. */
+export async function fetchDoNotContact(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<DoNotContact[]> {
+  const result = await client.GET("/api/do-not-contact", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, DNC_UNREACHABLE);
+}
+
+export async function addDoNotContact(
+  entry: components["schemas"]["DoNotContactIn"],
+  accessToken: string,
+): Promise<DoNotContact> {
+  const result = await client.POST("/api/do-not-contact", {
+    body: entry,
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, DNC_UNREACHABLE);
+}
+
+export async function removeDoNotContact(entryId: string, accessToken: string): Promise<void> {
+  const result = await client.DELETE("/api/do-not-contact/{entry_id}", {
+    params: { path: { entry_id: entryId } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.response.status !== 204) unwrap(result, DNC_UNREACHABLE);
+}
+
 const TODAY_UNREACHABLE = "Could not reach your Today list.";
 
 export async function fetchTodayQueue(

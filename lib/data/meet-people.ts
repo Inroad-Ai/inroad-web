@@ -15,6 +15,7 @@ import {
   fetchMeetGoalPeople,
   saveMeetGoal,
   startMeetPeopleSearch,
+  stopMeetPeopleSearch,
   type MeetGoalPeople,
   type MeetPeopleRun,
 } from "@/lib/api-client/meet-people";
@@ -130,6 +131,34 @@ export async function startNewMeetGoal(intent: MeetIntent): Promise<string> {
   const created = await createGoalRow("meet_people", goalTitle(intent.who), token, { ...intent });
   invalidate("goals");
   return created.id;
+}
+
+export async function stopSearch(goalId: string, runId: string, keep: boolean): Promise<void> {
+  await stopMeetPeopleSearch(goalId, runId, keep, await requireAccessToken());
+  invalidate(key(goalId));
+}
+
+const STOP_CHECK_MS = 1500;
+const STOP_GIVE_UP_MS = 90_000;
+
+/** Stops the running search, waits for it to end, then searches again with the
+ * new words. The goal is only changed once the old search is over. */
+export async function stopThenSearch(
+  goalId: string,
+  runId: string,
+  keep: boolean,
+  intent: MeetIntent,
+): Promise<void> {
+  await stopSearch(goalId, runId, keep);
+  const since = Date.now();
+  while (isRunning(await fetchLatestMeetPeopleSearch(goalId, await requireAccessToken()))) {
+    if (Date.now() - since > STOP_GIVE_UP_MS) {
+      throw new Error("The search is slow to stop. Try again in a moment.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, STOP_CHECK_MS));
+  }
+  invalidate(peopleKey(goalId));
+  await searchAgainWith(goalId, intent);
 }
 
 /** What to tell the person when an action failed: the rate limit in hours,

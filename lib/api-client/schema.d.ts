@@ -2972,6 +2972,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/meet-people/search/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Search
+         * @description Stops a running search, keeping or discarding what it found. It ends
+         *     within a few seconds; the run's `stop` says it was asked.
+         */
+        post: operations["stop_search_api_goals__goal_id__meet_people_search__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search/{run_id}": {
         parameters: {
             query?: never;
@@ -4831,6 +4852,8 @@ export interface components {
             /** Preview */
             preview?: components["schemas"]["MeetPreviewPerson"][];
             intent?: components["schemas"]["MeetRunIntent"] | null;
+            /** Stop */
+            stop?: ("keep" | "discard") | null;
             /**
              * No New People
              * @default false
@@ -5261,6 +5284,8 @@ export interface components {
             sent_at?: string | null;
             /** Scheduled For */
             scheduled_for?: string | null;
+            /** Send Error */
+            send_error?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -6390,6 +6415,8 @@ export interface components {
             sent_at?: string | null;
             /** Scheduled For */
             scheduled_for?: string | null;
+            /** Send Error */
+            send_error?: string | null;
             /** Gmail Thread Id */
             gmail_thread_id?: string | null;
         };
@@ -6565,6 +6592,11 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /** StopSearchIn */
+        StopSearchIn: {
+            /** Keep */
+            keep: boolean;
         };
         /**
          * ShiftOption
@@ -13418,6 +13450,44 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetPeopleRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_search_api_goals__goal_id__meet_people_search__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopSearchIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
