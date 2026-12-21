@@ -16,6 +16,8 @@ import {
   type Tone,
 } from "@/lib/workspace/messages";
 
+import { NeverContact } from "./NeverContact";
+
 const CADENCES: Cadence[] = ["Light", "Standard", "Aggressive"];
 const TONES: Tone[] = ["Warm", "Direct", "Formal"];
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -25,7 +27,6 @@ const hh = (n: number) => `${String(n).padStart(2, "0")}:00`;
 /** The Settings outreach section. Every change is saved as it is made. */
 export function OutreachSettings() {
   const [s, setS] = useOutreachSettings();
-  const [never, setNever] = useState("");
   const [saved, setSaved] = useState(false);
 
   const change = (patch: Partial<Settings>) => {
@@ -175,58 +176,10 @@ export function OutreachSettings() {
         </li>
       </ul>
 
-      <div>
-        <Field
-          label="Never contact"
-          htmlFor="o-never"
-          hint="Names or companies you do not want drafts for."
-        >
-          <div className="flex gap-2">
-            <Input
-              id="o-never"
-              value={never}
-              onChange={(e) => setNever(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && never.trim()) {
-                  change({ neverContact: [...s.neverContact, never.trim()] });
-                  setNever("");
-                }
-              }}
-            />
-            <Button
-              variant="quiet"
-              size="md"
-              disabled={!never.trim()}
-              onClick={() => {
-                change({ neverContact: [...s.neverContact, never.trim()] });
-                setNever("");
-              }}
-            >
-              Add
-            </Button>
-          </div>
-        </Field>
-        {s.neverContact.length > 0 ? (
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {s.neverContact.map((n) => (
-              <li
-                key={n}
-                className="flex items-center gap-2 rounded-md bg-ink/5 px-2.5 py-1 text-sm text-ink"
-              >
-                {n}
-                <button
-                  type="button"
-                  aria-label={`Remove ${n}`}
-                  className="text-ink-muted hover:text-ink"
-                  onClick={() => change({ neverContact: s.neverContact.filter((x) => x !== n) })}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+      <NeverContact
+        unsaved={s.neverContact}
+        onForget={(name) => change({ neverContact: s.neverContact.filter((x) => x !== name) })}
+      />
 
       {saved ? (
         <p role="status" className="text-sm text-success">
