@@ -59,7 +59,7 @@ function MessagesBody() {
           </Button>
         }
       >
-        Every message starts as a draft you approve. Replies and follow-ups show up here.
+        Every message starts as a draft. Replies and follow-ups show up here.
       </EmptyBlock>
     );
   }
@@ -210,7 +210,7 @@ export function MessagesPage() {
     <Screen>
       <PageTitle
         title="Messages"
-        sub="Sent means you approved it and it went out. A reply stops follow-ups."
+        sub="Sent means it went out from your Gmail. A reply stops follow-ups."
         actions={
           <Button href="/messages/new" size="sm">
             Write

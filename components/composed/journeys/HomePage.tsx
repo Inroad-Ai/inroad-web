@@ -148,7 +148,7 @@ function WaitingInReview() {
         </p>
         <p className="mt-1 text-sm text-ink-muted">
           To {names}
-          {count > 3 ? ` and ${count - 3} more` : ""}. Nothing is sent until you send it.
+          {count > 3 ? ` and ${count - 3} more` : ""}.
         </p>
       </div>
       <Button href="/messages/review" size="sm" className="shrink-0">

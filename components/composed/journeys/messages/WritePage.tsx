@@ -80,10 +80,7 @@ function WriteBody() {
 export function WritePage() {
   return (
     <Screen>
-      <PageTitle
-        title="Write"
-        sub="Drafts are yours to change. Nothing sends without your approval."
-      />
+      <PageTitle title="Write" sub="Drafts are yours to change." />
       <WriteBody />
     </Screen>
   );

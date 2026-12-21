@@ -277,9 +277,6 @@ function AnswerView({
               <Button size="sm" onClick={() => openWrite(block.approval.personId)}>
                 Open the draft
               </Button>
-              <span className="text-xs text-ink-muted">
-                You approve every message. Nothing is sent from here.
-              </span>
             </div>
           </div>
         ) : block.kind === "draft" ? (
