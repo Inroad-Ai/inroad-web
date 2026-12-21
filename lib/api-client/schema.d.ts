@@ -5284,6 +5284,8 @@ export interface components {
             sent_at?: string | null;
             /** Scheduled For */
             scheduled_for?: string | null;
+            /** Send Error */
+            send_error?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -6413,6 +6415,8 @@ export interface components {
             sent_at?: string | null;
             /** Scheduled For */
             scheduled_for?: string | null;
+            /** Send Error */
+            send_error?: string | null;
             /** Gmail Thread Id */
             gmail_thread_id?: string | null;
         };

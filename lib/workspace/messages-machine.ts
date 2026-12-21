@@ -41,6 +41,8 @@ export interface Thread {
   recipient?: string;
   /** When the next email in the thread goes out, if one is scheduled. */
   scheduledFor?: string;
+  /** Why a scheduled send did not go, or why its time moved. */
+  sendError?: string;
   /** The Gmail thread of the first email sent, to open the conversation there. */
   gmailThreadId?: string;
   /** When the last email went out. */

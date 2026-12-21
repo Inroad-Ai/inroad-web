@@ -81,6 +81,7 @@ function threadFrom(row: MessageThreadRow, why: Thread["sources"]): Thread | nul
     sequence: { max: base.sequence.max, sent: sent.length, active: sent.length > 0 },
     events,
     scheduledFor: waiting?.scheduled_for ?? undefined,
+    sendError: emails.find((e) => e.send_error)?.send_error ?? undefined,
     gmailThreadId: sent.find((e) => e.gmail_thread_id)?.gmail_thread_id ?? undefined,
     lastSentAt: lastSent?.sent_at ?? undefined,
   };
