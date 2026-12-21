@@ -1,5 +1,11 @@
-import { NotOpenYet } from "@/components/composed/screen/NotOpenYet";
+import { Suspense } from "react";
+
+import { LiveExplore } from "@/components/composed/journeys/explore/LiveExplore";
 
 export default function Page() {
-  return <NotOpenYet title="Explore" />;
+  return (
+    <Suspense>
+      <LiveExplore />
+    </Suspense>
+  );
 }
