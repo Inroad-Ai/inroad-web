@@ -24,7 +24,7 @@ const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   why: "Teaches Docker",
   rank: 1,
   proof: [{ quote: 'We "love" labs', url: "https://acme.test/jobs" }],
-  contact: { route: "none" },
+  contact: { route: "none", people_found: false },
   ...change,
 });
 
@@ -37,6 +37,7 @@ describe("waysToReach", () => {
           route: "email",
           email: { value: "sam@acme.test", status: "risky", shared_inbox: false },
           link: "https://acme.test/contact",
+          people_found: false,
         },
       }),
     );
@@ -95,9 +96,9 @@ const buyer = {
 describe("customerStatus", () => {
   it("asks to find a buyer when nobody is named", () => {
     expect(customerStatus(customer())).toBe("Find buyer");
-    expect(customerStatus(customer({ contact: { route: "none", person: buyer } }))).toBe(
-      "Researched",
-    );
+    expect(
+      customerStatus(customer({ contact: { route: "none", person: buyer, people_found: false } })),
+    ).toBe("Researched");
   });
 });
 
@@ -117,7 +118,10 @@ describe("firstSignal", () => {
 it("counts customers and named buyers per segment, in the saved order", () => {
   const list = [
     customer({ customer_type: "b" }),
-    customer({ customer_type: "a", contact: { route: "none", person: buyer } }),
+    customer({
+      customer_type: "a",
+      contact: { route: "none", person: buyer, people_found: false },
+    }),
     customer({ customer_type: "a" }),
   ];
   expect(segments(list, ["a", "b"])).toEqual([
