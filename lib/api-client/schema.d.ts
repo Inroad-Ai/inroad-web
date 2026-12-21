@@ -1988,57 +1988,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/discover/query-results/live-search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Live Search */
-        post: operations["start_live_search_api_discover_query_results_live_search_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/discover/query-results/live-search/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Poll Live Search */
-        get: operations["poll_live_search_api_discover_query_results_live_search__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/discover/query-results/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Results */
-        post: operations["save_results_api_discover_query_results_save_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/today": {
         parameters: {
             query?: never;
@@ -3251,24 +3200,6 @@ export interface components {
             } | null;
         };
         /**
-         * AvailableFilters
-         * @description What the shown results offer to filter by, so the page needs no guess.
-         */
-        AvailableFilters: {
-            /** Locations */
-            locations?: string[];
-            /** Skills Found */
-            skills_found?: string[];
-            /** Seniority Levels */
-            seniority_levels?: string[];
-            /** Work Modes */
-            work_modes?: string[];
-            /** Date Range Start */
-            date_range_start?: string | null;
-            /** Date Range End */
-            date_range_end?: string | null;
-        };
-        /**
          * BackerOut
          * @description An investor whose own portfolio page lists the company.
          */
@@ -4140,11 +4071,6 @@ export interface components {
             slug: string;
             /** Limit */
             limit?: number | null;
-            /**
-             * Refresh
-             * @default false
-             */
-            refresh: boolean;
         };
         /** DiscoverQueryResultsOut */
         DiscoverQueryResultsOut: {
@@ -4162,14 +4088,6 @@ export interface components {
             truncated: boolean;
             /** Items */
             items: components["schemas"]["DiscoverResultItem"][];
-            available_filters?: components["schemas"]["AvailableFilters"] | null;
-            /**
-             * Cached
-             * @default false
-             */
-            cached: boolean;
-            /** Cached At */
-            cached_at?: string | null;
         };
         /** DiscoverResultItem */
         DiscoverResultItem: {
@@ -4198,19 +4116,6 @@ export interface components {
             reasons: string[];
             /** Signal Count */
             signal_count: number;
-            /** Posting City */
-            posting_city?: string | null;
-            /** Posting Country */
-            posting_country?: string | null;
-            /** Workplace Type */
-            workplace_type?: string | null;
-            /** Seniority */
-            seniority?: string | null;
-            /** Posting Date */
-            posting_date?: string | null;
-            /** Matched Skills */
-            matched_skills?: string[];
-            score_breakdown?: components["schemas"]["ScoreBreakdown"] | null;
         };
         /** DoNotContactIn */
         DoNotContactIn: {
@@ -5025,29 +4930,6 @@ export interface components {
             proof_url: string;
             /** Quote */
             quote: string;
-        };
-        /** LiveSearchIn */
-        LiveSearchIn: {
-            /** Slug */
-            slug: string;
-        };
-        /** LiveSearchOut */
-        LiveSearchOut: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "searching" | "done" | "failed" | "not_found";
-            /** Items */
-            items?: components["schemas"]["DiscoverResultItem"][];
-        };
-        /** LiveSearchStarted */
-        LiveSearchStarted: {
-            /**
-             * Run Id
-             * Format: uuid
-             */
-            run_id: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -7051,38 +6933,6 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
-        /** SaveResultItem */
-        SaveResultItem: {
-            /** Domain */
-            domain: string;
-            /** Title */
-            title?: string | null;
-            /** Url */
-            url?: string | null;
-            /** Fit Score */
-            fit_score?: number | null;
-            /** Fit Reasons */
-            fit_reasons?: string[];
-        };
-        /** SaveResultsIn */
-        SaveResultsIn: {
-            /** Items */
-            items: components["schemas"]["SaveResultItem"][];
-            /**
-             * Research
-             * @default false
-             */
-            research: boolean;
-        };
-        /** SaveResultsOut */
-        SaveResultsOut: {
-            /** Saved */
-            saved: number;
-            /** Already Saved */
-            already_saved: number;
-            /** Researching */
-            researching: boolean;
-        };
         /** ScheduleSendIn */
         ScheduleSendIn: {
             /**
@@ -7090,21 +6940,6 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
-        };
-        /** ScoreBreakdown */
-        ScoreBreakdown: {
-            /** Role Score */
-            role_score: number;
-            /** Skill Score */
-            skill_score: number;
-            /** Freshness Score */
-            freshness_score: number;
-            /** Role Detail */
-            role_detail: string;
-            /** Skills Detail */
-            skills_detail: string;
-            /** Freshness Detail */
-            freshness_detail: string;
         };
         /** SendLogList */
         SendLogList: {
@@ -11747,109 +11582,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverQueryResultsOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_live_search_api_discover_query_results_live_search_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LiveSearchIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LiveSearchStarted"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    poll_live_search_api_discover_query_results_live_search__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LiveSearchOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    save_results_api_discover_query_results_save_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveResultsIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SaveResultsOut"];
                 };
             };
             /** @description Validation Error */
