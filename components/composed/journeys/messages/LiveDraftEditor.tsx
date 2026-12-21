@@ -279,6 +279,11 @@ export function LiveDraftEditor({
                 This sends from your own Gmail to {address}. It cannot be unsent.
               </p>
             ) : null}
+            {draft.sendError ? (
+              <Notice tone={draft.scheduledFor ? "neutral" : "error"} boxed>
+                {draft.sendError}
+              </Notice>
+            ) : null}
             {!actions && !sent && address ? (
               <SendLater
                 scheduledFor={draft.scheduledFor}
