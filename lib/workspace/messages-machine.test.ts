@@ -127,7 +127,10 @@ describe("message state machine", () => {
   });
 
   it("filters threads", () => {
-    expect(matchesFilter(sent(), "Waiting")).toBe(true);
+    expect(matchesFilter(sent(), "Sent")).toBe(true);
+    expect(matchesFilter(base(), "Sent")).toBe(false);
+    expect(matchesFilter({ ...base(), status: "Scheduled" }, "Scheduled")).toBe(true);
+    expect(matchesFilter(sent(), "Scheduled")).toBe(false);
     expect(matchesFilter(reply(sent()), "Replied")).toBe(true);
     expect(matchesFilter(submitForReview(base()), "Needs you")).toBe(true);
     expect(matchesFilter(sent(), "Needs you")).toBe(false);

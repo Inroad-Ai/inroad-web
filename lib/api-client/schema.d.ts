@@ -2025,6 +2025,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threads */
+        get: operations["threads_api_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/job-seeker/review": {
         parameters: {
             query?: never;
@@ -6360,6 +6377,60 @@ export interface components {
             certificates?: components["schemas"]["CertificateEntry"][];
             /** Languages */
             languages?: components["schemas"]["LanguageEntry"][];
+        };
+        /** MessageEmail */
+        MessageEmail: {
+            /** Sequence Index */
+            sequence_index: number;
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body: string;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /** Gmail Thread Id */
+            gmail_thread_id?: string | null;
+        };
+        /** MessageList */
+        MessageList: {
+            /** Items */
+            items: components["schemas"]["MessageThread"][];
+            /** Sent Last 24H */
+            sent_last_24h: number;
+            /** Scheduled */
+            scheduled: number;
+        };
+        /**
+         * MessageThread
+         * @description Everyone the person has written to, with each email in order.
+         */
+        MessageThread: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Person Title */
+            person_title?: string | null;
+            /** Person Email */
+            person_email?: string | null;
+            /** Company Name */
+            company_name?: string | null;
+            /** Stage */
+            stage: string;
+            /** Outcome */
+            outcome?: string | null;
+            /** Emails */
+            emails: components["schemas"]["MessageEmail"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** ReviewQueue */
         ReviewQueue: {
@@ -11126,6 +11197,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    threads_api_messages_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageList"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -80,6 +80,14 @@ function emailOf(rows: OutreachDraft[], sequence: number): EmailDraft | null {
     : null;
 }
 
+/** The Messages list, Review and Home read the same emails; any change reloads them. */
+function refreshLists(): void {
+  invalidate("threads");
+  invalidate("review");
+  invalidate("today");
+  invalidate("founder-contacts");
+}
+
 /** One person's email draft at one sequence position, in the real API. */
 export function useEmailDraft(personId: string, sequence = 0) {
   const [phase, setPhase] = useState<DraftPhase>("loading");
@@ -132,7 +140,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
           setSteps((result.steps ?? []).map((s) => ({ ...s, detail: s.detail ?? null })));
           if (result.status === "completed") {
             await load();
-            invalidate("founder-contacts");
+            refreshLists();
             setPhase("idle");
             return;
           }
@@ -163,8 +171,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
         const token = await requireAccessToken();
         await saveOutreachDraft(personId, "email", sequence, next, token);
         await load();
-        invalidate("threads");
-        invalidate("founder-contacts");
+        refreshLists();
         setPhase("idle");
         return true;
       } catch (e) {
@@ -214,8 +221,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
       }
       invalidate("compan");
       invalidate("people");
-      invalidate("threads");
-      invalidate("founder-contacts");
+      refreshLists();
       setPhase("idle");
       return true;
     },
@@ -228,7 +234,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
       try {
         await scheduleOutreachEmail(personId, sequence, sendAt, await requireAccessToken());
         await load();
-        invalidate("founder-contacts");
+        refreshLists();
         return true;
       } catch (e) {
         setError(sendErrorText(e));
@@ -243,6 +249,7 @@ export function useEmailDraft(personId: string, sequence = 0) {
     try {
       await cancelScheduledEmail(personId, sequence, await requireAccessToken());
       await load();
+      refreshLists();
     } catch (e) {
       setError(sendErrorText(e));
     }

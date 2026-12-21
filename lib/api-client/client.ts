@@ -1774,6 +1774,21 @@ export interface TodayQueue {
 }
 export type TodayKind = components["schemas"]["TodayKind"];
 
+export type MessageList = components["schemas"]["MessageList"];
+export type MessageThreadRow = components["schemas"]["MessageThread"];
+
+/** Every email thread of the selected goal: drafted, scheduled, sent, replied. */
+export async function fetchMessages(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MessageList> {
+  const result = await client.GET("/api/messages", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, "Could not reach your messages.");
+}
+
 const TODAY_UNREACHABLE = "Could not reach your Today list.";
 
 export async function fetchTodayQueue(
