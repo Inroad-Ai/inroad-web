@@ -151,7 +151,7 @@ export function SettingsPanel() {
             <DashboardPanel
               id="daily-review"
               title="Daily review"
-              description="Once a day, Inroad works through your goals: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Everything waits for you in Ask Inroad and Review. Nothing is sent without your approval."
+              description="Once a day, Inroad works through your goals: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Drafts appear in Ask Inroad and Review. Follow-ups wait for you; first messages follow your sending mode, under Outreach."
             >
               <DailyReviewToggle />
             </DashboardPanel>

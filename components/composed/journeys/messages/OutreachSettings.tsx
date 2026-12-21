@@ -158,15 +158,6 @@ export function OutreachSettings() {
       <ul className="divide-y divide-line rounded-md border border-line">
         <li className="flex items-center justify-between gap-4 px-4 py-3">
           <span className="text-sm text-ink">
-            Approve every message
-            <span className="block text-xs text-ink-muted">
-              Always on. Nothing sends without you.
-            </span>
-          </span>
-          <Switch checked disabled label="Approve every message" onChange={() => undefined} />
-        </li>
-        <li className="flex items-center justify-between gap-4 px-4 py-3">
-          <span className="text-sm text-ink">
             Stop on reply
             <span className="block text-xs text-ink-muted">
               Always on. A reply ends follow-ups.
