@@ -7,22 +7,19 @@ import { Button } from "@/components/ui/Button";
 import { previewProject } from "@/lib/api-client/client";
 import { askGoalId } from "@/lib/ask/live";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { dataSource } from "@/lib/data/flags";
 import { planFor } from "@/lib/projects/projects";
 import { useGoals } from "@/lib/workspace/goals";
 import type { JourneyKey } from "@/lib/workspace/types";
 
-const LIVE = dataSource("ask") === "live";
-
 type Row = { id: string; label: string; asks: boolean };
 
-/** The real plan from inroad-agents in live mode (null while it loads or if it fails). */
+/** The real plan from inroad-agents (null while it loads or if it fails). */
 function useLivePlan(sentence: string | undefined): Row[] | null {
   const { active } = useGoals();
   const goalId = askGoalId(active?.id);
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => {
-    if (!LIVE || !sentence || !goalId) return;
+    if (!sentence || !goalId) return;
     let stale = false;
     void (async () => {
       const token = await ensureValidAccessToken();
@@ -46,7 +43,7 @@ export function PlanCard({
   runLabel = "Run it",
 }: {
   journey: JourneyKey;
-  /** What the person asked for; in live mode the plan is made for it. */
+  /** What the person asked for; the plan is made for it. */
   sentence?: string;
   onRun: () => void;
   onCancel?: () => void;
@@ -56,7 +53,6 @@ export function PlanCard({
   const sample = planFor(journey);
   const steps: Row[] =
     livePlan ?? sample.map((s) => ({ id: s.id, label: s.label, asks: s.permission !== "free" }));
-  const seconds = sample.reduce((sum, s) => sum + s.seconds, 0);
   return (
     <div className="rounded-md border border-line-strong bg-surface p-4">
       <p className="text-sm font-sans-semibold text-ink">Here is what I would do</p>
@@ -74,8 +70,7 @@ export function PlanCard({
         ))}
       </ol>
       <p className="mt-3 text-xs text-ink-muted">
-        {LIVE ? "It runs in the background." : `About ${seconds} seconds in test mode.`} Nothing is
-        sent. Every message waits for your approval.
+        It runs in the background. Nothing is sent. Every message waits for your approval.
       </p>
       <div className="mt-3 flex gap-2">
         <Button size="sm" onClick={onRun}>

@@ -10,7 +10,6 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
-import { dataSource } from "@/lib/data/flags";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { usePeople } from "@/lib/data/people";
 import { useGoals } from "@/lib/workspace/goals";
@@ -64,10 +63,7 @@ export function LiveDraftEditor({
   const people = usePeople();
   const review = useLiveReview();
   const { active } = useGoals();
-  const meetGoalId =
-    active?.journey === "meet_people" && dataSource("meetPeople") === "live"
-      ? active.id
-      : undefined;
+  const meetGoalId = active?.journey === "meet_people" ? active.id : undefined;
   const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
   const waiting = review.items.find((d) => d.person_id === personId);
   const person: Recipient | undefined =

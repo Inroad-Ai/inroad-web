@@ -4,13 +4,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { Avatar } from "@/components/ui/Avatar";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { progressOf, runAction, STATUS_LABEL, type StepState } from "@/lib/projects/projects";
-import { ALL_COMPANIES, suggestedPeopleFor } from "@/lib/workspace/fixtures";
 
 import { STATUS_TONE } from "./ProjectsPage";
 import { RouteLine } from "./RouteLine";
@@ -47,21 +45,12 @@ function RunBody() {
 
   const progress = progressOf(project, now);
   const live = project.live;
-  const people = live ? [] : suggestedPeopleFor(project.journey).slice(0, 3);
-  const companies = live
-    ? live.companies
-    : ALL_COMPANIES.filter((c) => c.context !== "competitor").slice(0, 5);
-  const counts = live
-    ? {
-        companies: live.companies.length,
-        people: live.companies.filter((c) => c.has_contact).length,
-        drafts: live.companies.filter((c) => c.drafted).length,
-      }
-    : {
-        companies: progress.steps[0].state === "done" ? companies.length : 0,
-        people: progress.steps[2]?.state === "done" ? people.length : 0,
-        drafts: progress.status === "waiting" || progress.status === "done" ? people.length : 0,
-      };
+  const companies = live?.companies ?? [];
+  const counts = {
+    companies: companies.length,
+    people: companies.filter((c) => c.has_contact).length,
+    drafts: companies.filter((c) => c.drafted).length,
+  };
   const waiting = progress.status === "waiting";
   const action = runAction(progress.status, project.paused);
   const stoppedNote = progress.status === "failed" ? live?.note : null;
@@ -113,25 +102,6 @@ function RunBody() {
           <p className="mt-1 text-sm text-ink-muted">
             {counts.drafts} drafts are ready in Review. Nothing is sent until you press Send there.
           </p>
-          {people.length ? (
-            <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface">
-              {people.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                  <Avatar name={p.name} size="sm" />
-                  <span className="flex-1">
-                    <span className="font-sans-semibold text-ink">{p.name}</span>
-                    <span className="text-ink-muted">, {p.headline}</span>
-                  </span>
-                  <Link
-                    href={`/messages/new?person=${p.id}`}
-                    className="text-xs text-ink underline underline-offset-4"
-                  >
-                    Read draft
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
           <div className="mt-3 flex gap-2">
             <Button size="sm" onClick={() => approve(project)}>
               Approve drafts
@@ -194,31 +164,25 @@ function RunBody() {
               </div>
             ))}
           </dl>
-          {live ? (
-            <>
-              {live.note ? <p className="mt-2 text-sm text-ink">{live.note}</p> : null}
-              {live.companies.length ? (
-                <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface text-sm">
-                  {live.companies.map((c) => (
-                    <li key={c.domain} className="flex items-center gap-2 px-3 py-2">
-                      <span className="flex-1 text-ink">{c.name || c.domain}</span>
-                      <span className="text-xs text-ink-muted">
-                        {c.drafted
-                          ? "Draft ready"
-                          : c.has_contact
-                            ? "Person found"
-                            : c.researched
-                              ? "Researched"
-                              : "Found"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </>
-          ) : (
-            <p className="mt-2 text-xs text-ink-muted">Test mode: counts come from sample data.</p>
-          )}
+          {live?.note ? <p className="mt-2 text-sm text-ink">{live.note}</p> : null}
+          {companies.length ? (
+            <ul className="mt-3 divide-y divide-line rounded-md border border-line bg-surface text-sm">
+              {companies.map((c) => (
+                <li key={c.domain} className="flex items-center gap-2 px-3 py-2">
+                  <span className="flex-1 text-ink">{c.name || c.domain}</span>
+                  <span className="text-xs text-ink-muted">
+                    {c.drafted
+                      ? "Draft ready"
+                      : c.has_contact
+                        ? "Person found"
+                        : c.researched
+                          ? "Researched"
+                          : "Found"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {progress.status === "done" ? (
             <p role="status" className="mt-4 text-sm text-ink">
               Drafts approved. Send them from{" "}
@@ -236,7 +200,7 @@ function RunBody() {
 
 export function ProjectRunPage() {
   return (
-    <Screen what="this project">
+    <Screen>
       <RunBody />
     </Screen>
   );

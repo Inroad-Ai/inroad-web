@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   HiringTab,
@@ -21,15 +21,12 @@ import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Menu } from "@/components/ui/Menu";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Tabs } from "@/components/ui/Tabs";
 import { dateOf } from "@/lib/workspace/dates";
 import { useCompany } from "@/lib/data/companies";
-import { dataSource } from "@/lib/data/flags";
 import { usePeople } from "@/lib/data/people";
 import { useResearchRefresh } from "@/lib/data/research";
-import { JS_KEYS, STAGES, researchedDaysAgo, rolesFor } from "@/lib/workspace/jobseeker-state";
-import { useUserState } from "@/lib/workspace/store";
+import { STAGES, researchedDaysAgo, rolesFor } from "@/lib/workspace/jobseeker-state";
 import type { Company, CompanyContext } from "@/lib/workspace/types";
 
 type TabId = "you" | "overview" | "hiring" | "product" | "people" | "signals" | "sources";
@@ -52,70 +49,22 @@ const ORDER: Record<CompanyContext, TabId[]> = {
   explore: ["overview", "product", "hiring", "people", "signals", "sources"],
 };
 
-const STEPS = ["Site and team", "Roles", "Facts", "News", "People"] as const;
-const NO_FLAGS: Record<string, boolean> = {};
-
-function RefreshPanel({ company, onDone }: { company: Company; onDone: () => void }) {
-  const [step, setStep] = useState(0);
-  const oldest = Math.max(0, ...company.sources.map((s) => s.readDaysAgo));
-  // Only stale parts are read again; a part read within 7 days is skipped.
-  const stale = (i: number) => (i < 2 ? oldest > 7 : true);
-
-  useEffect(() => {
-    if (step >= STEPS.length) {
-      const t = window.setTimeout(onDone, 400);
-      return () => window.clearTimeout(t);
-    }
-    const t = window.setTimeout(() => setStep(step + 1), stale(step) ? 800 : 200);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
-
-  return (
-    <div role="status" className="mb-5 rounded-md border border-line-strong p-4">
-      <p className="text-sm font-sans-semibold text-ink">Refreshing research</p>
-      <ProgressBar
-        value={step / STEPS.length}
-        pulse
-        thick
-        className="mt-2"
-        label="Refresh progress"
-      />
-      <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-5">
-        {STEPS.map((s, i) => (
-          <li key={s} className={i < step ? "text-ink" : "text-ink-muted"}>
-            {s}:{" "}
-            {i < step ? (stale(i) ? "Updated" : "Up to date") : i === step ? "Reading" : "Waiting"}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function Body({ company }: { company: Company }) {
   const newRoles = useNewRoles();
   const { isSaved, toggle } = useSaved();
-  const { stages, move, remove, canRemove } = useStages();
-  const live = dataSource("companies") === "live";
+  const { stages, move } = useStages();
   const research = useResearchRefresh(company.domain);
   const everyone = usePeople();
-  const [refreshedMap, setRefreshedMap] = useUserState<Record<string, boolean>>(
-    JS_KEYS.refreshed,
-    NO_FLAGS,
-  );
   const order = ORDER[company.context];
   const [tab, setTab] = useState<TabId>(order[0]);
-  const [refreshing, setRefreshing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const roles = rolesFor(company, newRoles);
-  const refreshed = Boolean(refreshedMap[company.id]);
   const entry = stages[company.id];
   const firstPerson = (everyone.status === "ready" ? everyone.data : []).find((p) =>
     company.peopleIds.includes(p.id),
   );
-  const refreshBusy = live ? research.state === "running" : refreshing;
+  const refreshBusy = research.state === "running";
 
   return (
     <div>
@@ -133,7 +82,7 @@ function Body({ company }: { company: Company }) {
             <HiringTag company={company} roles={roles} />
           </p>
           <p className="mt-1 text-xs text-ink-faint">
-            Researched {dateOf(researchedDaysAgo(company, refreshed))}
+            Researched {dateOf(researchedDaysAgo(company, false))}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -143,8 +92,7 @@ function Body({ company }: { company: Company }) {
             disabled={refreshBusy}
             onClick={() => {
               setNote(null);
-              if (live) research.start();
-              else setRefreshing(true);
+              research.start();
             }}
           >
             Refresh
@@ -167,28 +115,14 @@ function Body({ company }: { company: Company }) {
             <Menu
               label="Stage"
               trigger={entry ? `Stage: ${entry.stage}` : "Add to Stages"}
-              items={[
-                ...STAGES.map((s) => ({
-                  key: s,
-                  label: s,
-                  onSelect: () => {
-                    move(company.id, s);
-                    setNote(`${company.name} moved to ${s}. See it in Stages.`);
-                  },
-                })),
-                ...(entry && canRemove
-                  ? [
-                      {
-                        key: "remove",
-                        label: "Remove from Stages",
-                        onSelect: () => {
-                          remove(company.id);
-                          setNote(`${company.name} removed from Stages.`);
-                        },
-                      },
-                    ]
-                  : []),
-              ]}
+              items={STAGES.map((s) => ({
+                key: s,
+                label: s,
+                onSelect: () => {
+                  move(company.id, s);
+                  setNote(`${company.name} moved to ${s}. See it in Stages.`);
+                },
+              }))}
             />
           ) : null}
           {firstPerson ? (
@@ -208,25 +142,15 @@ function Body({ company }: { company: Company }) {
           {note}
         </p>
       ) : null}
-      {live && research.state === "running" ? (
+      {research.state === "running" ? (
         <p role="status" className="mb-5 rounded-md border border-line-strong p-4 text-sm text-ink">
           Researching {company.name} again. This takes a minute or two.
         </p>
       ) : null}
-      {live && research.state === "failed" ? (
+      {research.state === "failed" ? (
         <p role="alert" className="mb-5 text-sm text-danger">
           The refresh did not finish. Try again in a moment.
         </p>
-      ) : null}
-      {!live && refreshing ? (
-        <RefreshPanel
-          company={company}
-          onDone={() => {
-            setRefreshing(false);
-            setRefreshedMap({ ...refreshedMap, [company.id]: true });
-            setNote("Research is up to date.");
-          }}
-        />
       ) : null}
 
       <div className="mb-5">
@@ -247,13 +171,12 @@ function Body({ company }: { company: Company }) {
           company={company}
           onRefresh={() => {
             setNote(null);
-            if (live) research.start();
-            else setRefreshing(true);
+            research.start();
           }}
         />
       ) : null}
       {tab === "signals" ? <SignalsTab company={company} /> : null}
-      {tab === "sources" ? <SourcesTab company={company} refreshed={refreshed} /> : null}
+      {tab === "sources" ? <SourcesTab company={company} /> : null}
     </div>
   );
 }
@@ -263,7 +186,7 @@ export function CompanyPage({ id }: { id: string }) {
   const company = state.status === "ready" ? state.data : null;
   if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   return (
-    <Screen what="this company" instant={dataSource("companies") === "live"}>
+    <Screen instant>
       {state.status === "error" ? (
         <EmptyBlock
           title="We could not load this company"

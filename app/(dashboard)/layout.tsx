@@ -5,7 +5,6 @@ import { DashboardShell } from "@/components/composed/dashboard/DashboardShell";
 import { isOnboarded } from "@/lib/auth";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth-native/constants";
 import { verifyAccessToken } from "@/lib/auth-native/verify";
-import { MOCK_MODE } from "@/lib/mock/config";
 
 // Every route under (dashboard) requires a signed-in user: the access token
 // is verified against JWT_SECRET, not just trusted from the cookie.
@@ -22,8 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/");
   }
 
-  // The mock session lives in the browser, so the gate only runs against the real API.
-  if (!MOCK_MODE && accessToken) {
+  if (accessToken) {
     const onboarded = await isOnboarded(accessToken).catch(() => true);
     if (!onboarded) redirect("/onboarding");
   }

@@ -4,7 +4,7 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 
 export default function NotificationsPage() {
   return (
-    <Screen what="your notifications">
+    <Screen>
       <div className="max-w-3xl">
         <PageTitle
           title="Notifications"

@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 
-import { dataSource } from "./flags";
 import { loadMatch } from "./live/match";
-import { mockMatch } from "./mock/match";
 import type { DataState, MatchSummary } from "./types";
 import { useHasJobGoal } from "./goals";
 import { invalidate, useLive } from "./use-live";
@@ -12,10 +10,8 @@ import { invalidate, useLive } from "./use-live";
 const POLL_MS = 2000;
 
 export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
-  const source = dataSource("companies");
   const job = useHasJobGoal();
-  const live = useLive(loadMatch, "match", source === "live" && job === true);
-  const mock = useMemo<DataState<MatchSummary>>(() => ({ status: "ready", data: mockMatch() }), []);
+  const live = useLive(loadMatch, "match", job === true);
   const running = live.status === "ready" && live.data.state === "running";
   useEffect(() => {
     if (!running) return;
@@ -28,7 +24,6 @@ export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
     };
   }, [running, live.reload, live]);
 
-  if (source === "mock") return { ...mock, reload: live.reload };
   if (job === false) {
     return {
       status: "ready",

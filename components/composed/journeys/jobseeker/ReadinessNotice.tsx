@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { fetchReadiness, type Readiness } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { dataSource } from "@/lib/data/flags";
 import { readNudgeMemory, shouldShowNudge, writeNudgeMemory } from "@/lib/journeys/readiness-nudge";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -15,14 +14,13 @@ import { LEVEL_LABEL } from "./ReadinessCard";
 
 const AUTO_HIDE_MS = 15_000;
 
-/** The profile-strength banner at the top of any page, for a live job search.
+/** The profile-strength banner at the top of any page, for a job search.
  * How often it shows is lib/journeys/readiness-nudge.ts. Not on the profile
  * page, which holds the questions themselves. */
 export function ReadinessNotice() {
   const path = usePathname();
   const { active } = useGoals();
-  const goalId =
-    dataSource("companies") === "live" && active?.journey === "job_seeker" ? active.id : null;
+  const goalId = active?.journey === "job_seeker" ? active.id : null;
   const onProfile = path?.startsWith("/profile") ?? false;
   const [shown, setShown] = useState<Readiness | null>(null);
   const [held, setHeld] = useState(false);

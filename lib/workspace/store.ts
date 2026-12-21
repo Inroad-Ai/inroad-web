@@ -10,7 +10,7 @@ const PREFIX = "inroad:ws:v1";
 const listeners = new Set<() => void>();
 const cache = new Map<string, unknown>();
 
-/** The signed-in mock user's id, or "anon" before sign-in or on the server. */
+/** The signed-in user's id, or "anon" before sign-in or on the server. */
 export function currentUserId(): string {
   if (typeof window === "undefined") return "anon";
   const token = getAccessToken();
@@ -65,14 +65,6 @@ export function writeUser<T>(key: string, value: T) {
   write(currentUserId(), key, value);
 }
 
-/** Read or write a value every mock user sees, such as an introduction request. */
-export function readShared<T>(key: string, fallback: T): T {
-  return read("shared", key, fallback);
-}
-export function writeShared<T>(key: string, value: T) {
-  write("shared", key, value);
-}
-
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
@@ -97,7 +89,6 @@ function useScoped<T>(scopeOf: () => string, key: string, initial: T) {
 }
 
 const userScope = () => currentUserId();
-const sharedScope = () => "shared";
 
 /**
  * Per-user state kept in localStorage. Pass a module-level constant as
@@ -105,20 +96,4 @@ const sharedScope = () => "shared";
  */
 export function useUserState<T>(key: string, initial: T) {
   return useScoped(userScope, key, initial);
-}
-
-/** State shared by all mock users in this browser. */
-export function useSharedState<T>(key: string, initial: T) {
-  return useScoped(sharedScope, key, initial);
-}
-
-/** Clears every workspace value. Used by the mock panel's reset. */
-export function resetWorkspace() {
-  cache.clear();
-  if (typeof window !== "undefined") {
-    Object.keys(window.localStorage)
-      .filter((k) => k.startsWith(PREFIX))
-      .forEach((k) => window.localStorage.removeItem(k));
-  }
-  emit();
 }

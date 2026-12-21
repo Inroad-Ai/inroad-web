@@ -144,7 +144,7 @@ export function OpportunitiesList() {
 
 export function OpportunitiesPage() {
   return (
-    <Screen what="opportunities">
+    <Screen>
       <PageTitle
         title="Opportunities"
         sub="Openings and hiring posts that fit your goal, each with its source."

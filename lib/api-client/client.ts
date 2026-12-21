@@ -29,7 +29,6 @@ import type {
   OnboardingDraft,
   UnderstandResult,
 } from "./pending-paths";
-import { MOCK_MODE } from "@/lib/mock/config";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
 import type { ServerProject } from "@/lib/projects/live";
@@ -98,19 +97,14 @@ export type CareerArcParseRun = components["schemas"]["CareerArcParseRun"];
 export type CareerArcParseResult = components["schemas"]["CareerArcParseResult"];
 export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
-/** Mock mode uses a placeholder origin; the in-browser mock answers before a request leaves. */
-const BASE_URL = MOCK_MODE
-  ? "http://mock.inroad.test"
-  : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
 async function apiFetch(
   rawInput: Request | string | URL,
   rawInit?: RequestInit,
 ): Promise<Response> {
   const [input, init] = withSelectedGoal(rawInput, rawInit);
-  if (!MOCK_MODE) return fetch(input, init);
-  const { mockFetch } = await import("@/lib/mock/transport");
-  return mockFetch(input, init);
+  return fetch(input, init);
 }
 
 const client = createClient<ClientPaths>({
@@ -2302,7 +2296,7 @@ export async function projectAction(
 }
 
 /** For the per-journey call files beside this one (meet-people.ts), so they
- * share the one transport, mock switch and error handling. */
+ * share the one transport and error handling. */
 export { authHeaders, client as apiClient, unwrap };
 
 // --- founder outreach ---

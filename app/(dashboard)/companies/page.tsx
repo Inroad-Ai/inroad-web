@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { ByJourney } from "@/components/composed/journeys/hosts/ByJourney";
-import { FounderCustomers } from "@/components/composed/journeys/founder/FounderCustomers";
+import { LiveCustomersPage } from "@/components/composed/journeys/founder/live/LiveCustomersPage";
 import { CompaniesList } from "@/components/composed/journeys/jobseeker/CompaniesList";
 
 export default function Page() {
@@ -9,7 +9,7 @@ export default function Page() {
     <Suspense>
       <ByJourney
         views={{
-          founder: <FounderCustomers />,
+          founder: <LiveCustomersPage />,
           job_seeker: <CompaniesList context="job" />,
           explore: <CompaniesList context="explore" />,
           meet_people: <CompaniesList />,

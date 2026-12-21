@@ -1,5 +1,5 @@
-import { ProductPage } from "@/components/composed/journeys/founder/ProductPage";
+import { LiveProductPage } from "@/components/composed/journeys/founder/live/LiveProductPage";
 
 export default function Page() {
-  return <ProductPage />;
+  return <LiveProductPage />;
 }

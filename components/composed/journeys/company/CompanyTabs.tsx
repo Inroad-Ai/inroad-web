@@ -12,15 +12,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago, dateOf } from "@/lib/workspace/dates";
-import { dataSource } from "@/lib/data/flags";
 import { lookupEmail, usePeople } from "@/lib/data/people";
-import {
-  JS_KEYS,
-  dataQuality,
-  hiringLabel,
-  isStale,
-  mockEmail,
-} from "@/lib/workspace/jobseeker-state";
+import { JS_KEYS, dataQuality, hiringLabel, isStale } from "@/lib/workspace/jobseeker-state";
 import { useUserState } from "@/lib/workspace/store";
 import {
   HIRING_TEXT,
@@ -374,10 +367,6 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
     .filter((p) => company.peopleIds.includes(p.id))
     .sort((a, b) => (ORDER[a.relation ?? ""] ?? 3) - (ORDER[b.relation ?? ""] ?? 3));
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [emails, setEmails] = useUserState<Record<string, Person["email"]>>(
-    JS_KEYS.emails,
-    NO_EMAILS,
-  );
   const [looking, setLooking] = useState<string | null>(null);
   const [noEmail, setNoEmail] = useState<string | null>(null);
   const selected = people.find((p) => p.id === selectedId) ?? null;
@@ -400,19 +389,12 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
   function lookup(p: Person) {
     setLooking(p.id);
     setNoEmail(null);
-    if (dataSource("people") === "live") {
-      lookupEmail(p.id)
-        .then((found) => {
-          if (!found) setNoEmail(p.id);
-        })
-        .catch(() => setNoEmail(p.id))
-        .finally(() => setLooking(null));
-      return;
-    }
-    window.setTimeout(() => {
-      setEmails({ ...emails, [p.id]: mockEmail(p.name, company.domain) });
-      setLooking(null);
-    }, 800);
+    lookupEmail(p.id)
+      .then((found) => {
+        if (!found) setNoEmail(p.id);
+      })
+      .catch(() => setNoEmail(p.id))
+      .finally(() => setLooking(null));
   }
 
   const list = (
@@ -438,7 +420,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
     </ul>
   );
 
-  const email = selected ? (selected.email ?? emails[selected.id]) : undefined;
+  const email = selected?.email;
   const detail = selected ? (
     <div className="rounded-md border border-line p-5">
       <button
@@ -618,7 +600,7 @@ export function SignalsTab({ company }: { company: Company }) {
   );
 }
 
-export function SourcesTab({ company, refreshed }: { company: Company; refreshed: boolean }) {
+export function SourcesTab({ company }: { company: Company }) {
   const [flags, setFlags] = useUserState<Record<string, boolean>>(JS_KEYS.incorrect, NO_FLAGS);
   const key = (n: string) => `${company.id}:${n}`;
   return (
@@ -641,7 +623,7 @@ export function SourcesTab({ company, refreshed }: { company: Company; refreshed
               <tr key={`${s.name}-${i}`} className="align-top">
                 <td className="py-2 pr-3 text-ink">{s.name}</td>
                 <td className="py-2 pr-3 text-ink-muted">{s.usedFor}</td>
-                <td className="py-2 pr-3 text-ink-muted">{ago(refreshed ? 0 : s.readDaysAgo)}</td>
+                <td className="py-2 pr-3 text-ink-muted">{ago(s.readDaysAgo)}</td>
                 <td className="py-2 pr-3">
                   <Badge tone={s.state === "Failed" ? "rose" : "neutral"} dot>
                     {s.state}
@@ -676,7 +658,6 @@ export function SourcesTab({ company, refreshed }: { company: Company; refreshed
       </div>
       <Block title="Research history">
         <ul className="space-y-1 text-sm text-ink-muted">
-          {refreshed ? <li>Refreshed today. Stale parts were read again.</li> : null}
           {[...company.sources]
             .sort((a, b) => a.readDaysAgo - b.readDaysAgo)
             .map((s, i) => (

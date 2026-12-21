@@ -202,7 +202,7 @@ function MessagesBody() {
 
 export function MessagesPage() {
   return (
-    <Screen what="your messages">
+    <Screen>
       <PageTitle
         title="Messages"
         sub="Sent means you approved it and it went out. A reply stops follow-ups."

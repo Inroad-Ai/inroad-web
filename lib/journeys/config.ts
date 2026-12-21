@@ -1,4 +1,3 @@
-import { dataSource } from "@/lib/data/flags";
 import { FEATURES } from "@/lib/features";
 import type { JourneyKey } from "@/lib/workspace/types";
 
@@ -98,9 +97,9 @@ function founderMain(): NavItem[] {
   ];
 }
 
-/** The live founder journey has its own areas; every other journey shares one layout. */
+/** The founder journey has its own areas; every other journey shares one layout. */
 export function hasProductNav(journey: JourneyKey): boolean {
-  return journey === "founder" && dataSource("founder") === "live";
+  return journey === "founder";
 }
 
 /** The same areas in the same order for every journey. */
@@ -128,10 +127,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     },
     {
       label: "Companies",
-      href:
-        journey === "founder" && dataSource("founder") === "mock"
-          ? "/companies?segment=dental"
-          : "/companies",
+      href: "/companies",
       icon: "building",
       match: (p) => p.startsWith("/companies"),
     },
@@ -145,7 +141,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       match: (p) => p.startsWith("/projects"),
     });
   }
-  if (journey === "meet_people" && dataSource("meetPeople") === "live") {
+  if (journey === "meet_people") {
     // Home is what needs doing now and People is everyone found; nothing here is about companies.
     const hidden = new Set(["Discover", "Companies", "Projects"]);
     return {

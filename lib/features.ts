@@ -1,11 +1,8 @@
-import { MOCK_MODE } from "@/lib/mock/config";
-
-/** Areas with no backend yet. They stay in the code and are hidden in the beta;
- * turn one on only when its real endpoints exist. */
+/** Areas that can be switched off. Turn one on only when its real endpoints exist. */
 export const FEATURES = {
-  // Live through inroad-agents (/api/projects); mock mode keeps the simulated timeline.
+  // Live through inroad-agents (/api/projects).
   projects: true,
-  // Live through inroad-agents (/api/ask); mock mode keeps the sample answers.
+  // Live through inroad-agents (/api/ask).
   askInroad: true,
   // Live through inroad-agents' Resume Tailor (/api/companies/{id}/tailor).
   tailor: true,
@@ -17,4 +14,4 @@ export const FEATURES = {
 /** Journeys the API can create a goal for. */
 const LIVE_JOURNEYS: readonly string[] = ["job_seeker", "founder", "explore", "meet_people"];
 
-export const journeyAvailable = (id: string): boolean => MOCK_MODE || LIVE_JOURNEYS.includes(id);
+export const journeyAvailable = (id: string): boolean => LIVE_JOURNEYS.includes(id);

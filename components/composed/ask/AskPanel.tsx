@@ -20,7 +20,6 @@ import {
   sendAskMessage,
   streamPlanEvents,
 } from "@/lib/api-client/client";
-import { answerQuestion, ASK_STARTERS } from "@/lib/ask/answer";
 import {
   applyPlanEvent,
   emptyPlanProgress,
@@ -37,15 +36,13 @@ import {
   type AskEvent,
   type LiveAnswer,
 } from "@/lib/ask/live";
+import { ASK_STARTERS } from "@/lib/ask/starters";
 import type { AskAnswer, AskConfirm, AskMessage, AskThread, AskToolStep } from "@/lib/ask/types";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { dataSource } from "@/lib/data/flags";
 import { useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 
 const NO_THREADS: AskThread[] = [];
-const LIVE = dataSource("ask") === "live";
-const THINK_MS = 650;
 
 // The API takes 8 to 64 letters, digits, - and _ as a thread id.
 const uid = () => crypto.randomUUID();
@@ -411,27 +408,13 @@ export function AskPanel({
           : { id, title: text.slice(0, 48), updatedAt: Date.now(), messages: [user] };
         return [updated, ...prev.filter((t) => t.id !== id)];
       });
-      if (LIVE) {
-        void streamReply(id, (token, onEvent) =>
-          sendAskMessage(id, text, askGoalId(active?.id), token, onEvent),
-        );
-        return;
-      }
-      window.setTimeout(() => {
-        const reply: AskMessage = {
-          id: uid(),
-          role: "assistant",
-          answer: answerQuestion(text, { journey, goal }),
-        };
-        setThreads((prev) =>
-          prev.map((t) => (t.id === id ? { ...t, messages: [...t.messages, reply] } : t)),
-        );
-        setThinking(false);
-      }, THINK_MS);
+      void streamReply(id, (token, onEvent) =>
+        sendAskMessage(id, text, askGoalId(active?.id), token, onEvent),
+      );
     },
     // streamReply is stable for the panel's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeId, active, goal, journey, setThreads, thinking],
+    [activeId, active, setThreads, thinking],
   );
 
   /** Streams one live turn into a new assistant message, event by event. */
@@ -521,7 +504,7 @@ export function AskPanel({
 
   // Threads started on another device come from the server; their messages load when opened.
   useEffect(() => {
-    if (!open || !LIVE) return;
+    if (!open) return;
     void (async () => {
       const token = await ensureValidAccessToken();
       if (!token) return;
@@ -531,7 +514,7 @@ export function AskPanel({
   }, [open, setThreads]);
 
   useEffect(() => {
-    if (!LIVE || !thread || thread.messages.length) return;
+    if (!thread || thread.messages.length) return;
     const id = thread.id;
     void (async () => {
       const token = await ensureValidAccessToken();
@@ -548,15 +531,13 @@ export function AskPanel({
 
   const removeThread = useCallback(
     async (id: string) => {
-      if (LIVE) {
-        const token = await ensureValidAccessToken();
-        if (!token) return;
-        try {
-          await deleteAskThread(id, token);
-        } catch (err) {
-          // Never sent to the server, or already gone there: only the local copy remains.
-          if (!(err instanceof ApiError && err.status === 404)) return;
-        }
+      const token = await ensureValidAccessToken();
+      if (!token) return;
+      try {
+        await deleteAskThread(id, token);
+      } catch (err) {
+        // Never sent to the server, or already gone there: only the local copy remains.
+        if (!(err instanceof ApiError && err.status === 404)) return;
       }
       setThreads((prev) => prev.filter((t) => t.id !== id));
       if (activeId === id) setActiveId(null);
@@ -768,9 +749,8 @@ export function AskPanel({
                 </Button>
               </div>
               <p className="mt-2 text-center text-2xs text-ink-faint">
-                {LIVE
-                  ? "Answers come from Inroad's company data and job index. Changes wait for your approval, and nothing is ever sent for you."
-                  : "Test mode: answers are written from sample data. Nothing is sent or changed."}
+                Answers come from Inroad&apos;s company data and job index. Changes wait for your
+                approval, and nothing is ever sent for you.
               </p>
             </div>
           </form>

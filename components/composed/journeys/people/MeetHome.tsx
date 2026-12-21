@@ -44,7 +44,7 @@ function Section({
 function WaitingInReview() {
   const review = useLiveReview();
   const count = review.items.length;
-  if (!review.live || count === 0) return null;
+  if (count === 0) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line-strong px-4 py-3">
       <p className="text-sm text-ink">

@@ -20,7 +20,7 @@ export interface Suggestion {
 
 export interface Thread {
   id: string;
-  /** Email of the mock user who owns it. */
+  /** Email of the user who owns it. */
   owner: string;
   personId: string;
   personName: string;

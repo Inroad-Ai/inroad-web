@@ -12,10 +12,8 @@ import {
 } from "@/lib/api-client/client";
 import { selectedGoal, setSelectedGoal } from "@/lib/api-client/selected-goal";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { dataSource } from "@/lib/data/flags";
 import { useLiveGoals, useLiveUser } from "@/lib/data/goals";
 import { invalidate } from "@/lib/data/use-live";
-import { loadState } from "@/lib/mock/store";
 
 import {
   activeGoals,
@@ -55,75 +53,32 @@ export function useGoalSyncError(): string | null {
   );
 }
 
-const NONE: Goal[] | null = null;
 const NO_ACTIVE: string | null = null;
-
-type CurrentUser = {
-  id: string;
-  user: ReturnType<typeof loadState>["users"][string] | null;
-  firstName: string;
-  fullName: string;
-};
-
-const SERVER_USER: CurrentUser = { id: "anon", user: null, firstName: "", fullName: "" };
-let lastUser: CurrentUser = SERVER_USER;
-
-function readCurrentUser(): CurrentUser {
-  const id = currentUserId();
-  const user = loadState().users[id] ?? null;
-  const first = user?.profile?.first_name ?? user?.email.split("@")[0] ?? "";
-  const fullName = `${first} ${user?.profile?.last_name ?? ""}`.trim();
-  if (
-    lastUser.id === id &&
-    lastUser.user === user &&
-    lastUser.firstName === first &&
-    lastUser.fullName === fullName
-  ) {
-    return lastUser;
-  }
-  lastUser = { id, user, firstName: first, fullName };
-  return lastUser;
-}
 
 const subscribeNever = () => () => {};
 
 /**
- * The signed-in mock user, read from the mock store. The server and the first
- * client render see an empty user, so hydration matches; the real one follows.
+ * The signed-in user. The server and the first client render see no one, so
+ * hydration matches; the name follows once it has loaded.
  */
-export function useCurrentUser(): CurrentUser {
-  const mock = useSyncExternalStore(subscribeNever, readCurrentUser, () => SERVER_USER);
+export function useCurrentUser(): {
+  id: string;
+  email: string;
+  firstName: string;
+  fullName: string;
+} {
+  const id = useSyncExternalStore(subscribeNever, currentUserId, () => "anon");
   const live = useLiveUser();
-  if (dataSource("companies") !== "live" || !live) return mock;
-  const first = live.firstName || live.email.split("@")[0];
-  return { ...mock, firstName: first, fullName: `${first} ${live.lastName}`.trim() };
+  const first = live ? live.firstName || live.email.split("@")[0] : "";
+  const fullName = live ? `${first} ${live.lastName}`.trim() : "";
+  return { id, email: live?.email ?? "", firstName: first, fullName };
 }
 
-/** Goals for the user. Seeded once from the goal chosen in onboarding. */
+/** The user's goals and the ways to change them. */
 export function useGoals() {
-  const { user } = useCurrentUser();
-  const [stored, setStored] = useUserState<Goal[] | null>("goals", NONE);
   const [activeId, setActiveId] = useUserState<string | null>("activeGoal", NO_ACTIVE);
-
-  const liveMode = dataSource("companies") === "live";
   const liveGoals = useLiveGoals();
-
-  const goals = useMemo<Goal[]>(() => {
-    if (liveMode) return liveGoals.goals;
-    if (stored) return stored;
-    if (user?.goal.text && user.goal.journey) {
-      return [
-        {
-          id: "goal-1",
-          text: user.goal.text,
-          journey: user.goal.journey,
-          paused: false,
-          createdAt: 0,
-        },
-      ];
-    }
-    return [];
-  }, [liveMode, liveGoals.goals, stored, user]);
+  const goals = liveGoals.goals;
 
   const active =
     goals.find((g) => g.id === activeId && statusOf(g) === "active") ??
@@ -133,13 +88,10 @@ export function useGoals() {
   // Goal-scoped API routes act on the selected goal; everything live reloads when it changes.
   const activeGoalId = active?.id ?? null;
   useEffect(() => {
-    if (!liveMode) return;
     const before = selectedGoal();
     setSelectedGoal(activeGoalId);
     if (selectedGoal() !== before) invalidate("");
-  }, [liveMode, activeGoalId]);
-
-  const save = useCallback((next: Goal[]) => setStored(next), [setStored]);
+  }, [activeGoalId]);
 
   /** Runs a change against the API and waits for it. A failure is returned with the API's own
    * words, so the screen that asked can show it where the person is looking. */
@@ -172,58 +124,38 @@ export function useGoals() {
       if (!hasRoom(goals)) {
         return { ok: false, reason: "limit", message: LIMIT_MESSAGE };
       }
-      if (liveMode) {
-        const made = await apply((token) =>
-          createGoalRow(journey, starterTitle(journey, text), token, starterIntent(journey, text)),
-        );
-        if (!("value" in made)) return made;
-        setActiveId(made.value.id);
-        return { ok: true };
-      }
-      const goal: Goal = {
-        id: `goal-${Date.now().toString(36)}`,
-        text: text.trim(),
-        journey,
-        paused: false,
-        createdAt: Date.now(),
-      };
-      save([...goals, goal]);
-      setActiveId(goal.id);
+      const made = await apply((token) =>
+        createGoalRow(journey, starterTitle(journey, text), token, starterIntent(journey, text)),
+      );
+      if (!("value" in made)) return made;
+      setActiveId(made.value.id);
       return { ok: true };
     },
-    [goals, save, setActiveId, apply, liveMode],
+    [goals, setActiveId, apply],
   );
 
   const patch = useCallback(
     async (id: string, change: Partial<Goal>): Promise<GoalCheck> => {
-      if (liveMode) {
-        const done = await apply(async (token) => {
-          if (change.text !== undefined) await renameGoalRow(id, change.text, token);
-          if (change.done === true) await setGoalState(id, "done", token);
-          else if (change.paused === true) await setGoalState(id, "pause", token);
-          else if (change.paused === false || change.done === false) {
-            await setGoalState(id, "resume", token);
-          }
-        });
-        return "value" in done ? { ok: true } : done;
-      }
-      save(goals.map((g) => (g.id === id ? { ...g, ...change } : g)));
-      return { ok: true };
+      const done = await apply(async (token) => {
+        if (change.text !== undefined) await renameGoalRow(id, change.text, token);
+        if (change.done === true) await setGoalState(id, "done", token);
+        else if (change.paused === true) await setGoalState(id, "pause", token);
+        else if (change.paused === false || change.done === false) {
+          await setGoalState(id, "resume", token);
+        }
+      });
+      return "value" in done ? { ok: true } : done;
     },
-    [goals, save, liveMode, apply],
+    [apply],
   );
 
   /** Removes the goal for good, with what its searches found. Finishing is the gentle way out. */
   const deleteGoal = useCallback(
     async (id: string): Promise<GoalCheck> => {
-      if (liveMode) {
-        const done = await apply((token) => deleteGoalRow(id, token));
-        return "value" in done ? { ok: true } : done;
-      }
-      save(goals.filter((g) => g.id !== id));
-      return { ok: true };
+      const done = await apply((token) => deleteGoalRow(id, token));
+      return "value" in done ? { ok: true } : done;
     },
-    [goals, save, liveMode, apply],
+    [apply],
   );
 
   /** Changes the text or journey. Runs the same checks as adding. */
@@ -260,14 +192,9 @@ export function useGoals() {
   /** Saves a new priority order, most important first. */
   const reorder = useCallback(
     (ids: string[]) => {
-      if (liveMode) {
-        void apply((token) => reorderGoals(ids, token));
-        return;
-      }
-      const byId = new Map(goals.map((g) => [g.id, g]));
-      save(ids.map((id) => byId.get(id)).filter((g): g is Goal => Boolean(g)));
+      void apply((token) => reorderGoals(ids, token));
     },
-    [goals, save, liveMode, apply],
+    [apply],
   );
 
   return {
@@ -275,9 +202,9 @@ export function useGoals() {
     active,
     /** An active goal is open. Finished and paused goals do not count. */
     hasGoal: active !== null,
-    goalsLoaded: !liveMode || liveGoals.loaded,
+    goalsLoaded: liveGoals.loaded,
     /** The goals could not be read; screens stop waiting for them. */
-    goalsFailed: liveMode && liveGoals.failed,
+    goalsFailed: liveGoals.failed,
     /** With no goal, the product behaves like Explore. */
     journey: (active?.journey ?? "explore") as JourneyKey,
     setActive: setActiveId,

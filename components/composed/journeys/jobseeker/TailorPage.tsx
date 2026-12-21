@@ -18,53 +18,33 @@ import {
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { useCompany } from "@/lib/data/companies";
-import { dataSource } from "@/lib/data/flags";
-import { companyById } from "@/lib/workspace/fixtures";
 import { useGoals } from "@/lib/workspace/goals";
-import {
-  TAILOR,
-  type TailorChange,
-  type TailorData,
-  type TailorRequirement,
-} from "@/lib/workspace/fixtures/jobseeker";
 import { useUserState } from "@/lib/workspace/store";
-import type { Company } from "@/lib/workspace/types";
+import type { ProvenanceKind } from "@/lib/workspace/types";
+
+interface TailorRequirement {
+  req: string;
+  you: "Strong" | "Some" | "Missing";
+  evidence: string;
+  source: ProvenanceKind;
+}
+interface TailorChange {
+  id: string;
+  where: string;
+  before: string;
+  after: string;
+}
+interface TailorData {
+  role: string;
+  requirements: TailorRequirement[];
+  changes: TailorChange[];
+}
 
 interface TailorState {
   accepted: Record<string, string>;
   gaps: Record<string, "used" | "left">;
 }
 const NO_STATE: TailorState = { accepted: {}, gaps: {} };
-
-/** A plain version for companies without a hand-written one. */
-function fallback(company: Company): TailorData {
-  const role = company.roles[0]?.title ?? "the role you are interested in";
-  return {
-    role,
-    requirements: [
-      ...(company.matched ?? []).map<TailorRequirement>((m) => ({
-        req: m,
-        you: "Strong",
-        evidence: `${m} is on your resume.`,
-        source: "told",
-      })),
-      ...(company.missing ?? []).map<TailorRequirement>((m) => ({
-        req: m,
-        you: "Missing",
-        evidence: `${m} is not on your resume.`,
-        source: "verified",
-      })),
-    ],
-    changes: [
-      {
-        id: "fb-1",
-        where: "Summary",
-        before: "Backend engineer with 4 years of experience in logistics software.",
-        after: `Backend engineer with 4 years of Go and Postgres, interested in ${company.name} and ${company.oneLiner.toLowerCase()}`,
-      },
-    ],
-  };
-}
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -289,10 +269,9 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
   );
 }
 
-const LIVE = dataSource("companies") === "live";
 const POLL_MS = 1_500;
 
-/** The live page: inroad-agents writes the tailoring in the background; this follows it. */
+/** inroad-agents writes the tailoring in the background; this follows it. */
 function LiveTailor({ id }: { id: string }) {
   const company = useCompany(id);
   const [found, setFound] = useState<Tailoring | null>(null);
@@ -364,35 +343,9 @@ function LiveTailor({ id }: { id: string }) {
 }
 
 export function TailorPage({ id }: { id: string }) {
-  if (LIVE) {
-    return (
-      <Screen what="the tailoring page">
-        <LiveTailor id={id} />
-      </Screen>
-    );
-  }
-  const company = companyById(id);
   return (
-    <Screen what="the tailoring page">
-      {company ? (
-        <Body
-          key={company.id}
-          id={company.id}
-          name={company.name}
-          data={TAILOR[company.id] ?? fallback(company)}
-        />
-      ) : (
-        <EmptyBlock
-          title="We could not find this company"
-          action={
-            <Button href="/companies" variant="quiet" size="sm">
-              Back to companies
-            </Button>
-          }
-        >
-          Open a company first, then choose Tailor your resume.
-        </EmptyBlock>
-      )}
+    <Screen>
+      <LiveTailor id={id} />
     </Screen>
   );
 }

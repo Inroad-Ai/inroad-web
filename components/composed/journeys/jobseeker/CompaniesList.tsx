@@ -64,7 +64,7 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
 
   if (result.status === "loading") {
     return (
-      <Screen what="companies">
+      <Screen>
         <PageTitle title="Companies" />
         <div className="grid gap-3" role="status" aria-label="Loading companies">
           <Skeleton className="h-20 w-full rounded-md" />
@@ -77,7 +77,7 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
 
   if (result.status === "error") {
     return (
-      <Screen what="companies">
+      <Screen>
         <PageTitle title="Companies" />
         <Notice tone="neutral" boxed>
           {result.message}
@@ -87,7 +87,7 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
   }
 
   return (
-    <Screen what="companies">
+    <Screen>
       <PageTitle
         title="Companies"
         sub={`${pool.length} researched. ${saved.length} saved.`}

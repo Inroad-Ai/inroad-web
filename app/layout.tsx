@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
 
 import { ThemeSync } from "@/components/composed/ThemeSync";
-import { MockPanel } from "@/components/composed/mock/MockPanel";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme-init-script";
 
 import "./globals.css";
@@ -50,7 +49,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-paper text-ink antialiased" suppressHydrationWarning>
         <ThemeSync />
         {children}
-        <MockPanel />
       </body>
     </html>
   );

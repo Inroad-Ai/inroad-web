@@ -6,7 +6,6 @@ import { fetchMessages, type MessageThreadRow } from "@/lib/api-client/client";
 import { newDraft, type Thread } from "@/lib/workspace/messages-machine";
 import type { MessageStatus } from "@/lib/workspace/types";
 
-import { dataSource } from "./flags";
 import { usePeople } from "./people";
 import { useLive } from "./use-live";
 
@@ -89,9 +88,8 @@ function threadFrom(row: MessageThreadRow, why: Thread["sources"]): Thread | nul
 
 /** Threads for everyone the user has written to in this goal, read in one call. */
 export function useLiveMessages(): { threads: Thread[]; stats: MessageStats | null } {
-  const enabled = dataSource("people") === "live";
   const people = usePeople();
-  const state = useLive((token, signal) => fetchMessages(token, signal), "threads", enabled);
+  const state = useLive((token, signal) => fetchMessages(token, signal), "threads", true);
   const sources = useMemo(() => {
     const byId = new Map<string, Thread["sources"]>();
     if (people.status === "ready") people.data.forEach((p) => byId.set(p.id, p.why));

@@ -159,7 +159,7 @@ export function LiveExplore() {
   }, [asked]);
 
   return (
-    <Screen what="the explore page">
+    <Screen>
       <PageTitle
         title="What do you want to understand?"
         sub="Name an industry, a product or a problem. We read what our own company data holds on it."

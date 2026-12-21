@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { loadState } from "@/lib/mock/store";
 
 /** Quiet empty state: a plain sentence and, when there is one, the next step. */
 export function EmptyBlock({
@@ -55,33 +54,18 @@ function LoadingBlock() {
 }
 
 /**
- * Every journey screen sits inside one. It shows a loading state first,
- * then the content, or an error with Try again when the mock panel asks for one.
+ * Every journey screen sits inside one. It shows a loading state for a moment,
+ * then the content, so stored values are read before anything is drawn.
  */
-export function Screen({
-  children,
-  what,
-  instant = false,
-}: {
-  children: ReactNode;
-  what?: string;
-  instant?: boolean;
-}) {
-  const [phase, setPhase] = useState<"loading" | "ready" | "error">(instant ? "ready" : "loading");
-  const [attempt, setAttempt] = useState(0);
+export function Screen({ children, instant = false }: { children: ReactNode; instant?: boolean }) {
+  const [ready, setReady] = useState(instant);
 
   useEffect(() => {
     if (instant) return;
-    setPhase("loading");
-    const flags = loadState().flags;
-    const timer = window.setTimeout(
-      () => setPhase(flags.dataError ? "error" : "ready"),
-      flags.slow ? 2500 : 300,
-    );
+    setReady(false);
+    const timer = window.setTimeout(() => setReady(true), 300);
     return () => window.clearTimeout(timer);
-  }, [attempt, instant]);
+  }, [instant]);
 
-  if (phase === "loading") return <LoadingBlock />;
-  if (phase === "error") return <ErrorBlock what={what} onRetry={() => setAttempt((n) => n + 1)} />;
-  return <>{children}</>;
+  return ready ? <>{children}</> : <LoadingBlock />;
 }

@@ -69,7 +69,7 @@ export interface Company {
   size?: string;
   stage?: string;
   context: CompanyContext;
-  /** 0 to 100 fit for the persona the fixture belongs to. */
+  /** 0 to 100 fit for the user. */
   score?: number;
   hiring: { level: HiringLevel; detail?: string };
   inShort: string;
@@ -89,7 +89,7 @@ export interface Company {
   sources: SourceRow[];
   peopleIds: string[];
   tags: string[];
-  /** Skills the persona has that match, and ones missing. */
+  /** Skills the user has that match, and ones missing. */
   matched?: string[];
   missing?: string[];
   /** Where the company stands, when the API tracks it. */
@@ -147,30 +147,6 @@ export interface Person {
   tz?: string;
 }
 
-export type RequestState = "Looking" | "Waiting" | "Accepted" | "Did not go ahead";
-
-/** An introduction request. Shared by every mock user, so Sara's shows up for David. */
-export interface IntroRequest {
-  id: string;
-  fromEmail: string;
-  fromName: string;
-  fromHeadline: string;
-  topic: string;
-  message: string;
-  /** "Why Inroad suggested this", the only reason the other side sees. */
-  why: Sourced;
-  state: RequestState;
-  sentDaysAgo: number;
-  /** Set when a person was chosen or matched. */
-  toPersonId?: string;
-  toName?: string;
-  toEmail?: string;
-  /** The receiver chose Not now. */
-  snoozed?: boolean;
-  /** The receiver sent times after accepting. */
-  timesSent?: boolean;
-}
-
 /** The message record shared by Write, Review, Messages and Activity. */
 export type MessageStatus =
   | "Draft"
@@ -193,12 +169,4 @@ export interface Goal {
   /** The journey's own answers, such as the industry. Only the live API sends it. */
   intent?: Record<string, unknown>;
   createdAt: number;
-}
-
-export interface MockAction {
-  id: string;
-  label: string;
-  hint: string;
-  /** Runs against the signed-in user's workspace. */
-  run: () => void;
 }
