@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkForm,
+  checkRequired,
   emptyCustomerType,
   formFrom,
   intentFrom,
   intentOf,
   isComplete,
   splitList,
+  withDefaults,
   websiteFrom,
   type ProductForm,
 } from "./product";
@@ -56,6 +58,61 @@ describe("checkForm", () => {
   it("rejects a website that is not a web address", () => {
     expect(checkForm(form({ website: "my shop" })).website).toBeTruthy();
     expect(checkForm(form({ website: "javascript:alert(1)" })).website).toBeTruthy();
+  });
+});
+
+describe("checkRequired", () => {
+  const bare = (change: Partial<ProductForm> = {}) =>
+    form({
+      description: "",
+      category: "",
+      customerTypes: [{ ...emptyCustomerType(), name: "Bootcamps" }],
+      ...change,
+    });
+
+  it("blocks an empty product only on the four required rows", () => {
+    const errors = checkRequired(formFrom(intentOf({})));
+    expect(Object.keys(errors).map((key) => key.split(".").pop())).toEqual([
+      "name",
+      "oneLiner",
+      "name",
+    ]);
+  });
+
+  it("does not block on a missing description, category or sign of need", () => {
+    expect(checkRequired(bare())).toEqual({});
+  });
+
+  it("blocks on countries when some countries is chosen and none picked", () => {
+    expect(checkRequired(bare({ scope: "countries" })).countries).toBeTruthy();
+  });
+
+  it("still blocks on an optional row that is wrong, so the save is not refused later", () => {
+    expect(checkRequired(bare({ website: "my shop" })).website).toBeTruthy();
+  });
+});
+
+describe("withDefaults", () => {
+  it("fills description, category and signs of need from the one sentence", () => {
+    const filled = withDefaults(
+      form({
+        oneLiner: "Short lessons with labs.",
+        description: "",
+        category: "",
+        customerTypes: [{ ...emptyCustomerType(), name: "Bootcamps" }],
+      }),
+    );
+    const [type] = filled.customerTypes;
+    expect(filled.description).toBe("Short lessons with labs.");
+    expect(filled.category).toBe("Short lessons with labs.");
+    expect(type.description).toBe("Short lessons with labs.");
+    expect(type.signals).toBe("Short lessons with labs.");
+  });
+
+  it("keeps what the founder wrote", () => {
+    const filled = withDefaults(form());
+    expect(filled.description).toBe("A web app for learning Docker.");
+    expect(filled.customerTypes[0].description).toBe("They teach DevOps.");
   });
 });
 

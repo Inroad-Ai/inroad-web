@@ -20,6 +20,7 @@ export interface PipelineRunOut {
 }
 
 export type NudgeAction =
+  | "add_where"
   | "add_remote"
   | "open_relocation"
   | "pick_regions"

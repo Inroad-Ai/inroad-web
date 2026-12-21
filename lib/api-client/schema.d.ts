@@ -2618,6 +2618,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/job-seeker/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Readiness
+         * @description How ready the profile is for a search, what to fix first, and the
+         *     (at most three) questions to ask now.
+         */
+        get: operations["get_readiness_api_goals__goal_id__job_seeker_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/readiness/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Answers
+         * @description Saves the answers given, partial or whole, and returns readiness again
+         *     with the questions recomputed from the profile as it now stands.
+         */
+        post: operations["post_answers_api_goals__goal_id__job_seeker_readiness_answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/job-seeker/match": {
         parameters: {
             query?: never;
@@ -2816,6 +2858,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Contact
+         * @description Saves the customer as a person to write to. No message is written and
+         *     nothing is sent; asking again for the same customer returns the same one.
+         */
+        post: operations["start_contact_api_goals__goal_id__founder_products__product_id__outreach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contacts
+         * @description Every customer of the goal the founder started to write to, all
+         *     products, newest first.
+         */
+        get: operations["list_contacts_api_goals__goal_id__founder_outreach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Contact Email
+         * @description An address the founder typed: kept as unverified, so sending needs the
+         *     usual second click.
+         */
+        patch: operations["set_contact_email_api_goals__goal_id__founder_outreach__person_id__patch"];
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search": {
         parameters: {
             query?: never;
@@ -2932,6 +3037,12 @@ export interface components {
             /** Portfolio Url */
             portfolio_url: string;
         };
+        /**
+         * Background
+         * @description What we already know about the person, which decides how we ask.
+         * @enum {string}
+         */
+        Background: "resume" | "links" | "none";
         /** Body_parse_resume_api_resume_parse_post */
         Body_parse_resume_api_resume_parse_post: {
             /** File */
@@ -3631,6 +3742,13 @@ export interface components {
             /** Own Site */
             own_site: boolean;
         };
+        /** CredentialAnswer */
+        CredentialAnswer: {
+            /** Name */
+            name: string;
+            /** Where */
+            where?: string | null;
+        };
         /** CurrentUser */
         CurrentUser: {
             /**
@@ -3666,7 +3784,7 @@ export interface components {
             /** Rank */
             rank: number;
             /** Proof */
-            proof: components["schemas"]["Proof"][];
+            proof: components["schemas"]["app__pipelines__founder_customers__schemas__founder__Proof"][];
             /** Found By */
             found_by?: string[];
             /** Address */
@@ -3674,6 +3792,22 @@ export interface components {
             /** Phone */
             phone?: string | null;
             contact: components["schemas"]["Contact"];
+        };
+        /**
+         * CustomerSite
+         * @description What the customer's home page says, read when the first message is written.
+         */
+        CustomerSite: {
+            /** Url */
+            url: string;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Headings */
+            headings?: string[];
+            /** Text */
+            text?: string | null;
         };
         /** CustomerType */
         CustomerType: {
@@ -3880,6 +4014,23 @@ export interface components {
             /** Industry */
             industry: string;
         };
+        /** FieldOut */
+        FieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "chosen" | "detected";
+            /** Specialties */
+            specialties: string[];
+            /** Asks Shifts */
+            asks_shifts: boolean;
+            proof: components["schemas"]["app__pipelines__job_seeker__core__fields__Proof"];
+        };
         /**
          * FitCheck
          * @description One part of a fit score: did the person's role, field or place match,
@@ -3925,6 +4076,70 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** FounderContactEmailIn */
+        FounderContactEmailIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** FounderContactIn */
+        FounderContactIn: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Rank */
+            rank: number;
+        };
+        /** FounderContactOut */
+        FounderContactOut: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Customer Key */
+            customer_key: string;
+            customer: components["schemas"]["Customer"];
+            /** Competitors */
+            competitors: components["schemas"]["ListingCompetitor"][];
+            site?: components["schemas"]["CustomerSite"] | null;
+            /** Named Buyer */
+            named_buyer: boolean;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Email Status */
+            email_status?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "replied" | "contacted" | "sent" | "scheduled" | "draft" | "none";
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /** Contacted At */
+            contacted_at?: string | null;
         };
         /**
          * FounderIntent
@@ -4101,6 +4316,18 @@ export interface components {
             url: string;
             /** Title */
             title: string;
+        };
+        /** GapOut */
+        GapOut: {
+            /** Key */
+            key: string;
+            /** Action */
+            action: string;
+            tier: components["schemas"]["Tier"];
+            /** Points */
+            points: number;
+            /** Text */
+            text: string;
         };
         /** GmailDraftOut */
         GmailDraftOut: {
@@ -4368,6 +4595,11 @@ export interface components {
             /** Count */
             count: number;
         };
+        /**
+         * Level
+         * @enum {string}
+         */
+        Level: "not_ready" | "basic" | "good" | "strong";
         /** LinkReadIn */
         LinkReadIn: {
             /** Url */
@@ -4391,6 +4623,25 @@ export interface components {
             url: string;
             /** Raw Text */
             raw_text: string;
+        };
+        /**
+         * ListingCompetitor
+         * @description A competitor whose own customer page lists the customer.
+         */
+        ListingCompetitor: {
+            /** Name */
+            name: string;
+            /** Website */
+            website: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /** Proof Url */
+            proof_url: string;
+            /** Quote */
+            quote: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -4577,6 +4828,8 @@ export interface components {
             error_code?: string | null;
             /** Progress */
             progress?: components["schemas"]["MeetProgressStep"][];
+            /** Preview */
+            preview?: components["schemas"]["MeetPreviewPerson"][];
             intent?: components["schemas"]["MeetRunIntent"] | null;
             /**
              * No New People
@@ -4630,6 +4883,23 @@ export interface components {
             is_new: boolean;
             /** Sources */
             sources?: components["schemas"]["MeetSource"][];
+        };
+        /**
+         * MeetPreviewPerson
+         * @description Someone a running search has found, before scoring and the email
+         *     lookup. Shown while the run goes on; the saved list replaces it.
+         */
+        MeetPreviewPerson: {
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
+            /** Place */
+            place?: string | null;
+            /** Source Url */
+            source_url?: string | null;
         };
         /**
          * MeetProgressStep
@@ -4864,7 +5134,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "add_remote" | "open_relocation" | "pick_regions" | "add_role" | "check_history" | "add_skills" | "add_history" | "add_projects";
+            action: "add_where" | "add_remote" | "open_relocation" | "pick_regions" | "add_role" | "check_history" | "add_skills" | "add_history" | "add_projects";
         };
         /** OAuthStartOut */
         OAuthStartOut: {
@@ -4940,6 +5210,13 @@ export interface components {
             /** Journey */
             journey: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+        };
+        /** OptionOut */
+        OptionOut: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
         };
         /**
          * OutreachChannel
@@ -5596,6 +5873,14 @@ export interface components {
             excluded_places?: string[];
             /** Target Roles */
             target_roles: string[];
+            /** Stated Years */
+            stated_years?: number | null;
+            /** Career Field */
+            career_field?: string | null;
+            /** Specialties */
+            specialties?: string[];
+            /** Shifts */
+            shifts?: components["schemas"]["ShiftOption"][];
             /** Summary */
             summary?: string | null;
             /** Skills */
@@ -5682,6 +5967,26 @@ export interface components {
             summary?: string | null;
             /** @description Stored in career_arc_parsed_json. Omit to leave the saved career arc untouched; send null to clear it. */
             career_arc?: components["schemas"]["CareerArcDocument"] | null;
+            /**
+             * Stated Years
+             * @description Years of experience the person states. Omit to keep; null clears.
+             */
+            stated_years?: number | null;
+            /**
+             * Career Field
+             * @description The field the person picked (see /readiness field_options). Omit to keep; null goes back to detecting it from job titles.
+             */
+            career_field?: string | null;
+            /**
+             * Specialties
+             * @description Omit to keep the saved list; send [] to clear it.
+             */
+            specialties?: string[] | null;
+            /**
+             * Shifts
+             * @description Omit to keep the saved list; send [] to clear it.
+             */
+            shifts?: components["schemas"]["ShiftOption"][] | null;
         };
         /** ProjectEntry */
         ProjectEntry: {
@@ -5706,18 +6011,6 @@ export interface components {
             /** Request */
             request: string;
         };
-        /**
-         * Proof
-         * @description An exact sentence and where it was read. Never written by a model.
-         */
-        Proof: {
-            /** Quote */
-            quote: string;
-            /** Url */
-            url: string;
-            /** Date */
-            date?: string | null;
-        };
         /** ProviderUsage */
         ProviderUsage: {
             /** Provider */
@@ -5734,6 +6027,57 @@ export interface components {
             output_tokens?: number | null;
             /** Cache Hits */
             cache_hits?: number | null;
+        };
+        /**
+         * QuestionAnswers
+         * @description Only the answers the person gave; an omitted one leaves the profile as
+         *     it is. Every field is checked as the profile form checks it.
+         */
+        QuestionAnswers: {
+            /** Roles */
+            roles?: string[] | null;
+            where?: components["schemas"]["WhereAnswer"] | null;
+            /** Years */
+            years?: number | null;
+            /** Skills */
+            skills?: string[] | null;
+            /** Excluded Places */
+            excluded_places?: string[] | null;
+            /** Field */
+            field?: string | null;
+            /** Credentials */
+            credentials?: components["schemas"]["CredentialAnswer"][] | null;
+            /** Specialties */
+            specialties?: string[] | null;
+            /** Shifts */
+            shifts?: components["schemas"]["ShiftOption"][] | null;
+            /** Portfolio Url */
+            portfolio_url?: string | null;
+        };
+        /**
+         * QuestionKind
+         * @enum {string}
+         */
+        QuestionKind: "import" | "titles" | "where" | "years" | "skills" | "field" | "credentials" | "specialty" | "portfolio" | "shifts" | "leave_out";
+        /** QuestionOut */
+        QuestionOut: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["QuestionKind"];
+            /** Prompt */
+            prompt: string;
+            /** Fills */
+            fills: string[];
+            /** Required */
+            required: boolean;
+            /** Suggestions */
+            suggestions?: string[];
+            /** Options */
+            options?: components["schemas"]["OptionOut"][];
+            /** Placeholder */
+            placeholder?: string | null;
+            /** Where Hint */
+            where_hint?: string | null;
         };
         /** RatingIn */
         RatingIn: {
@@ -5781,6 +6125,26 @@ export interface components {
             title?: string | null;
             /** Page Type */
             page_type: string;
+        };
+        /** ReadinessOut */
+        ReadinessOut: {
+            /** Score */
+            score: number;
+            level: components["schemas"]["Level"];
+            /** Ready To Search */
+            ready_to_search: boolean;
+            background: components["schemas"]["Background"];
+            /** Gaps */
+            gaps: components["schemas"]["GapOut"][];
+            /** Next Actions */
+            next_actions: components["schemas"]["GapOut"][];
+            /** Questions */
+            questions: components["schemas"]["QuestionOut"][];
+            field?: components["schemas"]["FieldOut"] | null;
+            /** Field Options */
+            field_options?: components["schemas"]["OptionOut"][];
+            /** Shift Options */
+            shift_options?: components["schemas"]["OptionOut"][];
         };
         /** RecentlyFundedOut */
         RecentlyFundedOut: {
@@ -6202,6 +6566,11 @@ export interface components {
              */
             send_at: string;
         };
+        /**
+         * ShiftOption
+         * @enum {string}
+         */
+        ShiftOption: "day" | "night" | "rotating" | "evenings" | "weekends" | "on_call" | "per_diem" | "split" | "site_rotation";
         /** SignupRequest */
         SignupRequest: {
             /**
@@ -6372,6 +6741,11 @@ export interface components {
             /** Role */
             role?: string | null;
         };
+        /**
+         * Tier
+         * @enum {string}
+         */
+        Tier: "required" | "sharpens" | "strengthens";
         /**
          * TodayDraft
          * @description The next message to send to the contact, as already drafted.
@@ -6627,6 +7001,15 @@ export interface components {
             /** Cities */
             cities?: string[];
         };
+        /** WhereAnswer */
+        WhereAnswer: {
+            /** Location */
+            location?: string | null;
+            /** Work Preference */
+            work_preference: components["schemas"]["WorkPreferenceOption"][];
+            /** Regions */
+            regions?: components["schemas"]["RegionOption"][];
+        };
         /** WorkHistoryEntry */
         WorkHistoryEntry: {
             /** Company */
@@ -6658,6 +7041,23 @@ export interface components {
             /** Drains */
             drains?: string | null;
         };
+        /**
+         * Proof
+         * @description An exact sentence and where it was read. Never written by a model.
+         */
+        app__pipelines__founder_customers__schemas__founder__Proof: {
+            /** Quote */
+            quote: string;
+            /** Url */
+            url: string;
+            /** Date */
+            date?: string | null;
+        };
+        /**
+         * Proof
+         * @enum {string}
+         */
+        app__pipelines__job_seeker__core__fields__Proof: "github" | "portfolio" | "none";
     };
     responses: never;
     parameters: never;
@@ -12178,6 +12578,76 @@ export interface operations {
             };
         };
     };
+    get_readiness_api_goals__goal_id__job_seeker_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_answers_api_goals__goal_id__job_seeker_readiness_answers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionAnswers"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_matches_api_goals__goal_id__job_seeker_match_get: {
         parameters: {
             query?: {
@@ -12711,6 +13181,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductReadRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_contact_api_goals__goal_id__founder_products__product_id__outreach_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contacts_api_goals__goal_id__founder_outreach_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderContactOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_contact_email_api_goals__goal_id__founder_outreach__person_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderContactEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderContactOut"];
                 };
             };
             /** @description Validation Error */

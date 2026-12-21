@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { FounderMessagesList } from "@/components/composed/journeys/founder/live/FounderMessagesList";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Avatar } from "@/components/ui/Avatar";
@@ -11,6 +12,9 @@ import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
 import { usePagination } from "@/hooks/usePagination";
+import { useFounderContacts } from "@/lib/data/founder-outreach";
+import { withoutFounderContacts } from "@/lib/founder/outreach";
+import { useGoals } from "@/lib/workspace/goals";
 import { ago } from "@/lib/workspace/dates";
 import { useMessages } from "@/lib/workspace/messages";
 import { matchesFilter, sortThreads, type ThreadFilter } from "@/lib/workspace/messages-machine";
@@ -28,7 +32,11 @@ function when(iso: string): string {
 }
 
 function MessagesBody() {
-  const { threads, stats } = useMessages();
+  const { threads: allThreads, stats } = useMessages();
+  const { active } = useGoals();
+  const contacts = useFounderContacts(active?.journey === "founder" ? active.id : null);
+  const founder = contacts.status === "ready" ? contacts.data : [];
+  const threads = withoutFounderContacts(allThreads, founder);
   const [filter, setFilter] = useState<ThreadFilter>("All");
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
@@ -41,7 +49,7 @@ function MessagesBody() {
   );
   const paging = usePagination(shown, 10);
 
-  if (threads.length === 0) {
+  if (threads.length === 0 && founder.length === 0) {
     return (
       <EmptyBlock
         title="No messages yet"
@@ -56,10 +64,11 @@ function MessagesBody() {
     );
   }
 
-  const review = threads.filter((t) => t.status === "Ready for review").length;
+  const review = allThreads.filter((t) => t.status === "Ready for review").length;
 
   return (
     <div>
+      <FounderMessagesList contacts={founder} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs
           items={FILTERS.map((f) => ({

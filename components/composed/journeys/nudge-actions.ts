@@ -5,6 +5,7 @@ import type { NudgeAction } from "@/lib/types/pipeline";
 import { toFormState, toProfileUpsert } from "../profile/profile-form-state";
 
 const PROFILE_PART: Partial<Record<NudgeAction, { label: string }>> = {
+  add_where: { label: "Add where you work" },
   open_relocation: { label: "Open to relocation" },
   pick_regions: { label: "Pick regions" },
   add_role: { label: "Add a role" },

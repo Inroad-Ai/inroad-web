@@ -2,11 +2,12 @@
 
 import { useMemo } from "react";
 
-import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import type { MeetPeopleRun, MeetPerson, MeetPreviewPerson } from "@/lib/api-client/meet-people";
 import { useFirstSearch, useMeetGoalPeople, useMeetPeopleSearch } from "@/lib/data/meet-people";
 import {
   foundSoFar,
   isRunning,
+  previewPeople,
   uniquePeople,
   viewOf,
   type MeetView,
@@ -23,6 +24,8 @@ export interface MeetFrame {
   everyone: MeetPerson[];
   /** People a running search has named, before they are scored. */
   arriving: MeetPerson[];
+  /** People a running search has named but not saved yet. */
+  preview: MeetPreviewPerson[];
   /** The first search is being started for a goal that never had one. */
   starting: boolean;
   startError: string | null;
@@ -48,6 +51,7 @@ export function useMeetFrame(goal: Goal): MeetFrame {
   const run = search.status === "ready" ? search.data : null;
   const known = new Set(everyone.map((person) => person.id));
   const view = viewOf(run);
+  const arriving = foundSoFar(run).filter((person) => !known.has(person.id));
   return {
     loading: search.status === "loading",
     error: search.status === "error" ? search.message : null,
@@ -55,7 +59,8 @@ export function useMeetFrame(goal: Goal): MeetFrame {
     view,
     running: isRunning(run),
     everyone,
-    arriving: foundSoFar(run).filter((person) => !known.has(person.id)),
+    arriving,
+    preview: previewPeople(run, [...everyone, ...arriving]),
     starting: view === "none" && first.starting,
     startError: first.error,
   };

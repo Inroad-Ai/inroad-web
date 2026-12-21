@@ -201,6 +201,35 @@ export function checkForm(form: ProductForm): FormErrors {
   return errors;
 }
 
+/** Fills the parts the API needs but a founder is not asked for, from the one sentence. */
+export function withDefaults(form: ProductForm): ProductForm {
+  const oneLiner = form.oneLiner.trim();
+  return {
+    ...form,
+    description: form.description.trim() || oneLiner,
+    category: form.category.trim() || oneLiner.slice(0, SHORT).trim(),
+    customerTypes: form.customerTypes.map((type) => {
+      const description = type.description.trim() || oneLiner;
+      return { ...type, description, signals: type.signals.trim() || description };
+    }),
+  };
+}
+
+/** What stops a founder from continuing. Only the name, the sentence, a kind of customer
+ * and the places can be empty; the rest is filled by withDefaults or checked for length. */
+export function checkRequired(form: ProductForm): FormErrors {
+  const errors = checkForm(withDefaults(form));
+  const unwritten = new Set<string>();
+  if (!form.description.trim()) unwritten.add("description");
+  if (!form.category.trim()) unwritten.add("category");
+  for (const type of form.customerTypes) {
+    if (!type.description.trim()) unwritten.add(`type.${type.key}.description`);
+    if (!type.signals.trim()) unwritten.add(`type.${type.key}.signals`);
+  }
+  // With no sentence there is nothing to fill from; that one row carries the error.
+  return Object.fromEntries(Object.entries(errors).filter(([field]) => !unwritten.has(field)));
+}
+
 /** Call only with a form that checkForm found nothing wrong with. */
 export function intentFrom(form: ProductForm): FounderIntent {
   const taken = new Set(form.customerTypes.map((type) => type.id).filter(Boolean));

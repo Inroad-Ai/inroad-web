@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
@@ -10,8 +10,8 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
-import { useEmailDraft } from "@/lib/data/outreach";
 import { dataSource } from "@/lib/data/flags";
+import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { usePeople } from "@/lib/data/people";
 import { useGoals } from "@/lib/workspace/goals";
 import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
@@ -20,15 +20,46 @@ import type { Person } from "@/lib/workspace/types";
 
 /** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
  * wrote, the details the waiting draft carries. */
-type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
+export type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
+
+/** What a journey's own actions need to work on the message being edited. */
+export interface EditorContext {
+  subject: string;
+  body: string;
+  draft: EmailDraft;
+  busy: boolean;
+  address: string | undefined;
+  note: string | null;
+  setNote: (note: string | null) => void;
+  failure: Failure | null;
+  /** Saves the text on screen; false when saving failed. */
+  saveText: () => Promise<boolean>;
+  writeAgain: () => Promise<void>;
+  toGmailDrafts: () => Promise<boolean>;
+  send: (allowRisky?: boolean) => Promise<boolean>;
+  schedule: (when: Date) => Promise<boolean>;
+  cancelSchedule: () => Promise<void>;
+}
 
 /** Write, edit, save to Gmail drafts and send, all against the real API. */
 export function LiveDraftEditor({
   personId,
   compact = false,
+  recipient,
+  autoWrite = false,
+  actions,
+  below,
 }: {
   personId: string;
   compact?: boolean;
+  /** Who it is to, when the people list does not know them (a founder's customer). */
+  recipient?: Recipient;
+  /** Writes the first draft by itself, once, when there is none. */
+  autoWrite?: boolean;
+  /** Replaces the buttons under the message with a journey's own. */
+  actions?: (context: EditorContext) => ReactNode;
+  /** Shown under the message. */
+  below?: ReactNode;
 }) {
   const people = usePeople();
   const review = useLiveReview();
@@ -40,6 +71,7 @@ export function LiveDraftEditor({
   const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
   const waiting = review.items.find((d) => d.person_id === personId);
   const person: Recipient | undefined =
+    recipient ??
     listed ??
     (waiting
       ? {
@@ -53,6 +85,7 @@ export function LiveDraftEditor({
     steps,
     draft,
     error,
+    failure,
     generate,
     save,
     toGmailDrafts,
@@ -70,7 +103,15 @@ export function LiveDraftEditor({
     setBody(draft?.body ?? "");
   }, [draft]);
 
-  if (people.status === "loading" || phase === "loading" || !review.loaded) {
+  const wrote = useRef(false);
+  useEffect(() => {
+    if (!autoWrite || wrote.current || phase !== "idle" || draft) return;
+    wrote.current = true;
+    void generate();
+  }, [autoWrite, phase, draft, generate]);
+
+  const waitingForLists = !recipient && (people.status === "loading" || !review.loaded);
+  if (waitingForLists || phase === "loading") {
     return <p className="text-sm text-ink-muted">Loading.</p>;
   }
   if (!person) {
@@ -163,7 +204,26 @@ export function LiveDraftEditor({
                 }}
               />
             </Field>
-            {!sent ? (
+            {actions
+              ? actions({
+                  subject,
+                  body,
+                  draft,
+                  busy,
+                  address,
+                  note,
+                  setNote,
+                  failure,
+                  saveText: () => save({ subject, body }),
+                  writeAgain: generate,
+                  toGmailDrafts,
+                  send,
+                  schedule,
+                  cancelSchedule,
+                })
+              : null}
+            {below}
+            {!actions && !sent ? (
               <div className="flex flex-wrap items-center gap-3">
                 <Button
                   variant="quiet"
@@ -218,12 +278,12 @@ export function LiveDraftEditor({
                 ) : null}
               </div>
             ) : null}
-            {confirming ? (
+            {!actions && confirming ? (
               <p className="text-sm text-ink-muted">
                 This sends from your own Gmail to {address}. It cannot be unsent.
               </p>
             ) : null}
-            {!sent && address ? (
+            {!actions && !sent && address ? (
               <SendLater
                 scheduledFor={draft.scheduledFor}
                 disabled={busy || !subject.trim() || !body.trim()}
@@ -237,20 +297,22 @@ export function LiveDraftEditor({
           </>
         )}
       </div>
-      <aside className="space-y-4 rounded-md border border-line p-4">
-        <h2 className="font-serif text-lg text-ink">Before you send</h2>
-        <p className="text-sm text-ink-muted">
-          {person.email
-            ? `The address is ${person.email.trust.toLowerCase()}. Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
-            : "Look up an address first. Nothing is guessed."}
-        </p>
-      </aside>
+      {actions ? null : (
+        <aside className="space-y-4 rounded-md border border-line p-4">
+          <h2 className="font-serif text-lg text-ink">Before you send</h2>
+          <p className="text-sm text-ink-muted">
+            {person.email
+              ? `The address is ${person.email.trust.toLowerCase()}. Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
+              : "Look up an address first. Nothing is guessed."}
+          </p>
+        </aside>
+      )}
     </div>
   );
 }
 
 /** Pick a time for the draft to go out on its own; editing it takes the time back. */
-function SendLater({
+export function SendLater({
   scheduledFor,
   disabled,
   onSchedule,
