@@ -38,6 +38,8 @@ export interface EmailDraft {
   sentAt: string | null;
   /** When it is set to go out on its own, if the person scheduled it. */
   scheduledFor: string | null;
+  /** Why a scheduled send did not go, or why its time moved. */
+  sendError: string | null;
 }
 
 /** Plain-language reasons for the refusals the send guard and Gmail can give. */
@@ -76,6 +78,7 @@ function emailOf(rows: OutreachDraft[], sequence: number): EmailDraft | null {
         body: row.body,
         sentAt: row.sent_at ?? null,
         scheduledFor: row.scheduled_for ?? null,
+        sendError: row.send_error ?? null,
       }
     : null;
 }
