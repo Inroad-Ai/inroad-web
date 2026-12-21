@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
@@ -11,22 +13,22 @@ import { SettingRow } from "./SettingRow";
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const LIMITS = [5, 10, 20, 30, 50];
-const FALLBACK_ZONES = ["UTC"];
 
 const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
-function timeZones(current: string): string[] {
-  const all =
-    typeof Intl.supportedValuesOf === "function"
-      ? Intl.supportedValuesOf("timeZone")
-      : FALLBACK_ZONES;
-  return all.includes(current) ? all : [current, ...all];
-}
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Off by default. It only writes drafts; whether any is sent follows the sending mode. */
+/** Off by default. It only writes drafts; whether any is sent follows the sending mode.
+ * The time zone is never asked for: it is the browser's, kept current while the routine is on. */
 export function NightlyRoutine() {
   const { settings, loading, saving, error, update } = useSettings();
   const routine = settings?.routine;
+  const zone = browserZone();
+  const outOfSync = Boolean(routine?.enabled && zone && routine.timezone !== zone);
+
+  useEffect(() => {
+    if (outOfSync && !saving && !error) void update({ routine: { timezone: zone } });
+  }, [outOfSync, saving, error, update, zone]);
 
   return (
     <div className="space-y-5">
@@ -34,7 +36,7 @@ export function NightlyRoutine() {
         label="Write drafts at a set time"
         hint={
           routine?.enabled
-            ? "On. Each day at your time, Inroad drafts first messages to your fresh contacts, up to the limit below."
+            ? `On. Each day at your time (${zone}), Inroad drafts first messages to your fresh contacts, up to the limit below.`
             : "Off. Drafts are written only when you ask."
         }
       >
@@ -47,13 +49,15 @@ export function NightlyRoutine() {
             checked={routine.enabled}
             disabled={saving}
             label="Write drafts at a set time"
-            onChange={(enabled) => update({ routine: { enabled } })}
+            onChange={(enabled) =>
+              update({ routine: enabled ? { enabled, timezone: zone } : { enabled } })
+            }
           />
         )}
       </SettingRow>
 
       {routine?.enabled ? (
-        <div className="grid gap-4 sm:grid-cols-3" aria-busy={saving}>
+        <div className="grid gap-4 sm:grid-cols-2" aria-busy={saving}>
           <Field label="Time" htmlFor="routine-hour">
             <Select
               id="routine-hour"
@@ -65,21 +69,6 @@ export function NightlyRoutine() {
               {HOURS.map((hour) => (
                 <option key={hour} value={hour}>
                   {hourLabel(hour)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Time zone" htmlFor="routine-zone">
-            <Select
-              id="routine-zone"
-              className="w-full"
-              value={routine.timezone}
-              disabled={saving}
-              onChange={(event) => update({ routine: { timezone: event.target.value } })}
-            >
-              {timeZones(routine.timezone).map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
                 </option>
               ))}
             </Select>
