@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { journeyAvailable } from "@/lib/features";
+import { starterIntent } from "@/lib/journeys/goals";
 import { useJourneyRecommendation } from "@/lib/journeys/recommend";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
 
@@ -75,8 +76,11 @@ export function StepPath({
   const suggested = recommended ?? (journeyAvailable(wanted) ? wanted : "job_seeker");
   const main = JOURNEYS[suggested];
 
+  const label =
+    recommendation.status === "ready" && recommended === "general" ? recommendation.label : "";
   const choose = (id: JourneyId) => {
     if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) setPicked(id);
+    else if (id === "general") onChoose(id, starterIntent("general", goal, label ?? ""));
     else onChoose(id, {});
   };
 
@@ -156,7 +160,9 @@ export function StepPath({
         We think this is the right path for you
       </h1>
       <section className="mt-8 rounded-md border border-line-strong bg-surface p-6">
-        <h2 className="font-display text-xl text-ink">{main.name}</h2>
+        <h2 className="font-display text-xl text-ink">
+          {label ? `This looks like: ${label}` : main.name}
+        </h2>
         <p className="mt-2 text-sm text-ink-muted">{main.blurb}</p>
         {recommended && recommendation.status === "ready" ? (
           <p className="mt-2 text-sm text-ink">{recommendation.reason}</p>

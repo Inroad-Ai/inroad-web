@@ -118,14 +118,19 @@ export function useGoals() {
   /** Adds a goal after checking it. A close match is only added when `force` is set. The new goal
    * becomes the active one once the API has it, so the pages switch to its journey. */
   const addGoal = useCallback(
-    async (text: string, journey: JourneyKey, force = false): Promise<GoalCheck> => {
+    async (text: string, journey: JourneyKey, force = false, kind = ""): Promise<GoalCheck> => {
       const check = checkGoal(text, goals);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
       if (!hasRoom(goals)) {
         return { ok: false, reason: "limit", message: LIMIT_MESSAGE };
       }
       const made = await apply((token) =>
-        createGoalRow(journey, starterTitle(journey, text), token, starterIntent(journey, text)),
+        createGoalRow(
+          journey,
+          starterTitle(journey, text),
+          token,
+          starterIntent(journey, text, kind),
+        ),
       );
       if (!("value" in made)) return made;
       setActiveId(made.value.id);

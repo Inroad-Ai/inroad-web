@@ -6694,6 +6694,8 @@ export interface components {
         ResearchStart: {
             /** Suggestion */
             suggestion?: number | null;
+            /** Label */
+            label?: string | null;
         };
         /** ResearchStatus */
         ResearchStatus: {

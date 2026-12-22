@@ -146,4 +146,11 @@ describe("a goal that fits no path", () => {
       what: "find freelance design clients",
     });
   });
+
+  it("keeps the name the recommender gave this kind of goal", () => {
+    expect(starterIntent("general", "find design clients", " freelance clients ")).toEqual({
+      what: "find design clients",
+      kind: "freelance clients",
+    });
+  });
 });

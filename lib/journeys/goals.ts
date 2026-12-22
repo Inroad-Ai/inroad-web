@@ -104,11 +104,14 @@ export function starterTitle(journey: string, text: string): string {
 
 /** What each journey needs to exist, taken from the sentence the person wrote: Meet people needs
  * who to meet, Explore an industry. The others start from the profile and need nothing here. */
-export function starterIntent(journey: string, text: string): Record<string, unknown> {
+export function starterIntent(journey: string, text: string, kind = ""): Record<string, unknown> {
   const words = text.trim();
   if (journey === "meet_people") return { who: whoFrom(words).slice(0, 200) };
   if (journey === "explore") return { industry: words.slice(0, 120) };
-  if (journey === "general") return { what: words.slice(0, 300) };
+  if (journey === "general") {
+    const named = kind.trim().slice(0, 60);
+    return named ? { what: words.slice(0, 300), kind: named } : { what: words.slice(0, 300) };
+  }
   return {};
 }
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
@@ -57,11 +58,11 @@ export function GoalResearch() {
     return () => clearInterval(timer);
   }, [busy, load]);
 
-  const run = async (suggestion: number | null) => {
+  const again = async () => {
     if (!goalId) return;
     setStarting(true);
     try {
-      await runGoalResearch(goalId, suggestion, await requireAccessToken());
+      await runGoalResearch(goalId, null, await requireAccessToken());
       await load();
     } catch {
       setFailed(true);
@@ -129,27 +130,8 @@ export function GoalResearch() {
           </p>
         )}
       </section>
-      {research?.suggestions.length ? (
-        <section className="mb-8">
-          <h2 className="font-serif text-xl text-ink">What to look into next</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {research.suggestions.map((s, i) => (
-              <li key={s.label}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  title={s.reason}
-                  onClick={() => void run(i)}
-                  className="rounded-full border border-line px-3 py-1.5 text-sm text-ink hover:bg-surface-raised disabled:opacity-50"
-                >
-                  {s.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <Button type="button" disabled={busy || !goalId} onClick={() => void run(null)}>
+      <NextSteps goalId={goalId} research={research} onStarted={() => load()} />
+      <Button type="button" disabled={busy || !goalId} onClick={() => void again()}>
         {busy ? "Researching" : "Research again"}
       </Button>
     </Screen>

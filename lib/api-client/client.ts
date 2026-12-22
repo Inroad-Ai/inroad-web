@@ -1140,10 +1140,11 @@ export async function runGoalResearch(
   goalId: string,
   suggestion: number | null,
   accessToken: string,
+  label: string | null = null,
 ): Promise<void> {
   const result = await client.POST("/api/goals/{goal_id}/research", {
     params: { path: { goal_id: goalId } },
-    body: { suggestion },
+    body: { suggestion, label },
     headers: authHeaders(accessToken),
   });
   unwrap(result, OUTREACH_UNREACHABLE);
