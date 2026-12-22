@@ -97,6 +97,8 @@ export interface Person {
  * contacts board's columns. */
 export interface PersonListItem extends Person {
   company_domain: string;
+  /** How much can be said to them; absent from older responses. */
+  evidence?: { status: "ready" | "thin" | "needs_context"; strength?: number | null } | null;
 }
 
 export interface PersonListResponse {

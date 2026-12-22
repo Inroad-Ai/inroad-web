@@ -61,6 +61,16 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
     companiesLabel: "Companies",
     peopleLabel: "People",
   },
+  general: {
+    key: "general",
+    label: "Something else",
+    discoverHref: "/goal",
+    peopleHref: "/goal",
+    homeTitle: "What we are finding for you",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
 };
 
 const isCompetitors = (p: string) => p.startsWith("/companies/competitors");
@@ -116,6 +126,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
         p.startsWith("/research") ||
         p.startsWith("/opportunities") ||
         p.startsWith("/explore") ||
+        p.startsWith("/goal") ||
         p.startsWith("/saved") ||
         p.startsWith("/product"),
     },
@@ -141,15 +152,18 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       match: (p) => p.startsWith("/projects"),
     });
   }
-  if (journey === "meet_people") {
-    // Home is what needs doing now and People is everyone found; nothing here is about companies.
-    const hidden = new Set(["Discover", "Companies", "Projects"]);
-    return {
-      main: main.filter((item) => !hidden.has(item.label)),
-      you: youItems(),
-    };
-  }
-  return { main, you: youItems() };
+  // Areas that do not apply or are not open yet. Meet people: Home is what needs doing
+  // now and People is everyone found. Explore: following people is not open, and
+  // projects are for job searches.
+  const hidden: Partial<Record<JourneyKey, string[]>> = {
+    meet_people: ["Discover", "Companies", "Projects"],
+    explore: ["People", "Projects"],
+    general: ["People", "Companies", "Projects"],
+  };
+  return {
+    main: main.filter((item) => !hidden[journey]?.includes(item.label)),
+    you: youItems(),
+  };
 }
 
 function youItems(): NavItem[] {

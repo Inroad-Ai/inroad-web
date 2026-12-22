@@ -1,3 +1,4 @@
+import { JOURNEYS } from "@/lib/journeys/suggest";
 import type { Goal } from "@/lib/workspace/types";
 
 export const MAX_ACTIVE_GOALS = 3;
@@ -102,12 +103,33 @@ export function starterTitle(journey: string, text: string): string {
   return journey === "meet_people" ? `Meet ${whoFrom(words)}`.slice(0, 120) : words.slice(0, 120);
 }
 
+/** What the recommender read from the sentence: the name of a new path, who, where, an industry. */
+export interface StarterDetails {
+  kind?: string;
+  who?: string;
+  where?: string;
+  industry?: string;
+}
+
 /** What each journey needs to exist, taken from the sentence the person wrote: Meet people needs
- * who to meet, Explore an industry. The others start from the profile and need nothing here. */
-export function starterIntent(journey: string, text: string): Record<string, unknown> {
+ * who to meet, Explore an industry. The recommender's reading wins over the raw sentence. The
+ * others start from the profile and need nothing here. */
+export function starterIntent(
+  journey: string,
+  text: string,
+  details: StarterDetails = {},
+): Record<string, unknown> {
   const words = text.trim();
-  if (journey === "meet_people") return { who: whoFrom(words).slice(0, 200) };
-  if (journey === "explore") return { industry: words.slice(0, 120) };
+  if (journey === "meet_people") {
+    const who = (details.who?.trim() || whoFrom(words)).slice(0, 200);
+    const where = details.where?.trim().slice(0, 60);
+    return where ? { who, where: [where] } : { who };
+  }
+  if (journey === "explore") return { industry: (details.industry?.trim() || words).slice(0, 120) };
+  if (journey === "general") {
+    const named = (details.kind ?? "").trim().slice(0, 60);
+    return named ? { what: words.slice(0, 300), kind: named } : { what: words.slice(0, 300) };
+  }
   return {};
 }
 
@@ -126,4 +148,11 @@ export function moveGoal(ids: string[], from: number, to: number): string[] {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+/** The name of a goal's path: for a goal on a new path, the name the recommender gave it
+ * ("Freelance clients"), never the catch-all "Something else". */
+export function pathName(goal: Pick<Goal, "journey" | "intent">): string {
+  const kind = goal.journey === "general" ? goal.intent?.kind : undefined;
+  return typeof kind === "string" && kind.trim() ? kind.trim() : JOURNEYS[goal.journey].name;
 }

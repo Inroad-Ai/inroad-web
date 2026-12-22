@@ -63,6 +63,10 @@ const PLANS: Record<JourneyKey, PlanStep[]> = {
     },
     { id: "review", label: "You review and approve the requests", permission: "asks", seconds: 0 },
   ],
+  general: [
+    { id: "find", label: "Research the web and our data", permission: "free", seconds: 6 },
+    { id: "review", label: "You read what was found", permission: "asks", seconds: 0 },
+  ],
 };
 
 export const planFor = (journey: JourneyKey): PlanStep[] => PLANS[journey];

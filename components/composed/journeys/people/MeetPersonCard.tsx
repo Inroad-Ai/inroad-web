@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
+import { EvidenceChip } from "@/components/composed/outreach/EvidenceChip";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -258,6 +259,7 @@ export function MeetPersonCard({
             )}
             {person.is_new ? <Badge tone="amber">New</Badge> : null}
             {isInTouch(person) ? <Badge tone="teal">In touch</Badge> : null}
+            <EvidenceChip evidence={person.evidence} />
             {turnedDown ? <Badge tone="neutral">Not relevant</Badge> : null}
           </div>
           {role || person.place ? (

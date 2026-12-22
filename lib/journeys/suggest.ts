@@ -105,4 +105,10 @@ export const JOURNEYS: Record<JourneyId, { name: string; blurb: string; contains
     blurb: "Get introduced to people who can help, or who you can help.",
     contains: "Helpers, requests, introductions",
   },
+  // Not offered as a pick: it is what a goal becomes when none of the four fits.
+  general: {
+    name: "Something else",
+    blurb: "Something we research for you on the web and in our data, then suggest next steps.",
+    contains: "What we found, sources, next steps",
+  },
 };
