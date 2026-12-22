@@ -1,3 +1,6 @@
+# Every pull request asks these two for review. Paths below this line are matched last and win.
+* @M-Talha-Atif @Abdul-Moiz31
+
 # Changes to the malware defences, CI and install/start hooks need the owner's review.
 # Some paths below may not exist yet. They are listed so that adding them later also needs review.
 /.github/ @Abdul-Moiz31
@@ -7,3 +10,7 @@
 /.husky/ @Abdul-Moiz31
 /package.json @Abdul-Moiz31
 /pnpm-lock.yaml @Abdul-Moiz31
+
+# Journey ownership. Each journey owns its screens and its data seam.
+/components/composed/journeys/jobseeker/ @Abdul-Moiz31
+/lib/data/ @Abdul-Moiz31

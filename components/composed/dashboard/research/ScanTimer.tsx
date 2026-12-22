@@ -13,7 +13,7 @@ export function ScanTimer({ startedAt }: { startedAt: number }) {
       aria-hidden
       className="mt-4 flex items-center gap-3 rounded-nest bg-surface-raised px-4 py-3"
     >
-      <span className="inline-flex text-signal-amber">
+      <span className="inline-flex text-amber-ink">
         <SpinnerIcon />
       </span>
       <span className="min-w-0 flex-1 text-sm font-sans-semibold text-ink">

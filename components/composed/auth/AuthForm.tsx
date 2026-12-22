@@ -10,8 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ApiError, login, resendVerification, signup } from "@/lib/api-client/client";
-import { resolvePostAuthPath } from "@/lib/auth";
-import { storeTokens } from "@/lib/auth-native/browser";
+import { finishSignIn } from "@/lib/auth-flow";
 import { isValidEmail } from "@/lib/onboarding";
 import { MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/password";
 
@@ -101,8 +100,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       }
 
       const tokens = await login(email.trim(), password);
-      storeTokens(tokens);
-      router.push(await resolvePostAuthPath(tokens.access_token));
+      router.push(await finishSignIn(tokens));
       router.refresh();
     } catch (submitError) {
       if (submitError instanceof ApiError && submitError.code === "email_not_verified") {

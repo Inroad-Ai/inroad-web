@@ -1,0 +1,266 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import {
+  ApiError,
+  createFounderProductRow,
+  deleteFounderProductRow,
+  fetchFounderProductRow,
+  fetchFounderProducts,
+  fetchLatestCustomerSearch,
+  fetchLatestProductRead,
+  saveFounderProductRow,
+  startCustomerSearch,
+  startProductRead,
+  type FounderProductIntent,
+  type FounderRun,
+  type ProductReadRun,
+} from "@/lib/api-client/client";
+import { requireAccessToken } from "@/lib/auth-native/browser";
+import {
+  checkForm,
+  formFrom,
+  intentFrom,
+  intentOf,
+  isComplete,
+  type FormErrors,
+  type FounderIntent,
+  type ProductForm,
+} from "@/lib/founder/product";
+import { chooseProduct, useChosenProduct } from "@/lib/founder/selected-product";
+import { fillFromSite } from "@/lib/founder/site-read";
+
+import type { DataState } from "./types";
+import { invalidate, useLive } from "./use-live";
+
+const POLL_MS = 4000;
+/** Lost connections in a row before a running search is shown as an error. */
+const MAX_FAILED_POLLS = 5;
+
+type Reloadable<T> = DataState<T> & { reload: () => void };
+
+const isRunning = (run: { status: string } | null) =>
+  run?.status === "pending" || run?.status === "running";
+
+/** One product of a founder goal. Searches, site reads and the brief are per product. */
+export interface ProductRef {
+  goalId: string;
+  productId: string;
+}
+
+export interface FounderProductItem {
+  id: string;
+  intent: FounderIntent;
+  briefRequestedAt: string | null;
+}
+
+export interface FounderProducts {
+  items: FounderProductItem[];
+  max: number;
+}
+
+const toApi = (intent: FounderIntent) => intent as unknown as FounderProductIntent;
+const productsKey = (goalId: string) => `founder-products:${goalId}`;
+
+export function useFounderProducts(goalId: string | null): Reloadable<FounderProducts> {
+  return useLive(
+    async (token, signal) => {
+      const list = await fetchFounderProducts(goalId ?? "", token, signal);
+      return {
+        max: list.max_products,
+        items: list.items.map((row) => ({
+          id: row.id,
+          intent: intentOf({ ...row.intent }),
+          briefRequestedAt: row.brief_requested_at ?? null,
+        })),
+      };
+    },
+    productsKey(goalId ?? ""),
+    Boolean(goalId),
+  );
+}
+
+/** The goal's products and the one on screen: the founder's last pick, else the first. */
+export function useProductChoice(goalId: string | null) {
+  const list = useFounderProducts(goalId);
+  const chosen = useChosenProduct(goalId);
+  const items = list.status === "ready" ? list.data.items : [];
+  const current = items.find((item) => item.id === chosen) ?? items[0] ?? null;
+  return {
+    list,
+    items,
+    current,
+    max: list.status === "ready" ? list.data.max : 0,
+    select: (productId: string) => {
+      if (goalId) chooseProduct(goalId, productId);
+    },
+  };
+}
+
+export function productName(intent: FounderIntent | null | undefined): string {
+  return intent?.product?.name?.trim() || "New product";
+}
+
+export function useFounderProduct(target: ProductRef): Reloadable<FounderIntent> {
+  return useLive(async (token, signal) => {
+    const row = await fetchFounderProductRow(target.goalId, target.productId, token, signal);
+    return intentOf({ ...row.intent });
+  }, `founder-product:${target.productId}`);
+}
+
+export async function saveFounderProduct(
+  target: ProductRef,
+  intent: FounderIntent,
+): Promise<FounderIntent> {
+  const row = await saveFounderProductRow(
+    target.goalId,
+    target.productId,
+    toApi(intent),
+    await requireAccessToken(),
+  );
+  invalidate(`founder-product:${target.productId}`);
+  invalidate(productsKey(target.goalId));
+  return intentOf({ ...row.intent });
+}
+
+/** The goal's first product: onboarding saves it on the goal, and listing makes it a product row. */
+export async function firstProductOf(goalId: string): Promise<ProductRef | null> {
+  const list = await fetchFounderProducts(goalId, await requireAccessToken());
+  const first = list.items[0];
+  return first ? { goalId, productId: first.id } : null;
+}
+
+/** Adds a product to the founder goal and puts it on screen. Returns its id. */
+export async function addFounderProduct(goalId: string, intent: FounderIntent): Promise<string> {
+  const row = await createFounderProductRow(goalId, toApi(intent), await requireAccessToken());
+  chooseProduct(goalId, row.id);
+  invalidate(productsKey(goalId));
+  return row.id;
+}
+
+export async function removeFounderProduct(target: ProductRef): Promise<void> {
+  await deleteFounderProductRow(target.goalId, target.productId, await requireAccessToken());
+  invalidate(productsKey(target.goalId));
+}
+
+export async function startFounderSearch(target: ProductRef): Promise<void> {
+  await startCustomerSearch(target.goalId, target.productId, await requireAccessToken());
+  invalidate(`founder-search:${target.productId}`);
+}
+
+/** Reads the site when there is one, otherwise searches straight away. */
+export async function startFirstWork(target: ProductRef, website: string | null): Promise<void> {
+  if (website) await startReadMySite(target, website);
+  else await startFounderSearch(target);
+}
+
+/** The product's newest search, followed until it ends. Null data means none was started yet. */
+export function useFounderSearch(target: ProductRef): Reloadable<FounderRun | null> {
+  const running = useRef<FounderRun | null>(null);
+  const failedPolls = useRef(0);
+
+  const live = useLive<FounderRun | null>(async (token, signal) => {
+    try {
+      const run = await fetchLatestCustomerSearch(target.goalId, target.productId, token, signal);
+      running.current = isRunning(run) ? run : null;
+      failedPolls.current = 0;
+      return run;
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 404) return null;
+      // A short network problem must not look like a search that failed.
+      failedPolls.current += 1;
+      if (running.current && failedPolls.current < MAX_FAILED_POLLS) return { ...running.current };
+      throw caught;
+    }
+  }, `founder-search:${target.productId}`);
+
+  const run = live.status === "ready" ? live.data : null;
+  const { reload } = live;
+  useEffect(() => {
+    if (!isRunning(run)) return;
+    const timer = setTimeout(reload, POLL_MS);
+    return () => clearTimeout(timer);
+  }, [run, reload]);
+
+  return live;
+}
+
+export async function startReadMySite(target: ProductRef, website: string): Promise<void> {
+  await startProductRead(target.goalId, target.productId, website, await requireAccessToken());
+  invalidate(`founder-read:${target.productId}`);
+}
+
+/** The product's newest read of the founder's site, followed until it ends. Null: none yet. */
+export function useProductRead(target: ProductRef): Reloadable<ProductReadRun | null> {
+  const live = useLive<ProductReadRun | null>(async (token, signal) => {
+    try {
+      return await fetchLatestProductRead(target.goalId, target.productId, token, signal);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 404) return null;
+      throw caught;
+    }
+  }, `founder-read:${target.productId}`);
+
+  const read = live.status === "ready" ? live.data : null;
+  const { reload } = live;
+  useEffect(() => {
+    if (!isRunning(read)) return;
+    const timer = setTimeout(reload, POLL_MS);
+    return () => clearTimeout(timer);
+  }, [read, reload]);
+
+  return live;
+}
+
+export type FirstSearch =
+  | { phase: "reading"; website: string }
+  | { phase: "starting" }
+  | { phase: "missing"; errors: FormErrors; form: ProductForm }
+  | { phase: "unread"; error: string | null }
+  | { phase: "none" };
+
+/** After onboarding sent the founder's website: once the read is done, fills the
+ * product from it and starts the first search, so the founder never meets an empty form. */
+export function useFirstSearch(target: ProductRef): FirstSearch {
+  const product = useFounderProduct(target);
+  const read = useProductRead(target);
+  const search = useFounderSearch(target);
+  const [failed, setFailed] = useState<string | null>(null);
+  const started = useRef(false);
+
+  const saved = product.status === "ready" ? product.data : null;
+  const latest = read.status === "ready" ? read.data : null;
+  const noSearch = search.status === "ready" && search.data === null;
+  const filled =
+    saved && latest?.status === "completed" && latest.product
+      ? fillFromSite(formFrom(saved), latest.product, latest.website)
+      : null;
+  const errors = filled ? checkForm(filled) : null;
+  const ready = Boolean(
+    saved && !isComplete(saved) && noSearch && errors && !Object.keys(errors).length,
+  );
+
+  useEffect(() => {
+    if (!ready || !filled || started.current) return;
+    started.current = true;
+    (async () => {
+      try {
+        await saveFounderProduct(target, intentFrom(filled));
+        await startFounderSearch(target);
+      } catch (caught) {
+        setFailed(caught instanceof Error ? caught.message : "The search did not start.");
+      }
+    })();
+  }, [ready, filled, target]);
+
+  if (!saved || !latest || isComplete(saved)) return { phase: "none" };
+  if (latest.status === "pending" || latest.status === "running") {
+    return { phase: "reading", website: latest.website };
+  }
+  if (latest.status === "failed") return { phase: "unread", error: latest.error ?? null };
+  if (failed) return { phase: "unread", error: failed };
+  if (filled && errors && Object.keys(errors).length)
+    return { phase: "missing", errors, form: filled };
+  return { phase: "starting" };
+}

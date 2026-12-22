@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { fetchUnreadNotificationCount } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
+import { useHasJobGoal } from "@/lib/data/goals";
 
 const POLL_MS = 60_000;
 const NOTIFICATIONS_CHANGED = "inroad:notifications-changed";
@@ -17,8 +18,11 @@ export function announceNotificationsChanged(): void {
  * and refreshed on focus or when the notifications page changes something. */
 export function useUnreadNotifications(): number {
   const [count, setCount] = useState(0);
+  // The bell endpoint answers 404 without a job seeker goal, so it waits for one.
+  const job = useHasJobGoal();
 
   useEffect(() => {
+    if (job !== true) return;
     let controller: AbortController | null = null;
 
     async function refresh() {
@@ -48,7 +52,7 @@ export function useUnreadNotifications(): number {
       window.removeEventListener("focus", onChange);
       controller?.abort();
     };
-  }, []);
+  }, [job]);
 
-  return count;
+  return job === true ? count : 0;
 }

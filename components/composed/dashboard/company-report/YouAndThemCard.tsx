@@ -3,7 +3,7 @@ import { formatMonth } from "@/lib/format";
 import type { CompanyDetail, RoleTeam, SkillMatch } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 
-import { Section } from "../v2/kit";
+import { Section } from "@/components/ui/kit";
 import { ExternalLink } from "./ExternalLink";
 
 /** What this company means for the person: the role and its team, how their

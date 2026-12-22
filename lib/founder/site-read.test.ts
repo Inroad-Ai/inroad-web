@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+
+import type { ProductSuggestion } from "@/lib/api-client/client";
+
+import { checkForm, emptyCustomerType, formFrom } from "./product";
+import { fillFromSite, siteRows, siteSource } from "./site-read";
+
+const URL = "https://olostep.com/";
+const FOUND: ProductSuggestion = {
+  name: { value: "Olostep", quote: "Olostep", url: URL },
+  one_liner: { value: "A web scraping API for AI", quote: "The web scraping API for AI", url: URL },
+  price: { value: "From $9 a month", quote: "Plans start at $9", url: URL },
+  kind: "software",
+  features: [{ value: "Batch scraping", quote: "Batch scraping", url: URL }],
+  who_pays: [{ value: "CTO", quote: "", url: "" }],
+  customers_named: [{ value: "Merchkit", quote: "Merchkit", url: URL }],
+  segments: [{ name: "AI agent builders", why: "They need live web data", quote: "", url: "" }],
+};
+
+const empty = () =>
+  formFrom({
+    product: null,
+    customer_types: [],
+    where: null,
+    exclude: { companies: [], kinds: [] },
+  });
+
+describe("siteRows", () => {
+  it("shows each row with its page, or as Inroad's judgement", () => {
+    const rows = siteRows(FOUND);
+
+    expect(rows.find((row) => row.label === "Price")).toMatchObject({ url: URL });
+    expect(rows.find((row) => row.label === "Who pays")).toMatchObject({ value: "CTO", url: null });
+    expect(rows.at(-1)).toMatchObject({ label: "Could buy it", url: null });
+  });
+});
+
+describe("fillFromSite", () => {
+  it("fills every required field from a site that gave no one-liner or segments", () => {
+    const thin: ProductSuggestion = {
+      name: { value: "Olostep", quote: "", url: URL },
+      description: {
+        value: "Everything an AI agent needs to search and scrape the web. One API.",
+        quote: "",
+        url: URL,
+      },
+      category: { value: "Web Data Infrastructure", quote: "", url: URL },
+      kind: "software",
+    };
+    const form = fillFromSite(empty(), thin, URL);
+
+    expect(form.oneLiner).toBe("Everything an AI agent needs to search and scrape the web.");
+    expect(form.customerTypes[0].name).toBe("Buyers of Web Data Infrastructure");
+    expect(checkForm(form)).toEqual({});
+  });
+
+  it("names the product after its site when the site never says the name", () => {
+    expect(fillFromSite(empty(), {}, "https://www.ledgerly.app/").name).toBe("ledgerly.app");
+  });
+
+  it("fills an empty form and leaves named customers out of the search", () => {
+    const form = fillFromSite(empty(), FOUND, URL);
+
+    expect(form).toMatchObject({
+      name: "Olostep",
+      website: URL,
+      oneLiner: "A web scraping API for AI",
+      description: "A web scraping API for AI",
+      price: "From $9 a month",
+      features: ["Batch scraping"],
+      excludeCompanies: ["Merchkit"],
+    });
+    expect(form.customerTypes[0]).toMatchObject({
+      name: "AI agent builders",
+      signals: "They need live web data",
+      buyerTitles: ["CTO"],
+    });
+  });
+
+  it("never replaces what the founder typed", () => {
+    const typed = {
+      ...empty(),
+      name: "My name",
+      price: "Free",
+      customerTypes: [{ ...emptyCustomerType(), name: "Shops", description: "Small shops" }],
+    };
+
+    const form = fillFromSite(typed, FOUND, URL);
+
+    expect(form.name).toBe("My name");
+    expect(form.price).toBe("Free");
+    expect(form.customerTypes.map((type) => type.name)).toEqual(["Shops"]);
+  });
+});
+
+describe("siteSource", () => {
+  const rows = [
+    { label: "Price", value: "$29 a month", url: "https://x.app/pricing", quote: null },
+  ];
+
+  it("finds the page a saved value was read from", () => {
+    expect(siteSource(rows, "Price", " $29 A month")?.url).toBe("https://x.app/pricing");
+  });
+
+  it("treats a changed or empty value as typed by the founder", () => {
+    expect(siteSource(rows, "Price", "$39 a month")).toBeNull();
+    expect(siteSource(rows, "Price", "")).toBeNull();
+  });
+});
