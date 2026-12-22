@@ -76,6 +76,18 @@ describe("applyAskEvent", () => {
     expect(items.kind === "items" && items.items[0].source).toBe("public");
   });
 
+  it("marks pages from the live web as public sources", () => {
+    const a = applyAskEvent(emptyLiveAnswer(), {
+      type: "block",
+      block: {
+        kind: "items",
+        items: [{ title: "Sell with us", sub: "", href: "https://shop.example/", source: "web" }],
+      },
+    });
+    const items = a.blocks[0];
+    expect(items.kind === "items" && items.items[0].source).toBe("public");
+  });
+
   it("records the plan a workflow started and ends on terminal events", () => {
     let a = emptyLiveAnswer();
     a = applyAskEvent(a, { type: "turn.started", turn_id: "t1" });
