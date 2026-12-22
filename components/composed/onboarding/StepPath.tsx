@@ -172,7 +172,7 @@ export function StepPath({
           {main.contains}
         </p>
         <Button className="mt-5" size="lg" loading={busy} onClick={() => choose(suggested)}>
-          Start with {main.name}
+          Start with {label || main.name}
         </Button>
       </section>
       <h2 className="mt-10 text-sm font-sans-semibold text-ink">Or pick a different one</h2>
