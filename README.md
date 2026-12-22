@@ -49,7 +49,7 @@ inroad-web (Next.js) ──> inroad-api (FastAPI + arq worker) ──> inroad-so
   provider directly. The API decides what to ask them.
 - Architecture and local full-stack setup live in
   [`inroad-docs`](https://github.com/Inroad-Ai/inroad-docs). See
-  [system-architecture.md](https://github.com/Inroad-Ai/inroad-docs/blob/main/docs/architecture/system-architecture.md)
+  [architecture overview](https://github.com/Inroad-Ai/inroad-docs/blob/main/docs/architecture/overview.md)
   (section 5 covers this app).
 
 ## What it does
@@ -212,6 +212,8 @@ Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The Inroad name and logo are not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md). Dependency licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
 Third-party logos in `public/logos/` are trademarks of their respective owners and are used only to
 show which services Inroad connects to.
