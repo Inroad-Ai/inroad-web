@@ -66,7 +66,7 @@ describe("intentFromAnswers", () => {
 
   it("builds a complete product from the short fields", () => {
     const intent = intentFromAnswers(
-      answers({ hasSite: false, buyers: "Small design agencies", kind: "service" }),
+      answers({ hasSite: false, buyers: ["Small design agencies"], kind: "service" }),
     );
     expect(isComplete(intent)).toBe(true);
     expect(intent.product?.name).toBe("Ledgerly");
@@ -78,5 +78,16 @@ describe("intentFromAnswers", () => {
       signals: ["invoicing tool"],
     });
     expect(intent.where?.scope).toBe("worldwide");
+  });
+
+  it("makes one kind of customer per buyer picked, skipping blanks", () => {
+    const intent = intentFromAnswers(
+      answers({ hasSite: false, buyers: ["Online stores", " ", "Law firms"] }),
+    );
+    expect(intent.customer_types.map((type) => type.name)).toEqual(["Online stores", "Law firms"]);
+  });
+
+  it("asks for a buyer when only blanks were given", () => {
+    expect(checkAnswers(answers({ hasSite: false, buyers: [" "] })).buyers).toBeTruthy();
   });
 });
