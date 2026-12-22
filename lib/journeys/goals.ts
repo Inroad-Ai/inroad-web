@@ -1,3 +1,4 @@
+import { JOURNEYS } from "@/lib/journeys/suggest";
 import type { Goal } from "@/lib/workspace/types";
 
 export const MAX_ACTIVE_GOALS = 3;
@@ -147,4 +148,11 @@ export function moveGoal(ids: string[], from: number, to: number): string[] {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+/** The name of a goal's path: for a goal on a new path, the name the recommender gave it
+ * ("Freelance clients"), never the catch-all "Something else". */
+export function pathName(goal: Pick<Goal, "journey" | "intent">): string {
+  const kind = goal.journey === "general" ? goal.intent?.kind : undefined;
+  return typeof kind === "string" && kind.trim() ? kind.trim() : JOURNEYS[goal.journey].name;
 }

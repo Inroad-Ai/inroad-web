@@ -14,9 +14,10 @@ import {
   MAX_ACTIVE_GOALS,
   moveGoal,
   statusOf,
+  pathName,
   type GoalCheck,
 } from "@/lib/journeys/goals";
-import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
+import { suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -87,7 +88,7 @@ function GoalRow({
               {goal.text}
             </p>
           )}
-          <p className="mt-1 text-xs text-ink-muted">{JOURNEYS[goal.journey].name}</p>
+          <p className="mt-1 text-xs text-ink-muted">{pathName(goal)}</p>
         </div>
         <Badge tone={TONE[status]} dot>
           {LABEL[status]}

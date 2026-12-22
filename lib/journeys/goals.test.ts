@@ -9,6 +9,7 @@ import {
   hasRoom,
   moveGoal,
   overlap,
+  pathName,
   starterIntent,
   starterTitle,
 } from "./goals";
@@ -173,5 +174,22 @@ describe("details the recommender read from the sentence", () => {
         where: "London",
       }),
     ).toEqual({ who: "art directors at children's book publishers", where: ["London"] });
+  });
+});
+
+describe("the name of a goal's path", () => {
+  it("is the name the recommender gave a goal on a new path", () => {
+    const g = goal("g", "Find a research master's", {
+      journey: "general",
+      intent: { what: "x", kind: "Master's degree" },
+    });
+    expect(pathName(g)).toBe("Master's degree");
+  });
+
+  it("is the journey's own name otherwise", () => {
+    expect(pathName(goal("g", "Backend roles"))).toBe("Job seeker");
+    expect(pathName(goal("g", "x", { journey: "general", intent: { what: "x" } }))).toBe(
+      "Something else",
+    );
   });
 });

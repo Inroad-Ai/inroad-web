@@ -6105,6 +6105,11 @@ export interface components {
             steps?: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
         };
         /**
          * PostingContact

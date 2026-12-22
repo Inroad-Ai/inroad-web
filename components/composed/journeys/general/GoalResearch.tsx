@@ -12,6 +12,7 @@ import {
   type GoalResearch as Research,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { pathName } from "@/lib/journeys/goals";
 import { researchIsBusy } from "@/lib/journeys/research";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -74,7 +75,13 @@ export function GoalResearch() {
   const items = research?.results.items ?? [];
   return (
     <Screen>
-      <PageTitle title="What we are finding" sub={active?.text ?? ""} />
+      <PageTitle
+        title="What we are finding"
+        sub={active ? `${pathName(active)} · ${active.text}` : ""}
+      />
+      {research?.plan.summary && !busy ? (
+        <p className="mb-4 text-sm text-ink">{research.plan.summary}</p>
+      ) : null}
       {failed ? (
         <p role="alert" className="mb-4 text-sm text-danger">
           Could not reach the research just now. Try again in a moment.
