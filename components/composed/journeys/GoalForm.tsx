@@ -64,7 +64,11 @@ export function GoalForm({
   async function submit(force = false) {
     if (!suggestion) return;
     setBusy(true);
-    const result = await addGoal(trimmed, suggestion, force, label);
+    const read =
+      !picked && recommendation.status === "ready" && recommendation.journey === suggestion
+        ? recommendation.details
+        : undefined;
+    const result = await addGoal(trimmed, suggestion, force, { ...read, kind: label });
     setBusy(false);
     if (result.ok) {
       setText("");

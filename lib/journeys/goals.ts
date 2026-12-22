@@ -102,14 +102,31 @@ export function starterTitle(journey: string, text: string): string {
   return journey === "meet_people" ? `Meet ${whoFrom(words)}`.slice(0, 120) : words.slice(0, 120);
 }
 
+/** What the recommender read from the sentence: the name of a new path, who, where, an industry. */
+export interface StarterDetails {
+  kind?: string;
+  who?: string;
+  where?: string;
+  industry?: string;
+}
+
 /** What each journey needs to exist, taken from the sentence the person wrote: Meet people needs
- * who to meet, Explore an industry. The others start from the profile and need nothing here. */
-export function starterIntent(journey: string, text: string, kind = ""): Record<string, unknown> {
+ * who to meet, Explore an industry. The recommender's reading wins over the raw sentence. The
+ * others start from the profile and need nothing here. */
+export function starterIntent(
+  journey: string,
+  text: string,
+  details: StarterDetails = {},
+): Record<string, unknown> {
   const words = text.trim();
-  if (journey === "meet_people") return { who: whoFrom(words).slice(0, 200) };
-  if (journey === "explore") return { industry: words.slice(0, 120) };
+  if (journey === "meet_people") {
+    const who = (details.who?.trim() || whoFrom(words)).slice(0, 200);
+    const where = details.where?.trim().slice(0, 60);
+    return where ? { who, where: [where] } : { who };
+  }
+  if (journey === "explore") return { industry: (details.industry?.trim() || words).slice(0, 120) };
   if (journey === "general") {
-    const named = kind.trim().slice(0, 60);
+    const named = (details.kind ?? "").trim().slice(0, 60);
     return named ? { what: words.slice(0, 300), kind: named } : { what: words.slice(0, 300) };
   }
   return {};

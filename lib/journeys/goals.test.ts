@@ -148,9 +148,30 @@ describe("a goal that fits no path", () => {
   });
 
   it("keeps the name the recommender gave this kind of goal", () => {
-    expect(starterIntent("general", "find design clients", " freelance clients ")).toEqual({
+    expect(
+      starterIntent("general", "find design clients", { kind: " freelance clients " }),
+    ).toEqual({
       what: "find design clients",
       kind: "freelance clients",
     });
+  });
+});
+
+describe("details the recommender read from the sentence", () => {
+  it("name the industry to explore instead of the whole sentence", () => {
+    expect(
+      starterIntent("explore", "Understand the children's book publishing industry in the UK", {
+        industry: "children's book publishing",
+      }),
+    ).toEqual({ industry: "children's book publishing" });
+  });
+
+  it("name who to meet and where", () => {
+    expect(
+      starterIntent("meet_people", "I want to meet art directors in London", {
+        who: "art directors at children's book publishers",
+        where: "London",
+      }),
+    ).toEqual({ who: "art directors at children's book publishers", where: ["London"] });
   });
 });

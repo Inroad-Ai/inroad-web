@@ -12,7 +12,13 @@ const MIN_LENGTH = 8;
 export type Recommendation =
   | { status: "idle" }
   | { status: "thinking" }
-  | { status: "ready"; journey: JourneyKey; reason: string; label?: string }
+  | {
+      status: "ready";
+      journey: JourneyKey;
+      reason: string;
+      label?: string;
+      details?: { who?: string; where?: string; industry?: string };
+    }
   | { status: "unclear"; reason: string }
   | { status: "unavailable" };
 
@@ -62,6 +68,7 @@ export function useJourneyRecommendation(
                   journey: found.journey,
                   reason: found.reason,
                   label: found.label,
+                  details: found.details,
                 }
               : { status: "unclear", reason: found.reason },
           );

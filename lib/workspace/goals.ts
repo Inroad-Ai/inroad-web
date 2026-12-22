@@ -21,6 +21,7 @@ import {
   hasRoom,
   LIMIT_MESSAGE,
   starterIntent,
+  type StarterDetails,
   starterTitle,
   statusOf,
   type GoalCheck,
@@ -118,7 +119,12 @@ export function useGoals() {
   /** Adds a goal after checking it. A close match is only added when `force` is set. The new goal
    * becomes the active one once the API has it, so the pages switch to its journey. */
   const addGoal = useCallback(
-    async (text: string, journey: JourneyKey, force = false, kind = ""): Promise<GoalCheck> => {
+    async (
+      text: string,
+      journey: JourneyKey,
+      force = false,
+      details: StarterDetails = {},
+    ): Promise<GoalCheck> => {
       const check = checkGoal(text, goals);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
       if (!hasRoom(goals)) {
@@ -129,7 +135,7 @@ export function useGoals() {
           journey,
           starterTitle(journey, text),
           token,
-          starterIntent(journey, text, kind),
+          starterIntent(journey, text, details),
         ),
       );
       if (!("value" in made)) return made;

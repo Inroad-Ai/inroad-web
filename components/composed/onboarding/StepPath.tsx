@@ -79,8 +79,19 @@ export function StepPath({
   const label =
     recommendation.status === "ready" && recommended === "general" ? recommendation.label : "";
   const choose = (id: JourneyId) => {
-    if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) setPicked(id);
-    else if (id === "general") onChoose(id, starterIntent("general", goal, label ?? ""));
+    if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) {
+      // What the recommender already read fills the one question, so they type less.
+      const read = recommendation.status === "ready" && recommendation.journey === id;
+      const details = read ? recommendation.details : undefined;
+      const known: PathIntent = {
+        ...(details?.industry ? { industry: details.industry } : {}),
+        ...(details?.who ? { who: details.who } : {}),
+        ...(details?.where ? { where_text: details.where } : {}),
+      };
+      setAnswer((current) => ({ ...known, ...current }));
+      setPicked(id);
+    } else if (id === "general")
+      onChoose(id, starterIntent("general", goal, { kind: label ?? "" }));
     else onChoose(id, {});
   };
 
