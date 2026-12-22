@@ -2,7 +2,7 @@
 
 The Inroad frontend: a Next.js App Router app (React, TypeScript strict, Tailwind, pnpm). It renders the product UI and talks only to `inroad-api` through a typed client generated from the API's OpenAPI schema. It is not a backend: it never calls `inroad-sourcing`, `inroad-intelligence`, `inroad-agents` or any provider directly, and it holds no business rules the API should own.
 
-Read first: inroad-docs `docs/design/` (the design guideline), `docs/engineering/code-standards.md`, `docs/architecture/services/web.md`, and ADR 0010 (typed API client). Clone `inroad-docs` as a sibling of this repo. If this file and those docs disagree, flag it instead of picking one.
+Read first: inroad-docs `docs/design/` (the design guideline), `docs/engineering/code-standards.md`, `docs/architecture/services/web.md`, and ADR 0010 (typed API client). Clone `inroad-docs` as a sibling of this repo. If this file and those docs disagree, flag it instead of picking one. For any UI, theme or styling work, also use the `ui-design-playbook` skill in `.claude/skills/ui-design-playbook/`.
 
 ## Commands
 
