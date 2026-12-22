@@ -139,7 +139,7 @@ export function LiveDraftEditor({
       className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
     >
       <div className="space-y-4">
-        <p className="text-sm text-ink">
+        <div className="text-sm text-ink">
           To <b>{person.name}</b>, {person.headline}.{" "}
           {address ? (
             <span className="text-ink-muted">
@@ -157,7 +157,7 @@ export function LiveDraftEditor({
               ) : null}
             </span>
           )}
-        </p>
+        </div>
         {error ? (
           <Notice tone="error" boxed>
             {error}
