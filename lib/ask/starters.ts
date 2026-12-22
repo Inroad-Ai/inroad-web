@@ -16,15 +16,16 @@ export const ASK_STARTERS: Record<JourneyKey, string[]> = {
     "Draft a note to the best buyer",
   ],
   explore: [
-    "What is moving in my industry?",
-    "Find 10 more companies in this industry",
-    "Who are the people to follow?",
-    "Which companies should I save?",
+    "Map my industry",
+    "Which companies here are hiring?",
+    "Who invests in this space?",
+    "What did you find?",
   ],
+  general: ["What did you find?", "What should I look into next?", "Research this further"],
   meet_people: [
-    "Who is worth meeting?",
-    "Draft an introduction request",
-    "Find 5 more people who could help",
+    "Who did you find for me?",
+    "Find more people to meet",
+    "Write to the best one",
     "What changed since yesterday?",
   ],
 };

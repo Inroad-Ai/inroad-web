@@ -9,6 +9,7 @@ import {
   hasRoom,
   moveGoal,
   overlap,
+  pathName,
   starterIntent,
   starterTitle,
 } from "./goals";
@@ -137,5 +138,58 @@ describe("starterIntent", () => {
   it("needs nothing for the journeys that start from the profile", () => {
     expect(starterIntent("job_seeker", "Find a backend role")).toEqual({});
     expect(starterIntent("founder", "Sell to dentists")).toEqual({});
+  });
+});
+
+describe("a goal that fits no path", () => {
+  it("is saved with what the person wrote", () => {
+    expect(starterIntent("general", "  find freelance design clients ")).toEqual({
+      what: "find freelance design clients",
+    });
+  });
+
+  it("keeps the name the recommender gave this kind of goal", () => {
+    expect(
+      starterIntent("general", "find design clients", { kind: " freelance clients " }),
+    ).toEqual({
+      what: "find design clients",
+      kind: "freelance clients",
+    });
+  });
+});
+
+describe("details the recommender read from the sentence", () => {
+  it("name the industry to explore instead of the whole sentence", () => {
+    expect(
+      starterIntent("explore", "Understand the children's book publishing industry in the UK", {
+        industry: "children's book publishing",
+      }),
+    ).toEqual({ industry: "children's book publishing" });
+  });
+
+  it("name who to meet and where", () => {
+    expect(
+      starterIntent("meet_people", "I want to meet art directors in London", {
+        who: "art directors at children's book publishers",
+        where: "London",
+      }),
+    ).toEqual({ who: "art directors at children's book publishers", where: ["London"] });
+  });
+});
+
+describe("the name of a goal's path", () => {
+  it("is the name the recommender gave a goal on a new path", () => {
+    const g = goal("g", "Find a research master's", {
+      journey: "general",
+      intent: { what: "x", kind: "Master's degree" },
+    });
+    expect(pathName(g)).toBe("Master's degree");
+  });
+
+  it("is the journey's own name otherwise", () => {
+    expect(pathName(goal("g", "Backend roles"))).toBe("Job seeker");
+    expect(pathName(goal("g", "x", { journey: "general", intent: { what: "x" } }))).toBe(
+      "Something else",
+    );
   });
 });

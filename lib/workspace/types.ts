@@ -1,7 +1,7 @@
 import type { ProvenanceKind } from "@/components/ui/Provenance";
 
 export type { ProvenanceKind };
-export type JourneyKey = "job_seeker" | "founder" | "explore" | "meet_people";
+export type JourneyKey = "job_seeker" | "founder" | "explore" | "meet_people" | "general";
 
 /** One claim with its source mark. Every claim on a screen is one of these. */
 export interface Sourced {

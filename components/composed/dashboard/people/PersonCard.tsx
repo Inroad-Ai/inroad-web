@@ -6,6 +6,7 @@ import { PERSON_ROLE_LABEL, type PersonListItem, type PersonStage } from "@/lib/
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { EvidenceChip } from "@/components/composed/outreach/EvidenceChip";
 import { Notice } from "@/components/ui/Notice";
 import { PersonStageMenu } from "./PersonStageMenu";
 
@@ -63,7 +64,10 @@ export function PersonCard({
         {isMoving ? (
           <span className="utility-label text-ink-muted">Moving...</span>
         ) : (
-          <Badge tone="neutral">{PERSON_ROLE_LABEL[person.role_category]}</Badge>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="neutral">{PERSON_ROLE_LABEL[person.role_category]}</Badge>
+            <EvidenceChip evidence={person.evidence} />
+          </span>
         )}
         <PersonStageMenu
           name={person.name}
