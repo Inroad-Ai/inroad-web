@@ -1,7 +1,7 @@
 /*
  * Source of truth for every design token. Nothing else in the codebase
  * hardcodes a hex, a pixel value, or a font declaration.
- * Rationale for each value: docs/design-tokens.md.
+ * Rationale for each value: inroad-docs docs/design/tokens.md.
  */
 
 /*
