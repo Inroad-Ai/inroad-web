@@ -82,7 +82,7 @@ export function toFormState(profile: Profile): FormState {
     firstName: profile.first_name,
     lastName: profile.last_name,
     email: profile.email,
-    phone: profile.phone,
+    phone: profile.phone ?? "",
     location: profile.location ?? "",
     linkedinUrl: profile.linkedin_url ?? "",
     githubUrl: profile.github_url ?? "",
@@ -97,10 +97,10 @@ export function toFormState(profile: Profile): FormState {
     projects: profile.projects ?? [],
     certificates: profile.certificates ?? [],
     languages: profile.languages ?? [],
-    workPreference: profile.work_preference,
+    workPreference: profile.work_preference ?? [],
     regions: profile.regions ?? [],
     excludedPlaces: profile.excluded_places ?? [],
-    targetRoles: profile.target_roles,
+    targetRoles: profile.target_roles ?? [],
   };
 }
 

@@ -1,0 +1,397 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { LiveSteps } from "@/components/composed/progress/LiveSteps";
+import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Notice } from "@/components/ui/Notice";
+import { Textarea } from "@/components/ui/Textarea";
+import { useSettings } from "@/hooks/useSettings";
+import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
+import { usePeople } from "@/lib/data/people";
+import { useGoals } from "@/lib/workspace/goals";
+import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
+import { useLiveReview } from "@/lib/data/review";
+import type { Person } from "@/lib/workspace/types";
+
+/** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
+ * wrote, the details the waiting draft carries. */
+export type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
+
+/** What a journey's own actions need to work on the message being edited. */
+export interface EditorContext {
+  subject: string;
+  body: string;
+  draft: EmailDraft;
+  busy: boolean;
+  address: string | undefined;
+  note: string | null;
+  setNote: (note: string | null) => void;
+  failure: Failure | null;
+  /** Saves the text on screen; false when saving failed. */
+  saveText: () => Promise<boolean>;
+  writeAgain: () => Promise<void>;
+  toGmailDrafts: () => Promise<boolean>;
+  send: (allowRisky?: boolean) => Promise<boolean>;
+  schedule: (when: Date) => Promise<boolean>;
+  cancelSchedule: () => Promise<void>;
+}
+
+/** Write, edit, save to Gmail drafts and send, all against the real API. */
+export function LiveDraftEditor({
+  personId,
+  compact = false,
+  recipient,
+  autoWrite = false,
+  actions,
+  below,
+}: {
+  personId: string;
+  compact?: boolean;
+  /** Who it is to, when the people list does not know them (a founder's customer). */
+  recipient?: Recipient;
+  /** Writes the first draft by itself, once, when there is none. */
+  autoWrite?: boolean;
+  /** Replaces the buttons under the message with a journey's own. */
+  actions?: (context: EditorContext) => ReactNode;
+  /** Shown under the message. */
+  below?: ReactNode;
+}) {
+  const people = usePeople();
+  const review = useLiveReview();
+  const { active } = useGoals();
+  const meetGoalId = active?.journey === "meet_people" ? active.id : undefined;
+  const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
+  const waiting = review.items.find((d) => d.person_id === personId);
+  const person: Recipient | undefined =
+    recipient ??
+    listed ??
+    (waiting
+      ? {
+          id: personId,
+          name: waiting.person_name,
+          headline: waiting.person_title ?? waiting.company_name ?? waiting.company_domain ?? "",
+        }
+      : undefined);
+  const {
+    phase,
+    steps,
+    draft,
+    error,
+    failure,
+    generate,
+    save,
+    toGmailDrafts,
+    send,
+    schedule,
+    cancelSchedule,
+  } = useEmailDraft(personId);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const { settings, loading: settingsLoading } = useSettings();
+  const automatic = settings?.sending_mode === "automatic";
+
+  useEffect(() => {
+    setSubject(draft?.subject ?? "");
+    setBody(draft?.body ?? "");
+  }, [draft]);
+
+  const wrote = useRef(false);
+  useEffect(() => {
+    // In automatic mode writing can send, so it waits for the person to ask.
+    if (!autoWrite || settingsLoading || automatic) return;
+    if (wrote.current || phase !== "idle" || draft) return;
+    wrote.current = true;
+    void generate();
+  }, [autoWrite, settingsLoading, automatic, phase, draft, generate]);
+
+  const waitingForLists = !recipient && (people.status === "loading" || !review.loaded);
+  if (waitingForLists || phase === "loading") {
+    return <p className="text-sm text-ink-muted">Loading.</p>;
+  }
+  if (!person) {
+    return (
+      <EmptyBlock
+        title="We could not find that person"
+        action={
+          <Button href="/contacts" variant="quiet" size="sm">
+            Open people
+          </Button>
+        }
+      >
+        Pick someone from your people list and write from their page.
+      </EmptyBlock>
+    );
+  }
+
+  const sent = Boolean(draft?.sentAt);
+  const busy = phase === "writing" || phase === "saving" || phase === "sending";
+  const address = person.email?.address;
+
+  return (
+    <div
+      className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
+    >
+      <div className="space-y-4">
+        <div className="text-sm text-ink">
+          To <b>{person.name}</b>, {person.headline}.{" "}
+          {address ? (
+            <span className="text-ink-muted">
+              {address} ({person.email?.trust})
+            </span>
+          ) : (
+            <span className="text-ink-muted">
+              No email yet.{" "}
+              {meetGoalId ? (
+                <FindEmail goalId={meetGoalId} personId={person.id} />
+              ) : listed ? (
+                <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
+                  Look it up on their page
+                </Link>
+              ) : null}
+            </span>
+          )}
+        </div>
+        {error ? (
+          <Notice tone="error" boxed>
+            {error}
+          </Notice>
+        ) : null}
+        {phase === "writing" ? (
+          <LiveSteps title={`Writing to ${person.name}`} steps={steps} working />
+        ) : null}
+        {sent ? (
+          <Notice tone="neutral" boxed>
+            Sent. This is exactly what went out.
+          </Notice>
+        ) : null}
+        {automatic && !sent && !draft?.scheduledFor ? (
+          <Notice tone="neutral" boxed>
+            Automatic sending is on. If a new draft passes the checks it is sent a few minutes after
+            it is written, and you can cancel or edit it before then.{" "}
+            <Link href="/settings#outreach" className="underline underline-offset-4">
+              Change this in Settings
+            </Link>
+            .
+          </Notice>
+        ) : null}
+        {!draft ? (
+          <div>
+            <Button size="sm" onClick={generate} disabled={busy || settingsLoading}>
+              {phase === "writing" ? "Writing" : "Write a draft"}
+            </Button>
+            <p className="mt-2 text-sm text-ink-muted">
+              {meetGoalId
+                ? "The draft uses why this person fits and the page that names them."
+                : "The draft uses what was found about the company and this person."}
+              {automatic ? null : " You change it before anything goes out."}
+            </p>
+          </div>
+        ) : (
+          <>
+            <Field label="Subject" htmlFor="msg-subject">
+              <Input
+                id="msg-subject"
+                value={subject}
+                disabled={sent}
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </Field>
+            <Field label="Message" htmlFor="msg-body">
+              <Textarea
+                id="msg-body"
+                className="min-h-64"
+                value={body}
+                disabled={sent}
+                onChange={(e) => {
+                  setNote(null);
+                  setBody(e.target.value);
+                }}
+              />
+            </Field>
+            {actions
+              ? actions({
+                  subject,
+                  body,
+                  draft,
+                  busy,
+                  address,
+                  note,
+                  setNote,
+                  failure,
+                  saveText: () => save({ subject, body }),
+                  writeAgain: generate,
+                  toGmailDrafts,
+                  send,
+                  schedule,
+                  cancelSchedule,
+                })
+              : null}
+            {below}
+            {!actions && !sent ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () =>
+                    setNote((await save({ subject, body })) ? "Draft saved." : null)
+                  }
+                >
+                  Save draft
+                </Button>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!(await save({ subject, body }))) return;
+                    setNote((await toGmailDrafts()) ? "Saved to your Gmail drafts." : null);
+                  }}
+                >
+                  Save to Gmail drafts
+                </Button>
+                {confirming ? (
+                  <>
+                    <Button
+                      size="sm"
+                      disabled={busy || !address || !subject.trim() || !body.trim()}
+                      onClick={async () => {
+                        setConfirming(false);
+                        if (!(await save({ subject, body }))) return;
+                        setNote((await send()) ? "Sent." : null);
+                      }}
+                    >
+                      Yes, send it
+                    </Button>
+                    <Button variant="quiet" size="sm" onClick={() => setConfirming(false)}>
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="sm" disabled={busy || !address} onClick={() => setConfirming(true)}>
+                    Send
+                  </Button>
+                )}
+                <Button variant="quiet" size="sm" disabled={busy} onClick={generate}>
+                  Write it again
+                </Button>
+                {note ? (
+                  <span role="status" className="text-sm text-success">
+                    {note}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {!actions && confirming ? (
+              <p className="text-sm text-ink-muted">
+                This sends from your own Gmail to {address}. It cannot be unsent.
+              </p>
+            ) : null}
+            {draft.sendError ? (
+              <Notice tone={draft.scheduledFor ? "neutral" : "error"} boxed>
+                {draft.sendError}
+              </Notice>
+            ) : null}
+            {!actions && !sent && address ? (
+              <SendLater
+                scheduledFor={draft.scheduledFor}
+                disabled={busy || !subject.trim() || !body.trim()}
+                onSchedule={async (when) => {
+                  if (!(await save({ subject, body }))) return;
+                  if (await schedule(when)) setNote(null);
+                }}
+                onCancel={cancelSchedule}
+              />
+            ) : null}
+          </>
+        )}
+      </div>
+      {actions ? null : (
+        <aside className="space-y-4 rounded-md border border-line p-4">
+          <h2 className="font-serif text-lg text-ink">Before you send</h2>
+          <p className="text-sm text-ink-muted">
+            {person.email
+              ? `The address is ${person.email.trust.toLowerCase()}. Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
+              : "Look up an address first. Nothing is guessed."}
+          </p>
+        </aside>
+      )}
+    </div>
+  );
+}
+
+/** Pick a time for the draft to go out on its own; editing it takes the time back. */
+export function SendLater({
+  scheduledFor,
+  disabled,
+  onSchedule,
+  onCancel,
+}: {
+  scheduledFor: string | null;
+  disabled: boolean;
+  onSchedule: (when: Date) => void;
+  onCancel: () => void;
+}) {
+  const [when, setWhen] = useState("");
+  if (scheduledFor) {
+    return (
+      <div className="space-y-3">
+        <Notice tone="neutral" boxed>
+          Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes
+          this back.{" "}
+          <button type="button" className="underline underline-offset-4" onClick={onCancel}>
+            Cancel the send
+          </button>
+        </Notice>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Change the time" htmlFor="msg-send-at">
+            <Input
+              id="msg-send-at"
+              type="datetime-local"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            />
+          </Field>
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={disabled || !when}
+            onClick={() => {
+              onSchedule(new Date(when));
+              setWhen("");
+            }}
+          >
+            Move it
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <Field label="Send later" htmlFor="msg-send-at">
+        <Input
+          id="msg-send-at"
+          type="datetime-local"
+          value={when}
+          onChange={(e) => setWhen(e.target.value)}
+        />
+      </Field>
+      <Button
+        variant="quiet"
+        size="sm"
+        disabled={disabled || !when}
+        onClick={() => onSchedule(new Date(when))}
+      >
+        Schedule it
+      </Button>
+    </div>
+  );
+}

@@ -4,8 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { ApiError, verifyEmail } from "@/lib/api-client/client";
-import { resolvePostAuthPath } from "@/lib/auth";
-import { storeTokens } from "@/lib/auth-native/browser";
+import { finishSignIn } from "@/lib/auth-flow";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
@@ -34,8 +33,7 @@ export function VerifyEmail() {
     // spinner with no way to retry.
     verifyEmail(token)
       .then(async (tokens) => {
-        storeTokens(tokens);
-        router.replace(await resolvePostAuthPath(tokens.access_token));
+        router.replace(await finishSignIn(tokens));
         router.refresh();
       })
       .catch((verifyError) => {

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/composed/dashboard/DashboardShell";
+import { isOnboarded } from "@/lib/auth";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth-native/constants";
 import { verifyAccessToken } from "@/lib/auth-native/verify";
 
@@ -18,6 +19,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!userId) {
     redirect("/");
+  }
+
+  if (accessToken) {
+    const onboarded = await isOnboarded(accessToken).catch(() => true);
+    if (!onboarded) redirect("/onboarding");
   }
 
   return <DashboardShell>{children}</DashboardShell>;

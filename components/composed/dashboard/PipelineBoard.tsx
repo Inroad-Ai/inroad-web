@@ -20,7 +20,7 @@ import {
   type ColumnState,
 } from "./pipeline/board-state";
 import { PipelineColumn } from "./pipeline/PipelineColumn";
-import { isQuiet } from "./v2/next-step";
+import { isQuiet } from "./next-step";
 
 // Columns are never unbounded: some stages will hold hundreds of companies
 // after the historical import, so each pages on demand.

@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  checkForm,
+  checkRequired,
+  emptyCustomerType,
+  formFrom,
+  intentFrom,
+  intentOf,
+  isComplete,
+  splitList,
+  withDefaults,
+  websiteFrom,
+  type ProductForm,
+} from "./product";
+
+const form = (change: Partial<ProductForm> = {}): ProductForm => ({
+  ...formFrom(intentOf({})),
+  name: "LabSprint",
+  oneLiner: "Short lessons with labs.",
+  description: "A web app for learning Docker.",
+  category: "Learning platform",
+  customerTypes: [
+    {
+      ...emptyCustomerType(),
+      name: "Bootcamps & schools",
+      description: "They teach DevOps.",
+      signals: "Runs a DevOps course\n\n  Hires teachers ",
+    },
+  ],
+  ...change,
+});
+
+describe("checkForm", () => {
+  it("asks for every required part of an empty product", () => {
+    const errors = checkForm(formFrom(intentOf({})));
+    expect(Object.keys(errors).map((key) => key.split(".").pop())).toEqual([
+      "name",
+      "oneLiner",
+      "description",
+      "category",
+      "name",
+      "description",
+      "signals",
+    ]);
+  });
+
+  it("accepts a complete product", () => {
+    expect(checkForm(form())).toEqual({});
+  });
+
+  it("needs a country for cities, because a city name alone is ambiguous", () => {
+    expect(checkForm(form({ scope: "cities", cities: ["London"] }))).toEqual({
+      countries: "Pick the country of those cities.",
+    });
+  });
+
+  it("rejects a website that is not a web address", () => {
+    expect(checkForm(form({ website: "my shop" })).website).toBeTruthy();
+    expect(checkForm(form({ website: "javascript:alert(1)" })).website).toBeTruthy();
+  });
+});
+
+describe("checkRequired", () => {
+  const bare = (change: Partial<ProductForm> = {}) =>
+    form({
+      description: "",
+      category: "",
+      customerTypes: [{ ...emptyCustomerType(), name: "Bootcamps" }],
+      ...change,
+    });
+
+  it("blocks an empty product only on the four required rows", () => {
+    const errors = checkRequired(formFrom(intentOf({})));
+    expect(Object.keys(errors).map((key) => key.split(".").pop())).toEqual([
+      "name",
+      "oneLiner",
+      "name",
+    ]);
+  });
+
+  it("does not block on a missing description, category or sign of need", () => {
+    expect(checkRequired(bare())).toEqual({});
+  });
+
+  it("blocks on countries when some countries is chosen and none picked", () => {
+    expect(checkRequired(bare({ scope: "countries" })).countries).toBeTruthy();
+  });
+
+  it("still blocks on an optional row that is wrong, so the save is not refused later", () => {
+    expect(checkRequired(bare({ website: "my shop" })).website).toBeTruthy();
+  });
+});
+
+describe("withDefaults", () => {
+  it("fills description, category and signs of need from the one sentence", () => {
+    const filled = withDefaults(
+      form({
+        oneLiner: "Short lessons with labs.",
+        description: "",
+        category: "",
+        customerTypes: [{ ...emptyCustomerType(), name: "Bootcamps" }],
+      }),
+    );
+    const [type] = filled.customerTypes;
+    expect(filled.description).toBe("Short lessons with labs.");
+    expect(filled.category).toBe("Short lessons with labs.");
+    expect(type.description).toBe("Short lessons with labs.");
+    expect(type.signals).toBe("Short lessons with labs.");
+  });
+
+  it("keeps what the founder wrote", () => {
+    const filled = withDefaults(form());
+    expect(filled.description).toBe("A web app for learning Docker.");
+    expect(filled.customerTypes[0].description).toBe("They teach DevOps.");
+  });
+});
+
+describe("websiteFrom", () => {
+  it("adds https to an address typed without it", () => {
+    expect(websiteFrom("labsprint.io")).toBe("https://labsprint.io/");
+  });
+});
+
+describe("intentFrom", () => {
+  it("splits signals by line and makes an id from the name", () => {
+    const [type] = intentFrom(form()).customer_types;
+    expect(type.id).toBe("bootcamps-schools");
+    expect(type.signals).toEqual(["Runs a DevOps course", "Hires teachers"]);
+  });
+
+  it("keeps a saved id when the type is renamed, so old results still match it", () => {
+    const edited = formFrom(intentFrom(form()));
+    edited.customerTypes[0].name = "Schools";
+    expect(intentFrom(edited).customer_types[0].id).toBe("bootcamps-schools");
+  });
+
+  it("gives two types with the same name different ids the API accepts", () => {
+    const [type] = form().customerTypes;
+    const long = { ...type, name: `${"Very long name ".repeat(6)}` };
+    const ids = intentFrom(
+      form({ customerTypes: [long, { ...long }, { ...long, name: "مدارس" }] }),
+    ).customer_types.map((each) => each.id);
+    expect(new Set(ids).size).toBe(3);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9][a-z0-9-]{0,39}$/);
+  });
+
+  it("drops places that the chosen scope does not use", () => {
+    const { where } = intentFrom(form({ countries: ["PK"], cities: ["Lahore"] }));
+    expect(where).toEqual({ scope: "worldwide", countries: [], cities: [] });
+  });
+});
+
+it("a goal without a product is not ready to search", () => {
+  expect(isComplete(intentOf({}))).toBe(false);
+  expect(isComplete(intentFrom(form()))).toBe(true);
+});
+
+it("splits a pasted list into separate entries", () => {
+  expect(splitList(["CTO, Head of Engineering,Founder", "CTO"])).toEqual([
+    "CTO",
+    "Head of Engineering",
+    "Founder",
+  ]);
+});

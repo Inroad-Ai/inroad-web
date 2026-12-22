@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  checkAnswers,
+  firstProduct,
+  intentFromAnswers,
+  productFromGoal,
+  type FirstProduct,
+} from "./first-product";
+import { isComplete } from "./product";
+
+const answers = (change: Partial<FirstProduct> = {}): FirstProduct => ({
+  ...firstProduct("Find customers for my invoicing tool", "Ledgerly"),
+  ...change,
+});
+
+describe("productFromGoal", () => {
+  it("takes the product from a 'for my' goal", () => {
+    expect(productFromGoal("Find customers for my invoicing tool")).toBe("invoicing tool");
+    expect(productFromGoal("i want customers for our CRM.")).toBe("CRM");
+  });
+
+  it("gives nothing when the goal does not name a product", () => {
+    expect(productFromGoal("Find customers")).toBe("");
+  });
+});
+
+describe("firstProduct", () => {
+  it("starts from the company found in step 1 and the goal", () => {
+    const start = answers();
+    expect(start.name).toBe("Ledgerly");
+    expect(start.oneLiner).toBe("invoicing tool");
+    expect(start.hasSite).toBe(true);
+    expect(start.scope).toBe("worldwide");
+  });
+});
+
+describe("checkAnswers", () => {
+  it("needs a real web address when there is a site", () => {
+    expect(checkAnswers(answers({ website: "not a site" })).website).toBeTruthy();
+    expect(checkAnswers(answers({ website: "ledgerly.app" }))).toEqual({});
+  });
+
+  it("needs the short fields when there is no site", () => {
+    const errors = checkAnswers(answers({ hasSite: false, name: "", oneLiner: "" }));
+    expect(errors.name).toBeTruthy();
+    expect(errors.oneLiner).toBeTruthy();
+    expect(errors.buyers).toBeTruthy();
+  });
+
+  it("needs a country when the founder picked countries", () => {
+    const errors = checkAnswers(answers({ website: "ledgerly.app", scope: "countries" }));
+    expect(errors.countries).toBeTruthy();
+  });
+});
+
+describe("intentFromAnswers", () => {
+  it("saves only where when the site will be read", () => {
+    const intent = intentFromAnswers(
+      answers({ website: "ledgerly.app", scope: "countries", countries: ["PK"] }),
+    );
+    expect(intent.product).toBeNull();
+    expect(intent.where).toEqual({ scope: "countries", countries: ["PK"], cities: [] });
+    expect(isComplete(intent)).toBe(false);
+  });
+
+  it("builds a complete product from the short fields", () => {
+    const intent = intentFromAnswers(
+      answers({ hasSite: false, buyers: "Small design agencies", kind: "service" }),
+    );
+    expect(isComplete(intent)).toBe(true);
+    expect(intent.product?.name).toBe("Ledgerly");
+    expect(intent.product?.kind).toBe("service");
+    expect(intent.product?.category).toBe("invoicing tool");
+    expect(intent.customer_types[0]).toMatchObject({
+      kind: "company",
+      name: "Small design agencies",
+      signals: ["invoicing tool"],
+    });
+    expect(intent.where?.scope).toBe("worldwide");
+  });
+});
