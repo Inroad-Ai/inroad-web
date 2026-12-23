@@ -305,7 +305,7 @@ function Overview({
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <HubCard
-        name="Customers"
+        name="Leads"
         count={plural(customers.length, "company")}
         line="Who could buy it, with proof."
         href="/companies"

@@ -192,12 +192,6 @@ export function typeNamer(types: { id: string; name: string }[]): (id: string) =
   };
 }
 
-/** Draft ready and Replied join these once Messages links drafts to customers. */
-export type CustomerStatus = "Researched" | "Find buyer";
-
-export const customerStatus = (customer: FounderCustomer): CustomerStatus =>
-  customer.contact.person ? "Researched" : "Find buyer";
-
 /** The first proof quote, cut at a word so it fits a table cell. */
 export function firstSignal(customer: FounderCustomer, max = 110): string | null {
   const quote = customer.proof[0]?.quote?.trim();

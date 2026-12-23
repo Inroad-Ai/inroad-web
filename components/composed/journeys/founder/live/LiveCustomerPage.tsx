@@ -174,11 +174,11 @@ function Replaced() {
       title="This list was replaced by a newer search."
       action={
         <Button href="/companies" size="sm" variant="quiet">
-          Back to customers
+          Back to leads
         </Button>
       }
     >
-      Open the company again from your Customers page.
+      Open the company again from your Leads page.
     </EmptyBlock>
   );
 }
@@ -198,7 +198,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Button href="/companies" size="sm" variant="ghost">
-          Back to customers
+          Back to leads
         </Button>
         <div className="flex gap-2">
           <Button
@@ -286,7 +286,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
 
 export function LiveCustomerPage({ rank }: { rank: string }) {
   return (
-    <SearchGate title="Customers">
+    <SearchGate title="Leads">
       {(search) => <CustomerView key={search.run.run_id} {...search} rank={rank} />}
     </SearchGate>
   );

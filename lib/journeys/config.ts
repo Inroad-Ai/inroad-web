@@ -75,7 +75,7 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
 
 const isCompetitors = (p: string) => p.startsWith("/companies/competitors");
 
-/** Founders work per product: Discover holds the research, Customers the list. */
+/** Founders work per product: Discover holds the research, Leads the list. */
 function founderMain(): NavItem[] {
   return [
     { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
@@ -86,7 +86,7 @@ function founderMain(): NavItem[] {
       match: (p) => p.startsWith("/research") || isCompetitors(p),
     },
     {
-      label: "Customers",
+      label: "Leads",
       href: "/companies",
       icon: "target",
       match: (p) => p.startsWith("/companies") && !isCompetitors(p),

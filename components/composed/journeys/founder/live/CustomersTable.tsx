@@ -5,21 +5,16 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { ExternalLinkIcon } from "@/components/ui/Icons";
-import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
+import type { FounderCustomer } from "@/lib/api-client/client";
 import { usesCompetitors, type FounderCompetitor } from "@/lib/founder/competitors";
-import {
-  customerHref,
-  customerStatus,
-  firstSignal,
-  KIND_LABEL,
-  webLink,
-  type CustomerStatus,
-} from "@/lib/founder/customers";
-import { contactFor, statusLabel, type ContactStatus } from "@/lib/founder/outreach";
+import { customerHref, firstSignal, KIND_LABEL, webLink } from "@/lib/founder/customers";
+import type { ContactState, Lead } from "@/lib/founder/leads";
+import { statusLabel, type ContactStatus } from "@/lib/founder/outreach";
 
-const TONE: Record<CustomerStatus, BadgeTone> = {
-  Researched: "neutral",
-  "Find buyer": "warning",
+const STATE: Record<ContactState, { label: string; tone: BadgeTone }> = {
+  ready: { label: "Ready", tone: "success" },
+  unsure: { label: "Email unsure", tone: "warning" },
+  none: { label: "No contact yet", tone: "neutral" },
 };
 
 const MESSAGE_TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
@@ -38,21 +33,18 @@ function domainOf(url: string | null | undefined, name: string): string {
   }
 }
 
-/** Company, Signals, Buyer, Why now, Status: the design's columns for F-04. */
+/** Company, Signals, Buyer, Why now, Status. Status is the message once one is started,
+ * otherwise whether the lead can be contacted. */
 export function CustomersTable({
   runId,
-  productId,
   competitors,
-  contacts,
-  customers,
+  leads,
   picked,
   onPick,
 }: {
   runId: string;
-  productId: string;
   competitors: FounderCompetitor[];
-  contacts: FounderContact[];
-  customers: FounderCustomer[];
+  leads: Lead[];
   picked: FounderCustomer | null;
   onPick: (customer: FounderCustomer) => void;
 }) {
@@ -72,14 +64,12 @@ export function CustomersTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {customers.map((customer) => {
+          {leads.map(({ customer, contact, state }) => {
             const { person } = customer.contact;
             const signal = firstSignal(customer);
-            const status = customerStatus(customer);
             const active = customer === picked;
             const uses = usesCompetitors(customer, competitors);
-            const found = contactFor(contacts, productId, customer);
-            const message = found && found.status !== "none" ? found : null;
+            const message = contact && contact.status !== "none" ? contact : null;
             return (
               <tr
                 key={customer.rank}
@@ -164,8 +154,8 @@ export function CustomersTable({
                       {statusLabel(message.status)}
                     </Badge>
                   ) : (
-                    <Badge tone={TONE[status]} dot>
-                      {status}
+                    <Badge tone={STATE[state].tone} dot>
+                      {STATE[state].label}
                     </Badge>
                   )}
                 </td>
