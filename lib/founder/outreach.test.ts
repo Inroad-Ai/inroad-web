@@ -69,6 +69,14 @@ describe("reachFor", () => {
     expect(reach.actions).toEqual(["send", "gmail_draft"]);
     expect(reach.trusted).toBe(false);
   });
+  it.each(["accept_all", "guessed", "unknown", "bounced", "something_new"])(
+    "never offers Send later for %s",
+    (status) => {
+      const reach = reachFor(contact({ email: "a@b.co", email_status: status as never }));
+      expect(reach.trusted).toBe(false);
+      expect(reach.actions).not.toContain("send_later");
+    },
+  );
   it("copies and opens the contact page for a contact form", () => {
     const reach = reachFor(contact({ route: "contact_form", link: "https://x.io/c" }));
     expect(reach).toMatchObject({

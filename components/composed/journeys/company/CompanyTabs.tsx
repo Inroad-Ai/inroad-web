@@ -4,6 +4,7 @@ import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Block, FilterChip, Fit } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
@@ -502,21 +503,12 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
         {email ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
             <span>{email.address}</span>
-            <Badge
-              tone={
-                email.trust === "Verified"
-                  ? "success"
-                  : email.trust === "Likely"
-                    ? "amber"
-                    : "neutral"
-              }
-              dot
-            >
-              {email.trust}
-            </Badge>
-            <span className="text-xs text-ink-muted">
-              {email.provider}, read {ago(email.readDaysAgo)}
-            </span>
+            <EmailStatusBadge
+              status={email.status}
+              provider={email.provider}
+              checkedAt={email.checkedAt}
+              source
+            />
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
