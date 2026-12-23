@@ -25,7 +25,10 @@ function InvestorTile({ investor }: { investor: FounderInvestor }) {
       <div className="flex min-w-0 items-start gap-4 md:w-1/3 md:shrink-0">
         <CompanyLogo logoUrl={null} seed={investor.name} size="md" />
         <div className="min-w-0">
-          <h2 className="break-words font-sans-semibold text-ink">{investor.name}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="break-words font-sans-semibold text-ink">{investor.name}</h2>
+            {investor.kind === "angel" ? <Badge>Angel</Badge> : null}
+          </div>
           <p className="mt-1 text-sm text-ink-muted">Backs {backsLine(investor)}</p>
         </div>
       </div>

@@ -4994,6 +4994,12 @@ export interface components {
         Investor: {
             /** Name */
             name: string;
+            /**
+             * Kind
+             * @default firm
+             * @enum {string}
+             */
+            kind?: "firm" | "angel";
             /** Backs */
             backs: components["schemas"]["InvestorBacking"][];
             /** Found In */
