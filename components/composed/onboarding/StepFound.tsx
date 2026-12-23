@@ -10,21 +10,10 @@ import { Provenance, type ProvenanceKind } from "@/components/ui/Provenance";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { parseResume, readOnboardingLink } from "@/lib/api-client/client";
 import { detectLink } from "@/lib/onboarding-links";
+import { ROW_LABELS } from "@/lib/onboarding/intake";
 import type { OnboardingDraft, PrefillRow } from "@/lib/api-client/pending-paths";
 
 export type LookupState = "loading" | "found" | "thin" | "nothing" | "down";
-
-const LABELS: Record<PrefillRow["key"], string> = {
-  company: "Company",
-  role: "Role",
-  location: "Location",
-  linkedin: "LinkedIn",
-  github: "GitHub",
-  website: "Website",
-  youtube: "YouTube",
-  x: "X",
-  threads: "Threads",
-};
 
 const BASE_KEYS: PrefillRow["key"][] = [
   "company",
@@ -226,7 +215,7 @@ export function StepFound({
                 const isEditing = editing === key;
                 return (
                   <li key={key} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <span className="w-24 shrink-0 text-sm text-ink-muted">{LABELS[key]}</span>
+                    <span className="w-24 shrink-0 text-sm text-ink-muted">{ROW_LABELS[key]}</span>
                     {isEditing ? (
                       <form
                         className="flex min-w-0 flex-1 gap-2"
@@ -237,7 +226,7 @@ export function StepFound({
                       >
                         <Input
                           autoFocus
-                          aria-label={LABELS[key]}
+                          aria-label={ROW_LABELS[key]}
                           value={value}
                           onChange={(e) => setValue(e.target.value)}
                         />

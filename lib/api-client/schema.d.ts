@@ -4931,6 +4931,11 @@ export interface components {
              * @default
              */
             question: string;
+            /**
+             * Restart
+             * @default false
+             */
+            restart: boolean;
         };
         /**
          * IntakeTurnOut
@@ -5734,6 +5739,8 @@ export interface components {
              * @default 0
              */
             intake_questions: number;
+            /** Intake Answers */
+            intake_answers?: string[];
         };
         /** OptionOut */
         OptionOut: {
