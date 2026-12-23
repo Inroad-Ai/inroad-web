@@ -144,7 +144,7 @@ export function fewTitle(run: MeetPeopleRun, total = 0): string {
 }
 
 export type WayIn =
-  | { kind: "email"; value: string; status: string }
+  | { kind: "email"; value: string; status: string; provider: string | null }
   | { kind: "profile"; url: string; label: string }
   | { kind: "none" };
 
@@ -158,7 +158,12 @@ const PROFILE_LABELS: [string, string][] = [
  * website link is named by its host: "Profile on adplist.org". */
 export function wayIn(person: MeetPerson): WayIn {
   if (person.email)
-    return { kind: "email", value: person.email, status: person.email_status ?? "unknown" };
+    return {
+      kind: "email",
+      value: person.email,
+      status: person.email_status ?? "unknown",
+      provider: person.email_provider ?? null,
+    };
   for (const [key, label] of PROFILE_LABELS) {
     const url = person.links?.[key];
     if (url)
@@ -222,16 +227,6 @@ export const allGoalPeople = (people: MeetGoalPeople): MeetPerson[] => [
   ...(people.current?.people ?? []),
   ...(people.earlier ?? []).flatMap((group) => group.people ?? []),
 ];
-
-export const EMAIL_STATUS_LABEL: Record<string, string> = {
-  published: "Published by them",
-  verified: "Verified",
-  accept_all: "Not checkable",
-  unverified: "Not verified",
-  unknown: "Not checked",
-  guessed: "Guessed",
-  bounced: "Bounced",
-};
 
 export function seenOn(seenAt: string | null | undefined): string | null {
   if (!seenAt) return null;

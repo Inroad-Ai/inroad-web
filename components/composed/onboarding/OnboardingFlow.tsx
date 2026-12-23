@@ -38,6 +38,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
+import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
   firstProduct,
@@ -59,6 +60,7 @@ import { scrollToInvalid } from "@/components/composed/journeys/founder/live/Pro
 import { StepCheckProduct } from "./StepCheckProduct";
 import { StepFound, splitFullName, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
+import { StepIntake } from "./StepIntake";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepProduct } from "./StepProduct";
 import { StepReading } from "./StepReading";
@@ -76,6 +78,7 @@ const EMPTY: OnboardingDraft = {
   about: "",
   goal: "",
   journey: null,
+  intake_questions: 0,
 };
 
 function lookupState(draft: OnboardingDraft): LookupState {
@@ -114,6 +117,11 @@ export function OnboardingFlow() {
   const [checkProduct, setCheckProduct] = useState(false);
   const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
   const [rows, setRows] = useState<RowsStep | null>(null);
+  const [talk, setTalk] = useState(NO_TALK);
+  // Set when the person asks to change what they told the conversation.
+  const [reopenTalk, setReopenTalk] = useState(false);
+  // Set when the person leaves the conversation for the two fixed questions.
+  const [shortForm, setShortForm] = useState(false);
   const [checkRows, setCheckRows] = useState(false);
   const started = useRef(false);
   const finishing = useRef(false);
@@ -150,6 +158,7 @@ export function OnboardingFlow() {
         setMe(user);
         if (saved) {
           setDraft(saved);
+          setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
           if (!initialStep.current && saved.step > 1)
             router.replace(`/onboarding?step=${saved.step}`);
@@ -231,6 +240,7 @@ export function OnboardingFlow() {
   const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const answered = draft.about.trim().length > 0;
+  const ending = shortForm ? null : talk.ending;
 
   const autoRead = useRef(false);
   // The read-back is not stored, so a reload on step 3 reads the saved answers again by itself.
@@ -241,6 +251,31 @@ export function OnboardingFlow() {
     void understand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, understood, token, ready, answered, busy]);
+
+  async function finishIntake(text: { about: string; goal: string }) {
+    if (!token) return;
+    setReopenTalk(false);
+    await run(async () => {
+      const result = await understandOnboarding(text.about, text.goal, token);
+      setUnderstood(result);
+      patch({ about: text.about, goal: text.goal, journey: result.suggested_journey }, 3);
+      go(3);
+    }, "We could not read that just now. Try again.");
+  }
+
+  function leaveIntake(text: string) {
+    setShortForm(true);
+    setTalk(NO_TALK);
+    // A goal read from answers the person has since rewritten must not survive them.
+    patch(talk.ending ? { about: text, goal: "" } : { about: text });
+  }
+
+  function changeAnswers() {
+    // A talk cut off mid question was finished in the short form, so the saved text is newer.
+    if (talk.question) setShortForm(true);
+    setReopenTalk(true);
+    go(2);
+  }
 
   async function understand() {
     if (!token) return;
@@ -492,7 +527,7 @@ export function OnboardingFlow() {
             patch({
               rows: [
                 ...draft.rows.filter((row) => row.key !== "company"),
-                { key: "company", value: company, source: "told" },
+                { key: "company", value: company, source: "told", basis: "told" },
               ],
             });
             setLookup("found");
@@ -501,6 +536,38 @@ export function OnboardingFlow() {
         {error ? (
           <Notice boxed className="mt-6 max-w-xl">
             {error}
+          </Notice>
+        ) : null}
+      </OnboardingFrame>
+    );
+  }
+
+  if (step === 2 && FEATURES.intake && !shortForm && token) {
+    return (
+      <OnboardingFrame
+        step={2}
+        footer={
+          <Button variant="ghost" onClick={() => go(1)}>
+            Back
+          </Button>
+        }
+      >
+        <StepIntake
+          token={token}
+          rows={draft.rows}
+          lookup={lookup}
+          initialText={draft.about}
+          talk={talk}
+          reopen={reopenTalk}
+          onTalk={setTalk}
+          onFallback={leaveIntake}
+          onDone={(text) => void finishIntake(text)}
+        />
+        {error ? (
+          <Notice boxed className="mt-6">
+            {error === "unreadable"
+              ? "We did not understand that. Write a few words about what you do."
+              : error}
           </Notice>
         ) : null}
       </OnboardingFrame>
@@ -560,11 +627,12 @@ export function OnboardingFlow() {
     }
     return (
       <StepUnderstood
-        result={understood}
+        result={shortForm ? understood : understandingWithCard(understood, talk.slots)}
+        summary={shortForm ? undefined : ending?.reason}
         busy={busy}
         error={error}
         onBack={() => go(2)}
-        onEdit={() => go(2)}
+        onEdit={changeAnswers}
         onConfirm={confirmProfile}
       />
     );
@@ -588,6 +656,8 @@ export function OnboardingFlow() {
           askJobTitle={(draft.confirmed?.fields.target_roles.length ?? 0) === 0}
           busy={busy}
           error={error}
+          intake={ending}
+          onAddMore={changeAnswers}
           onChoose={chooseJourney}
         />
       </OnboardingFrame>

@@ -6,6 +6,7 @@ import {
   SendLater,
   type EditorContext,
 } from "@/components/composed/journeys/messages/LiveDraftEditor";
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
@@ -72,6 +73,7 @@ export function ReachActions({
 
       {reach.kind === "email" && !sent ? (
         <div className="space-y-3">
+          <EmailStatusBadge status={contact.email_status} />
           <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="quiet"
@@ -131,12 +133,13 @@ export function ReachActions({
           {confirming ? (
             <p className="text-sm text-ink-muted">
               This sends from your own Gmail to {address}. It cannot be unsent.
+              {reach.trusted ? "" : " We could not confirm this address, so it may bounce."}
             </p>
           ) : null}
           {failure?.code === "email_not_trusted" ? (
             <Notice tone="neutral" boxed>
               <span className="block break-all">{address}</span>
-              <span className="block">This address is not checked. It may bounce.</span>
+              <EmailStatusBadge status={contact.email_status} />
               {failure.canSendAnyway ? (
                 <Button
                   className="mt-2"
