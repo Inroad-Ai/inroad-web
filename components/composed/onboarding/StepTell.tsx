@@ -3,7 +3,7 @@
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 
-const STARTERS = [
+export const STARTERS = [
   { label: "Find my next role", goal: "Find my next role" },
   { label: "Find customers for my product", goal: "Find customers for my product" },
   { label: "Explore an industry", goal: "Explore an industry" },

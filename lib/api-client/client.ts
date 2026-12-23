@@ -1489,6 +1489,23 @@ export async function understandOnboarding(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+export type IntakeTurn = components["schemas"]["IntakeTurnOut"];
+
+/** One answer in the short onboarding conversation. `fallback` in the reply means the
+ * server wants the two fixed questions instead; it is never an error. */
+export async function intakeTurn(
+  answer: string,
+  question: string,
+  accessToken: string,
+): Promise<IntakeTurn> {
+  const result = await client.POST("/api/onboarding/intake/turn", {
+    body: { answer, question },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
 /** Null when nothing has been started or the lookup data has expired. While
  * `lookup_status` is "pending" the lookup is still running: poll again. */
 export async function fetchOnboardingDraft(accessToken: string): Promise<OnboardingDraft | null> {

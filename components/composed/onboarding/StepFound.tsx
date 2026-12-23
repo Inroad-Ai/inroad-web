@@ -102,7 +102,7 @@ export function StepFound({
 
   function setRow(key: PrefillRow["key"], next: string | null, source: PrefillRow["source"]) {
     const rest = draft.rows.filter((row) => row.key !== key);
-    onChange(next ? [...rest, { key, value: next, source }] : rest, draft.name);
+    onChange(next ? [...rest, { key, value: next, source, basis: "told" }] : rest, draft.name);
   }
 
   function commit() {
@@ -120,7 +120,7 @@ export function StepFound({
     }
     setLinkError(null);
     const pasted = link;
-    const own: PrefillRow = { key: found.key, value: found.value, source: "told" };
+    const own: PrefillRow = { key: found.key, value: found.value, source: "told", basis: "told" };
     const kept = draft.rows.filter((row) => row.key !== found.key);
     setLink("");
     if (!token) {

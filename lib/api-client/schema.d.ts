@@ -1561,6 +1561,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/intake/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Turn
+         * @description One answer in the first-screen conversation. Its own limits and any failure answer
+         *     `fallback: true`, never an error, so onboarding is never blocked by it.
+         */
+        post: operations["intake_turn_api_onboarding_intake_turn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile": {
         parameters: {
             query?: never;
@@ -4198,6 +4219,12 @@ export interface components {
             source_url?: string | null;
             /** Read At */
             read_at?: string | null;
+            /**
+             * Basis
+             * @default guess
+             * @enum {string}
+             */
+            basis: "told" | "verified" | "likely" | "guess";
         };
         /** DraftRowIn */
         DraftRowIn: {
@@ -4802,6 +4829,148 @@ export interface components {
              * @description apple-touch-icon / favicon / og:image, in that preference order
              */
             logo_url?: string | null;
+        };
+        /**
+         * IntakeCardOut
+         * @description What the intake conversation knows so far. The person's quotes stay on the server.
+         */
+        IntakeCardOut: {
+            /** Slots */
+            slots?: {
+                [key: string]: components["schemas"]["IntakeSlotOut"];
+            };
+            /** Facts */
+            facts?: components["schemas"]["IntakeFactOut"][];
+        };
+        /** IntakeDetailsOut */
+        IntakeDetailsOut: {
+            /** Who */
+            who?: string | null;
+            /** Where */
+            where?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Roles */
+            roles?: string[] | null;
+        };
+        /** IntakeFactOut */
+        IntakeFactOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "told" | "verified" | "likely" | "guess";
+        };
+        /** IntakeOptionOut */
+        IntakeOptionOut: {
+            /**
+             * Journey
+             * @enum {string}
+             */
+            journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general";
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+        };
+        /** IntakeQuestionOut */
+        IntakeQuestionOut: {
+            /** Asks */
+            asks: string;
+            /** Text */
+            text: string;
+            /** Choices */
+            choices?: string[];
+        };
+        /**
+         * IntakeResultOut
+         * @description How a finished conversation ended.
+         */
+        IntakeResultOut: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "confident" | "assumed" | "options";
+            /** Journey */
+            journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            details?: components["schemas"]["IntakeDetailsOut"];
+            /** Options */
+            options?: components["schemas"]["IntakeOptionOut"][];
+        };
+        /** IntakeSlotOut */
+        IntakeSlotOut: {
+            /** Value */
+            value: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "told" | "verified" | "likely" | "guess";
+        };
+        /** IntakeTurnIn */
+        IntakeTurnIn: {
+            /** Answer */
+            answer: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+        };
+        /**
+         * IntakeTurnOut
+         * @description One turn. `fallback` true means: ask the two fixed questions instead.
+         */
+        IntakeTurnOut: {
+            /**
+             * Fallback
+             * @default false
+             */
+            fallback: boolean;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            question?: components["schemas"]["IntakeQuestionOut"] | null;
+            /** Outcome */
+            outcome?: ("confident" | "assumed" | "options") | null;
+            /** Journey */
+            journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            details?: components["schemas"]["IntakeDetailsOut"];
+            /** Options */
+            options?: components["schemas"]["IntakeOptionOut"][];
+            card?: components["schemas"]["IntakeCardOut"] | null;
+            /**
+             * Questions
+             * @default 0
+             */
+            questions: number;
         };
         /** LLMAssignmentOut */
         LLMAssignmentOut: {
@@ -5557,6 +5726,14 @@ export interface components {
             /** Journey */
             journey: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+            intake?: components["schemas"]["IntakeCardOut"] | null;
+            intake_question?: components["schemas"]["IntakeQuestionOut"] | null;
+            intake_result?: components["schemas"]["IntakeResultOut"] | null;
+            /**
+             * Intake Questions
+             * @default 0
+             */
+            intake_questions: number;
         };
         /** OptionOut */
         OptionOut: {
@@ -10597,6 +10774,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinkReadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    intake_turn_api_onboarding_intake_turn_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeTurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeTurnOut"];
                 };
             };
             /** @description Validation Error */
