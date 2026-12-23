@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -10,16 +10,11 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
-import {
-  filterLeads,
-  leadsFrom,
-  NO_FILTERS,
-  type LeadFilters as Filters,
-} from "@/lib/founder/leads";
+import { filterLeads, leadsFrom, type ContactFilter } from "@/lib/founder/leads";
 
-import { CustomerDetails } from "./CustomerDetails";
 import { CustomersTable } from "./CustomersTable";
 import { LeadFilters } from "./LeadFilters";
+import { LeadPanel } from "./LeadPanel";
 import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
@@ -39,9 +34,8 @@ function Customers({ target, run, product }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filter, setFilter] = useState<ContactFilter>("any");
   const [pickedRank, setPickedRank] = useState<number | null>(null);
-  const details = useRef<HTMLDivElement>(null);
 
   const customers = useMemo(
     () => [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank),
@@ -68,9 +62,8 @@ function Customers({ target, run, product }: FinishedSearch) {
       (active === ALL || customer.customer_type === active) &&
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
-  const shown = filterLeads(inView, filters);
-  const picked =
-    shown.find((lead) => lead.customer.rank === pickedRank)?.customer ?? shown[0]?.customer ?? null;
+  const shown = filterLeads(inView, filter);
+  const picked = leads.find((lead) => lead.customer.rank === pickedRank) ?? null;
   const removed = leftOut(run);
 
   return (
@@ -138,8 +131,16 @@ function Customers({ target, run, product }: FinishedSearch) {
         </div>
       ) : null}
 
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div>
+      <div className={`grid gap-6 ${picked ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+        {picked ? (
+          <LeadPanel
+            lead={picked}
+            target={target}
+            runId={run.run_id}
+            onClose={() => setPickedRank(null)}
+          />
+        ) : null}
+        <div className="min-w-0">
           {customers.length > 0 ? (
             <div className="mb-4 grid gap-3">
               <div className="max-w-xs">
@@ -151,20 +152,16 @@ function Customers({ target, run, product }: FinishedSearch) {
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </div>
-              <LeadFilters leads={inView} value={filters} onChange={setFilters} />
+              <LeadFilters leads={inView} value={filter} onChange={setFilter} />
             </div>
           ) : null}
           {shown.length > 0 ? (
             <CustomersTable
               runId={run.run_id}
-              competitors={run.competitors ?? []}
               leads={shown}
               picked={picked}
-              onPick={(customer) => {
-                setPickedRank(customer.rank);
-                details.current?.focus({ preventScroll: true });
-                details.current?.scrollIntoView({ block: "start" });
-              }}
+              onPick={(lead) => setPickedRank(lead.customer.rank)}
+              narrow={picked !== null}
             />
           ) : customers.length > 0 ? (
             <EmptyBlock title="No leads match">Try another word, tab or filter.</EmptyBlock>
@@ -180,14 +177,8 @@ function Customers({ target, run, product }: FinishedSearch) {
               Try wider places, or describe your customers in a different way.
             </EmptyBlock>
           )}
-        </div>
-
-        <aside className="h-fit space-y-5 2xl:max-w-none max-w-2xl">
-          <div ref={details} tabIndex={-1} className="scroll-mt-20 outline-none">
-            {picked ? <CustomerDetails customer={picked} /> : null}
-          </div>
           {removed.length > 0 ? (
-            <section className="rounded-md border border-line p-4">
+            <section className="mt-6 max-w-2xl rounded-md border border-line p-4">
               <h2 className="font-sans-semibold text-ink">Left out of the list</h2>
               <ul className="mt-2 space-y-1 text-sm text-ink-muted">
                 {removed.map(({ reason, count }) => (
@@ -198,7 +189,7 @@ function Customers({ target, run, product }: FinishedSearch) {
               </ul>
             </section>
           ) : null}
-        </aside>
+        </div>
       </div>
     </div>
   );

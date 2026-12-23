@@ -25,10 +25,16 @@ export function WriteMessage({
   target,
   runId,
   customer,
+  onOpen,
+  compact = false,
 }: {
   target: ProductRef;
   runId: string;
   customer: FounderCustomer;
+  /** Called as the writer opens, so a panel under it can close first. */
+  onOpen?: () => void;
+  /** A smaller button for a table row. */
+  compact?: boolean;
 }) {
   const write = useWrite();
   const contacts = useFounderContacts(target.goalId);
@@ -41,12 +47,14 @@ export function WriteMessage({
   async function open() {
     setError(null);
     if (contact) {
+      onOpen?.();
       write.open(contact.person_id);
       return;
     }
     setBusy(true);
     try {
       const started = await startContact(target.goalId, target.productId, runId, customer.rank);
+      onOpen?.();
       write.open(started.person_id);
     } catch (caught) {
       setError(
@@ -65,7 +73,13 @@ export function WriteMessage({
             {statusLabel(contact.status)}
           </Badge>
         ) : null}
-        <Button loading={busy} disabled={contacts.status === "loading"} onClick={() => void open()}>
+        <Button
+          size={compact ? "sm" : undefined}
+          variant={compact ? "quiet" : undefined}
+          loading={busy}
+          disabled={contacts.status === "loading"}
+          onClick={() => void open()}
+        >
           {hasMessage ? "Open message" : "Write a message"}
         </Button>
       </div>

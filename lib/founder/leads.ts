@@ -73,28 +73,8 @@ export function leadsFrom(
     );
 }
 
-export type ContactFilter = "any" | "found" | "missing";
-export type MessageFilter = "any" | MessageStage;
+export type ContactFilter = "any" | ContactState;
 
-export interface LeadFilters {
-  contact: ContactFilter;
-  message: MessageFilter;
-}
-
-export const NO_FILTERS: LeadFilters = { contact: "any", message: "any" };
-
-export function matchesContact(lead: Lead, filter: ContactFilter): boolean {
-  if (filter === "found") return lead.state !== "none";
-  if (filter === "missing") return lead.state === "none";
-  return true;
-}
-
-export function matchesMessage(lead: Lead, filter: MessageFilter): boolean {
-  return filter === "any" || lead.stage === filter;
-}
-
-export function filterLeads(leads: Lead[], filters: LeadFilters): Lead[] {
-  return leads.filter(
-    (lead) => matchesContact(lead, filters.contact) && matchesMessage(lead, filters.message),
-  );
+export function filterLeads(leads: Lead[], filter: ContactFilter): Lead[] {
+  return filter === "any" ? leads : leads.filter((lead) => lead.state === filter);
 }

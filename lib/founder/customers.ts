@@ -117,6 +117,15 @@ function emailNote(email: NonNullable<FounderCustomer["contact"]["email"]>): str
   return email.status === "risky" ? "May bounce" : null;
 }
 
+/** The website's host without "www.", or the name: what a company's logo and monogram use. */
+export function domainOf(customer: Pick<FounderCustomer, "url" | "name">): string {
+  try {
+    return customer.url ? new URL(customer.url).hostname.replace(/^www\./, "") : customer.name;
+  } catch {
+    return customer.name;
+  }
+}
+
 /** Every way to reach a customer, best first. Empty when nothing was found. */
 export function waysToReach({ contact, phone }: FounderCustomer): Reach[] {
   const ways: Reach[] = [];

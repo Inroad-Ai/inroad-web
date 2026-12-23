@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
 
-import { contactState, filterLeads, leadsFrom, messageStage, NO_FILTERS } from "./leads";
+import { contactState, filterLeads, leadsFrom, messageStage } from "./leads";
 
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
@@ -88,15 +88,11 @@ describe("leadsFrom and filterLeads", () => {
     expect(leads[0].stage).toBe("sent");
   });
 
-  it("filters by contact found and by message stage together", () => {
+  it("filters by how the lead can be contacted", () => {
     const leads = leadsFrom(list, contacts, "prod");
-    expect(filterLeads(leads, NO_FILTERS)).toHaveLength(3);
-    expect(filterLeads(leads, { contact: "found", message: "any" })).toHaveLength(2);
-    expect(filterLeads(leads, { contact: "missing", message: "any" })).toHaveLength(1);
-    expect(
-      filterLeads(leads, { contact: "found", message: "not_started" }).map(
-        (lead) => lead.customer.name,
-      ),
-    ).toEqual(["Unsure"]);
+    expect(filterLeads(leads, "any")).toHaveLength(3);
+    expect(filterLeads(leads, "ready").map((lead) => lead.customer.name)).toEqual(["Ready"]);
+    expect(filterLeads(leads, "unsure").map((lead) => lead.customer.name)).toEqual(["Unsure"]);
+    expect(filterLeads(leads, "none").map((lead) => lead.customer.name)).toEqual(["No way"]);
   });
 });

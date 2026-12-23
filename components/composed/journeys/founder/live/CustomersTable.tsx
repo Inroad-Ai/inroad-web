@@ -1,170 +1,109 @@
-import Link from "next/link";
+import type { MouseEvent } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { ExternalLinkIcon } from "@/components/ui/Icons";
-import type { FounderCustomer } from "@/lib/api-client/client";
-import { usesCompetitors, type FounderCompetitor } from "@/lib/founder/competitors";
-import { customerHref, firstSignal, KIND_LABEL, webLink } from "@/lib/founder/customers";
-import type { ContactState, Lead } from "@/lib/founder/leads";
-import { statusLabel, type ContactStatus } from "@/lib/founder/outreach";
+import { customerHref, domainOf, KIND_LABEL } from "@/lib/founder/customers";
+import type { Lead } from "@/lib/founder/leads";
 
-const STATE: Record<ContactState, { label: string; tone: BadgeTone }> = {
-  ready: { label: "Ready", tone: "success" },
-  unsure: { label: "Email unsure", tone: "warning" },
-  none: { label: "No contact yet", tone: "neutral" },
-};
+import { LeadStatus } from "./LeadStatus";
 
-const MESSAGE_TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
-  draft: "amber",
-  scheduled: "teal",
-  sent: "success",
-  contacted: "success",
-  replied: "teal",
-};
-
-function domainOf(url: string | null | undefined, name: string): string {
-  try {
-    return url ? new URL(url).hostname.replace(/^www\./, "") : name;
-  } catch {
-    return name;
-  }
-}
-
-/** Company, Signals, Buyer, Why now, Status. Status is the message once one is started,
- * otherwise whether the lead can be contacted. */
+/** A short row per lead: company, buyer and status. Everything else opens in the panel. */
 export function CustomersTable({
   runId,
-  competitors,
   leads,
   picked,
   onPick,
+  narrow = false,
 }: {
   runId: string;
-  competitors: FounderCompetitor[];
   leads: Lead[];
-  picked: FounderCustomer | null;
-  onPick: (customer: FounderCustomer) => void;
+  picked: Lead | null;
+  onPick: (lead: Lead) => void;
+  /** Beside the lead panel: the buyer is in the panel, and the status sits under the name. */
+  narrow?: boolean;
 }) {
   return (
     <div className="overflow-x-auto rounded-md border border-line">
-      <table className="w-full table-fixed text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="text-2xs uppercase tracking-wide text-ink-muted">
           <tr>
-            <th className="w-1/5 px-3 py-2 font-sans-medium">Company</th>
-            <th className="w-1/4 px-3 py-2 font-sans-medium">Signals</th>
-            <th className="w-1/6 px-3 py-2 font-sans-medium">Buyer</th>
-            <th className="w-1/4 px-3 py-2 font-sans-medium">Why now</th>
-            <th className="w-1/6 px-3 py-2 font-sans-medium">Status</th>
-            <th className="w-20 px-3 py-2 font-sans-medium">
+            <th className="px-4 py-2 font-sans-medium">Company</th>
+            {narrow ? null : (
+              <>
+                <th className="px-4 py-2 font-sans-medium">Buyer</th>
+                <th className="px-4 py-2 font-sans-medium">Status</th>
+              </>
+            )}
+            <th className="px-4 py-2 font-sans-medium">
               <span className="sr-only">Open</span>
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {leads.map(({ customer, contact, state }) => {
+          {leads.map((lead) => {
+            const { customer } = lead;
             const { person } = customer.contact;
-            const signal = firstSignal(customer);
-            const active = customer === picked;
-            const uses = usesCompetitors(customer, competitors);
-            const message = contact && contact.status !== "none" ? contact : null;
+            const active = picked?.customer.rank === customer.rank;
             return (
               <tr
                 key={customer.rank}
                 className={`cursor-pointer hover:bg-surface-raised ${active ? "bg-surface-raised" : ""}`}
-                onClick={(event) => {
-                  // Links and buttons inside the row keep their own action.
-                  if ((event.target as HTMLElement).closest("a, button")) return;
-                  onPick(customer);
-                }}
+                onClick={() => onPick(lead)}
               >
-                <td className="px-3 py-3 align-top">
-                  <div className="flex items-start gap-2.5">
-                    <CompanyLogo
-                      logoUrl={null}
-                      seed={domainOf(customer.url, customer.name)}
-                      size="sm"
-                    />
+                <td className="px-4 py-3 align-middle">
+                  <div className="flex items-center gap-3">
+                    <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="sm" />
                     <div className="min-w-0">
-                      <span className="flex items-start gap-1.5 break-words font-sans-semibold text-ink">
-                        <Link
-                          href={customerHref(runId, customer.rank)}
-                          className="underline underline-offset-4"
-                        >
-                          {customer.name}
-                        </Link>
-                        {webLink(customer.url) ? (
-                          <a
-                            href={webLink(customer.url) ?? undefined}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Open ${customer.name}'s website`}
-                            className="mt-0.5 shrink-0 text-ink-muted hover:text-ink"
-                          >
-                            <ExternalLinkIcon />
-                          </a>
-                        ) : null}
-                      </span>
-                      <p className="mt-0.5 text-xs text-ink-muted">{KIND_LABEL[customer.kind]}</p>
-                      {uses.length > 0 ? (
-                        <p className="mt-0.5 text-xs text-ink-muted">
-                          Uses {[...new Set(uses.map((use) => use.competitor.name))].join(", ")}
-                        </p>
+                      <button
+                        type="button"
+                        aria-expanded={active}
+                        className="break-words text-left font-sans-semibold text-ink underline-offset-4 hover:underline"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onPick(lead);
+                        }}
+                      >
+                        {customer.name}
+                      </button>
+                      <p className="text-xs text-ink-muted">{KIND_LABEL[customer.kind]}</p>
+                      {narrow ? (
+                        <div className="mt-1">
+                          <LeadStatus lead={lead} />
+                        </div>
                       ) : null}
                     </div>
                   </div>
                 </td>
-                <td className="min-w-48 px-3 py-3 align-top text-ink-muted">
-                  {signal ? <q className="line-clamp-3 break-words">{signal}</q> : "Not found"}
-                </td>
-                <td className="min-w-40 px-3 py-3 align-top">
-                  {person ? (
-                    <div className="flex items-start gap-2">
-                      <Avatar name={person.name} size="xs" />
-                      <div className="min-w-0">
-                        <p className="text-ink">{person.name}</p>
-                        {person.title ? (
-                          <p className="text-xs text-ink-muted">{person.title}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-ink-muted">Not found</span>
-                  )}
-                </td>
-                <td className="min-w-56 px-3 py-3 align-top">
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`Why ${customer.name}: ${customer.why}`}
-                    className="line-clamp-3 break-words text-left text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
-                    onClick={() => onPick(customer)}
-                  >
-                    {customer.why}
-                  </button>
-                </td>
-                <td className="px-3 py-3 align-top">
-                  {message ? (
-                    <Badge
-                      tone={MESSAGE_TONE[message.status as Exclude<ContactStatus, "none">]}
-                      dot
-                    >
-                      {statusLabel(message.status)}
-                    </Badge>
-                  ) : (
-                    <Badge tone={STATE[state].tone} dot>
-                      {STATE[state].label}
-                    </Badge>
-                  )}
-                </td>
-                <td className="px-3 py-3 align-top">
+                {narrow ? null : (
+                  <>
+                    <td className="px-4 py-3 align-middle">
+                      {person ? (
+                        <div className="flex items-center gap-2">
+                          <Avatar name={person.name} size="xs" />
+                          <div className="min-w-0">
+                            <p className="text-ink">{person.name}</p>
+                            {person.title ? (
+                              <p className="truncate text-xs text-ink-muted">{person.title}</p>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-ink-muted">Not found</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 align-middle">
+                      <LeadStatus lead={lead} />
+                    </td>
+                  </>
+                )}
+                <td className="px-4 py-3 text-right align-middle">
                   <Button
                     href={customerHref(runId, customer.rank)}
                     variant="quiet"
                     size="xs"
-                    aria-label={`Open ${customer.name}`}
+                    aria-label={`Open ${customer.name} in a full page`}
+                    onClick={(event: MouseEvent) => event.stopPropagation()}
                   >
                     Open
                   </Button>

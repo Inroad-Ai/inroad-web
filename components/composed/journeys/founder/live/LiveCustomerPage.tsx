@@ -15,6 +15,7 @@ import type { FounderCustomer } from "@/lib/api-client/client";
 import { usesCompetitors, type CompetitorUse } from "@/lib/founder/competitors";
 import {
   customerHref,
+  domainOf,
   findCustomer,
   foundThrough,
   KIND_LABEL,
@@ -30,14 +31,6 @@ import { WriteMessage } from "./WriteMessage";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const NOT_FOUND = <span className="text-ink-faint">Not found</span>;
-
-function domainOf(customer: FounderCustomer): string {
-  try {
-    return customer.url ? new URL(customer.url).hostname.replace(/^www\./, "") : customer.name;
-  } catch {
-    return customer.name;
-  }
-}
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -17,6 +17,7 @@ import type { FounderBrief, FounderCustomer, FounderRun } from "@/lib/api-client
 import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
 import { customerHref, waysToReach } from "@/lib/founder/customers";
 
+import { BuyersTable } from "./BuyersTable";
 import { OutLink } from "./OutLink";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
@@ -385,60 +386,6 @@ function Hub({ target, run }: FinishedSearch) {
   );
 }
 
-function Buyers({ runId, customers }: { runId: string; customers: FounderCustomer[] }) {
-  const named = [...customers]
-    .sort((a, b) => a.rank - b.rank)
-    .filter((customer) => customer.contact.person);
-  if (named.length === 0) {
-    return (
-      <EmptyBlock title="No buyers named yet">
-        The latest search did not name a person at any customer.{" "}
-        <TextLink href="/companies">See your customers</TextLink>
-      </EmptyBlock>
-    );
-  }
-  return (
-    <ul className="divide-y divide-line rounded-md border border-line">
-      {named.map((customer) => {
-        const person = customer.contact.person!;
-        const best = waysToReach(customer)[0];
-        return (
-          <li key={customer.rank} className="flex items-start gap-3 p-4">
-            <Avatar name={person.name} size="sm" />
-            <div className="min-w-0 flex-1">
-              <p className="font-sans-semibold text-ink">
-                <OutLink href={person.source_url}>{person.name}</OutLink>
-              </p>
-              <p className="text-sm text-ink-muted">
-                {person.title ? `${person.title}, ` : ""}
-                <Link
-                  href={customerHref(runId, customer.rank)}
-                  className="underline underline-offset-4"
-                >
-                  {customer.name}
-                </Link>
-              </p>
-              <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{customer.why}</p>
-              <p className="mt-1 break-words text-sm text-ink">
-                {best ? (
-                  <a href={best.href} className="underline underline-offset-4">
-                    {best.text}
-                  </a>
-                ) : (
-                  <span className="text-ink-muted">No way to reach them found</span>
-                )}
-                {best?.note ? (
-                  <span className="ml-2 text-xs text-ink-muted">{best.note}</span>
-                ) : null}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function InvestorList({ brief }: { brief: FounderBrief }) {
   return (
     <section>
@@ -466,10 +413,13 @@ function InvestorList({ brief }: { brief: FounderBrief }) {
 export function LivePeoplePage() {
   return (
     <SearchGate title="People">
-      {({ run }) => (
-        <div className="max-w-3xl space-y-5">
-          <PageTitle title="People" sub={`The buyers to talk to about ${run.product.name}.`} />
-          <Buyers runId={run.run_id} customers={run.customers ?? []} />
+      {({ run, target }) => (
+        <div className="space-y-5">
+          <PageTitle
+            title="People"
+            sub={`The buyers at your leads to talk to about ${run.product.name}.`}
+          />
+          <BuyersTable target={target} runId={run.run_id} customers={run.customers ?? []} />
         </div>
       )}
     </SearchGate>
