@@ -1,47 +1,16 @@
 "use client";
 
 import { CountryPicker } from "@/components/composed/journeys/founder/live/CountryPicker";
+import { PickList } from "@/components/composed/journeys/founder/live/PickList";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
-import { SelectableCard } from "@/components/ui/SelectableCard";
 import type { FirstProduct, FirstProductErrors } from "@/lib/founder/first-product";
-import type { ProductKind } from "@/lib/founder/product";
+import { buyerSuggestions } from "@/lib/founder/buyer-suggestions";
+import { MAX_CUSTOMER_TYPES } from "@/lib/founder/product";
 
-const KINDS: { id: ProductKind; label: string }[] = [
-  { id: "software", label: "Software" },
-  { id: "physical", label: "Physical product" },
-  { id: "service", label: "Service" },
-];
-
-function Choices<T extends string | boolean>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { id: T; label: string }[];
-  value: T;
-  onChange: (next: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="mt-3 flex flex-wrap gap-2">
-      {options.map((option) => (
-        <SelectableCard
-          key={String(option.id)}
-          compact
-          className="!w-auto"
-          selected={option.id === value}
-          onClick={() => onChange(option.id)}
-        >
-          {option.label}
-        </SelectableCard>
-      ))}
-    </div>
-  );
-}
+import { Choices, PRODUCT_KINDS } from "@/components/composed/journeys/founder/live/Choices";
 
 /** Onboarding step 5 for founders: the product's website, or four short answers, and where. */
 export function StepProduct({
@@ -139,27 +108,30 @@ export function StepProduct({
                   </div>
                 ) : null}
               </div>
-              <Field
-                label="Who buys it?"
-                htmlFor="product-buyers"
-                hint="A kind of business or person, for example: small design agencies"
-                error={errors.buyers}
-              >
-                <Input
-                  id="product-buyers"
-                  value={answers.buyers}
-                  onChange={(event) => onChange({ buyers: event.target.value })}
-                />
-              </Field>
               <div>
                 <p className="text-sm font-sans-semibold text-ink">What kind of product is it?</p>
                 <Choices
                   label="What kind of product is it?"
-                  options={KINDS}
+                  options={PRODUCT_KINDS}
                   value={answers.kind}
                   onChange={(kind) => onChange({ kind })}
                 />
               </div>
+              <Field
+                label="Who buys it?"
+                htmlFor="product-buyers"
+                hint="Pick as many as fit, up to 6. Type your own and press Enter."
+                error={errors.buyers}
+              >
+                <PickList
+                  id="product-buyers"
+                  values={answers.buyers}
+                  options={buyerSuggestions(answers.kind)}
+                  max={MAX_CUSTOMER_TYPES}
+                  invalid={Boolean(errors.buyers)}
+                  onChange={(buyers) => onChange({ buyers })}
+                />
+              </Field>
             </div>
           )}
         </div>

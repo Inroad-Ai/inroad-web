@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import { CloseIcon } from "./Icons";
 
 /** A small pill button: filled when chosen, dashed when it only offers to add something. */
 export function Chip({
@@ -19,5 +20,27 @@ export function Chip({
       className={`inline-flex h-8 max-w-full items-center rounded-full px-3 text-sm font-sans-medium transition duration-fast ease-standard ${look} ${className}`}
       {...props}
     />
+  );
+}
+
+/** The small x beside a chip that takes it away. Its own button, since a button can
+ * not hold another one; 24px so it still clears the touch target rule. */
+export function ChipRemove({
+  label,
+  onClick,
+}: {
+  /** Names what is removed, for screen readers. */
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="inline-grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink-muted transition duration-fast ease-standard hover:bg-ink/10 hover:text-ink"
+    >
+      <CloseIcon className="h-3.5 w-3.5" />
+    </button>
   );
 }
