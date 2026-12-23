@@ -289,7 +289,7 @@ function HubCard({
   );
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function Overview({
   run,
@@ -307,19 +307,19 @@ function Overview({
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <HubCard
         name="Leads"
-        count={plural(customers.length, "company")}
+        count={plural(customers.length, "company", "companies")}
         line="Who could buy it, with proof."
         href="/companies"
       />
       <HubCard
         name="Buyers"
-        count={plural(buyers, "person")}
+        count={plural(buyers, "person", "people")}
         line="The people to write to at those companies."
         href="/contacts"
       />
       <HubCard
         name="Competitors"
-        count={plural(run.competitors?.length ?? 0, "company")}
+        count={plural(run.competitors?.length ?? 0, "company", "companies")}
         line="Who sells something similar."
         href="/companies/competitors"
       />
