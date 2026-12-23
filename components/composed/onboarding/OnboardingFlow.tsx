@@ -271,6 +271,8 @@ export function OnboardingFlow() {
   }
 
   function changeAnswers() {
+    // A talk cut off mid question was finished in the short form, so the saved text is newer.
+    if (talk.question) setShortForm(true);
     setReopenTalk(true);
     go(2);
   }
