@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
@@ -11,39 +12,16 @@ import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import {
   basisLabel,
   foundFacts,
+  MAX_ANSWER,
   placeholderFor,
+  talkAfter,
   textFromConversation,
   viewOf,
-  type Basis,
-  type IntakeEnding,
+  type IntakeTalk,
 } from "@/lib/onboarding/intake";
 
 import type { LookupState } from "./StepFound";
 import { STARTERS } from "./StepTell";
-
-export interface IntakeQuestion {
-  asks: string;
-  text: string;
-  choices: string[];
-}
-
-export interface IntakeResume {
-  question: IntakeQuestion | null;
-  ending: IntakeEnding | null;
-  slots: Record<string, { value: string; basis: Basis }>;
-}
-
-type Phase =
-  | { kind: "opening" }
-  | { kind: "question"; question: IntakeQuestion }
-  | { kind: "ending"; ending: IntakeEnding };
-
-const startPhase = (resume: IntakeResume): Phase =>
-  resume.ending
-    ? { kind: "ending", ending: resume.ending }
-    : resume.question
-      ? { kind: "question", question: resume.question }
-      : { kind: "opening" };
 
 /** A short conversation that learns who the person is and what they want: one opening
  * message, then at most a few questions chosen from their answers. */
@@ -52,7 +30,9 @@ export function StepIntake({
   rows,
   lookup,
   initialText,
-  resume,
+  talk,
+  reopen,
+  onTalk,
   onFallback,
   onDone,
 }: {
@@ -60,46 +40,44 @@ export function StepIntake({
   rows: PrefillRow[];
   lookup: LookupState;
   initialText: string;
-  resume: IntakeResume;
+  /** Kept by the flow, so leaving this step and coming back loses nothing. */
+  talk: IntakeTalk;
+  /** Open a finished conversation ready to be rewritten. */
+  reopen: boolean;
+  onTalk: (talk: IntakeTalk) => void;
   /** The server wants the two fixed questions; `text` is everything typed so far. */
   onFallback: (text: string) => void;
-  onDone: (
-    text: { about: string; goal: string },
-    ending: IntakeEnding,
-    slots: Record<string, { value: string; basis: Basis }>,
-  ) => void;
+  onDone: (text: { about: string; goal: string }) => void;
 }) {
-  const [phase, setPhase] = useState<Phase>(() => startPhase(resume));
-  const [answers, setAnswers] = useState<string[]>([]);
-  const [slots, setSlots] = useState(resume.slots);
-  const [text, setText] = useState(() => (phase.kind === "question" ? "" : initialText));
+  const written = talk.answers.join("\n") || initialText;
+  const [editing, setEditing] = useState(() => reopen && talk.ending !== null);
+  const [text, setText] = useState(() => (editing ? written : talk.question ? "" : initialText));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const unchanged = editing && text.trim() === written.trim();
+  const tooLong = !unchanged && text.trim().length > MAX_ANSWER;
+
+  const finish = (done: IntakeTalk) => onDone(textFromConversation(done.answers, done.slots));
 
   async function send(answer: string) {
     const said = answer.trim();
     if (!said || busy) return;
     setBusy(true);
     setError(null);
-    const asked = phase.kind === "question" ? phase.question.text : "";
+    const asked = editing ? "" : (talk.question?.text ?? "");
     try {
-      const turn = await intakeTurn(said, asked, token);
-      const all = [...answers, said];
-      setAnswers(all);
+      const turn = await intakeTurn({ answer: said, question: asked, restart: editing }, token);
       const view = viewOf(turn);
       if (view.kind === "fallback") {
-        onFallback(all.join("\n"));
+        onFallback(editing ? said : [...talk.answers, said].join("\n"));
         return;
       }
-      const nextSlots = turn.card?.slots ?? slots;
-      setSlots(nextSlots);
+      const next = talkAfter(talk, said, turn, view, editing);
       setText("");
-      if (view.kind === "question") {
-        setPhase({ kind: "question", question: view.question });
-        return;
-      }
-      setPhase({ kind: "ending", ending: view.ending });
-      onDone(textFromConversation(all, nextSlots), view.ending, nextSlots);
+      setEditing(false);
+      onTalk(next);
+      if (next.ending) finish(next);
     } catch {
       setError("We could not send that. Your answer is still here, so try again.");
     } finally {
@@ -107,39 +85,53 @@ export function StepIntake({
     }
   }
 
-  if (phase.kind === "ending") {
+  function submit() {
+    // Nothing changed, so the ending already reached still stands.
+    if (unchanged) finish(talk);
+    else void send(text);
+  }
+
+  if (talk.ending && !editing) {
     return (
       <div>
         <h1 className="text-balance font-display text-title text-ink">We have what we need.</h1>
         <p className="mt-2 text-sm text-ink-muted">
           Next we show how we understood you, and you can correct it.
         </p>
-        <Button
-          className="mt-6"
-          loading={busy}
-          onClick={() => onDone(textFromConversation(answers, slots), phase.ending, slots)}
-        >
+        <Button className="mt-6" loading={busy} onClick={() => finish(talk)}>
           Continue
         </Button>
-        <Button variant="ghost" className="ml-2 mt-6" onClick={() => onFallback(initialText)}>
+        <Button
+          variant="ghost"
+          className="ml-2 mt-6"
+          onClick={() => {
+            setText(written);
+            setEditing(true);
+          }}
+        >
           Change my answers
         </Button>
       </div>
     );
   }
 
-  const question = phase.kind === "question" ? phase.question : null;
+  const question = editing ? null : talk.question;
+  const opening = !editing && !question;
   const facts = foundFacts(rows);
   return (
     <div>
       <h1 className="text-balance font-display text-title text-ink">
-        {question ? "One quick question." : "Tell us about you."}
+        {editing ? "Change your answers." : question ? "One quick question." : "Tell us about you."}
       </h1>
       <div aria-live="polite" className="mt-6">
         <p className="text-base font-sans-semibold text-ink">
-          {question ? question.text : "Tell us who you are and what you want, in your own words."}
+          {editing
+            ? "Edit what you told us, then continue."
+            : question
+              ? question.text
+              : "Tell us who you are and what you want, in your own words."}
         </p>
-        {!question ? (
+        {opening ? (
           <p className="mt-1 text-sm text-ink-muted">
             A few lines is enough. We ask a little more only if we need it.
           </p>
@@ -150,14 +142,14 @@ export function StepIntake({
         <ul className="mt-4 flex flex-wrap gap-2">
           {question.choices.map((choice) => (
             <li key={choice}>
-              <button
-                type="button"
+              <Chip
+                aria-pressed={undefined}
                 disabled={busy}
+                className="disabled:opacity-60"
                 onClick={() => void send(choice)}
-                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-raised disabled:opacity-60"
               >
                 {choice}
-              </button>
+              </Chip>
             </li>
           ))}
         </ul>
@@ -167,7 +159,7 @@ export function StepIntake({
         className="mt-4"
         onSubmit={(event) => {
           event.preventDefault();
-          void send(text);
+          submit();
         }}
       >
         <label htmlFor="intake-answer" className="sr-only">
@@ -177,24 +169,28 @@ export function StepIntake({
           id="intake-answer"
           autoFocus
           value={text}
-          maxLength={1200}
+          maxLength={MAX_ANSWER}
           placeholder={placeholderFor(question ? question.asks : null)}
           disabled={busy}
           onChange={(event) => setText(event.target.value)}
         />
-        {!question ? (
+        {opening ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {STARTERS.map((starter) => (
-              <button
+              <Chip
                 key={starter.label}
-                type="button"
+                aria-pressed={undefined}
                 onClick={() => setText(starter.goal)}
-                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-raised"
               >
                 {starter.label}
-              </button>
+              </Chip>
             ))}
           </div>
+        ) : null}
+        {tooLong ? (
+          <Notice boxed className="mt-4">
+            Please shorten this to {MAX_ANSWER} characters or fewer.
+          </Notice>
         ) : null}
         {error ? (
           <Notice boxed className="mt-4">
@@ -202,14 +198,27 @@ export function StepIntake({
           </Notice>
         ) : null}
         <div className="mt-5 flex items-center gap-3">
-          <Button type="submit" loading={busy} disabled={!text.trim()}>
+          <Button type="submit" loading={busy} disabled={!text.trim() || tooLong}>
             Continue
           </Button>
+          {editing ? (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setEditing(false);
+                setError(null);
+              }}
+            >
+              Cancel
+            </Button>
+          ) : null}
           {error ? (
             <Button
               type="button"
               variant="ghost"
-              onClick={() => onFallback(answers.join("\n") || text)}
+              onClick={() => onFallback(editing ? text : talk.answers.join("\n") || text)}
             >
               Use the short form
             </Button>
@@ -217,7 +226,7 @@ export function StepIntake({
         </div>
       </form>
 
-      {!question ? <Found facts={facts} lookup={lookup} /> : null}
+      {opening ? <Found facts={facts} lookup={lookup} /> : null}
     </div>
   );
 }

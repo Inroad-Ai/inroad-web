@@ -4,8 +4,11 @@ import {
   basisLabel,
   endingOf,
   foundFacts,
+  NO_TALK,
   placeholderFor,
   recommendationOf,
+  talkAfter,
+  talkFromDraft,
   textFromConversation,
   understandingWithCard,
   viewOf,
@@ -180,5 +183,80 @@ describe("placeholderFor", () => {
     expect(placeholderFor("place")).toContain("relocate");
     expect(placeholderFor("field")).toContain("For example");
     expect(placeholderFor("constraints")).toBe(placeholderFor(null));
+  });
+});
+
+describe("talkFromDraft", () => {
+  it("restores the question, the card and every answer after a reload", () => {
+    const talk = talkFromDraft({
+      intake: { slots: { goal: { value: "a data job", basis: "told" } } },
+      intake_question: { asks: "place", text: "Where would you like to work?" },
+      intake_answers: ["I am a nurse in Lahore. I want a remote data job."],
+    });
+
+    expect(talk.question).toEqual({
+      asks: "place",
+      text: "Where would you like to work?",
+      choices: [],
+    });
+    expect(talk.ending).toBeNull();
+    expect(talk.slots.goal?.value).toBe("a data job");
+    expect(textFromConversation([...talk.answers, "Remote"], talk.slots).about).toBe(
+      "I am a nurse in Lahore. I want a remote data job.\nRemote",
+    );
+  });
+
+  it("is empty for a draft with no conversation", () => {
+    expect(talkFromDraft({})).toEqual(NO_TALK);
+  });
+});
+
+describe("talkAfter", () => {
+  const before = {
+    question: { asks: "place", text: "Where?", choices: [] },
+    ending: null,
+    slots: { goal: { value: "a job", basis: "told" as const } },
+    answers: ["I want a job"],
+  };
+  const ending = endingOf({ outcome: "assumed", journey: "founder" })!;
+
+  it("adds the answer and keeps the card when the turn sends none", () => {
+    const next = talkAfter(before, "Remote", turn({}), { kind: "ending", ending }, false);
+
+    expect(next.answers).toEqual(["I want a job", "Remote"]);
+    expect(next.slots).toBe(before.slots);
+    expect([next.question, next.ending]).toEqual([null, ending]);
+  });
+
+  it("starts over when the person rewrote their answers", () => {
+    const next = talkAfter(before, "I want customers", turn({}), { kind: "ending", ending }, true);
+
+    expect(next.answers).toEqual(["I want customers"]);
+    expect(next.slots).toEqual({});
+  });
+});
+
+describe("understandingWithCard repeats", () => {
+  const rows = (values: string[]) =>
+    ({
+      about: values.map((value, i) => ({ label: `Row ${i}`, value, source: "told" as const })),
+      goal: [],
+    }) as unknown as Parameters<typeof understandingWithCard>[0];
+  const shown = (field: string, values: string[]) =>
+    understandingWithCard(rows(values), { field: { value: field, basis: "told" } })
+      .about.slice(1)
+      .map((row) => row.value);
+
+  it("compares whole words, so a short value does not hide unrelated rows", () => {
+    const values = ["Chairman", "Retail manager", "Ukraine", "Karachi"];
+
+    expect(shown("AI", values)).toEqual(values);
+  });
+
+  it("still drops a row that says what the card says", () => {
+    expect(shown("Healthcare", ["healthcare.", "Healthcare in Lahore", "Health"])).toEqual([
+      "Health",
+    ]);
+    expect(shown("C++", ["C#", "C++"])).toEqual(["C#"]);
   });
 });

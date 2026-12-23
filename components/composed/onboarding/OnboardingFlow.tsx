@@ -38,12 +38,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
-import {
-  endingOf,
-  understandingWithCard,
-  type Basis,
-  type IntakeEnding,
-} from "@/lib/onboarding/intake";
+import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
   firstProduct,
@@ -122,8 +117,9 @@ export function OnboardingFlow() {
   const [checkProduct, setCheckProduct] = useState(false);
   const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
   const [rows, setRows] = useState<RowsStep | null>(null);
-  const [intakeEnding, setIntakeEnding] = useState<IntakeEnding | null>(null);
-  const [intakeSlots, setIntakeSlots] = useState<Record<string, { value: string; basis: Basis }>>();
+  const [talk, setTalk] = useState(NO_TALK);
+  // Set when the person asks to change what they told the conversation.
+  const [reopenTalk, setReopenTalk] = useState(false);
   // Set when the person leaves the conversation for the two fixed questions.
   const [shortForm, setShortForm] = useState(false);
   const [checkRows, setCheckRows] = useState(false);
@@ -162,6 +158,7 @@ export function OnboardingFlow() {
         setMe(user);
         if (saved) {
           setDraft(saved);
+          setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
           if (!initialStep.current && saved.step > 1)
             router.replace(`/onboarding?step=${saved.step}`);
@@ -243,11 +240,7 @@ export function OnboardingFlow() {
   const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const answered = draft.about.trim().length > 0;
-  const savedEnding = useMemo(
-    () => (draft.intake_result ? endingOf(draft.intake_result) : null),
-    [draft.intake_result],
-  );
-  const ending = shortForm ? null : (intakeEnding ?? savedEnding);
+  const ending = shortForm ? null : talk.ending;
 
   const autoRead = useRef(false);
   // The read-back is not stored, so a reload on step 3 reads the saved answers again by itself.
@@ -259,14 +252,9 @@ export function OnboardingFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, understood, token, ready, answered, busy]);
 
-  async function finishIntake(
-    text: { about: string; goal: string },
-    reached: IntakeEnding,
-    slots: Record<string, { value: string; basis: Basis }>,
-  ) {
+  async function finishIntake(text: { about: string; goal: string }) {
     if (!token) return;
-    setIntakeEnding(reached);
-    setIntakeSlots(slots);
+    setReopenTalk(false);
     await run(async () => {
       const result = await understandOnboarding(text.about, text.goal, token);
       setUnderstood(result);
@@ -277,8 +265,14 @@ export function OnboardingFlow() {
 
   function leaveIntake(text: string) {
     setShortForm(true);
-    setIntakeEnding(null);
-    patch({ about: text });
+    setTalk(NO_TALK);
+    // A goal read from answers the person has since rewritten must not survive them.
+    patch(talk.ending ? { about: text, goal: "" } : { about: text });
+  }
+
+  function changeAnswers() {
+    setReopenTalk(true);
+    go(2);
   }
 
   async function understand() {
@@ -561,19 +555,11 @@ export function OnboardingFlow() {
           rows={draft.rows}
           lookup={lookup}
           initialText={draft.about}
-          resume={{
-            question: draft.intake_question
-              ? {
-                  asks: draft.intake_question.asks,
-                  text: draft.intake_question.text,
-                  choices: draft.intake_question.choices ?? [],
-                }
-              : null,
-            ending: savedEnding,
-            slots: draft.intake?.slots ?? {},
-          }}
+          talk={talk}
+          reopen={reopenTalk}
+          onTalk={setTalk}
           onFallback={leaveIntake}
-          onDone={(text, reached, slots) => void finishIntake(text, reached, slots)}
+          onDone={(text) => void finishIntake(text)}
         />
         {error ? (
           <Notice boxed className="mt-6">
@@ -639,16 +625,12 @@ export function OnboardingFlow() {
     }
     return (
       <StepUnderstood
-        result={
-          shortForm
-            ? understood
-            : understandingWithCard(understood, intakeSlots ?? draft.intake?.slots)
-        }
+        result={shortForm ? understood : understandingWithCard(understood, talk.slots)}
         summary={shortForm ? undefined : ending?.reason}
         busy={busy}
         error={error}
         onBack={() => go(2)}
-        onEdit={() => go(2)}
+        onEdit={changeAnswers}
         onConfirm={confirmProfile}
       />
     );
@@ -673,7 +655,7 @@ export function OnboardingFlow() {
           busy={busy}
           error={error}
           intake={ending}
-          onAddMore={() => go(2)}
+          onAddMore={changeAnswers}
           onChoose={chooseJourney}
         />
       </OnboardingFrame>
