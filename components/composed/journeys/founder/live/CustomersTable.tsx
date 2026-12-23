@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { customerHref, domainOf, KIND_LABEL } from "@/lib/founder/customers";
@@ -13,12 +14,15 @@ export function CustomersTable({
   runId,
   leads,
   picked,
+  fresh = new Set(),
   onPick,
   narrow = false,
 }: {
   runId: string;
   leads: Lead[];
   picked: Lead | null;
+  /** Numbers of the leads the newest search found first. */
+  fresh?: ReadonlySet<number>;
   onPick: (lead: Lead) => void;
   /** Beside the lead panel: the buyer is in the panel, and the status sits under the name. */
   narrow?: boolean;
@@ -66,7 +70,10 @@ export function CustomersTable({
                       >
                         {customer.name}
                       </button>
-                      <p className="text-xs text-ink-muted">{KIND_LABEL[customer.kind]}</p>
+                      <p className="flex items-center gap-2 text-xs text-ink-muted">
+                        {KIND_LABEL[customer.kind]}
+                        {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
+                      </p>
                       {narrow ? (
                         <div className="mt-1">
                           <LeadStatus lead={lead} />

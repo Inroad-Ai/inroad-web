@@ -3878,6 +3878,8 @@ export interface components {
             website: string;
             /** About */
             about: string;
+            /** Found In */
+            found_in?: string[];
         };
         /**
          * ConfirmedAnswers
@@ -4017,6 +4019,10 @@ export interface components {
             /** Phone */
             phone?: string | null;
             contact: components["schemas"]["Contact"];
+            /** Found In */
+            found_in?: string[];
+            /** Found At */
+            found_at?: string | null;
         };
         /**
          * CustomerSite
@@ -4504,6 +4510,8 @@ export interface components {
         FounderRun: {
             /** Competitors */
             competitors?: components["schemas"]["Competitor"][];
+            /** Investors */
+            investors?: components["schemas"]["Investor"][];
             /** Customers */
             customers?: components["schemas"]["Customer"][];
             stats?: components["schemas"]["RunStats"];
@@ -4531,6 +4539,8 @@ export interface components {
             progress?: {
                 [key: string]: unknown;
             }[];
+            /** Searches */
+            searches?: components["schemas"]["SearchSummary"][];
         };
         /** FounderRunProduct */
         FounderRunProduct: {
@@ -4802,6 +4812,39 @@ export interface components {
              * @description apple-touch-icon / favicon / og:image, in that preference order
              */
             logo_url?: string | null;
+        };
+        /**
+         * Investor
+         * @description An investor that backs one or more of the founder's competitors.
+         */
+        Investor: {
+            /** Name */
+            name: string;
+            /** Backs */
+            backs: components["schemas"]["InvestorBacking"][];
+            /** Found In */
+            found_in?: string[];
+        };
+        /**
+         * InvestorBacking
+         * @description One competitor an investor backs, and where sourcing read it: a funding
+         *     news result (with the words that name the investor) or the investor's own
+         *     portfolio page.
+         */
+        InvestorBacking: {
+            /** Competitor */
+            competitor: string;
+            /** Round */
+            round?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "news" | "portfolio";
+            /** Url */
+            url: string;
+            /** Quote */
+            quote?: string | null;
         };
         /** LLMAssignmentOut */
         LLMAssignmentOut: {
@@ -6601,6 +6644,11 @@ export interface components {
              */
             excluded: number;
             /**
+             * Already Found
+             * @default 0
+             */
+            already_found: number;
+            /**
              * Duplicates
              * @default 0
              */
@@ -6947,6 +6995,25 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /**
+         * SearchSummary
+         * @description One finished search of the product, for the "which search" filter.
+         */
+        SearchSummary: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Customers */
+            customers: number;
+            /** Competitors */
+            competitors: number;
+            /** Investors */
+            investors: number;
         };
         /** SendLogList */
         SendLogList: {

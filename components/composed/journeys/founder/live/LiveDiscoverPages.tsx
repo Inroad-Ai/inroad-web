@@ -245,13 +245,12 @@ function Gtm({ brief }: { brief: FounderBrief }) {
   );
 }
 
-type HubTab = "overview" | "market" | "partners" | "investors";
+type HubTab = "overview" | "market" | "partners";
 
 const HUB_TABS: { id: HubTab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "market", label: "Market" },
   { id: "partners", label: "Partners and channels" },
-  { id: "investors", label: "Investors" },
 ];
 
 function HubCard({
@@ -325,9 +324,9 @@ function Overview({
       />
       <HubCard
         name="Investors"
-        count={done ? plural(done.people.investors.length, "investor") : undefined}
-        line="Investors whose portfolio lists one of your competitors."
-        onOpen={() => open("investors")}
+        count={plural(run.investors?.length ?? 0, "investor")}
+        line="Who funded your competitors."
+        href="/companies/investors"
       />
       <HubCard
         name="Partners and channels"
@@ -371,8 +370,6 @@ function Hub({ target, run }: FinishedSearch) {
           {(brief) =>
             tab === "market" ? (
               <Market brief={brief} />
-            ) : tab === "investors" ? (
-              <InvestorList brief={brief} />
             ) : (
               <div className="space-y-8">
                 <Partners brief={brief} />
@@ -386,39 +383,16 @@ function Hub({ target, run }: FinishedSearch) {
   );
 }
 
-function InvestorList({ brief }: { brief: FounderBrief }) {
-  return (
-    <section>
-      <p className="text-sm text-ink-muted">
-        Investors whose portfolio lists one of your competitors.
-      </p>
-      {brief.people.investors.length ? (
-        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-          {brief.people.investors.map((i) => (
-            <li key={i.name} className="p-4 text-sm">
-              <p className="font-sans-semibold text-ink">{i.name}</p>
-              <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="mt-3">
-          <Empty>No investor in our data lists your competitors yet.</Empty>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function LivePeoplePage() {
   return (
-    <SearchGate title="People">
-      {({ run, target }) => (
+    <SearchGate title="People" bySearch>
+      {({ run, target, searchPicker }) => (
         <div className="space-y-5">
           <PageTitle
             title="People"
             sub={`The buyers at your leads to talk to about ${run.product.name}.`}
           />
+          {searchPicker}
           <BuyersTable target={target} runId={run.run_id} customers={run.customers ?? []} />
         </div>
       )}

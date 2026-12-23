@@ -73,7 +73,9 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
   },
 };
 
-const isCompetitors = (p: string) => p.startsWith("/companies/competitors");
+/** Competitors and investors live under /companies but belong to Discover. */
+const isCompetitors = (p: string) =>
+  p.startsWith("/companies/competitors") || p.startsWith("/companies/investors");
 
 /** Founders work per product: Discover holds the research, Leads the list. */
 function founderMain(): NavItem[] {

@@ -6,11 +6,19 @@ import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
-import { filterLeads, leadsFrom, type ContactFilter } from "@/lib/founder/leads";
+import {
+  filterLeads,
+  leadsFrom,
+  sortLeads,
+  type ContactFilter,
+  type LeadSort,
+} from "@/lib/founder/leads";
+import { isNew } from "@/lib/founder/searches";
 
 import { CustomersTable } from "./CustomersTable";
 import { LeadFilters } from "./LeadFilters";
@@ -30,11 +38,12 @@ function download(name: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
-function Customers({ target, run, product }: FinishedSearch) {
+function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ContactFilter>("any");
+  const [sort, setSort] = useState<LeadSort>("ready");
   const [pickedRank, setPickedRank] = useState<number | null>(null);
 
   const customers = useMemo(
@@ -62,7 +71,8 @@ function Customers({ target, run, product }: FinishedSearch) {
       (active === ALL || customer.customer_type === active) &&
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
-  const shown = filterLeads(inView, filter);
+  const shown = sortLeads(filterLeads(inView, filter), sort);
+  const fresh = new Set(customers.filter((c) => isNew(c, run)).map((c) => c.rank));
   const picked = leads.find((lead) => lead.customer.rank === pickedRank) ?? null;
   const removed = leftOut(run);
 
@@ -92,6 +102,8 @@ function Customers({ target, run, product }: FinishedSearch) {
         <TextLink href="/companies/competitors">Competitors</TextLink>
         <TextLink href="/product">Your product</TextLink>
       </p>
+
+      {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
 
       {run.notes?.length ? (
         <ul className="mb-5 space-y-1 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">
@@ -143,14 +155,26 @@ function Customers({ target, run, product }: FinishedSearch) {
         <div className="min-w-0">
           {customers.length > 0 ? (
             <div className="mb-4 grid gap-3">
-              <div className="max-w-xs">
-                <Input
-                  type="search"
-                  aria-label="Search leads"
-                  placeholder="Search this list"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="w-full max-w-xs">
+                  <Input
+                    type="search"
+                    aria-label="Search leads"
+                    placeholder="Search this list"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-ink-muted">
+                  Sort
+                  <Select
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as LeadSort)}
+                  >
+                    <option value="ready">Ready to contact first</option>
+                    <option value="recent">Recently found first</option>
+                  </Select>
+                </label>
               </div>
               <LeadFilters leads={inView} value={filter} onChange={setFilter} />
             </div>
@@ -160,11 +184,16 @@ function Customers({ target, run, product }: FinishedSearch) {
               runId={run.run_id}
               leads={shown}
               picked={picked}
+              fresh={fresh}
               onPick={(lead) => setPickedRank(lead.customer.rank)}
               narrow={picked !== null}
             />
           ) : customers.length > 0 ? (
             <EmptyBlock title="No leads match">Try another word, tab or filter.</EmptyBlock>
+          ) : oneSearch ? (
+            <EmptyBlock title="This search found none">
+              Pick All searches under Show to see every lead.
+            </EmptyBlock>
           ) : (
             <EmptyBlock
               title="No leads found"
@@ -197,7 +226,7 @@ function Customers({ target, run, product }: FinishedSearch) {
 
 export function LiveCustomersPage() {
   return (
-    <SearchGate title="Leads">
+    <SearchGate title="Leads" bySearch>
       {(search) => <Customers key={search.run.run_id} {...search} />}
     </SearchGate>
   );

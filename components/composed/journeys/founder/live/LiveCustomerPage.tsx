@@ -164,7 +164,7 @@ function Competitors({ uses }: { uses: CompetitorUse[] }) {
 function Replaced() {
   return (
     <EmptyBlock
-      title="This list was replaced by a newer search."
+      title="Your list changed after a newer search."
       action={
         <Button href="/companies" size="sm" variant="quiet">
           Back to leads

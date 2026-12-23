@@ -73,6 +73,15 @@ export function leadsFrom(
     );
 }
 
+/** ready: the ones that can be contacted first. recent: the newest search's finds first,
+ * which is the API's numbering. */
+export type LeadSort = "ready" | "recent";
+
+export function sortLeads(leads: Lead[], sort: LeadSort): Lead[] {
+  if (sort === "ready") return leads;
+  return [...leads].sort((a, b) => a.customer.rank - b.customer.rank);
+}
+
 export type ContactFilter = "any" | ContactState;
 
 export function filterLeads(leads: Lead[], filter: ContactFilter): Lead[] {

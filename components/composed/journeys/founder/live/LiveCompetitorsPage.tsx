@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
@@ -76,7 +77,15 @@ function CompetitorTile({
 
 /** One tile per competitor: who they are, what they do, and which of your leads their own
  * customer page lists. Competitors with customers on record come first. */
-export function CompetitorsList({ run }: { run: FounderRun }) {
+export function CompetitorsList({
+  run,
+  searchPicker = null,
+  oneSearch = false,
+}: {
+  run: FounderRun;
+  searchPicker?: ReactNode;
+  oneSearch?: boolean;
+}) {
   const competitors = run.competitors ?? [];
   const customers = run.customers ?? [];
   const readOn = listDate(run.finished_at ?? run.created_at);
@@ -95,7 +104,12 @@ export function CompetitorsList({ run }: { run: FounderRun }) {
       <p className="-mt-2 mb-5 text-sm">
         <TextLink href="/research">Back to Discover</TextLink>
       </p>
-      {competitors.length === 0 ? (
+      {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
+      {competitors.length === 0 && oneSearch ? (
+        <EmptyBlock title="This search found none">
+          Pick All searches under Show to see what every search found.
+        </EmptyBlock>
+      ) : competitors.length === 0 ? (
         <EmptyBlock title="No competitors found">
           Check that your product&apos;s category uses the words a buyer would search for.
         </EmptyBlock>
@@ -124,8 +138,15 @@ export function CompetitorsList({ run }: { run: FounderRun }) {
 
 export function LiveCompetitorsPage() {
   return (
-    <SearchGate title="Competitors">
-      {({ run }) => <CompetitorsList key={run.run_id} run={run} />}
+    <SearchGate title="Competitors" bySearch>
+      {({ run, searchPicker, oneSearch }) => (
+        <CompetitorsList
+          key={run.run_id}
+          run={run}
+          searchPicker={searchPicker}
+          oneSearch={oneSearch}
+        />
+      )}
     </SearchGate>
   );
 }
