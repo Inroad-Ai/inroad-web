@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -31,8 +32,6 @@ function stageOf(t: Thread | undefined, dismissed: boolean): (typeof STAGES)[num
   if (t && t.sequence.sent > 0) return "Contacted";
   return "Found";
 }
-
-const trustTone = { Verified: "success", Likely: "warning", Unverified: "neutral" } as const;
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -265,12 +264,12 @@ function PersonBody({ id }: { id: string }) {
         {contact ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
             <span className="font-sans-semibold">{contact.address}</span>
-            <Badge tone={trustTone[contact.trust]} dot>
-              {contact.trust}
-            </Badge>
-            <span className="text-ink-muted">
-              From {contact.provider}, read {ago(contact.readDaysAgo)}
-            </span>
+            <EmailStatusBadge
+              status={contact.status}
+              provider={contact.provider}
+              checkedAt={contact.checkedAt}
+              source
+            />
           </p>
         ) : (
           <div>

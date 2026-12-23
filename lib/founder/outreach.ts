@@ -1,3 +1,4 @@
+import { describeEmailStatus } from "@/lib/email-trust";
 import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
 
 export type ContactStatus = FounderContact["status"];
@@ -65,8 +66,6 @@ export interface Reach {
   trusted: boolean;
 }
 
-const TRUSTED = new Set(["verified", "published"]);
-
 /** Which buttons go under the message, by the way we can reach the customer. An address, found
  * or typed, always wins; the other ways follow the route the search found. */
 export function reachFor(
@@ -77,7 +76,7 @@ export function reachFor(
   const route = contact.customer.contact.route;
   const link = contact.customer.contact.link ?? null;
   if (contact.email) {
-    const trusted = TRUSTED.has(contact.email_status ?? "");
+    const trusted = describeEmailStatus(contact.email_status).canSendOneClick;
     return {
       kind: "email",
       actions: trusted ? ["send", "gmail_draft", "send_later"] : ["send", "gmail_draft"],

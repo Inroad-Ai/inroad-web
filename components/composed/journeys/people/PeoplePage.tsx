@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -64,6 +65,12 @@ function Row({
           {warm ? <Badge tone="teal">Warm path: {warm.strength}</Badge> : null}
         </div>
         <p className="text-sm text-ink-muted">{p.headline}</p>
+        {p.email ? (
+          <p className="mt-1 text-sm text-ink">
+            <span className="mr-2 break-all">{p.email.address}</span>
+            <EmailStatusBadge status={p.email.status} provider={p.email.provider} />
+          </p>
+        ) : null}
         {p.why[0] ? (
           <p className="mt-1 text-sm text-ink">
             <Claim claim={p.why[0]} />
