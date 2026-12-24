@@ -117,6 +117,15 @@ function emailNote(email: NonNullable<FounderCustomer["contact"]["email"]>): str
   return email.status === "risky" ? "May bounce" : null;
 }
 
+/** The website's host without "www.", or the name: what a company's logo and monogram use. */
+export function domainOf(customer: Pick<FounderCustomer, "url" | "name">): string {
+  try {
+    return customer.url ? new URL(customer.url).hostname.replace(/^www\./, "") : customer.name;
+  } catch {
+    return customer.name;
+  }
+}
+
 /** Every way to reach a customer, best first. Empty when nothing was found. */
 export function waysToReach({ contact, phone }: FounderCustomer): Reach[] {
   const ways: Reach[] = [];
@@ -191,12 +200,6 @@ export function typeNamer(types: { id: string; name: string }[]): (id: string) =
     return names.get(id) ?? words.charAt(0).toUpperCase() + words.slice(1);
   };
 }
-
-/** Draft ready and Replied join these once Messages links drafts to customers. */
-export type CustomerStatus = "Researched" | "Find buyer";
-
-export const customerStatus = (customer: FounderCustomer): CustomerStatus =>
-  customer.contact.person ? "Researched" : "Find buyer";
 
 /** The first proof quote, cut at a word so it fits a table cell. */
 export function firstSignal(customer: FounderCustomer, max = 110): string | null {

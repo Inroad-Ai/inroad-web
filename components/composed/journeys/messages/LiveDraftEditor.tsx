@@ -50,6 +50,10 @@ export function LiveDraftEditor({
   autoWrite = false,
   actions,
   below,
+  underRecipient,
+  to,
+  sequence = 0,
+  writeHint,
 }: {
   personId: string;
   compact?: boolean;
@@ -61,6 +65,14 @@ export function LiveDraftEditor({
   actions?: (context: EditorContext) => ReactNode;
   /** Shown under the message. */
   below?: ReactNode;
+  /** Shown under the "To" line, above the subject, such as a box to add their address. */
+  underRecipient?: ReactNode;
+  /** Replaces the "To" line, for a journey that shows who it goes to in its own way. */
+  to?: ReactNode;
+  /** 0 is the first message; 1 and up are follow-ups in the same thread. */
+  sequence?: number;
+  /** Replaces the line under "Write a draft". */
+  writeHint?: string;
 }) {
   const people = usePeople();
   const review = useLiveReview();
@@ -90,7 +102,7 @@ export function LiveDraftEditor({
     send,
     schedule,
     cancelSchedule,
-  } = useEmailDraft(personId);
+  } = useEmailDraft(personId, sequence);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -140,25 +152,28 @@ export function LiveDraftEditor({
       className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
     >
       <div className="space-y-4">
-        <div className="text-sm text-ink">
-          To <b>{person.name}</b>, {person.headline}.{" "}
-          {address ? (
-            <span className="text-ink-muted">
-              {address} ({describeEmailStatus(person.email?.status).label})
-            </span>
-          ) : (
-            <span className="text-ink-muted">
-              No email yet.{" "}
-              {meetGoalId ? (
-                <FindEmail goalId={meetGoalId} personId={person.id} />
-              ) : listed ? (
-                <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
-                  Look it up on their page
-                </Link>
-              ) : null}
-            </span>
-          )}
-        </div>
+        {to ?? (
+          <div className="text-sm text-ink">
+            To <b>{person.name}</b>, {person.headline}.{" "}
+            {address ? (
+              <span className="text-ink-muted">
+                {address} ({describeEmailStatus(person.email?.status).label})
+              </span>
+            ) : (
+              <span className="text-ink-muted">
+                No email yet.{" "}
+                {meetGoalId ? (
+                  <FindEmail goalId={meetGoalId} personId={person.id} />
+                ) : listed ? (
+                  <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
+                    Look it up on their page
+                  </Link>
+                ) : null}
+              </span>
+            )}
+          </div>
+        )}
+        {underRecipient}
         {error ? (
           <Notice tone="error" boxed>
             {error}
@@ -188,9 +203,10 @@ export function LiveDraftEditor({
               {phase === "writing" ? "Writing" : "Write a draft"}
             </Button>
             <p className="mt-2 text-sm text-ink-muted">
-              {meetGoalId
-                ? "The draft uses why this person fits and the page that names them."
-                : "The draft uses what was found about the company and this person."}
+              {writeHint ??
+                (meetGoalId
+                  ? "The draft uses why this person fits and the page that names them."
+                  : "The draft uses what was found about the company and this person.")}
               {automatic ? null : " You change it before anything goes out."}
             </p>
           </div>

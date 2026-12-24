@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 
 import { useStartSearch } from "./SearchGate";
 
-/** Asks first: the new search takes the place of the list on screen. */
+/** Asks first: a new search costs a few minutes, and adds to the list instead of replacing it. */
 export function SearchAgain({ target }: { target: ProductRef }) {
   const [asking, setAsking] = useState(false);
   const { start, busy, error } = useStartSearch(target);
@@ -20,9 +20,9 @@ export function SearchAgain({ target }: { target: ProductRef }) {
       </Button>
       <Modal open={asking} onClose={() => setAsking(false)} title="Search again?">
         <p className="text-sm text-ink-muted">
-          We search again with your product as it is saved now. The new results replace this list,
-          and it takes about 2 to 3 minutes. To keep this list, export it from the Customers page
-          first.
+          We search again with your product as it is saved now, skipping the leads you already have,
+          and it takes about 2 to 3 minutes. New leads, competitors and investors join your lists;
+          nothing you have now is removed. Pick one search or all of them with Show.
         </p>
         {error ? (
           <Notice boxed className="mt-4">

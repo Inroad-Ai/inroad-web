@@ -6,54 +6,56 @@ import {
   SendLater,
   type EditorContext,
 } from "@/components/composed/journeys/messages/LiveDraftEditor";
-import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderContact } from "@/lib/api-client/client";
-import { reachFor, type ReachAction } from "@/lib/founder/outreach";
 import { webLink } from "@/lib/founder/customers";
+import { mailtoLink, mainAction, reachFor, type GmailState } from "@/lib/founder/outreach";
 
-import { AddEmail } from "./AddEmail";
 import { DidYouSend } from "./DidYouSend";
+import { CONNECTIONS_HREF } from "./ReachTo";
+import { SentCard } from "./SentCard";
+import { SendConfirm } from "./SendConfirm";
 
-const COPY_LABEL: Record<"copy_open_contact" | "copy_open_page" | "copy", string> = {
-  copy_open_contact: "Copy message and open contact page",
-  copy_open_page: "Copy message and open the page",
+const COPY_LABEL = {
+  copy_open_contact: "Copy message and open their contact page",
+  copy_open_page: "Copy message and open their page",
   copy: "Copy message",
-};
+} as const;
 
-/** The buttons under a founder's message: they depend on how we can reach the customer. */
+/** Under a founder's message: one main button for the best way to reach them, a few smaller
+ * ones, and, once it went out, what happens next. */
 export function ReachActions({
   contact,
-  goalId,
   context,
+  gmail,
 }: {
   contact: FounderContact;
-  goalId: string;
   context: EditorContext;
+  gmail: GmailState;
 }) {
   const reach = reachFor(contact);
   const { subject, body, draft, busy, address, note, setNote, failure } = context;
   const [confirming, setConfirming] = useState(false);
+  const [later, setLater] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const ready = Boolean(subject.trim() && body.trim());
-  const sent = Boolean(draft.sentAt);
+  const main = mainAction(reach, gmail, contact.email_status);
 
-  async function copyAndOpen(action: Extract<ReachAction, `copy${string}`>) {
+  if (draft.sentAt) return <SentCard contact={contact} sentAt={draft.sentAt} address={address} />;
+
+  async function copy(open: boolean) {
     setCopyError(null);
     const copying = navigator.clipboard
       ? navigator.clipboard.writeText(body)
       : Promise.reject(new Error("no clipboard"));
-    if (action !== "copy" && reach.link) {
+    if (open && reach.link) {
       const page = webLink(reach.link);
       if (page) window.open(page, "_blank", "noopener,noreferrer");
     }
-    setSaving(true);
     const saved = await context.saveText();
-    setSaving(false);
     try {
       await copying;
       if (saved) setCopied(true);
@@ -62,161 +64,178 @@ export function ReachActions({
     }
   }
 
-  const copyAction = reach.actions.find((action): action is Extract<ReachAction, `copy${string}`> =>
-    action.startsWith("copy"),
+  async function saveDraft() {
+    setNote((await context.saveText()) ? "Draft saved." : null);
+  }
+
+  const secondary = (
+    <div className="flex flex-wrap items-center gap-2">
+      {address && gmail === "connected" && main === "send" ? (
+        <>
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={busy || !ready}
+            onClick={async () => {
+              if (!(await context.saveText())) return;
+              setNote((await context.toGmailDrafts()) ? "Saved to your Gmail drafts." : null);
+            }}
+          >
+            Save to Gmail drafts
+          </Button>
+          {reach.actions.includes("send_later") && !draft.scheduledFor ? (
+            <Button variant="quiet" size="sm" disabled={busy} onClick={() => setLater(!later)}>
+              Send later
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+      {address && main !== "send" && ready ? (
+        <Button
+          variant="quiet"
+          size="sm"
+          href={mailtoLink(address, subject, body)}
+          onClick={() => {
+            void context.saveText();
+            setCopied(true);
+          }}
+        >
+          Open in my email app
+        </Button>
+      ) : null}
+      {main === "copy_open_contact" || main === "copy_open_page" ? (
+        <Button
+          variant="quiet"
+          size="sm"
+          disabled={busy || !ready}
+          onClick={() => void copy(false)}
+        >
+          Copy message
+        </Button>
+      ) : null}
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => void saveDraft()}>
+        Save draft
+      </Button>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => void context.writeAgain()}>
+        Write it again
+      </Button>
+    </div>
   );
-  const phone = contact.customer.phone;
 
   return (
     <div className="space-y-4">
-      {!contact.email ? <AddEmail goalId={goalId} personId={contact.person_id} /> : null}
-
-      {reach.kind === "email" && !sent ? (
-        <div className="space-y-3">
-          <EmailStatusBadge status={contact.email_status} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={busy}
-              onClick={async () => setNote((await context.saveText()) ? "Draft saved." : null)}
-            >
-              Save draft
-            </Button>
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={busy}
-              onClick={async () => {
+      <div className="space-y-3 rounded-md border border-line p-4">
+        {main === "send" ? (
+          confirming ? (
+            <SendConfirm
+              address={address ?? ""}
+              trusted={reach.trusted}
+              busy={busy}
+              ready={ready}
+              onCancel={() => setConfirming(false)}
+              onSend={async () => {
                 if (!(await context.saveText())) return;
-                setNote((await context.toGmailDrafts()) ? "Saved to your Gmail drafts." : null);
+                // The warning above the button is the second click for an unchecked address.
+                if (await context.send(!reach.trusted)) setConfirming(false);
               }}
-            >
-              Save to Gmail drafts
-            </Button>
-            {confirming ? (
-              <>
-                <Button
-                  size="sm"
-                  disabled={busy || !address || !ready}
-                  onClick={async () => {
-                    setConfirming(false);
-                    if (!(await context.saveText())) return;
-                    setNote((await context.send()) ? "Sent." : null);
-                  }}
-                >
-                  Yes, send it
-                </Button>
-                <Button variant="quiet" size="sm" onClick={() => setConfirming(false)}>
-                  Cancel
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" disabled={busy || !address} onClick={() => setConfirming(true)}>
-                Send
-              </Button>
-            )}
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={busy}
-              onClick={() => void context.writeAgain()}
-            >
-              Write it again
-            </Button>
-            {note ? (
-              <span role="status" className="text-sm text-success">
-                {note}
-              </span>
-            ) : null}
-          </div>
-          {confirming ? (
-            <p className="text-sm text-ink-muted">
-              This sends from your own Gmail to {address}. It cannot be unsent.
-              {reach.trusted ? "" : " We could not confirm this address, so it may bounce."}
-            </p>
-          ) : null}
-          {failure?.code === "email_not_trusted" ? (
-            <Notice tone="neutral" boxed>
-              <span className="block break-all">{address}</span>
-              <EmailStatusBadge status={contact.email_status} />
-              {failure.canSendAnyway ? (
-                <Button
-                  className="mt-2"
-                  size="sm"
-                  variant="quiet"
-                  disabled={busy || !ready}
-                  onClick={async () => {
-                    if (!(await context.saveText())) return;
-                    setNote((await context.send(true)) ? "Sent." : null);
-                  }}
-                >
-                  Send anyway
-                </Button>
-              ) : null}
-            </Notice>
-          ) : null}
-          {failure?.code === "gmail_not_connected" ? (
-            <Notice tone="neutral" boxed>
-              Your draft is kept.{" "}
-              <TextLink href="/integrations">Connect Gmail on the Integrations page</TextLink> and
-              come back.
-            </Notice>
-          ) : null}
-          {reach.actions.includes("send_later") && address ? (
-            <SendLater
-              scheduledFor={draft.scheduledFor}
-              disabled={busy || !ready}
-              onSchedule={async (when) => {
-                if (!(await context.saveText())) return;
-                if (await context.schedule(when)) setNote(null);
-              }}
-              onCancel={context.cancelSchedule}
             />
-          ) : null}
-        </div>
-      ) : null}
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button disabled={busy || !ready || !address} onClick={() => setConfirming(true)}>
+                Send email
+              </Button>
+              <span className="text-sm text-ink-muted">You check it once more before it goes.</span>
+            </div>
+          )
+        ) : null}
 
-      {reach.kind !== "email" && copyAction ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              size="sm"
-              loading={saving}
-              disabled={busy || !ready}
-              onClick={() => void copyAndOpen(copyAction)}
-            >
-              {COPY_LABEL[copyAction]}
+        {main === "connect_gmail" ? (
+          <div className="space-y-2">
+            <Button href={CONNECTIONS_HREF}>Connect Gmail to send</Button>
+            <p className="text-sm text-ink-muted">
+              Your draft is kept. Or send it yourself with Open in my email app.
+            </p>
+          </div>
+        ) : null}
+
+        {main === "fix_address" ? (
+          <p className="text-sm text-ink">
+            This address bounced, so Inroad will not send to it. Change it above, or find another.
+          </p>
+        ) : null}
+
+        {main === "copy_open_contact" || main === "copy_open_page" || main === "copy" ? (
+          <div className="space-y-2">
+            <Button disabled={busy || !ready} onClick={() => void copy(main !== "copy")}>
+              {COPY_LABEL[main]}
             </Button>
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={busy}
-              onClick={() => void context.writeAgain()}
-            >
-              Write it again
-            </Button>
-            {copied ? (
-              <span role="status" className="text-sm text-success">
-                Copied.
-              </span>
+            <p className="text-sm text-ink-muted">
+              {main === "copy"
+                ? "We found no email or contact page for them. Add an address above to send from Gmail."
+                : "No email yet, so this pastes into their own page. Add an address above to send from Gmail instead."}
+            </p>
+            {main === "copy" && contact.customer.phone ? (
+              <p className="text-sm text-ink-muted">
+                Phone:{" "}
+                <a href={`tel:${contact.customer.phone}`} className="underline underline-offset-4">
+                  {contact.customer.phone}
+                </a>
+              </p>
             ) : null}
           </div>
-          {reach.kind === "copy" && phone ? (
-            <p className="text-sm text-ink-muted">
-              Phone:{" "}
-              <a href={`tel:${phone}`} className="underline underline-offset-4">
-                {phone}
-              </a>
-            </p>
-          ) : null}
-          {copyError ? (
-            <Notice tone="error" boxed>
-              {copyError}
-            </Notice>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+
+        {secondary}
+
+        {note ? (
+          <p role="status" className="text-sm text-success">
+            {note}
+          </p>
+        ) : null}
+        {copied ? (
+          <p role="status" className="text-sm text-success">
+            Copied. Paste it where you send it.
+          </p>
+        ) : null}
+        {copyError ? (
+          <Notice tone="error" boxed>
+            {copyError}
+          </Notice>
+        ) : null}
+        {failure?.code === "email_not_trusted" && failure.canSendAnyway ? (
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={busy || !ready}
+            onClick={async () => {
+              if (!(await context.saveText())) return;
+              await context.send(true);
+            }}
+          >
+            Send anyway
+          </Button>
+        ) : null}
+        {failure?.code === "gmail_not_connected" ? (
+          <Notice tone="neutral" boxed>
+            Your draft is kept. <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink> and come
+            back.
+          </Notice>
+        ) : null}
+        {address && (later || draft.scheduledFor) ? (
+          <SendLater
+            scheduledFor={draft.scheduledFor}
+            disabled={busy || !ready}
+            onSchedule={async (when) => {
+              if (!(await context.saveText())) return;
+              if (await context.schedule(when)) {
+                setLater(false);
+                setNote(null);
+              }
+            }}
+            onCancel={context.cancelSchedule}
+          />
+        ) : null}
+      </div>
 
       <DidYouSend
         personId={contact.person_id}
