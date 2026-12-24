@@ -1,0 +1,82 @@
+"use client";
+
+import { useState } from "react";
+
+import { showToast } from "@/lib/ledger/ui-store";
+import { learnFrom, rulesFromLessons } from "@/lib/ledger/words-example";
+import { changeWords } from "@/lib/ledger/words-store";
+import type { Words } from "@/lib/ledger/words-store";
+
+import { usePipeline } from "../shell/PipelineContext";
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
+import { Section } from "../ui/Section";
+
+/** Reads one email the person wrote and offers what it learnt. Nothing changes before they agree. */
+export function WordLearn({ words }: { words: Words }) {
+  const { pipeline } = usePipeline();
+  const [email, setEmail] = useState("");
+  const [read, setRead] = useState(false);
+  const lessons = read ? learnFrom(email) : [];
+  const use = () => {
+    const undo = changeWords(
+      pipeline,
+      { ...rulesFromLessons(lessons), pasted: words.pasted + 1 },
+      "Learnt from an email you pasted",
+    );
+    setEmail("");
+    setRead(false);
+    showToast("Learnt. See it on the right", undo);
+  };
+  return (
+    <Section title="Learn from an email you wrote">
+      <label htmlFor="word-email" className="lbl mu">
+        Paste one that sounds like you. We keep what we learn, not the email.
+      </label>
+      <textarea
+        id="word-email"
+        className="in wta"
+        rows={5}
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+          setRead(false);
+        }}
+      />
+      {lessons.length ? (
+        <ul className="wnt">
+          {lessons.map((lesson) => (
+            <li key={lesson.id}>
+              <Icon name="check" size={15} />
+              <span>
+                {lesson.text}
+                <small>{lesson.proof}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {read && lessons.length === 0 ? (
+        <p className="fn" role="status">
+          This is too short to learn from. Paste at least two or three sentences.
+        </p>
+      ) : null}
+      <div className="rw">
+        {lessons.length ? (
+          <>
+            <Button look="primary" icon="check" onClick={use}>
+              Write like this
+            </Button>
+            <Button look="quiet" onClick={() => setRead(false)}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <Button disabled={!email.trim()} onClick={() => setRead(true)}>
+            Read it
+          </Button>
+        )}
+      </div>
+    </Section>
+  );
+}

@@ -1,0 +1,68 @@
+"use client";
+
+import { useState } from "react";
+
+import { settingsStores } from "@/lib/ledger/settings-store";
+import { useStore } from "@/lib/ledger/use-store";
+import { sendWindow, writeExample } from "@/lib/ledger/words-example";
+import { NO_RULES } from "@/lib/ledger/words-store";
+import type { Words } from "@/lib/ledger/words-store";
+
+import { usePipeline } from "../shell/PipelineContext";
+import { Chip } from "../ui/Chip";
+
+const SHORT = 50;
+
+/** The next message, written again at once each time a rule changes. */
+export function WordExample({ words, thing }: { words: Words; thing: string }) {
+  const { pipeline, data } = usePipeline();
+  const settings = useStore(settingsStores.of(pipeline));
+  const [before, setBefore] = useState(false);
+  const draft = data.draft;
+  const shown = writeExample(draft, before ? NO_RULES : words, settings.name);
+  return (
+    <>
+      <div className="sh1 pv1">
+        <h2>
+          The {thing} to {draft.to}, {before ? "without your rules" : "with these rules"}
+        </h2>
+        <span className="gx" />
+        <div className="vws s" role="group" aria-label="Before and after your rules">
+          <button type="button" aria-pressed={before} onClick={() => setBefore(true)}>
+            Before
+          </button>
+          <button type="button" aria-pressed={!before} onClick={() => setBefore(false)}>
+            After
+          </button>
+        </div>
+        <Chip tone={shown.words < SHORT ? "gr" : "no"}>{`${shown.words} words`}</Chip>
+      </div>
+      <div className="ml" aria-live="polite">
+        <div className="mr">
+          <span>To</span>
+          <b>{draft.to}</b>
+          <span className="mu">{draft.role}</span>
+        </div>
+        <div className="mr">
+          <span>Subject</span>
+          <b>{draft.subject}</b>
+        </div>
+        <div className="mb">
+          {[shown.greeting, ...shown.lines, ...shown.end].map((line, index) => (
+            <p key={`${index}-${line.text}`} className={line.fresh && !before ? "nw1" : undefined}>
+              {line.text}
+            </p>
+          ))}
+        </div>
+      </div>
+      <p className="fn wsw">
+        {sendWindow(
+          settings.days,
+          words.noFriday && !before,
+          settings.lookAt,
+          settings.sendUntil + 1,
+        )}
+      </p>
+    </>
+  );
+}
