@@ -9,8 +9,12 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { ApiError, login, resendVerification, signup } from "@/lib/api-client/client";
 import { finishSignIn } from "@/lib/auth-flow";
+import { JOURNEYS } from "@/lib/journeys/suggest";
+import { TIME_PROMISE } from "@/lib/landing/landing-copy";
+import { destinationAfterSignIn, takeReturnPath } from "@/lib/return-path";
 import {
   PASSWORD_RULE,
   emailBlurError,
@@ -51,7 +55,7 @@ const COPY: Record<
   signup: {
     eyebrow: "New account",
     heading: "Create your account",
-    subheading: "Takes a minute. No card, no sales call.",
+    subheading: `Takes ${TIME_PROMISE.toLowerCase()}. No card, no sales call.`,
     submitLabel: "Create account",
     switchPrompt: "Already have an account?",
     switchHref: "/login",
@@ -59,7 +63,15 @@ const COPY: Record<
   },
 };
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({
+  mode,
+  notice,
+  path,
+}: {
+  mode: Mode;
+  notice?: string | null;
+  path?: JourneyId | null;
+}) {
   const router = useRouter();
   const copy = COPY[mode];
 
@@ -129,7 +141,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       }
 
       const tokens = await login(email.trim(), password);
-      router.push(await finishSignIn(tokens));
+      router.push(destinationAfterSignIn(await finishSignIn(tokens), takeReturnPath()));
       router.refresh();
     } catch (submitError) {
       if (submitError instanceof ApiError && submitError.code === "email_not_verified") {
@@ -149,8 +161,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="grid gap-7">
       <AuthHeading eyebrow={copy.eyebrow} title={copy.heading}>
-        {copy.subheading}
+        {notice ?? copy.subheading}
       </AuthHeading>
+      {path ? (
+        <p className="-mt-3 text-sm text-ink-muted">
+          Starting as: <span className="font-sans-semibold text-ink">{JOURNEYS[path].name}</span>
+        </p>
+      ) : null}
 
       <GoogleSignIn />
 
@@ -234,7 +251,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
       {mode === "signup" ? (
         <AuthFooterNote>
-          By creating an account you agree to the <AuthLink href="/terms">Terms</AuthLink> and the{" "}
+          You must be 18 or older to join. By creating an account you agree to the{" "}
+          <AuthLink href="/terms">Terms</AuthLink> and the{" "}
           <AuthLink href="/privacy">Privacy Policy</AuthLink>.
         </AuthFooterNote>
       ) : null}

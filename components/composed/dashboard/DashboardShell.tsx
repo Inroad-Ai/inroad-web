@@ -182,7 +182,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     {unread > 0 ? <span className="bd">{unread > 99 ? "99+" : unread}</span> : null}
                   </Link>
                 </header>
-                <main className="content">
+                <main id="main-content" className="content">
                   <ReadinessNotice />
                   {children}
                 </main>

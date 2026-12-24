@@ -1,7 +1,7 @@
 // Shared by every text-entry control so Input, Textarea, Select and TagInput
 // cannot drift apart. TagInput styles a wrapper, hence the focus-within set.
 const CONTROL_SURFACE =
-  "w-full rounded-nest border border-line-strong bg-surface font-sans text-sm text-ink transition duration-fast ease-standard placeholder:text-ink-faint";
+  "w-full rounded-nest border border-line-control bg-surface font-sans text-sm text-ink transition duration-fast ease-standard placeholder:text-ink-faint";
 
 const INVALID =
   "aria-[invalid=true]:border-muted-rose aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-muted-rose/20";
