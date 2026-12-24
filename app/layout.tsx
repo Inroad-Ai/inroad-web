@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
 
+import { SkipLink } from "@/components/composed/SkipLink";
 import { ThemeSync } from "@/components/composed/ThemeSync";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme-init-script";
 
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* Browser extensions (ColorZilla's cz-shortcut-listen, Grammarly) add
           attributes to body before React hydrates. Covers this element only. */}
       <body className="min-h-screen bg-paper text-ink antialiased" suppressHydrationWarning>
+        <SkipLink />
         <ThemeSync />
         {children}
       </body>

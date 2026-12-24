@@ -1,10 +1,14 @@
+"use client";
+
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { isSessionEnded } from "@/lib/load-failure";
 
 /** A whole page with nothing to show: a failed load, no data yet, or setup
- * not finished. Every dashboard page uses this one shape for it. */
+ * not finished. Every dashboard page uses this one shape for it. A failed load that
+ * passes no `action` still gets one: Sign in when the session ended, otherwise Reload. */
 export function PageNotice({
   isError = false,
   title,
@@ -16,6 +20,20 @@ export function PageNotice({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const next =
+    action ??
+    (isError && typeof children === "string" ? (
+      isSessionEnded(children) ? (
+        <Button href="/login" size="sm">
+          Sign in
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => window.location.reload()}>
+          Reload
+        </Button>
+      )
+    ) : null);
+
   return (
     <Card
       as="section"
@@ -29,7 +47,7 @@ export function PageNotice({
         </h2>
       ) : null}
       <p className="max-w-md text-sm leading-relaxed text-ink-muted">{children}</p>
-      {action ? <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div> : null}
+      {next ? <div className="mt-2 flex flex-wrap justify-center gap-2">{next}</div> : null}
     </Card>
   );
 }

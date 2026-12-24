@@ -47,14 +47,17 @@ export function ThemeToggle({
   );
 }
 
-/** One round button showing the current preference; each click moves to the
- * next one (light, dark, system). For headers, where the full control is too wide. */
+/** One button showing the current preference; each click moves to the next
+ * one (light, dark, system). For headers, where the full control is too wide.
+ * `showLabel` writes the current state beside the icon, so it never has to be guessed. */
 export function ThemeCycleButton({
   value,
   onChange,
+  showLabel = false,
 }: {
   value: ThemePreference;
   onChange: (next: ThemePreference) => void;
+  showLabel?: boolean;
 }) {
   const index = Math.max(
     0,
@@ -63,6 +66,20 @@ export function ThemeCycleButton({
   const { label, Icon } = THEME_OPTIONS[index];
   const next = THEME_OPTIONS[(index + 1) % THEME_OPTIONS.length];
   const description = `Theme: ${label}. Switch to ${next.label.toLowerCase()}`;
+  if (showLabel) {
+    return (
+      <button
+        type="button"
+        aria-label={description}
+        title={description}
+        onClick={() => onChange(next.value)}
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-ink/5 px-4 font-sans text-sm font-sans-semibold text-ink transition-colors duration-fast hover:bg-ink/10"
+      >
+        <Icon />
+        {label}
+      </button>
+    );
+  }
   return (
     <IconButton label={description} title={description} onClick={() => onChange(next.value)}>
       <Icon />

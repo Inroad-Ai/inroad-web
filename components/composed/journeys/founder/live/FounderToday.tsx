@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { Notice } from "@/components/ui/Notice";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
 import type { FounderRun } from "@/lib/api-client/client";
 import {
   useFirstSearch,
@@ -260,7 +261,7 @@ function RecentActivity({ run }: { run: FounderRun | null }) {
 export function FounderHome({ goalId, lead }: { goalId: string; lead?: ReactNode }) {
   const { list, current } = useProductChoice(goalId);
   if (list.status === "error") {
-    return <Notice boxed>Could not load your products. Refresh to try again.</Notice>;
+    return <ErrorBlock what="your products" message={list.message} onRetry={list.reload} />;
   }
   if (list.status !== "ready") return <p className="text-sm text-ink-muted">Loading.</p>;
   if (!current) {
@@ -290,7 +291,17 @@ export function FounderToday({ target, lead }: { target: ProductRef; lead?: Reac
   const search = useFounderSearch(target);
   const first = useFirstSearch(target);
   if (product.status === "error" || search.status === "error") {
-    return <Notice boxed>Could not load your search. Refresh to try again.</Notice>;
+    const failed = product.status === "error" ? product : search;
+    return (
+      <ErrorBlock
+        what="your search"
+        message={failed.status === "error" ? failed.message : undefined}
+        onRetry={() => {
+          product.reload();
+          search.reload();
+        }}
+      />
+    );
   }
   if (product.status !== "ready" || search.status !== "ready") {
     return <p className="text-sm text-ink-muted">Loading.</p>;

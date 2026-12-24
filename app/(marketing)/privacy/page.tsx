@@ -5,7 +5,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
+  title: "Privacy Policy - Inroad",
   description: "What Inroad collects, why, who it is shared with, and how to have it deleted.",
 };
 

@@ -375,7 +375,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
     return <LoadingRows label="Loading your product" />;
   }
   if (product.status === "error") {
-    return <ErrorBlock what="your product" onRetry={product.reload} />;
+    return <ErrorBlock what="your product" message={product.message} onRetry={product.reload} />;
   }
   const latest = read.status === "ready" ? read.data : null;
   const site =

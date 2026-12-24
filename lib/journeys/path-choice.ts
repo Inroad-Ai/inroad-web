@@ -21,7 +21,8 @@ export type PathChoice =
   | { kind: "keyword"; journey: JourneyId };
 
 /**
- * The conversation's ending wins when there is one. Without it, the recommender decides.
+ * A path picked on the home page wins: the person chose it themselves, and the screen
+ * still lists the other paths. Otherwise the conversation's ending wins when there is one. Without it, the recommender decides.
  * A sentence it calls unclear gets no path at all: guessing one is how a vague answer used
  * to end on Job seeker. The keyword reading is only for when the recommender is down.
  */
@@ -30,8 +31,18 @@ export function decidePath(input: {
   recommendation: Recommendation;
   keyword: JourneyId;
   available: (id: string) => boolean;
+  preferred?: JourneyId | null;
 }): PathChoice | null {
-  const { intake, recommendation, keyword, available } = input;
+  const { intake, recommendation, keyword, available, preferred } = input;
+  if (preferred && available(preferred)) {
+    return {
+      kind: "recommended",
+      journey: preferred,
+      reason: "You chose this on the home page.",
+      label: "",
+      assumed: false,
+    };
+  }
   if (intake) {
     const read = recommendationOf(intake);
     if (read && available(read.journey)) {

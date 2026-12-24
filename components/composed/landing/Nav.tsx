@@ -8,6 +8,8 @@ import { Logo } from "@/components/ui/Logo";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { NAV_LINKS, SECTION_IDS } from "@/lib/landing/sections";
 
+import { LandingMobileMenu } from "./LandingMobileMenu";
+
 /** Sticky top bar: logo, section links on wide screens, then sign in and start. */
 export function Nav() {
   const [signedIn, setSignedIn] = useState(false);
@@ -45,8 +47,8 @@ export function Nav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden sm:block">
-            <ThemeControl compact />
+          <div className="hidden md:block">
+            <ThemeControl compact showLabel />
           </div>
           {signedIn ? (
             <Button href="/overview" size="sm">
@@ -62,6 +64,7 @@ export function Nav() {
               </Button>
             </>
           )}
+          <LandingMobileMenu />
         </div>
       </div>
     </header>
