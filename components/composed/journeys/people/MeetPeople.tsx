@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Pagination } from "@/components/ui/Pagination";
@@ -204,7 +204,16 @@ export function MeetPersonDetail({ id }: { id: string }) {
   const goalId = useMeetGoalId();
   const state = useMeetGoalPeople(goalId);
   if (state.status === "loading") return <Skeleton className="h-64" />;
-  if (state.status === "error") return <Notice>{state.message}</Notice>;
+  if (state.status === "error") {
+    return (
+      <ErrorBlock
+        what="this person"
+        message={state.message}
+        onRetry={state.reload}
+        back={{ href: "/contacts", label: "Back to people" }}
+      />
+    );
+  }
   const person = uniquePeople(state.data).find((p) => p.id === id);
   if (!person) {
     return (

@@ -1,15 +1,25 @@
 import type { Metadata } from "next";
 
 import { LoginAside } from "@/components/composed/auth/AuthAsides";
-import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { AuthEntry } from "@/components/composed/auth/AuthEntry";
+import { AuthSplit } from "@/components/composed/auth/AuthSplit";
+import { ReturnPathSync } from "@/components/composed/auth/ReturnPathSync";
+import { safeReturnPath, signInReason } from "@/lib/return-path";
 
 export const metadata: Metadata = { title: "Sign in - Inroad" };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const { next } = await searchParams;
+  const returnTo = safeReturnPath(Array.isArray(next) ? next[0] : next);
+
   return (
     <AuthSplit aside={<LoginAside />}>
-      <AuthEntry mode="login" />
+      <ReturnPathSync path={returnTo} />
+      <AuthEntry mode="login" notice={signInReason(returnTo)} />
     </AuthSplit>
   );
 }

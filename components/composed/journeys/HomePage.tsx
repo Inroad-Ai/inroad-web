@@ -11,7 +11,7 @@ import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
-import { Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -170,11 +170,7 @@ function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
   const waiting = useLiveReview().items.length;
   if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   if (state.status === "error") {
-    return (
-      <p role="alert" className="text-sm text-danger">
-        Could not load your list. Refresh to try again.
-      </p>
-    );
+    return <ErrorBlock what="your list" message={state.message} onRetry={state.reload} />;
   }
   if (state.data.rows.length === 0) {
     if (waiting > 0) return null;

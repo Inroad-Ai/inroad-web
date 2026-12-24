@@ -17,7 +17,7 @@ import {
   useSaved,
   useStages,
 } from "@/components/composed/journeys/jobseeker/useJobseeker";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Menu } from "@/components/ui/Menu";
@@ -188,16 +188,12 @@ export function CompanyPage({ id }: { id: string }) {
   return (
     <Screen instant>
       {state.status === "error" ? (
-        <EmptyBlock
-          title="We could not load this company"
-          action={
-            <Button href="/companies" variant="quiet" size="sm">
-              Back to companies
-            </Button>
-          }
-        >
-          {state.message}
-        </EmptyBlock>
+        <ErrorBlock
+          what="this company"
+          message={state.message}
+          onRetry={state.reload}
+          back={{ href: "/companies", label: "Back to companies" }}
+        />
       ) : company ? (
         <Body key={company.id} company={company} />
       ) : (

@@ -37,6 +37,8 @@
   /* hairline dividers and panel borders; line-strong for secondary buttons and inputs */
   --color-line: 227 221 210;
   --color-line-strong: 206 198 184;
+  /* Borders of text fields and selects: 3:1 against paper and surface (WCAG 1.4.11). */
+  --color-line-control: 140 133 121;
 
   /* amber: a mark for progress and the current item, never a normal button */
   --color-signal-amber: 212 144 15;
@@ -283,6 +285,7 @@
 
   --color-line: 42 40 37;
   --color-line-strong: 58 55 51;
+  --color-line-control: 120 113 104;
 
   --color-signal-amber: 230 166 50;
   --color-signal-amber-hover: 240 188 90;

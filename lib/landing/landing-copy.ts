@@ -1,14 +1,18 @@
 /** Copy for the landing page. Product facts only: no numbers, quotes or prices until there are real ones. */
 
+/** The one time promise. Home, the final call to action and Sign up all quote it. */
+export const TIME_PROMISE = "About four minutes";
+
 export const HERO = {
+  eyebrow: "For job seekers, founders, explorers and networkers",
   title: "Tell us what you want. We will find the right people.",
-  lede: "Inroad finds companies and people that fit your goal and tells you why each one matters. Nothing is sent until you say so.",
+  lede: "Inroad finds companies and people that fit your goal and tells you why each one matters. Nothing is sent until you say so, unless you turn on automatic sending.",
 } as const;
 
 export const HOW_STEPS = [
   {
-    title: "Enter your email",
-    body: "We send a sign-in link. There is no password to make or lose.",
+    title: "Create your account",
+    body: "Use an email and password, or Google. We email one link to confirm your address.",
   },
   {
     title: "Confirm what we found",
@@ -30,8 +34,8 @@ export const TRUST = [
     body: "Each fact shows where it was read and when. A funding round is never shown as a job opening.",
   },
   {
-    title: "You approve every message",
-    body: "Inroad drafts. You read, edit and press Send. Follow-ups come back to you for review.",
+    title: "You decide what gets sent",
+    body: "Inroad drafts. You read, edit and press Send. Automatic sending is off until you turn it on, and follow-ups stay with you unless you allow them.",
   },
   {
     title: "Nothing is kept until you confirm",
@@ -50,7 +54,7 @@ export const FAQ = [
   },
   {
     q: "Do you send emails automatically?",
-    a: "No. Inroad drafts. You read, edit and approve every message before anything is sent.",
+    a: "Not unless you turn it on. By default Inroad drafts and you read, edit and approve every message before anything is sent. Automatic sending is an optional setting that stays off until you choose it, and you can switch it off again at any time.",
   },
   {
     q: "Can I have more than one goal?",

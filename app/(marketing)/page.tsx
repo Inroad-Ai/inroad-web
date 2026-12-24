@@ -11,7 +11,7 @@ import { Trust } from "@/components/composed/landing/Trust";
 import { HERO } from "@/lib/landing/landing-copy";
 
 export const metadata: Metadata = {
-  title: HERO.title,
+  title: `${HERO.title} - Inroad`,
   description: HERO.lede,
 };
 
@@ -19,7 +19,7 @@ export default function LandingPage() {
   return (
     <>
       <Nav />
-      <main>
+      <main id="main-content">
         <Hero />
         <Journeys />
         <HowItWorks />

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { finishSignIn } from "@/lib/auth-flow";
+import { destinationAfterSignIn, takeReturnPath } from "@/lib/return-path";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
@@ -45,7 +46,7 @@ export function GoogleCallback() {
 
     finishSignIn({ access_token: accessToken, refresh_token: refreshToken, token_type: "bearer" })
       .then((path) => {
-        router.replace(path);
+        router.replace(destinationAfterSignIn(path, takeReturnPath()));
         router.refresh();
       })
       .catch(() => setError("Signed in, but couldn't load your account. Try again."));
