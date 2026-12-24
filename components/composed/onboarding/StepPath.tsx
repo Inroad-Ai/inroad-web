@@ -30,7 +30,7 @@ const QUESTIONS: Partial<Record<JourneyId, { key: string; label: string; hint: s
   explore: {
     key: "industry",
     label: "Which industry do you want to explore?",
-    hint: "For example climate tech, healthcare or logistics.",
+    hint: "Type the industry you want to explore.",
   },
   meet_people: {
     key: "who",

@@ -28,6 +28,10 @@ export function IndustryPicker({
         </legend>
         {industries.status === "loading" ? (
           <Skeleton className="mt-3 h-40 rounded-lg" />
+        ) : list.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">
+            No industries are ready yet. Type the one you want below.
+          </p>
         ) : (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {list.map((i) => {
@@ -55,7 +59,7 @@ export function IndustryPicker({
       </fieldset>
       <Field
         label="Another industry"
-        hint="Not listed? Type it, for example logistics or textiles. Inroad finds its companies after setup."
+        hint="Not listed? Type the industry you want. Inroad finds its companies after setup."
         htmlFor="path-answer"
       >
         <Input

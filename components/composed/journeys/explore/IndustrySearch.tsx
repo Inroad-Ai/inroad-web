@@ -42,7 +42,7 @@ export function IndustrySearch({
           e.preventDefault();
           const typed = words.trim();
           if (typed.length < 2) {
-            setError("Type an industry first, for example AI video or furniture.");
+            setError("Type an industry first.");
             return;
           }
           setError(null);
@@ -63,7 +63,7 @@ export function IndustrySearch({
               setWords(e.target.value);
               setError(null);
             }}
-            placeholder="AI video, furniture, logistics…"
+            placeholder="Type any industry"
           />
           <Button type="submit" icon={<Ic n="arrow" size="s" />} iconPosition="end">
             Next
