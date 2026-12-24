@@ -83,6 +83,6 @@ export function useRememberVisit(entry: LastVisited | null) {
 }
 
 export function useLastVisited() {
-  const [last] = useUserState<LastVisited | null>(LAST_KEY, NO_LAST);
-  return last;
+  const [last, setLast] = useUserState<LastVisited | null>(LAST_KEY, NO_LAST);
+  return { last, forget: () => setLast(null) };
 }

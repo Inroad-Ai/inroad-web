@@ -16,72 +16,102 @@ const dateOf = (ms: number) =>
 function SavedBody() {
   const { items, remove } = useSaved();
 
-  const industry = items.find((i) => i.kind === "Industry")?.label ?? "climate tech";
-  const suggested = `Understand ${industry.toLowerCase()}`;
+  const industry = items.find((i) => i.kind === "Industry")?.label;
+  const problem = items.find((i) => i.kind === "Problem")?.label;
+  const hasCompanies = items.some((i) => i.kind === "Company");
+  const focus = problem ?? industry;
+  const suggested = problem
+    ? `Find a software role at a company working on ${problem.toLowerCase()}`
+    : hasCompanies && industry
+      ? `Find a software role at a ${industry.toLowerCase()} company`
+      : `Understand ${(industry ?? "climate tech").toLowerCase()}`;
 
   return (
     <div>
       <Trail crumbs={[{ label: "Saved" }]} />
-      <PageTitle title="Saved" sub="Companies, people and industries you kept while exploring." />
+      <PageTitle title="Saved" sub="Everything you kept while exploring, in one place." />
 
-      {items.length ? (
-        <div className="overflow-x-auto rounded-md border border-line">
-          <table className="w-full text-left text-sm">
-            <thead className="text-2xs uppercase tracking-wide text-ink-muted">
-              <tr>
-                <th className="px-4 py-2 font-sans-medium">Item</th>
-                <th className="px-4 py-2 font-sans-medium">Kind</th>
-                <th className="px-4 py-2 font-sans-medium">Saved</th>
-                <th className="px-4 py-2 font-sans-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {items.map((i) => (
-                <tr key={i.id}>
-                  <td className="px-4 py-2">
-                    <Link
-                      href={i.href}
-                      className="font-sans-semibold text-ink underline underline-offset-4"
-                    >
-                      {i.label}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 text-ink-muted">{i.kind}</td>
-                  <td className="whitespace-nowrap px-4 py-2 text-ink-muted">
-                    {dateOf(i.savedAt)}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      aria-label={`Remove ${i.label} from saved`}
-                      onClick={() => remove(i.id)}
-                    >
-                      Remove
-                    </Button>
-                  </td>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section className="min-w-0">
+          <h2 className="text-sm font-sans-semibold text-ink-muted">
+            Saved{industry ? `, ${industry.toLowerCase()}` : ""}
+          </h2>
+          {items.length ? (
+            <table className="mt-2 w-full text-left text-sm">
+              <thead className="text-xs text-ink-muted">
+                <tr className="border-b border-line-strong">
+                  <th className="py-2 pr-3 font-sans-medium">Item</th>
+                  <th className="py-2 pr-3 font-sans-medium">Kind</th>
+                  <th className="py-2 pr-3 font-sans-medium">Saved</th>
+                  <th className="py-2 font-sans-medium">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyBlock
-          title="Nothing saved yet"
-          action={
-            <Button href="/explore" variant="quiet" size="sm">
-              Explore an industry
-            </Button>
-          }
-        >
-          Press Save on a company, person or industry and it shows here.
-        </EmptyBlock>
-      )}
+              </thead>
+              <tbody className="divide-y divide-line">
+                {items.map((i) => (
+                  <tr key={i.id}>
+                    <td className="py-2.5 pr-3">
+                      <Link
+                        href={i.href}
+                        className="text-ink hover:underline hover:underline-offset-4"
+                      >
+                        {i.label}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 pr-3 text-ink-muted">{i.kind}</td>
+                    <td className="whitespace-nowrap py-2.5 pr-3 text-ink-muted">
+                      {dateOf(i.savedAt)}
+                    </td>
+                    <td className="py-2 text-right">
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        aria-label={`Remove ${i.label} from saved`}
+                        onClick={() => remove(i.id)}
+                      >
+                        Remove
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="mt-2">
+              <EmptyBlock
+                title="Nothing saved yet"
+                action={
+                  <Button href="/explore" variant="quiet" size="sm">
+                    Explore an industry
+                  </Button>
+                }
+              >
+                Press Save on an industry, problem, company or person and it shows here.
+              </EmptyBlock>
+            </div>
+          )}
+        </section>
 
-      <div className="mt-8 max-w-2xl">
-        <GoalMaker key={suggested} initial={suggested} />
+        <aside className="space-y-4">
+          <GoalMaker
+            key={suggested}
+            initial={suggested}
+            industry={industry}
+            intro={
+              items.length
+                ? `Your saves point to ${focus ? focus.toLowerCase() : "this area"}. Inroad uses your ${items.length} saved ${items.length === 1 ? "item" : "items"} as a starting point. Edit the goal if you like.`
+                : "Save a few things first, or write the goal yourself."
+            }
+          />
+          {items.length ? (
+            <p className="rounded-md border border-line bg-surface-raised p-4 text-sm text-ink">
+              Other goals that fit these saves: a founder idea
+              {focus ? ` around ${focus.toLowerCase()}` : ""}, or following the people here and
+              meeting them later.
+            </p>
+          ) : null}
+        </aside>
       </div>
     </div>
   );

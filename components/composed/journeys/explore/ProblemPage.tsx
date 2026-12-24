@@ -6,8 +6,12 @@ import { useParams } from "next/navigation";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { Badge } from "@/components/ui/Badge";
+import { Av } from "@/components/ui/kit";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { Provenance } from "@/components/ui/Provenance";
+import { ago } from "@/lib/workspace/dates";
 import {
   useExploreProblem,
   type ExploreCompanyLink,
@@ -19,16 +23,52 @@ import { useRememberVisit } from "./hooks";
 import { Loaded } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
-function CompanyLink({ company }: { company: ExploreCompanyLink }) {
-  const className = "mr-3 font-sans-semibold text-ink underline underline-offset-4";
-  return company.external ? (
-    <a href={company.href} target="_blank" rel="noreferrer noopener" className={className}>
-      {company.name}
-    </a>
-  ) : (
-    <Link href={company.href} className={className}>
-      {company.name}
-    </Link>
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+/** One company under an approach: a letter mark, its name and line, and Save. */
+function CompanyItem({
+  company,
+  n,
+  back,
+}: {
+  company: ExploreCompanyLink;
+  n: number;
+  back: string;
+}) {
+  const nameClass = "font-sans-semibold text-ink hover:underline hover:underline-offset-4";
+  return (
+    <li className="flex items-start gap-3 py-3">
+      <Av i={initials(company.name)} c={(n % 6) + 1} size="xs" />
+      <div className="min-w-0 flex-1">
+        {company.external ? (
+          <a href={company.href} target="_blank" rel="noreferrer noopener" className={nameClass}>
+            {company.name}
+          </a>
+        ) : (
+          <Link href={company.href} className={nameClass}>
+            {company.name}
+          </Link>
+        )}
+        {company.line ? (
+          <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{company.line}</p>
+        ) : null}
+      </div>
+      <SaveButton
+        size="xs"
+        item={{
+          id: `company:${company.key}`,
+          kind: "Company",
+          label: company.name,
+          href: back,
+        }}
+      />
+    </li>
   );
 }
 
@@ -52,6 +92,9 @@ function NoProblem({ slug }: { slug: string }) {
 
 function ProblemView({ slug, problem }: { slug: string; problem: ExploreProblem }) {
   const approaches = problem.approaches;
+  const back = `/explore/${slug}/${problem.slug}`;
+  const placed = new Set(approaches.flatMap((a) => a.companies.map((c) => c.key)));
+  const others = problem.companies.filter((c) => !placed.has(c.key));
   return (
     <div>
       <Trail
@@ -71,6 +114,7 @@ function ProblemView({ slug, problem }: { slug: string; problem: ExploreProblem 
               label: problem.title,
               href: `/explore/${slug}/${problem.slug}`,
             }}
+            follow
           />
         }
       />
@@ -81,72 +125,115 @@ function ProblemView({ slug, problem }: { slug: string; problem: ExploreProblem 
         </Notice>
       )}
 
-      <section className="mb-8">
-        <h2 className="font-serif text-xl text-ink">Approaches</h2>
-        {approaches.length ? (
-          <ul className="mt-3 grid gap-4 md:grid-cols-3">
+      {approaches.length ? (
+        <section aria-label="Approaches" className="mb-8">
+          <ol className="grid gap-x-6 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
             {approaches.map((a) => (
-              <li key={a.name} className="rounded-md border border-line p-4">
-                <p className="font-sans-semibold text-ink">{a.name}</p>
+              <li key={a.name} className="min-w-0">
+                <div className="flex items-baseline justify-between gap-3 border-b border-line-strong pb-2">
+                  <h2 className="text-sm font-sans-semibold text-ink-muted">{a.name}</h2>
+                  <span className="text-xs text-ink-muted">{a.companies.length}</span>
+                </div>
                 {a.how ? <p className="mt-2 text-sm text-ink">{a.how}</p> : null}
                 {a.tradeoff ? (
-                  <p className="mt-2 text-sm text-ink-muted">Trade-off: {a.tradeoff}</p>
+                  <p className="mt-1 text-xs text-ink-muted">Trade-off: {a.tradeoff}</p>
                 ) : null}
-                {a.companies.length ? (
-                  <p className="mt-3 text-sm">
-                    {a.companies.map((c) => (
-                      <CompanyLink key={c.key} company={c} />
-                    ))}
-                  </p>
-                ) : (
-                  <p className="mt-3 text-xs text-ink-faint">No researched company yet</p>
-                )}
+                <ul className="divide-y divide-line">
+                  {a.companies.map((c, n) => (
+                    <CompanyItem key={c.key} company={c} n={n} back={back} />
+                  ))}
+                </ul>
               </li>
             ))}
-          </ul>
+          </ol>
+        </section>
+      ) : (
+        <p className="mb-8 text-sm text-ink-muted">
+          We have counted the companies for this problem but not compared how they solve it.
+        </p>
+      )}
+
+      <section className="mb-8 rounded-md border border-line bg-surface-raised p-4">
+        <h2 className="text-sm font-sans-semibold text-ink-muted">Where software people fit</h2>
+        {problem.softwareFit.length ? (
+          <>
+            <ul className="mt-3 space-y-2 text-sm text-ink">
+              {problem.softwareFit.map((f) => (
+                <li key={f.text}>
+                  <Claim claim={f} />
+                </li>
+              ))}
+            </ul>
+            {problem.softwareRoles.length ? (
+              <ul className="mt-4 grid gap-3 md:grid-cols-2">
+                {problem.softwareRoles.map((r) => (
+                  <li
+                    key={`${r.companyName}-${r.title}`}
+                    className="flex flex-col rounded-md border border-line bg-surface p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-sans-semibold text-ink">{r.title}</p>
+                      <Badge>Software</Badge>
+                    </div>
+                    <p className="mt-1 text-sm text-ink">{r.companyName}</p>
+                    <p className="mt-1 text-xs text-ink-faint">
+                      Seen on its job board {ago(r.daysAgo)}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                      <a
+                        href={r.postingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-sans-semibold text-ink underline underline-offset-4"
+                      >
+                        Open posting
+                      </a>
+                      <a
+                        href={r.companyHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-ink-muted underline underline-offset-4"
+                      >
+                        Company site
+                      </a>
+                      <Provenance kind="public" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
         ) : (
           <p className="mt-2 text-sm text-ink-muted">
-            We have counted the companies for this problem but not compared how they solve it.
+            No company here posted a software role in the last 90 days.
           </p>
         )}
+        <p className="mt-3 text-xs text-ink-muted">
+          From hiring posts on the companies&apos; own job boards.
+        </p>
       </section>
 
-      <section className="mb-8">
-        <h2 className="font-serif text-xl text-ink">Where software people fit</h2>
-        {problem.softwareFit.length ? (
-          <ul className="mt-3 space-y-2 text-sm text-ink">
-            {problem.softwareFit.map((f) => (
-              <li key={f.text}>
-                <Claim claim={f} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-sm text-ink-muted">Unknown. We have not read enough roles yet.</p>
-        )}
-      </section>
-
-      <section>
-        <h2 className="font-serif text-xl text-ink">Companies</h2>
-        {problem.researched.length ? (
-          <ul className="mt-3 divide-y divide-line rounded-md border border-line">
+      {problem.researched.length ? (
+        <section>
+          <h2 className="text-sm font-sans-semibold text-ink-muted">Researched in full</h2>
+          <ul className="mt-2 divide-y divide-line rounded-md border border-line">
             {problem.researched.map((c) => (
               <CompanyRow key={c.id} company={c} />
             ))}
           </ul>
-        ) : problem.companies.length ? (
-          <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-            {problem.companies.map((c) => (
-              <li key={c.key} className="p-4">
-                <CompanyLink company={c} />
-                {c.line ? <p className="mt-1 text-sm text-ink-muted">{c.line}</p> : null}
-              </li>
+        </section>
+      ) : others.length ? (
+        <section>
+          <h2 className="border-b border-line-strong pb-2 text-sm font-sans-semibold text-ink-muted">
+            {approaches.length ? "Other companies working on this" : "Companies working on this"}
+          </h2>
+          <ul className="grid gap-x-6 divide-y divide-line md:grid-cols-2 md:divide-y-0">
+            {others.map((c, n) => (
+              <CompanyItem key={c.key} company={c} n={n} back={back} />
             ))}
           </ul>
-        ) : (
-          <p className="mt-2 text-sm text-ink-muted">No company researched in full yet.</p>
-        )}
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

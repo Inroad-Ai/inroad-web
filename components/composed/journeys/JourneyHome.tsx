@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/Notice";
 import { dataSource } from "@/lib/data/flags";
 import type { Goal } from "@/lib/workspace/types";
 
+import { ExploreHome } from "./explore/ExploreHome";
 import { MeetHome } from "./people/MeetHome";
 
 const text = (goal: Goal | undefined, key: string): string => {
@@ -24,6 +25,7 @@ export function JourneyHome({
 }) {
   if (journey === "meet_people" && dataSource("meetPeople") === "live")
     return <MeetHome goal={goal} />;
+  if (journey === "explore" && dataSource("explore") === "live") return <ExploreHome withFeed />;
   const explore = journey === "explore";
   const answer = explore ? text(goal, "industry") : text(goal, "who");
   const why = text(goal, "why");

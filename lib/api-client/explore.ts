@@ -11,7 +11,11 @@ export type ApiProblem = components["schemas"]["ProblemOut"];
 export type ApiCompanyCard = components["schemas"]["CompanyCard"];
 export type ApiPeople = components["schemas"]["PeopleOut"];
 export type ApiMoving = components["schemas"]["MovingOut"];
+export type ApiFeed = components["schemas"]["FeedOut"];
+export type ApiIndustryAsk = components["schemas"]["IndustryAskOut"];
 export type ApiPrimer = components["schemas"]["PrimerOut"];
+export type ApiExploreSearch = components["schemas"]["ExploreSearch"];
+export type ApiRelatedIndustry = components["schemas"]["RelatedIndustry"];
 export type ApiAsk = components["schemas"]["ExploreAskOut"];
 export type ApiSavedItem = components["schemas"]["SavedItemOut"];
 export type ApiSavedKind = ApiSavedItem["kind"];
@@ -106,6 +110,13 @@ export function fetchMoving(
   );
 }
 
+export async function fetchFeed(accessToken: string, signal?: AbortSignal): Promise<ApiFeed> {
+  return unwrap(
+    await apiClient.GET("/api/explore/feed", { headers: authHeaders(accessToken), signal }),
+    UNREACHABLE,
+  );
+}
+
 export function fetchPrimer(
   slug: string,
   accessToken: string,
@@ -130,6 +141,56 @@ export async function askExplore(question: string, accessToken: string): Promise
     headers: authHeaders(accessToken),
   });
   return unwrap(result, UNREACHABLE);
+}
+
+/** An industry the person named that Inroad does not list: found, or built. */
+export async function askForIndustry(
+  words: string,
+  accessToken: string,
+  location?: string,
+): Promise<ApiIndustryAsk> {
+  const result = await apiClient.POST("/api/explore/industries", {
+    body: { words, location: location || null },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, UNREACHABLE);
+}
+
+export async function fetchSearches(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ApiExploreSearch[]> {
+  const result = await apiClient.GET("/api/explore/searches", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, UNREACHABLE).searches;
+}
+
+export async function hideSearch(id: string, accessToken: string): Promise<void> {
+  const result = await apiClient.DELETE("/api/explore/searches/{search_id}", {
+    params: { path: { search_id: id } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.error !== undefined) unwrap(result, UNREACHABLE);
+}
+
+export function fetchRelated(
+  slug: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ApiRelatedIndustry[] | null> {
+  return orNull(
+    async () =>
+      unwrap(
+        await apiClient.GET("/api/explore/{industry}/related", {
+          params: { path: { industry: slug } },
+          headers: authHeaders(accessToken),
+          signal,
+        }),
+        UNREACHABLE,
+      ).industries,
+  );
 }
 
 export async function fetchSaved(

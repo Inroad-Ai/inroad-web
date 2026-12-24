@@ -1,17 +1,26 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import {
   askExplore,
   fetchIndustries,
   fetchIndustry,
   fetchIndustryPeople,
+  askForIndustry,
+  fetchFeed,
   fetchMoving,
   fetchPrimer,
   fetchProblem,
+  fetchRelated,
+  fetchSearches,
+  hideSearch,
   type ApiCompanyCard,
+  type ApiExploreSearch,
+  type ApiRelatedIndustry,
   type ApiIndustry,
+  type ApiFeed,
+  type ApiIndustryAsk,
   type ApiMoving,
   type ApiPeople,
   type ApiPrimer,
@@ -34,7 +43,7 @@ import type { Company, Sourced } from "@/lib/workspace/types";
 
 import { dataSource } from "./flags";
 import type { DataState } from "./types";
-import { useLive } from "./use-live";
+import { invalidate, useLive } from "./use-live";
 
 export { PEOPLE_TABS, type PeopleTab };
 
@@ -88,12 +97,22 @@ export interface ExploreApproach {
   companies: ExploreCompanyLink[];
 }
 
+/** One software posting behind "Where software people fit". */
+export interface ExploreRole {
+  title: string;
+  companyName: string;
+  companyHref: string;
+  postingUrl: string;
+  daysAgo: number;
+}
+
 export interface ExploreProblem extends ExploreProblemCard {
   industryName: string;
   /** False once the newest read no longer has it; a saved link still opens. */
   active: boolean;
   approaches: ExploreApproach[];
   softwareFit: Sourced[];
+  softwareRoles: ExploreRole[];
   /** Companies researched in full (sample data only). */
   researched: Company[];
   /** Every company placed in the problem, from the published read. */
@@ -113,6 +132,8 @@ export interface ExploreMove {
   sourceUrl?: string;
   companyHref?: string;
   personId?: string;
+  /** The company the news is about, to match people you follow. */
+  domain?: string;
 }
 
 export interface ExplorePerson {
@@ -125,6 +146,8 @@ export interface ExplorePerson {
   href?: string;
   external: boolean;
   canWrite: boolean;
+  /** Their company, or the companies an investor backs: their news is theirs. */
+  domains?: string[];
 }
 
 export interface ExploreCommunity {
@@ -194,6 +217,7 @@ function mockProblem(slug: string, problemSlug: string): ExploreProblem | null {
         .filter((c): c is ExploreCompanyLink => c !== null),
     })),
     softwareFit: p.softwareFit ?? [],
+    softwareRoles: [],
     researched,
     companies: [],
   };
@@ -300,6 +324,13 @@ export function liveProblem(p: ApiProblem): ExploreProblem {
     softwareFit: p.software_fit
       ? [{ text: p.software_fit, source: "public", confidence: "Medium" }]
       : [],
+    softwareRoles: (p.software_roles ?? []).map((r) => ({
+      title: r.title,
+      companyName: r.company_name,
+      companyHref: `https://${r.domain}`,
+      postingUrl: r.url,
+      daysAgo: daysSince(r.seen_on),
+    })),
     researched: [],
     companies: all.map(siteLink),
   };
@@ -313,7 +344,11 @@ const MOVE_KIND: Record<ApiMoving["items"][number]["kind"], ExploreMoveKind> = {
 };
 
 export function liveMoves(m: ApiMoving): ExploreMove[] {
-  return m.items.map((e) => ({
+  return m.items.map(liveMove);
+}
+
+function liveMove(e: ApiMoving["items"][number]): ExploreMove {
+  return {
     id: e.key,
     daysAgo: daysSince(e.happened_on),
     kind: MOVE_KIND[e.kind],
@@ -323,13 +358,15 @@ export function liveMoves(m: ApiMoving): ExploreMove[] {
     sourceName: e.source_name,
     sourceUrl: e.source_url ?? undefined,
     companyHref: `https://${e.domain}`,
-  }));
+    domain: e.domain,
+  };
 }
 
 const PERSON_TAB_OF: Record<string, PeopleTab> = {
   founder: "Founders",
   leader: "Founders",
   investor: "Investors",
+  researcher: "Researchers",
 };
 
 export function livePeople(p: ApiPeople): {
@@ -346,6 +383,7 @@ export function livePeople(p: ApiPeople): {
       href: x.source_url ?? undefined,
       external: true,
       canWrite: false,
+      domains: x.domain ? [x.domain] : (x.backs ?? []),
     })),
     communities: p.communities.map((c) => ({
       id: c.url,
@@ -449,6 +487,41 @@ export function useExploreProblem(
   return settle(source, mock, live);
 }
 
+/** A move on the Home feed: which industry, and why it is yours. */
+export interface ExploreFeedMove extends ExploreMove {
+  industrySlug: string;
+  industryName: string;
+  because?: string;
+}
+
+export interface ExploreFeed {
+  following: number;
+  items: ExploreFeedMove[];
+  newest: ExploreFeedMove[];
+}
+
+export function liveFeed(f: ApiFeed): ExploreFeed {
+  const one = (e: ApiFeed["items"][number]): ExploreFeedMove => ({
+    ...liveMove(e),
+    industrySlug: e.industry_slug,
+    industryName: e.industry_name,
+    because: e.because ?? undefined,
+  });
+  return { following: f.following, items: f.items.map(one), newest: f.newest.map(one) };
+}
+
+/** The Home feed. `version` changes when follows or saves change, so it reads again. */
+export function useExploreFeed(version: string): DataState<ExploreFeed> {
+  const source = dataSource("explore");
+  const live = useLive(
+    async (token, signal) => liveFeed(await fetchFeed(token, signal)),
+    `explore:feed:${version}`,
+    source === "live",
+  );
+  if (source !== "live") return { status: "ready", data: { following: 0, items: [], newest: [] } };
+  return live;
+}
+
 export function useExploreMoves(slug: string): DataState<ExploreMove[] | null> {
   const source = dataSource("explore");
   const live = useLive(
@@ -520,4 +593,120 @@ export async function askQuestion(question: string): Promise<AskAnswer> {
   return answer.status === "found" && answer.href
     ? { href: answer.href }
     : { covered: answer.covered ?? [] };
+}
+
+const GENERIC_WORDS = new Set([
+  "and",
+  "the",
+  "for",
+  "in",
+  "industry",
+  "companies",
+  "company",
+  "sector",
+]);
+
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 2 && !GENERIC_WORDS.has(w));
+
+const sameWord = (a: string, o: string) =>
+  a === o || (a.length >= 4 && o.startsWith(a)) || (o.length >= 4 && a.startsWith(o));
+
+/** The industry in the list that the person's words name, by its own name and
+ * slug only, so a new industry in the database is matched with no code change.
+ * Their words and the name's words must be the same both ways: "AI" is not
+ * "AI infrastructure" and "AI video" is not either; those are industries
+ * still to be built. Synonyms ("healthcare") are left to sourcing. */
+export function industryNamed<T extends { slug: string; name: string }>(
+  said: string | undefined,
+  industries: readonly T[],
+): T | undefined {
+  const text = said?.trim().toLowerCase();
+  if (!text) return undefined;
+  const exact = industries.find(
+    (i) => i.slug === text.replace(/\s+/g, "-") || i.name.toLowerCase() === text,
+  );
+  if (exact) return exact;
+  const asked = wordsOf(text);
+  if (!asked.length) return undefined;
+  let best: { industry: T; score: number } | undefined;
+  for (const industry of industries) {
+    const own = wordsOf(`${industry.name} ${industry.slug}`);
+    const named = wordsOf(industry.name);
+    const covers = (a: string[], b: string[]) => a.every((x) => b.some((y) => sameWord(x, y)));
+    if (!(covers(asked, own) && covers(named, asked))) continue;
+    const score = new Set(own).size;
+    if (!best || score < best.score) best = { industry, score };
+  }
+  return best?.industry;
+}
+
+export type IndustryAsk = ApiIndustryAsk;
+export type IndustryProgress = NonNullable<ApiIndustryAsk["progress"]>;
+
+const RECHECK_MS = 4_000;
+
+/** Asks for an industry Inroad does not list yet; asked again while it is
+ * being built, and the industry list is reloaded once it is ready. */
+export function useIndustryAsk(
+  words: string | undefined,
+  location?: string,
+): DataState<IndustryAsk> | null {
+  const live = dataSource("explore") === "live" && Boolean(words?.trim());
+  const state = useLive(
+    async (token) => askForIndustry(words ?? "", token, location),
+    `explore:ask-industry:${words ?? ""}:${location ?? ""}`,
+    live,
+  );
+  const waiting =
+    state.status === "ready" &&
+    (state.data.state === "building" || state.data.state === "collecting");
+  const { reload } = state;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(reload, RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [waiting, reload]);
+  const ready = state.status === "ready" && state.data.state === "ready";
+  useEffect(() => {
+    if (ready) {
+      invalidate("explore:industries");
+      invalidate("explore:searches");
+    }
+  }, [ready]);
+  return live ? state : null;
+}
+
+export type ExploreSearch = ApiExploreSearch;
+export type RelatedIndustry = ApiRelatedIndustry;
+
+/** The industries this person searched for, newest first. */
+export function useExploreSearches(): DataState<ExploreSearch[]> & { reload: () => void } {
+  const live = dataSource("explore") === "live";
+  const state = useLive(
+    async (token, signal) => fetchSearches(token, signal),
+    "explore:searches",
+    live,
+  );
+  if (!live) return { status: "ready", data: [], reload: () => undefined };
+  return state;
+}
+
+export async function forgetSearch(id: string): Promise<void> {
+  await hideSearch(id, await requireAccessToken());
+  invalidate("explore:searches");
+}
+
+/** Industries close to `slug`, for "Recommended for you". */
+export function useRelatedIndustries(slug: string | undefined): DataState<RelatedIndustry[]> {
+  const live = dataSource("explore") === "live" && Boolean(slug);
+  const state = useLive(
+    async (token, signal) => (await fetchRelated(slug ?? "", token, signal)) ?? [],
+    `explore:related:${slug ?? ""}`,
+    live,
+  );
+  return live ? state : { status: "ready", data: [] };
 }

@@ -4,7 +4,7 @@ import { ExplorePeople } from "@/components/composed/journeys/explore/ExplorePeo
 export default function Page() {
   return (
     <NotOpenYet title="People">
-      <ExplorePeople industry="climate-tech" />
+      <ExplorePeople />
     </NotOpenYet>
   );
 }

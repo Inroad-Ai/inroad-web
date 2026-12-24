@@ -4,7 +4,7 @@ import { ExplorePrimer } from "@/components/composed/journeys/explore/ExplorePri
 export default function Page() {
   return (
     <NotOpenYet title="Primer">
-      <ExplorePrimer industry="climate-tech" />
+      <ExplorePrimer />
     </NotOpenYet>
   );
 }

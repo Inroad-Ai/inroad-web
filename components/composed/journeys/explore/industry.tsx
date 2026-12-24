@@ -8,15 +8,38 @@ import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { industryNamed, useExploreIndustries, type ExploreIndustry } from "@/lib/data/explore";
 import type { DataState } from "@/lib/data/types";
+import { useGoals } from "@/lib/workspace/goals";
 
-/** Where /people, /moving and /primer open without an industry in the URL. */
-export const DEFAULT_INDUSTRY = "climate-tech";
+/** The industry the active Explore goal names: one in the database when the
+ * person's words match it, otherwise just their words. */
+export function useGoalIndustry():
+  | { status: "loading" }
+  | { status: "ready"; industry?: ExploreIndustry; words?: string; first?: ExploreIndustry } {
+  const { active } = useGoals();
+  const industries = useExploreIndustries();
+  if (industries.status !== "ready") return { status: "loading" };
+  const answer = active?.journey === "explore" ? active.intent?.industry : undefined;
+  const words = typeof answer === "string" && answer.trim() ? answer.trim() : undefined;
+  return {
+    status: "ready",
+    industry: industryNamed(words, industries.data),
+    words,
+    first: industries.data[0],
+  };
+}
 
-/** The industry in the URL, or the default for the short routes /people, /moving and /primer. */
-export function useIndustrySlug(prop?: string): string {
+/** The industry in the URL; on the short routes (/explore/people, /moving,
+ * /primer) the goal's industry, else the first one in the database. Null while
+ * that is still loading. */
+export function useIndustrySlug(prop?: string): string | null {
   const params = useParams<{ industry?: string }>();
-  return prop ?? params?.industry ?? DEFAULT_INDUSTRY;
+  const goal = useGoalIndustry();
+  const fixed = prop ?? params?.industry;
+  if (fixed) return fixed;
+  if (goal.status === "loading") return null;
+  return goal.industry?.slug ?? goal.first?.slug ?? "";
 }
 
 export function UnknownIndustry() {

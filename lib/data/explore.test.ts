@@ -8,7 +8,14 @@ import type {
   ApiProblem,
 } from "@/lib/api-client/explore";
 
-import { liveIndustry, liveMoves, livePeople, livePrimer, liveProblem } from "./explore";
+import {
+  liveIndustry,
+  liveMoves,
+  livePeople,
+  livePrimer,
+  liveProblem,
+  industryNamed,
+} from "./explore";
 
 const industry: ApiIndustry = {
   slug: "climate-tech",
@@ -82,6 +89,15 @@ describe("liveProblem", () => {
       active: false,
       software_fit: null,
       software_roles_90d: 0,
+      software_roles: [
+        {
+          title: "Data Engineer",
+          company_name: "Alpha",
+          domain: "a.com",
+          url: "https://boards.example/alpha/1",
+          seen_on: new Date().toISOString().slice(0, 10),
+        },
+      ],
       approaches: [
         {
           slug: "batteries",
@@ -94,6 +110,15 @@ describe("liveProblem", () => {
     };
     const view = liveProblem(problem);
     expect(view.companyCount).toBe(2);
+    expect(view.softwareRoles).toEqual([
+      {
+        title: "Data Engineer",
+        companyName: "Alpha",
+        companyHref: "https://a.com",
+        postingUrl: "https://boards.example/alpha/1",
+        daysAgo: 0,
+      },
+    ]);
     expect(view.active).toBe(false);
     expect(view.approaches[0].companies[0]).toMatchObject({
       href: "https://a.com",
@@ -191,5 +216,33 @@ describe("liveMoves and livePeople", () => {
     };
     const [person] = livePeople(people).people;
     expect(person).toMatchObject({ tab: "Investors", canWrite: false, external: true });
+  });
+});
+
+describe("industryNamed", () => {
+  const all = [
+    { slug: "climate-tech", name: "Climate tech" },
+    { slug: "health-tech", name: "Health tech" },
+    { slug: "ai-infrastructure", name: "AI infrastructure" },
+    { slug: "fintech-mena", name: "Fintech in MENA" },
+    { slug: "product-design", name: "Product design" },
+  ];
+  it("finds the industry by its name, slug or a close word", () => {
+    expect(industryNamed("Health tech", all)?.slug).toBe("health-tech");
+    expect(industryNamed("climate-tech", all)?.slug).toBe("climate-tech");
+    expect(industryNamed("AI infra", all)?.slug).toBe("ai-infrastructure");
+    expect(industryNamed("fintech in MENA", all)?.slug).toBe("fintech-mena");
+    expect(industryNamed("product designing", all)?.slug).toBe("product-design");
+  });
+  it("names nothing it was not asked for", () => {
+    expect(industryNamed("textiles and apparel", all)).toBeUndefined();
+    expect(industryNamed("AI video", all)).toBeUndefined();
+    expect(industryNamed("AI", all)).toBeUndefined();
+    expect(industryNamed("ai", all)).toBeUndefined();
+    expect(industryNamed("fintech", all)).toBeUndefined();
+    expect(industryNamed("health", all)).toBeUndefined();
+    expect(industryNamed("climate finance", all)).toBeUndefined();
+    expect(industryNamed("", all)).toBeUndefined();
+    expect(industryNamed(undefined, all)).toBeUndefined();
   });
 });

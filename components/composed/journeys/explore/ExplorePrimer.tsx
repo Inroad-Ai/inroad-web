@@ -4,12 +4,16 @@ import { Fragment } from "react";
 
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { useAsk } from "@/components/composed/ask/AskProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago } from "@/lib/workspace/dates";
 import { useExploreIndustry, useExplorePrimer, type ExploreIndustry } from "@/lib/data/explore";
 
 import { useRememberVisit } from "./hooks";
+import { Skeleton } from "@/components/ui/Skeleton";
+
 import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
@@ -47,6 +51,7 @@ function PrimerBody({ slug }: { slug: string }) {
 function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustry }) {
   const state = useExplorePrimer(slug);
   const primer = state.status === "ready" ? state.data : null;
+  const ask = useAsk();
 
   return (
     <div>
@@ -67,9 +72,12 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
       <IndustryNav slug={slug} current="primer" />
 
       {state.status === "loading" ? null : primer ? (
-        <article className="max-w-prose">
+        <article className="max-w-2xl">
           <p className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-            <span>{primer.readMinutes} minute read</span>
+            <Badge>Primer</Badge>
+            <span>
+              {primer.readMinutes} minute read, {primer.sources.length} sources
+            </span>
             <Provenance kind="inferred" label="Written by Inroad" />
             <span>Sources read {ago(primer.readDaysAgo)}</span>
           </p>
@@ -77,14 +85,14 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
             <section key={s.heading} className="mb-6">
               <h2 className="font-serif text-xl text-ink">{s.heading}</h2>
               {s.paragraphs.map((p) => (
-                <p key={p} className="mt-2 font-serif text-base leading-relaxed text-ink">
+                <p key={p} className="mt-2 font-serif text-lg leading-relaxed text-ink">
                   <Cited text={p} />
                 </p>
               ))}
             </section>
           ))}
           <section aria-label="Sources" className="mt-8 border-t border-line pt-4">
-            <h2 className="font-sans-semibold text-ink">Sources</h2>
+            <h2 className="text-sm font-sans-semibold text-ink-muted">Sources</h2>
             <ol className="mt-2 space-y-2 text-sm text-ink-muted">
               {primer.sources.map((s, i) => (
                 <li
@@ -102,6 +110,18 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
               ))}
             </ol>
           </section>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button
+              variant="quiet"
+              size="sm"
+              onClick={() => ask.show(`Explain ${industry.name.toLowerCase()} to me`)}
+            >
+              Ask a question about this
+            </Button>
+            <Button href={`/explore/${slug}/moving`} variant="quiet" size="sm">
+              See what is moving
+            </Button>
+          </div>
         </article>
       ) : (
         <EmptyBlock
@@ -123,7 +143,7 @@ export function ExplorePrimer({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
     <Screen what="the primer">
-      <PrimerBody slug={slug} />
+      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <PrimerBody slug={slug} />}
     </Screen>
   );
 }

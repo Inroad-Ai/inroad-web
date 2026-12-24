@@ -41,9 +41,19 @@ export function Trail({ crumbs }: { crumbs: Crumb[] }) {
 }
 
 /** Saves or unsaves one item. The state is kept per user. */
-export function SaveButton({ item, size = "sm" }: { item: SaveInput; size?: "xs" | "sm" }) {
+export function SaveButton({
+  item,
+  size = "sm",
+  follow = false,
+}: {
+  item: SaveInput;
+  size?: "xs" | "sm";
+  /** Problems and industries: saving one puts its news on Home. */
+  follow?: boolean;
+}) {
   const { isSaved, toggle } = useSaved();
   const saved = isSaved(item.id);
+  const label = follow ? (saved ? "Following" : "Follow") : saved ? "Saved" : "Save";
   return (
     <Button
       variant="quiet"
@@ -52,7 +62,7 @@ export function SaveButton({ item, size = "sm" }: { item: SaveInput; size?: "xs"
       icon={<Ic n={saved ? "check" : "star"} size="s" />}
       onClick={() => toggle(item)}
     >
-      {saved ? "Saved" : "Save"}
+      {label}
     </Button>
   );
 }

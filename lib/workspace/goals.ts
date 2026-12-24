@@ -143,7 +143,12 @@ export function useGoals() {
 
   /** Adds a goal after checking it. A close match is only added when `force` is set. */
   const addGoal = useCallback(
-    (text: string, journey: JourneyKey, force = false): GoalCheck => {
+    (
+      text: string,
+      journey: JourneyKey,
+      force = false,
+      intent?: Record<string, unknown>,
+    ): GoalCheck => {
       const check = checkGoal(text, goals);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
       if (!hasRoom(goals)) {
@@ -158,7 +163,7 @@ export function useGoals() {
       };
       if (liveMode) {
         sync(
-          (token) => createGoalRow(journey, text, token),
+          (token) => createGoalRow(journey, text, token, intent),
           (created) => setActiveId(created.id),
         );
         return { ok: true };

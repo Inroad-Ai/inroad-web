@@ -5,14 +5,15 @@ import { useState } from "react";
 
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Badge } from "@/components/ui/Badge";
+import { FilterChip } from "@/components/composed/journeys/company/parts";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
-import { Tabs } from "@/components/ui/Tabs";
 import { ago } from "@/lib/workspace/dates";
 import {
   useExploreIndustry,
   useExploreMoves,
+  useExplorePeople,
   type ExploreIndustry,
   type ExploreMove,
 } from "@/lib/data/explore";
@@ -21,8 +22,25 @@ import { LIVE_MOVES_KEY, NO_MOVES } from "@/lib/workspace/explore-state";
 import { useSharedState } from "@/lib/workspace/store";
 
 import { useFollows, useRememberVisit } from "./hooks";
+import { Skeleton } from "@/components/ui/Skeleton";
+
 import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
 import { Trail } from "./Trail";
+
+const KIND_TONE: Partial<Record<string, BadgeTone>> = {
+  Funding: "amber",
+  Hiring: "teal",
+};
+
+const dayOf = (daysAgo: number) =>
+  new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+
+/** Provider names stored on events, said the way a reader would. */
+const sourceLabel = (name: string) =>
+  ({ first_party: "Company site", gdelt: "News", "funding index": "Funding report" })[name] ?? name;
 
 const FILTERS = ["All", "Funding", "Hiring", "Launches", "People you follow"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -44,6 +62,13 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
   const [panel] = useSharedState(LIVE_MOVES_KEY, NO_MOVES);
   const state = useExploreMoves(slug);
   const { follows } = useFollows();
+  const peopleState = useExplorePeople(slug);
+  // A person you follow moves when their company does (or, for an
+  // investor, a company it backs).
+  const followedHere = (
+    peopleState.status === "ready" ? (peopleState.data?.people ?? []) : []
+  ).filter((p) => follows.includes(p.id));
+  const followedDomains = new Set(followedHere.flatMap((p) => p.domains ?? []));
 
   const read: ExploreMove[] = state.status === "ready" ? (state.data ?? []) : [];
   const added: ExploreMove[] =
@@ -60,7 +85,8 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
     filter === "All"
       ? true
       : filter === "People you follow"
-        ? m.personId !== undefined && follows.includes(m.personId)
+        ? (m.personId !== undefined && follows.includes(m.personId)) ||
+          (m.domain !== undefined && followedDomains.has(m.domain))
         : m.kind === filter,
   );
 
@@ -75,26 +101,47 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
       />
       <IndustryNav slug={slug} current="moving" />
 
-      <Tabs
-        variant="underline"
-        activeId={filter}
-        onChange={(id) => setFilter(id as Filter)}
-        items={FILTERS.map((f) => ({ id: f, label: f }))}
-      />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by kind">
+          {FILTERS.map((f) => (
+            <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)}>
+              {f}
+            </FilterChip>
+          ))}
+        </div>
+        <span className="text-sm text-ink-muted">{industry.name}, last 30 days</span>
+      </div>
 
-      <div className="mt-4">
+      <div>
         {shown.length ? (
-          <ul className="divide-y divide-line rounded-md border border-line">
+          <ul className="divide-y divide-line border-b border-line">
             {shown.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-                <div className="min-w-0 max-w-xl">
-                  <p className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                    <span>{ago(m.daysAgo)}</span>
-                    <Badge>{m.kind}</Badge>
-                  </p>
-                  <p className="mt-1 text-ink">{m.text}</p>
-                  {m.note ? <p className="mt-1 text-sm text-ink-muted">{m.note}</p> : null}
-                  <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+              <li key={m.id} className="flex items-start gap-4 py-4">
+                <span className="w-16 shrink-0 text-xs text-ink-muted" title={ago(m.daysAgo)}>
+                  {dayOf(m.daysAgo)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  {m.companyHref?.startsWith("https://") ? (
+                    <a
+                      href={m.companyHref}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="font-sans-semibold text-ink hover:underline hover:underline-offset-4"
+                    >
+                      {m.text}
+                    </a>
+                  ) : m.companyHref ? (
+                    <Link
+                      href={m.companyHref}
+                      className="font-sans-semibold text-ink hover:underline hover:underline-offset-4"
+                    >
+                      {m.text}
+                    </Link>
+                  ) : (
+                    <p className="font-sans-semibold text-ink">{m.text}</p>
+                  )}
+                  {m.note ? <p className="mt-0.5 text-sm text-ink-muted">{m.note}</p> : null}
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                     <Provenance kind={m.source} />
                     {m.sourceUrl ? (
                       <a
@@ -103,50 +150,33 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
                         rel="noreferrer noopener"
                         className="underline underline-offset-2"
                       >
-                        {m.sourceName}
+                        {sourceLabel(m.sourceName)}
                       </a>
                     ) : (
-                      <span>{m.sourceName}</span>
+                      <span>{sourceLabel(m.sourceName)}</span>
                     )}
                   </p>
                 </div>
-                {m.companyHref?.startsWith("https://") ? (
-                  <a
-                    href={m.companyHref}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="text-sm font-sans-semibold text-ink underline underline-offset-4"
-                  >
-                    Open company site
-                  </a>
-                ) : m.companyHref ? (
-                  <Link
-                    href={m.companyHref}
-                    className="text-sm font-sans-semibold text-ink underline underline-offset-4"
-                  >
-                    Open company
-                  </Link>
-                ) : m.personId ? (
-                  <Link
-                    href={`/contacts/${m.personId}`}
-                    className="text-sm font-sans-semibold text-ink underline underline-offset-4"
-                  >
-                    Open person
-                  </Link>
-                ) : null}
+                <Badge tone={KIND_TONE[m.kind] ?? "neutral"}>{m.kind}</Badge>
               </li>
             ))}
           </ul>
         ) : filter === "People you follow" ? (
           <EmptyBlock
-            title="No news from people you follow"
+            title={
+              followedHere.length
+                ? `You follow ${followedHere.map((p) => p.name).join(", ")}`
+                : "No news from people you follow"
+            }
             action={
               <Button href={`/explore/${slug}/people`} variant="quiet" size="sm">
                 Find people to follow
               </Button>
             }
           >
-            Follow a researcher, founder or investor and their news shows here.
+            {followedHere.length
+              ? "Their companies have no news in the last 30 days. It shows here when they do."
+              : "Follow a researcher, founder or investor and their company's news shows here."}
           </EmptyBlock>
         ) : (
           <EmptyBlock
@@ -163,6 +193,10 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
           </EmptyBlock>
         )}
       </div>
+      <p className="mt-4 text-xs text-ink-muted">
+        A portfolio listing is a funding signal, not a confirmed round amount. Who backs a company
+        never changes how companies are ranked.
+      </p>
     </div>
   );
 }
@@ -171,7 +205,7 @@ export function ExploreMoving({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
     <Screen what="what is moving">
-      <MovingBody slug={slug} />
+      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <MovingBody slug={slug} />}
     </Screen>
   );
 }

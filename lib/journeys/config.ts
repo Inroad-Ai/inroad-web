@@ -7,6 +7,8 @@ export interface NavItem {
   href: string;
   icon: string;
   match: (path: string) => boolean;
+  /** Shows a live count beside the label (PDF 10: Saved and People). */
+  count?: "saved" | "follows";
 }
 
 export interface JourneyConfig {
@@ -144,6 +146,41 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       icon: "kanban",
       match: (p) => p.startsWith("/projects"),
     });
+  }
+  if (journey === "explore") {
+    // PDF 10's sidebar: Home, Discover, Saved, People, Learn. Saved companies
+    // are on Saved; /companies and /messages still open by link.
+    const explorePages = (p: string) =>
+      p.startsWith("/explore") && !/^\/explore(\/[^/]+)?\/(people|primer)/.test(p);
+    const byLabel = new Map(main.map((item) => [item.label, item]));
+    const pick = (label: string) => byLabel.get(label);
+    return {
+      main: [
+        pick("Home")!,
+        { ...pick("Discover")!, match: explorePages },
+        {
+          label: "Saved",
+          href: "/saved",
+          icon: "star",
+          match: (p) => p.startsWith("/saved"),
+          count: "saved",
+        },
+        {
+          label: "People",
+          href: "/explore/people",
+          icon: "users",
+          match: (p) => /^\/explore(\/[^/]+)?\/people/.test(p) || p.startsWith("/people"),
+          count: "follows",
+        },
+        {
+          label: "Learn",
+          href: "/explore/primer",
+          icon: "book",
+          match: (p) => /^\/explore(\/[^/]+)?\/primer/.test(p) || p.startsWith("/primer"),
+        },
+      ],
+      you: youItems(),
+    };
   }
   if (journey === "meet_people" && dataSource("meetPeople") === "live") {
     // The home page is the people list, so People, Discover, Companies and Projects are not separate places.

@@ -5,7 +5,7 @@ import { ExplorePrimer } from "@/components/composed/journeys/explore/ExplorePri
 export default function Page() {
   return (
     <NotOpenYet open={EXPLORE_OPEN} title="Primer">
-      <ExplorePrimer industry="climate-tech" />
+      <ExplorePrimer />
     </NotOpenYet>
   );
 }

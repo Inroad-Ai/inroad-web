@@ -5,7 +5,7 @@ import { ExploreMoving } from "@/components/composed/journeys/explore/ExploreMov
 export default function Page() {
   return (
     <NotOpenYet open={EXPLORE_OPEN} title="Moving">
-      <ExploreMoving industry="climate-tech" />
+      <ExploreMoving />
     </NotOpenYet>
   );
 }

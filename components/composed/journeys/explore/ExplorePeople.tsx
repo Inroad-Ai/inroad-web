@@ -20,6 +20,8 @@ import {
 } from "@/lib/data/explore";
 
 import { useFollows, useRememberVisit } from "./hooks";
+import { Skeleton } from "@/components/ui/Skeleton";
+
 import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
@@ -80,13 +82,14 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
   const everyone = read?.people ?? [];
   const communities = read?.communities ?? [];
   const people = everyone.filter((p) => p.tab === tab);
+  const PERSON_TABS = PEOPLE_TABS.filter((t) => t !== "Communities");
 
   return (
     <div>
       <Trail crumbs={[{ label: industry.name, href: `/explore/${slug}` }, { label: "People" }]} />
       <PageTitle
         title="People in this industry"
-        sub="Following is private. The other person is never told."
+        sub="Founders, investors, researchers and communities, with why each is worth following."
       />
       <IndustryNav slug={slug} current="people" />
 
@@ -103,106 +106,130 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
           here.
         </EmptyBlock>
       ) : (
-        <>
-          <Tabs
-            variant="underline"
-            activeId={tab}
-            onChange={(id) => setTab(id as PeopleTab)}
-            items={PEOPLE_TABS.map((t) => ({
-              id: t,
-              label: t,
-              count:
-                t === "Communities"
-                  ? communities.length
-                  : everyone.filter((p) => p.tab === t).length,
-            }))}
-          />
-          {tab !== "Communities" && people.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted">
-              {tab === "Researchers"
-                ? "Researchers are not read yet. We need a public source that names them first."
-                : `No ${tab.toLowerCase()} read yet.`}
-            </p>
-          ) : tab === "Communities" && communities.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted">
-              No community picked for this industry yet.
-            </p>
-          ) : (
-            <ul className="mt-4 divide-y divide-line rounded-md border border-line">
-              {tab === "Communities"
-                ? communities.map((c) => (
-                    <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-                      <div className="min-w-0 max-w-xl">
-                        {c.url ? (
-                          <a
-                            href={c.url}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="font-sans-semibold text-ink underline underline-offset-4"
-                          >
-                            {c.name}
-                          </a>
-                        ) : (
-                          <p className="font-sans-semibold text-ink">{c.name}</p>
-                        )}
-                        {c.members ? <p className="text-xs text-ink-faint">{c.members}</p> : null}
-                        <p className="mt-2 text-sm text-ink-muted">
-                          <Claim claim={c.why} />
-                        </p>
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="min-w-0">
+            <Tabs
+              variant="underline"
+              activeId={tab}
+              onChange={(id) => setTab(id as PeopleTab)}
+              items={PERSON_TABS.map((t) => ({
+                id: t,
+                label: t,
+                count: everyone.filter((p) => p.tab === t).length,
+              }))}
+            />
+            {people.length === 0 ? (
+              <p className="mt-4 text-sm text-ink-muted">
+                {tab === "Researchers"
+                  ? "No researcher named on a company page here yet."
+                  : tab === "Investors"
+                    ? "No investor on our list has a portfolio page that names a company here."
+                    : `No ${tab.toLowerCase()} read yet.`}
+              </p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {people.map((p) => (
+                  <li key={p.id} className="flex items-start justify-between gap-3 py-4">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <Avatar name={p.name} size="md" />
+                      <div className="min-w-0">
+                        <PersonName person={p} />
+                        <p className="text-sm text-ink-muted">{p.headline}</p>
+                        <ul className="mt-1 space-y-1 text-sm text-ink">
+                          {p.why.map((w) => (
+                            <li key={w.text}>
+                              <Claim claim={w} />
+                            </li>
+                          ))}
+                        </ul>
+                        {p.canWrite ? (
+                          <p className="mt-2 text-sm">
+                            <Link
+                              href={`/messages/new?person=${p.id}`}
+                              className="font-sans-semibold text-ink underline underline-offset-4"
+                            >
+                              Write to {p.name}
+                            </Link>
+                          </p>
+                        ) : null}
                       </div>
-                      <FollowButton
-                        id={c.id}
-                        name={c.name}
-                        kind="community"
-                        href={`/explore/${slug}/people`}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <FollowButton id={p.id} name={p.name} href={`/explore/${slug}/people`} />
+                      <SaveButton
+                        size="xs"
+                        item={{
+                          id: `person:${p.id}`,
+                          kind: "Person",
+                          label: p.name,
+                          href: p.external
+                            ? `/explore/${slug}/people`
+                            : (p.href ?? `/explore/${slug}/people`),
+                        }}
                       />
-                    </li>
-                  ))
-                : people.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-                      <div className="flex min-w-0 max-w-xl items-start gap-3">
-                        <Avatar name={p.name} size="md" />
-                        <div className="min-w-0">
-                          <PersonName person={p} />
-                          <p className="text-sm text-ink-muted">{p.headline}</p>
-                          <ul className="mt-2 space-y-1 text-sm text-ink">
-                            {p.why.map((w) => (
-                              <li key={w.text}>
-                                <Claim claim={w} />
-                              </li>
-                            ))}
-                          </ul>
-                          {p.canWrite ? (
-                            <p className="mt-2 text-sm">
-                              <Link
-                                href={`/messages/new?person=${p.id}`}
-                                className="font-sans-semibold text-ink underline underline-offset-4"
-                              >
-                                Write to {p.name}
-                              </Link>
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <SaveButton
-                          size="xs"
-                          item={{
-                            id: `person:${p.id}`,
-                            kind: "Person",
-                            label: p.name,
-                            href: p.external
-                              ? `/explore/${slug}/people`
-                              : (p.href ?? `/explore/${slug}/people`),
-                          }}
-                        />
-                        <FollowButton id={p.id} name={p.name} href={`/explore/${slug}/people`} />
-                      </div>
-                    </li>
-                  ))}
-            </ul>
-          )}
-        </>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <aside className="space-y-4">
+            <section>
+              <h2 className="text-sm font-sans-semibold text-ink-muted">Communities</h2>
+              {communities.length === 0 ? (
+                <p className="mt-2 text-sm text-ink-muted">
+                  No community picked for this industry yet.
+                </p>
+              ) : (
+                <table className="mt-2 w-full text-left text-sm">
+                  <thead className="text-xs text-ink-muted">
+                    <tr className="border-b border-line-strong">
+                      <th className="py-2 pr-3 font-sans-medium">Community</th>
+                      <th className="py-2 pr-3 font-sans-medium">Why join</th>
+                      <th className="py-2 font-sans-medium">
+                        <span className="sr-only">Follow</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {communities.map((c) => (
+                      <tr key={c.id} className="align-top">
+                        <td className="py-2.5 pr-3">
+                          {c.url ? (
+                            <a
+                              href={c.url}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="text-ink underline underline-offset-4"
+                            >
+                              {c.name}
+                            </a>
+                          ) : (
+                            <span className="text-ink">{c.name}</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-3 text-ink">{c.why.text}</td>
+                        <td className="py-2 text-right">
+                          <FollowButton
+                            id={c.id}
+                            name={c.name}
+                            kind="community"
+                            href={`/explore/${slug}/people`}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+            <p className="rounded-md border border-line bg-surface-raised p-4 text-sm text-ink">
+              Following is silent: Inroad adds their companies&apos; news to What is moving. No one
+              is notified.
+            </p>
+          </aside>
+        </div>
       )}
     </div>
   );
@@ -212,7 +239,7 @@ export function ExplorePeople({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
     <Screen what="people in this industry">
-      <PeopleBody slug={slug} />
+      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <PeopleBody slug={slug} />}
     </Screen>
   );
 }
