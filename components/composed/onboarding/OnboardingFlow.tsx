@@ -680,12 +680,11 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS} width="wide">
+      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
           form={rows.form}
-          site={rows.site}
           checking={checkRows}
           busy={busy}
           error={error}

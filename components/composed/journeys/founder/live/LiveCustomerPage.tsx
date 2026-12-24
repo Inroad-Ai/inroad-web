@@ -15,6 +15,7 @@ import type { FounderCustomer } from "@/lib/api-client/client";
 import { usesCompetitors, type CompetitorUse } from "@/lib/founder/competitors";
 import {
   customerHref,
+  domainOf,
   findCustomer,
   foundThrough,
   KIND_LABEL,
@@ -30,14 +31,6 @@ import { WriteMessage } from "./WriteMessage";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const NOT_FOUND = <span className="text-ink-faint">Not found</span>;
-
-function domainOf(customer: FounderCustomer): string {
-  try {
-    return customer.url ? new URL(customer.url).hostname.replace(/^www\./, "") : customer.name;
-  } catch {
-    return customer.name;
-  }
-}
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -171,14 +164,14 @@ function Competitors({ uses }: { uses: CompetitorUse[] }) {
 function Replaced() {
   return (
     <EmptyBlock
-      title="This list was replaced by a newer search."
+      title="Your list changed after a newer search."
       action={
         <Button href="/companies" size="sm" variant="quiet">
-          Back to customers
+          Back to leads
         </Button>
       }
     >
-      Open the company again from your Customers page.
+      Open the company again from your Leads page.
     </EmptyBlock>
   );
 }
@@ -198,7 +191,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Button href="/companies" size="sm" variant="ghost">
-          Back to customers
+          Back to leads
         </Button>
         <div className="flex gap-2">
           <Button
@@ -286,7 +279,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
 
 export function LiveCustomerPage({ rank }: { rank: string }) {
   return (
-    <SearchGate title="Customers">
+    <SearchGate title="Leads">
       {(search) => <CustomerView key={search.run.run_id} {...search} rank={rank} />}
     </SearchGate>
   );

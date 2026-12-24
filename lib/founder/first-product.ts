@@ -2,6 +2,7 @@
 
 import {
   checkForm,
+  MAX_CUSTOMER_TYPES,
   emptyCustomerType,
   formFrom,
   intentFrom,
@@ -17,7 +18,7 @@ export interface FirstProduct {
   website: string;
   name: string;
   oneLiner: string;
-  buyers: string;
+  buyers: string[];
   kind: ProductKind;
   scope: "worldwide" | "countries";
   countries: string[];
@@ -37,7 +38,7 @@ export function firstProduct(goal: string, company: string | null): FirstProduct
     website: "",
     name: company ?? "",
     oneLiner: productFromGoal(goal),
-    buyers: "",
+    buyers: [],
     kind: "software",
     scope: "worldwide",
     countries: [],
@@ -54,7 +55,10 @@ const where = (answers: FirstProduct): FounderIntent["where"] => ({
  * which the short form does not ask for, so both come from what the founder wrote. */
 export function formFromAnswers(answers: FirstProduct): ProductForm {
   const oneLiner = answers.oneLiner.trim();
-  const buyers = answers.buyers.trim();
+  const buyers = answers.buyers
+    .map((buyer) => buyer.trim())
+    .filter(Boolean)
+    .slice(0, MAX_CUSTOMER_TYPES);
   return {
     ...formFrom(intentOf({})),
     name: answers.name.trim(),
@@ -62,14 +66,12 @@ export function formFromAnswers(answers: FirstProduct): ProductForm {
     description: oneLiner,
     category: oneLiner.slice(0, CATEGORY_MAX),
     kind: answers.kind,
-    customerTypes: [
-      {
-        ...emptyCustomerType(),
-        name: buyers,
-        description: buyers,
-        signals: oneLiner,
-      },
-    ],
+    customerTypes: buyers.map((buyer) => ({
+      ...emptyCustomerType(),
+      name: buyer,
+      description: buyer,
+      signals: oneLiner,
+    })),
     scope: answers.scope,
     countries: answers.scope === "worldwide" ? [] : answers.countries,
   };
@@ -93,9 +95,10 @@ export function checkAnswers(answers: FirstProduct): FirstProductErrors {
   const form = checkForm(formFromAnswers(answers));
   if (form.name) errors.name = form.name;
   if (form.oneLiner) errors.oneLiner = form.oneLiner;
-  if (!answers.buyers.trim()) errors.buyers = "Say who buys it.";
-  else if (Object.keys(form).some((key) => key.startsWith("type."))) {
-    errors.buyers = "Keep this under 200 characters.";
+  if (!answers.buyers.some((buyer) => buyer.trim())) {
+    errors.buyers = "Pick or type at least one kind of buyer.";
+  } else if (Object.keys(form).some((key) => key.startsWith("type."))) {
+    errors.buyers = "Keep each one under 200 characters.";
   }
   return errors;
 }

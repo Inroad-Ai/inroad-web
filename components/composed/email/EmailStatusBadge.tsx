@@ -23,12 +23,15 @@ export function EmailStatusBadge({
   provider,
   checkedAt,
   source = false,
+  hint,
   className = "",
 }: {
   status: string | null | undefined;
   provider?: string | null;
   checkedAt?: string | null;
   source?: boolean;
+  /** Replaces the usual hint, when the caller knows more about where the address came from. */
+  hint?: string;
   className?: string;
 }) {
   const view = describeEmailStatus(status);
@@ -38,7 +41,7 @@ export function EmailStatusBadge({
         <Ic n={ICON[view.level]} size="xs" />
         {view.label}
       </Badge>
-      <span className="text-xs text-ink-muted">{view.hint}</span>
+      <span className="text-xs text-ink-muted">{hint ?? view.hint}</span>
       {source ? (
         <span className="text-xs text-ink-faint">
           {providerLabel(provider)}

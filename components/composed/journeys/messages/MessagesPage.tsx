@@ -66,9 +66,15 @@ function MessagesBody() {
 
   const review = allThreads.filter((t) => t.status === "Ready for review").length;
 
+  // A founder's own messages have their own tabs above; these are only for anyone else.
+  if (threads.length === 0) return <FounderMessagesList contacts={founder} />;
+
   return (
     <div>
       <FounderMessagesList contacts={founder} />
+      {founder.length > 0 ? (
+        <h2 className="mb-3 font-serif text-xl text-ink">Other messages</h2>
+      ) : null}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs
           items={FILTERS.map((f) => ({
@@ -210,7 +216,7 @@ export function MessagesPage() {
     <Screen>
       <PageTitle
         title="Messages"
-        sub="Sent means it went out from your Gmail. A reply stops follow-ups."
+        sub="Every message you started. Inroad checks your Gmail for replies every 30 minutes."
         actions={
           <Button href="/messages/new" size="sm">
             Write

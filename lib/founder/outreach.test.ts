@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import type { FounderContact } from "@/lib/api-client/client";
 
-import { contactFor, customerKey, reachFor, statusLabel, withoutFounderContacts } from "./outreach";
+import {
+  contactFor,
+  customerKey,
+  filterContacts,
+  gmailThreadLink,
+  mailtoLink,
+  mainAction,
+  nextFollowUp,
+  reachFor,
+  statusLabel,
+  withoutFounderContacts,
+} from "./outreach";
 
 const named = (url: string | null, kind = "company", name = "Acme") => ({
   kind: kind as "company",
@@ -133,5 +144,102 @@ describe("withoutFounderContacts", () => {
   it("keeps every thread when there are no contacts", () => {
     const threads = [{ personId: "p1" }];
     expect(withoutFounderContacts(threads, [])).toEqual(threads);
+  });
+});
+
+describe("mainAction", () => {
+  const withEmail = (status: string) =>
+    reachFor(contact({ email: "a@b.co", email_status: status }));
+  it("sends from Gmail when it is connected, whether or not the address is checked", () => {
+    expect(mainAction(withEmail("verified"), "connected", "verified")).toBe("send");
+    expect(mainAction(withEmail("unverified"), "connected", "unverified")).toBe("send");
+  });
+  it("asks to connect Gmail first when it is not connected", () => {
+    expect(mainAction(withEmail("verified"), "missing", "verified")).toBe("connect_gmail");
+  });
+  it("does not offer Send while the connections are still loading as missing", () => {
+    expect(mainAction(withEmail("verified"), "loading", "verified")).toBe("send");
+  });
+  it("asks for another address when this one bounced", () => {
+    expect(mainAction(withEmail("bounced"), "connected", "bounced")).toBe("fix_address");
+  });
+  it("uses the contact page, another page, or a copy without an address", () => {
+    const form = reachFor(contact({ route: "contact_form", link: "https://acme.io/contact" }));
+    const page = reachFor(contact({ route: "profile", link: "https://acme.io/team" }));
+    expect(mainAction(form, "connected", null)).toBe("copy_open_contact");
+    expect(mainAction(page, "connected", null)).toBe("copy_open_page");
+    expect(mainAction(reachFor(contact()), "connected", null)).toBe("copy");
+  });
+});
+
+describe("mailtoLink", () => {
+  it("fills in the subject and the message, with spaces and line breaks kept", () => {
+    const link = mailtoLink("tom@adyen.com", "Hi there", "Line one\nLine two & more");
+    expect(link.startsWith("mailto:tom@adyen.com?")).toBe(true);
+    const query = new URLSearchParams(link.split("?")[1]);
+    expect(query.get("subject")).toBe("Hi there");
+    expect(query.get("body")).toBe("Line one\nLine two & more");
+    expect(link).not.toContain("+");
+  });
+});
+
+describe("gmailThreadLink", () => {
+  it("opens the conversation in Gmail", () => {
+    expect(gmailThreadLink("abc")).toBe("https://mail.google.com/mail/u/0/#all/abc");
+  });
+});
+
+describe("nextFollowUp", () => {
+  it("offers nothing before the first email is sent", () => {
+    expect(nextFollowUp([])).toBeNull();
+    expect(nextFollowUp([{ sequence: 0, sent: false }])).toBeNull();
+  });
+  it("offers follow-up 1 once the first email is sent", () => {
+    expect(nextFollowUp([{ sequence: 0, sent: true }])).toBe(1);
+  });
+  it("goes back to a follow-up that is written but not sent", () => {
+    expect(
+      nextFollowUp([
+        { sequence: 0, sent: true },
+        { sequence: 1, sent: false },
+      ]),
+    ).toBe(1);
+  });
+  it("stops after the last follow-up", () => {
+    expect(
+      nextFollowUp([
+        { sequence: 0, sent: true },
+        { sequence: 3, sent: true },
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("filterContacts", () => {
+  const row = (status: string, company: string, subject: string | null = null) =>
+    ({ status, name: "Tom Adams", subject, customer: { name: company } }) as never;
+  const list = [
+    row("none", "Oura"),
+    row("draft", "Adyen", "Fetching web data"),
+    row("sent", "Adthena", "Track competitor ads"),
+    row("contacted", "Babel Street"),
+    row("replied", "Newtson"),
+  ];
+  it("shows every contact under All", () => {
+    expect(filterContacts(list, "all", "")).toHaveLength(5);
+  });
+  it("puts a hand-marked contact under Sent", () => {
+    expect(filterContacts(list, "sent", "").map((c: never) => c["customer"]["name"])).toEqual([
+      "Adthena",
+      "Babel Street",
+    ]);
+  });
+  it("puts a customer with no message under Not started", () => {
+    expect(filterContacts(list, "not_started", "")).toHaveLength(1);
+  });
+  it("searches the company, the buyer and the subject, every word", () => {
+    expect(filterContacts(list, "all", "competitor ads")).toHaveLength(1);
+    expect(filterContacts(list, "all", "tom")).toHaveLength(5);
+    expect(filterContacts(list, "draft", "adthena")).toHaveLength(0);
   });
 });

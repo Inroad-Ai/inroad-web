@@ -198,7 +198,7 @@ function ProductEditor({
               disabled={busy !== null}
               onClick={() => void submit("search")}
             >
-              Research my product again
+              Find customers
             </Button>
             <RemoveProduct target={target} />
           </>
@@ -216,7 +216,6 @@ function ProductEditor({
       ) : null}
       <ProductCards
         form={form}
-        site={site}
         found={found}
         checking={checking}
         readAgain={{ reading, onRead: () => void readAgain() }}

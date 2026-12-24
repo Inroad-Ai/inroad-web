@@ -1,21 +1,19 @@
 "use client";
 
-import { ProductCards } from "@/components/composed/journeys/founder/live/ProductCards";
+import { ProductBasics } from "@/components/composed/journeys/founder/live/ProductBasics";
 import { ProductSaveBar } from "@/components/composed/journeys/founder/live/ProductSaveBar";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Notice";
 import type { ProductSuggestion } from "@/lib/api-client/client";
-import type { ProductForm } from "@/lib/founder/product";
-import type { SiteRow } from "@/lib/founder/site-read";
+import { checkRequired, type ProductForm } from "@/lib/founder/product";
 
 const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-/** Onboarding's last screen for a founder with a website: the product as four cards. */
+/** Onboarding's last screen for a founder with a website: the same few answers as a
+ * founder without one, filled from the site. The rest waits for Your product. */
 export function StepCheckProduct({
   website,
   found,
   form,
-  site,
   checking,
   busy,
   error,
@@ -26,36 +24,32 @@ export function StepCheckProduct({
   /** Null when the site could not be read. */
   found: ProductSuggestion | null;
   form: ProductForm;
-  site: SiteRow[];
   checking: boolean;
   busy: boolean;
   error: string | null;
   onChange: (patch: Partial<ProductForm>) => void;
   onFind: () => void;
 }) {
+  const named = form.name.trim();
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div>
       <h1 className="text-balance font-display text-title text-ink">
-        {found
-          ? `Here is what we found on ${bare(website)}. Is this right?`
-          : "Tell us about your product"}
+        {named ? `Tell us about ${named}` : "Tell us about your product"}
       </h1>
-      <p className="mb-6 mt-2 text-sm text-ink-muted">
-        Fix or add anything. Every customer search uses these rows.
+      <p className="mb-8 mt-2 text-sm text-ink-muted">
+        {found
+          ? `We filled this from ${bare(website)}. Change anything that is wrong. You can add more later in Your product.`
+          : "We could not read your site. A few short answers and we start looking."}
       </p>
-      {!found ? (
-        <Notice boxed className="mb-6">
-          We could not read your site. Fill the required rows to continue.
-        </Notice>
-      ) : null}
-      <ProductCards form={form} site={site} found={found} checking={checking} onChange={onChange} />
-      <ProductSaveBar
-        visible
-        message="Check the rows, then we start looking for customers."
-        problem={error}
-      >
+      <ProductBasics
+        form={form}
+        found={found}
+        errors={checking ? checkRequired(form) : {}}
+        onChange={onChange}
+      />
+      <ProductSaveBar visible message="The search takes about 2 to 3 minutes." problem={error}>
         <Button loading={busy} onClick={onFind}>
-          Find customers
+          Finish and find customers
         </Button>
       </ProductSaveBar>
     </div>
