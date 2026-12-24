@@ -1,0 +1,18 @@
+/* Additions for the work screens. Shapes ported from the design live in screens.css. */
+.ledger .ctxt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 7px;
+  background: var(--acct);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ledger .ctxt button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}

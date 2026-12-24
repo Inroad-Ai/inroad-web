@@ -1,0 +1,114 @@
+/* The ledger screens sit inside an app that has its own reset, fonts and dark theme.
+   This file gives them the plain starting point they were drawn on. It loads before
+   screens.css, so any rule there wins. */
+.ledger {
+  position: relative;
+  height: 100dvh;
+  overflow: auto;
+  color-scheme: light;
+}
+.ledger svg {
+  display: inline;
+  vertical-align: baseline;
+}
+.ledger h1 {
+  font-size: 2em;
+  font-weight: 700;
+}
+.ledger h2 {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+.ledger h3 {
+  font-size: 1.17em;
+  font-weight: 700;
+}
+.ledger h4 {
+  font-size: 1em;
+  font-weight: 700;
+}
+.ledger table {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+.ledger ::placeholder {
+  color: var(--faint);
+}
+.ledger ::selection {
+  color: var(--ink);
+  background: var(--accl);
+}
+.ledger .mark {
+  color: var(--bg);
+}
+.ledger .av-0 {
+  background: var(--blue-59);
+}
+.ledger .av-1,
+.ledger .lg-2 {
+  background: var(--plum-1);
+}
+.ledger .av-2,
+.ledger .lg-1 {
+  background: var(--teal-1);
+}
+.ledger .av-3,
+.ledger .lg-3 {
+  background: var(--amber-9);
+}
+.ledger .av-4,
+.ledger .lg-5 {
+  background: var(--red-9);
+}
+.ledger .av-5,
+.ledger .lg-4 {
+  background: var(--indigo-1);
+}
+.ledger .av-6,
+.ledger .lg-7 {
+  background: var(--grey-15);
+}
+.ledger .lg-0 {
+  background: var(--acc);
+}
+.ledger .lg-6 {
+  background: var(--green-9);
+}
+.ledger .lg {
+  color: var(--bg);
+}
+.ledger .arc-fill {
+  fill: var(--acct);
+}
+.ledger .arc-line {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.ledger .arc-dot {
+  fill: var(--acc);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.ledger .scl {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 32px 20px 60px;
+}
+.ledger .scl h1 {
+  font-size: 24px;
+}
+.ledger .scl h2 {
+  margin: 28px 0 10px;
+  font-size: 16px;
+}
+.ledger .scl ul {
+  columns: 220px;
+  list-style: none;
+}
+.ledger .scl a {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--acc);
+}
