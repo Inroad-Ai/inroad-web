@@ -1,1 +1,355 @@
 /* Additions for the daily screens. Shapes ported from the design live in screens.css. */
+.ledger .g0 .rw {
+  justify-content: center;
+}
+.ledger .gsl {
+  display: contents;
+}
+.ledger .wn li > div {
+  flex: 1;
+  min-width: 0;
+}
+.ledger button.due {
+  border-radius: 6px;
+  padding: 3px 8px;
+  margin: 0 -8px 0 0;
+}
+.ledger button.due.now {
+  margin: 0;
+}
+.ledger button.due:hover {
+  background: var(--hov);
+  color: var(--ink);
+}
+.ledger button.due.now:hover {
+  background: var(--amber-3);
+  color: var(--amber-11);
+  text-decoration: underline;
+}
+.ledger .pday {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+}
+.ledger .pday input {
+  margin-left: auto;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.ledger .pb .pday {
+  padding: 12px 0 0;
+}
+.ledger .pb .pday input {
+  margin-left: 0;
+}
+.ledger .lbl {
+  display: block;
+  margin-bottom: 6px;
+}
+.ledger .ib.hearing {
+  background: var(--acct);
+  color: var(--acc);
+}
+.ledger .ltr h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute);
+  margin: 0;
+  padding: 10px 0 0;
+}
+.ledger .ltr > div + div + div {
+  border-top: 1px solid var(--line);
+}
+.ledger .ltr > div:nth-child(2) h3 {
+  padding-top: 0;
+}
+.ledger .ltr .tsk li {
+  padding: 8px 0 12px;
+}
+.ledger .nta {
+  display: flex;
+  margin: 0 -8px 0 -6px;
+}
+.ledger .ntr.off b {
+  color: var(--mute);
+}
+.ledger .lvn {
+  margin-top: 10px;
+}
+.ledger .ask.lvo {
+  margin-top: 6px;
+}
+.ledger .lvf td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.ledger .lvf .lvx td {
+  color: var(--mute);
+}
+.ledger .gtr em {
+  max-width: 100%;
+}
+.ledger .gtr u {
+  transition: left 0.5s linear;
+}
+@media (max-width: 700px) {
+  .ledger .tb0 .vws {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ledger .gtr u {
+    transition: none;
+  }
+}
+.ledger .hsf {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.ledger .hsf .ask {
+  flex: 1;
+  margin: 0;
+  color: var(--mute);
+}
+.ledger .hsf .ask input {
+  height: 32px;
+  color: var(--ink);
+}
+.ledger .hsf select {
+  width: auto;
+}
+.ledger .hsf .phw {
+  display: none;
+}
+.ledger .lgd .lg1 {
+  background: var(--blue-50);
+}
+.ledger .lgd .lg2 {
+  background: var(--acc);
+}
+.ledger .hh .vws.s {
+  flex: none;
+}
+.ledger .rpt td,
+.ledger .rpt th {
+  text-align: right;
+}
+.ledger .rpt td:first-child,
+.ledger .rpt th:first-child {
+  text-align: left;
+}
+.ledger .rpg [role="img"] {
+  border-radius: 6px;
+}
+.ledger .rpm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px;
+}
+.ledger .rpm .full {
+  grid-column: 1 / -1;
+}
+.ledger .rpm .in {
+  margin-top: 4px;
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .ledger .hsf {
+    flex-wrap: wrap;
+  }
+  .ledger .hsf .ask {
+    flex-basis: 100%;
+  }
+  .ledger .hsf select {
+    flex: 1;
+  }
+  .ledger .hsf .phw {
+    display: block;
+  }
+}
+.ledger .x3 .x3h {
+  margin: 0;
+}
+.ledger .mvx.wd {
+  width: 66px;
+}
+.ledger .pvl + .b {
+  margin: -4px 0 10px;
+}
+.ledger .pvf span + span {
+  margin-top: 6px;
+}
+.ledger .exh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+}
+.ledger .exh span:last-child {
+  color: var(--mute);
+}
+.ledger .pvw .skb + .mu {
+  margin-top: 12px;
+}
+.ledger .fn:empty {
+  display: none;
+}
+.ledger .wav {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ledger .wav label {
+  flex: 1;
+  min-width: 0;
+}
+.ledger .wav .in {
+  margin-top: 4px;
+}
+.ledger .wta {
+  height: auto;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.ledger .wsw {
+  margin: 12px 0 16px;
+}
+.ledger .bfx {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ledger .bfx > div {
+  flex: 1;
+  min-width: 0;
+}
+.ledger .wnt small {
+  display: block;
+}
+@media (max-width: 700px) {
+  .ledger .wav {
+    flex-wrap: wrap;
+  }
+}
+.ledger .knc.kwr > b {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+.ledger form.knc > div {
+  margin-left: 0;
+}
+.ledger .kna {
+  margin-bottom: 16px;
+}
+.ledger .kng > .kn {
+  min-width: 0;
+}
+.ledger .knc > div {
+  flex-wrap: wrap;
+}
+.ledger .cni.red {
+  color: var(--red-10);
+}
+.ledger .cni.blue {
+  color: var(--acc);
+}
+.ledger .cni.navy {
+  color: var(--acch);
+}
+.ledger .cni.green {
+  color: var(--green-10);
+}
+.ledger .cni.plum {
+  color: var(--plum-1);
+}
+.ledger .cni.grey {
+  color: var(--ink);
+}
+.ledger .cnh {
+  gap: 14px;
+}
+.ledger .cnh small {
+  display: block;
+}
+.ledger .wsh {
+  margin-top: 12px;
+}
+@media (max-width: 700px) {
+  .ledger .cnc {
+    flex-wrap: wrap;
+  }
+}
+.ledger .ch.rd {
+  background: var(--red-2);
+  color: var(--red-10);
+  border-color: var(--red-4);
+}
+.ledger .hrd {
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+.ledger .hrd i {
+  grid-row: 1;
+}
+.ledger .hrd .end {
+  border-right: 3px solid var(--acc);
+}
+.ledger .hrd i:focus-visible {
+  outline: 2px solid var(--acch);
+  outline-offset: 3px;
+}
+.ledger .pgap {
+  width: 15px;
+  flex: none;
+}
+.ledger .sgf {
+  display: grid;
+  gap: 14px;
+}
+.ledger .sgf .in {
+  margin-top: 5px;
+}
+.ledger .plg {
+  display: grid;
+  gap: 12px;
+}
+.ledger .plg h3 {
+  margin: 0;
+}
+.ledger .plg .on {
+  border-color: var(--acc);
+}
+.ledger .stb .fn:empty {
+  display: none;
+}
+.ledger .bd > .nt + .stg {
+  margin-top: 16px;
+}
+.ledger .lgd .lgw {
+  background: var(--acc);
+}
+.ledger .lgd .lgs {
+  background: var(--blue-44);
+}
+/* Large text. A popover gets its place in screen pixels, so only its content grows. */
+.ledger .ap.bigt {
+  zoom: 1.12;
+}
+.ledger .ap.bigt .popw {
+  zoom: calc(1 / 1.12);
+}
+.ledger .ap.bigt .popw > .pm,
+.ledger .ap.bigt ~ .ov .dl,
+.ledger .ap.bigt ~ .pn > * {
+  zoom: 1.12;
+}

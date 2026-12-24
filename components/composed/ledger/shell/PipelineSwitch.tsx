@@ -10,12 +10,14 @@ import { PIPELINE_KEYS } from "@/lib/ledger/types";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { closeEverything, togglePopover, uiStore } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
+import { progressOf } from "@/lib/ledger/work-board";
 
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
 
 import { usePipeline } from "./PipelineContext";
+import { useWork } from "./use-work";
 
 const PROGRESS: Record<PipelineKey, string> = {
   find: "customers",
@@ -35,11 +37,12 @@ export function PipelineSwitch({ firstDay }: { firstDay: boolean }) {
   const router = useRouter();
   const anchor = useRef<HTMLButtonElement>(null);
   const open = useStore(uiStore).popover === "switch";
-  const { done, total } = data.goal;
+  const { total } = data.goal;
+  const { done, talking } = progressOf(pipeline, useWork());
   const progress = firstDay
     ? "Started today"
     : pipeline === "job"
-      ? "1 offer, 3 still talking"
+      ? `${done} ${done === 1 ? "offer" : "offers"}, ${talking} still talking`
       : `${done} of ${total} ${PROGRESS[pipeline]}`;
   const go = (href: string) => {
     closeEverything();

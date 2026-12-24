@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { PIPELINE_MENU, SHARED_MENU } from "@/lib/ledger/menu";
+import { changesStore, unreadChanges } from "@/lib/ledger/own-changes";
 import { pageHref } from "@/lib/ledger/routes";
 import { sessionStore, toggleMenuSize } from "@/lib/ledger/session";
 import { openOverlay } from "@/lib/ledger/ui-store";
@@ -35,7 +36,7 @@ export function SideMenu() {
   const counts = {
     items: { value: work.items.length, tone: "" },
     messages: { value: waitingMessages(work).length + (data.board[0]?.more ?? 0), tone: "hot" },
-    changes: { value: 9, tone: "hot" },
+    changes: { value: unreadChanges(useStore(changesStore)), tone: "hot" },
   };
   const isOn = (target: string) =>
     page === target ||

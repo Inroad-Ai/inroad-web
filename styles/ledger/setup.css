@@ -1,1 +1,226 @@
 /* Additions for the setup screens. Shapes ported from the design live in screens.css. */
+.ledger .tabs [aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow:
+    0 0 0 1px var(--line2),
+    var(--sh);
+}
+.ledger a.lgx {
+  color: inherit;
+  text-decoration: none;
+  width: fit-content;
+}
+.ledger .gwait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: 11px;
+  margin-top: 18px;
+}
+.ledger .gwait span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ledger .lft a,
+.ledger .lft button:not(.b) {
+  color: var(--mute);
+  text-decoration: none;
+}
+.ledger .lft a:hover,
+.ledger .lft button:not(.b):hover {
+  color: var(--ink);
+}
+.ledger .lvo p {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 16px;
+  margin: 0;
+}
+.ledger .lvo p small {
+  display: block;
+  color: var(--mute);
+}
+.ledger .wv.mv i {
+  animation: setup-wave 0.9s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+@keyframes setup-wave {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.ledger .dl .qa {
+  display: block;
+  margin-top: 12px;
+}
+.ledger .dl .qa b {
+  display: block;
+  color: var(--ink);
+}
+.ledger .vnote {
+  margin-top: 8px;
+}
+@media (max-width: 720px) {
+  .ledger .lft a,
+  .ledger .lft button:not(.b) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .ledger .lvo {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ledger .wv.mv i {
+    animation: none;
+  }
+}
+.ledger .fm form > .ld + .b,
+.ledger .fm form > .car + .b,
+.ledger .fm form > .nt + .b {
+  margin-top: 22px;
+}
+.ledger .in.er {
+  color: var(--ink);
+}
+.ledger .fm .fn a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ledger .fm .b + .fn {
+  margin-top: 10px;
+}
+.ledger .fm form .b + .fn {
+  margin-top: 16px;
+}
+
+/* Live results */
+.ledger .cnt {
+  margin: 2px 0 12px;
+}
+.ledger .nwh {
+  margin-top: 20px;
+}
+.ledger .lgh {
+  margin-top: 10px;
+}
+.ledger .lvq {
+  margin: 0 0 14px;
+}
+.ledger .t button.rwb {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* First message */
+.ledger .fs .pfg {
+  margin-bottom: 14px;
+}
+.ledger .fs .mb .lnb {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: left;
+}
+.ledger .fs .mb .lnb.hi {
+  background: var(--acct);
+}
+.ledger .fs .mb .nmx {
+  padding: 7px 8px;
+}
+.ledger .fs .nmr {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ledger .fs .mb.edb {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.ledger .fs .edb textarea {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  padding: 7px 8px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow: hidden;
+}
+.ledger .fs .mrl {
+  width: 56px;
+  flex: none;
+  color: var(--mute);
+  font-weight: 400;
+}
+.ledger .fs .sbj {
+  flex: 1;
+  min-width: 0;
+}
+.ledger .fs .ndr {
+  max-width: 640px;
+}
+
+/* Setup panels */
+.ledger .pb .ckn {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ledger .cnb {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+.ledger .askf {
+  width: 100%;
+}
+.ledger .aqs {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.ledger .aq p {
+  margin: 4px 0 8px;
+}
+.ledger .pb .wr q {
+  display: block;
+  margin-top: 2px;
+}
+/* On a phone the page itself scrolls, so the bar and the footer can stay in view. */
+@media (max-width: 900px) {
+  .ledger:has(> .tp) {
+    overflow: visible;
+  }
+}

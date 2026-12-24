@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 interface NoticeProps {
-  tone: "rd" | "am" | "bl" | "gr";
+  tone: "rd" | "am" | "bl" | "gr" | "no";
   icon: string;
   title: ReactNode;
   children?: ReactNode;

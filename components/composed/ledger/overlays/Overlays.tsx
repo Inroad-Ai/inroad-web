@@ -4,9 +4,16 @@ import { AskPanel } from "../ask/AskPanel";
 import { QuickActions } from "../ask/QuickActions";
 import { SearchEverything } from "../ask/SearchEverything";
 import { Tour } from "../ask/Tour";
+import { useHoldSpace } from "../ask/use-hold-space";
+import { useTourStart } from "../ask/use-tour-start";
 import { VoiceOverlay } from "../ask/VoiceOverlay";
 import { TaskPanel } from "../daily/TaskPanel";
+import { AppPanel } from "../decide/AppPanel";
 import { DeleteAccountDialog } from "../decide/DeleteAccountDialog";
+import { LeaveOutPanel } from "../decide/LeaveOutPanel";
+import { PlansPanel } from "../decide/PlansPanel";
+import { SignPanel } from "../decide/SignPanel";
+import { WishPanel } from "../decide/WishPanel";
 import { CloseCallPanel } from "../list/CloseCallPanel";
 import { FilterPanel } from "../list/FilterPanel";
 import { ItemPanel } from "../list/ItemPanel";
@@ -30,6 +37,11 @@ const PANELS = {
   task: TaskPanel,
   refine: RefinePanel,
   nofit: NotFitPanel,
+  app: AppPanel,
+  wish: WishPanel,
+  left: LeaveOutPanel,
+  plans: PlansPanel,
+  sign: SignPanel,
 };
 const DIALOGS = { del: DeleteAccountDialog };
 const OVERLAYS = {
@@ -41,5 +53,7 @@ const OVERLAYS = {
 
 export function Overlays() {
   useShortcuts();
+  useHoldSpace();
+  useTourStart();
   return <OverlayHost panels={PANELS} dialogs={DIALOGS} overlays={OVERLAYS} />;
 }

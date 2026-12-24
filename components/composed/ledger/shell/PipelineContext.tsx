@@ -4,7 +4,9 @@ import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { DATA, EXTRAS, INFO } from "@/lib/ledger/data";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import type { Extras, PipelineData, PipelineInfo, PipelineKey } from "@/lib/ledger/types";
+import { useStore } from "@/lib/ledger/use-store";
 
 interface PipelineValue {
   pipeline: PipelineKey;
@@ -23,9 +25,15 @@ export function PipelineProvider({
   pipeline: PipelineKey;
   children: ReactNode;
 }) {
+  const { name } = useStore(settingsStores.of(pipeline));
   const value = useMemo(
-    () => ({ pipeline, info: INFO[pipeline], data: DATA[pipeline], extras: EXTRAS[pipeline] }),
-    [pipeline],
+    () => ({
+      pipeline,
+      info: { ...INFO[pipeline], person: name },
+      data: DATA[pipeline],
+      extras: EXTRAS[pipeline],
+    }),
+    [pipeline, name],
   );
   return <PipelineContext value={value}>{children}</PipelineContext>;
 }

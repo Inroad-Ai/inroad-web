@@ -1,1 +1,807 @@
 /* Additions for the own screens. Shapes ported from the design live in screens.css. */
+.ledger .wst circle {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.ledger .wst .wst-way {
+  stroke: var(--grey-9);
+}
+.ledger .wst .wst-part {
+  stroke: var(--acc);
+}
+.ledger .wst .wst-all {
+  stroke: var(--green-10);
+}
+.ledger button.pin {
+  padding: 0;
+  z-index: 1;
+}
+.ledger button.pin::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.ledger .fxi.ok .pin,
+.ledger button.pin.ok {
+  background: var(--green-10);
+  border-color: var(--green-10);
+  color: var(--bg);
+}
+.ledger .off {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ledger .edt textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--ctl);
+  border-radius: 10px;
+  background: var(--bg);
+  line-height: 1.55;
+  resize: vertical;
+}
+.ledger .edt textarea:focus {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px var(--acct);
+  outline: none;
+}
+.ledger .edt small {
+  display: block;
+  margin: 0 0 8px;
+}
+.ledger .edt .rw {
+  margin-top: 8px;
+}
+.ledger .rib {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--bg);
+  opacity: 0;
+}
+.ledger .ri.mv .rib {
+  top: auto;
+  bottom: 8px;
+}
+.ledger .ri:hover .rib,
+.ledger .rib:focus-within {
+  opacity: 1;
+}
+.ledger .rib .ib {
+  width: 30px;
+  height: 30px;
+}
+.ledger .skb button.mi {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 13px;
+  border-radius: 7px;
+  min-height: 24px;
+}
+.ledger .skb button.mi:hover {
+  text-decoration: underline;
+}
+.ledger .skb button.mi[aria-pressed="true"] {
+  font-weight: 600;
+}
+.ledger .lgd .own-has {
+  background: var(--acc);
+}
+.ledger .opn td > button.f1 {
+  text-align: left;
+}
+.ledger .fx3 .own-ol {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  list-style: decimal;
+  font-weight: 400;
+}
+.ledger .fx3 .own-ol li {
+  padding: 3px 0;
+  border: 0;
+}
+@media (hover: none), (max-width: 760px) {
+  .ledger .rib {
+    position: static;
+    opacity: 1;
+    margin-top: 4px;
+    background: none;
+  }
+}
+.ledger .gph.one svg {
+  opacity: 0.45;
+}
+.ledger .pnn.dim {
+  opacity: 0.35;
+}
+.ledger .gph .gpl {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13px;
+}
+.ledger .lkl button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  text-align: left;
+}
+.ledger .lkl button:hover {
+  background: var(--hov);
+}
+.ledger .lkl button.on {
+  border-color: var(--acc);
+  background: var(--blue-1);
+}
+.ledger .lkl b,
+.ledger .lkl small {
+  display: block;
+}
+.ledger .abw {
+  margin-top: 12px;
+}
+.ledger .lkt {
+  font-weight: 600;
+}
+.ledger .lkt:hover,
+.ledger .lkt[aria-pressed="true"] {
+  color: var(--acch);
+  text-decoration: underline;
+}
+.ledger .lks {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  text-align: left;
+}
+.ledger .lks:hover {
+  color: var(--acch);
+  text-decoration: underline;
+}
+.ledger .opf {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+.ledger .opf label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.ledger .opf input,
+.ledger .opf select {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--ctl);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.ledger .opf input:focus,
+.ledger .opf select:focus {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px var(--acct);
+  outline: none;
+}
+.ledger .vws [aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--sh);
+}
+.ledger .gw-0 {
+  background: var(--blue-13);
+}
+.ledger .gw-1 {
+  background: var(--blue-15);
+}
+.ledger .gw-4 {
+  background: var(--blue-29);
+}
+.ledger .gw-5 {
+  background: var(--blue-43);
+}
+.ledger .tm.tmf {
+  display: flex;
+  height: 626px;
+  min-width: 0;
+}
+.ledger .tmf .tmq {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 188px;
+}
+.ledger .tmf .tmb {
+  flex: 1 1 0;
+  min-height: 118px;
+  overflow: auto;
+}
+.ledger .tmm {
+  align-self: center;
+  padding: 3px 6px;
+  border-radius: 7px;
+  color: var(--blue-63);
+  font-size: 13px;
+}
+.ledger .tmm:hover {
+  text-decoration: underline;
+}
+.ledger .mkt td button {
+  text-align: left;
+}
+.ledger .mkt [aria-pressed="true"] {
+  color: var(--acch);
+}
+.ledger .trd table {
+  width: 100%;
+  margin: 8px 0;
+  font-size: 13.5px;
+}
+.ledger .trd th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--mute);
+  padding: 4px 0;
+}
+.ledger .trd td {
+  text-align: right;
+  font-weight: 600;
+}
+.ledger .trw {
+  position: relative;
+}
+.ledger .trw input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.ledger .trw:focus-within {
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.ledger .trl {
+  stroke: var(--accl);
+  stroke-width: 1;
+}
+.ledger .trt {
+  margin: 2px 0 8px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.ledger .chb {
+  text-align: left;
+}
+.ledger .chb .nd {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 2px 6px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.ledger .wch {
+  max-height: 300px;
+  overflow: auto;
+}
+.ledger .wch label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 7px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ledger .wch label:hover {
+  background: var(--hov);
+}
+.ledger .cpy {
+  margin: 8px 0 4px;
+  padding: 11px 13px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  line-height: 1.55;
+}
+.ledger .cpy mark {
+  border-radius: 4px;
+  background: var(--acct);
+  color: var(--ink);
+}
+.ledger .cpy small {
+  margin-top: 7px;
+}
+.ledger .opf textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--ctl);
+  border-radius: 9px;
+}
+.ledger .otl button {
+  text-align: left;
+}
+.ledger .otl button:hover {
+  color: var(--acch);
+  text-decoration: underline;
+}
+.ledger .bft {
+  position: relative;
+}
+.ledger .bf [id^="brief-"]:focus {
+  outline: none;
+}
+.ledger .bft .rib {
+  right: -34px;
+  top: 0;
+}
+.ledger .bft:hover .rib {
+  opacity: 1;
+}
+.ledger .bft q {
+  quotes: none;
+}
+.ledger .bf .bft h3 {
+  margin: 4px 0 0;
+  font-size: 25px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.ledger .bf .bfm {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--acct);
+  font-weight: 500;
+}
+.ledger .bf .bfh {
+  margin: 24px 0 0;
+  font-size: 17px;
+}
+.ledger .bfc {
+  margin-top: 20px;
+}
+.ledger .bfn li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+}
+.ledger .bfn li:first-child {
+  border: 0;
+}
+.ledger .lnk {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .ledger .gph .gpl {
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border: 1px solid var(--line2);
+    font-size: 0;
+    justify-content: center;
+  }
+  .ledger .tm.tmf,
+  .ledger .tmf .tmq {
+    display: block;
+    height: auto;
+  }
+  .ledger .tmf .tmb {
+    margin-bottom: 6px;
+  }
+  .ledger .bft .rib {
+    display: block;
+  }
+}
+.ledger .tmf .tmc {
+  white-space: nowrap;
+}
+.ledger .t2.chg th:nth-child(6) {
+  width: 128px;
+}
+.ledger .bfc .trd {
+  max-width: 330px;
+}
+@media (max-width: 760px) {
+  .ledger .tmf .tmb {
+    height: auto;
+    min-height: 0;
+  }
+  .ledger .bft {
+    padding-right: 30px;
+  }
+  .ledger .bf .bft .rib {
+    position: absolute;
+    top: -8px;
+    right: -12px;
+    width: auto;
+    margin: 0;
+  }
+  .ledger .tb1 .vws.s {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* Ask InRoad */
+.ledger .akm .exc + .exc {
+  margin-top: 34px;
+}
+.ledger .akm .meq {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.ledger .akm .meq .me {
+  margin: 0;
+}
+.ledger .akm .meq .me small {
+  display: block;
+  font-size: 12px;
+}
+.ledger .akm .meq .ib {
+  opacity: 0;
+}
+.ledger .akm .meq:hover .ib,
+.ledger .akm .meq .ib:focus-visible {
+  opacity: 1;
+}
+.ledger .akm .mee {
+  margin-left: auto;
+  width: min(560px, 100%);
+}
+.ledger .akm .mee textarea {
+  width: 100%;
+  border: 1px solid var(--accl);
+  border-radius: 13px;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+.ledger .akm .mee .rw {
+  margin-top: 8px;
+}
+.ledger .anp .rl {
+  display: block;
+}
+.ledger .anp .rl + .rl {
+  margin-top: 8px;
+}
+.ledger .an2.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ledger .an2 .skb > li {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+}
+.ledger .an2 .skb {
+  list-style: none;
+}
+.ledger .an2.one .skb > li {
+  grid-template-columns: 190px minmax(0, 1fr) 20px;
+}
+.ledger .an2 .bxs,
+.ledger .an2 .atw {
+  min-width: 0;
+  overflow-x: auto;
+}
+.ledger .atb table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ledger .atb th,
+.ledger .atb td {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px 14px 9px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+}
+.ledger .atb th {
+  border: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.ledger .ans > .sk {
+  display: block;
+}
+.ledger .ans .w84 {
+  width: 84%;
+}
+.ledger .ans .w62 {
+  width: 62%;
+}
+.ledger .ans > .rw {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.ledger .anf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.ledger .anf .ck {
+  padding: 3px 10px;
+}
+.ledger .chr {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border-radius: 9px;
+}
+.ledger .chr:hover {
+  background: var(--hov);
+}
+.ledger .chr.on {
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line2),
+    var(--sh);
+  font-weight: 600;
+}
+.ledger .chr .cho {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  text-align: left;
+  line-height: 1.35;
+}
+.ledger .chr .cho small {
+  display: block;
+}
+.ledger .chr .chm0 {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  opacity: 0;
+  padding: 9px 8px;
+  color: var(--mute);
+}
+.ledger .ny2 .lnk b {
+  display: inline;
+}
+.ledger .chr:hover .chm0,
+.ledger .chr .chm0:focus-visible {
+  opacity: 1;
+  background: var(--bg);
+  border-radius: 9px;
+}
+.ledger .chn {
+  border: 1px solid var(--accl);
+  border-radius: 9px;
+  padding: 9px 10px;
+  font: inherit;
+  width: 100%;
+}
+.ledger .che {
+  padding: 8px 10px;
+}
+.ledger .b.pst {
+  display: none;
+}
+.ledger .ak0 h2.big {
+  margin: 0;
+}
+@media (max-width: 1040px) {
+  .ledger .akl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger .b.pst {
+    display: inline-flex;
+  }
+  .ledger .akl.past .chs {
+    display: flex;
+    border: 0;
+  }
+  .ledger .akl.past .akc,
+  .ledger .akl.past .ak0 {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .ledger .ak0 {
+    padding: 24px 16px;
+  }
+  .ledger .exc {
+    scroll-margin-top: 76px;
+  }
+  .ledger .akf {
+    position: fixed;
+    inset: auto 0 66px;
+    z-index: 6;
+    padding: 8px 12px 14px;
+    background: var(--bg);
+  }
+  .ledger .akm {
+    padding-bottom: 96px;
+  }
+  .ledger .akm .meq .ib,
+  .ledger .chr .chm0 {
+    opacity: 1;
+  }
+  .ledger .an2.one .skb > li {
+    grid-template-columns: 122px minmax(0, 1fr) 20px;
+  }
+  .ledger .anf {
+    margin-left: 0;
+  }
+}
+
+/* Quick actions and search */
+.ledger .cmr {
+  text-align: left;
+}
+.ledger .cmr mark,
+.ledger .cmr mark * {
+  background: var(--blue-39);
+  color: var(--acch);
+  border-radius: 5px;
+  padding: 1px 3px;
+  margin: 0 -1px;
+}
+.ledger .cmr small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger .cmi {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  background: var(--bg);
+}
+.ledger .cmf {
+  position: sticky;
+  bottom: -8px;
+  background: var(--bg);
+}
+.ledger .cmx {
+  display: none;
+}
+.ledger .cmg {
+  margin: 6px 12px 4px;
+  font-size: 13px;
+  color: var(--mute);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Voice */
+.ledger button.orb {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.ledger button.orb:not(.lis) i {
+  animation: none;
+  opacity: 0.45;
+}
+.ledger .vme {
+  min-height: 31px;
+}
+.ledger .vme.try {
+  color: var(--mute);
+}
+.ledger .vty {
+  width: 460px;
+  max-width: 100%;
+  margin-top: 22px;
+  background: var(--bg);
+}
+
+.ledger .vcx header .sp,
+.ledger .trc .sp {
+  flex: 1;
+}
+
+/* Tour */
+.ledger .trb {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+}
+
+@media (max-width: 720px) {
+  .ledger .cmdk {
+    top: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+  .ledger .cmf {
+    display: none;
+  }
+  .ledger .cmx {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    color: var(--mute);
+  }
+  .ledger .cmr {
+    flex-wrap: wrap;
+    min-height: 48px;
+  }
+  .ledger .cmr b {
+    white-space: normal;
+    flex: 1;
+  }
+  .ledger .cmr small {
+    flex-basis: 100%;
+    margin: -8px 0 0 45px;
+    text-align: left;
+  }
+  .ledger .vcx footer {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 14px;
+  }
+  .ledger .vcd {
+    min-width: 0;
+    width: 100%;
+    text-align: left;
+  }
+  .ledger .tab5 a {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--mute);
+    padding: 6px 0;
+    border-radius: 10px;
+    min-height: 48px;
+  }
+  .ledger .tab5 a.on {
+    color: var(--acc);
+  }
+}
+
+/* Undo stays clear of the buttons under the ball. */
+.ledger:has(.vcx) .tst {
+  top: 16px;
+  bottom: auto;
+}
