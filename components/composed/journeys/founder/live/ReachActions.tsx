@@ -14,7 +14,6 @@ import type { FounderContact } from "@/lib/api-client/client";
 import { reachFor, type ReachAction } from "@/lib/founder/outreach";
 import { webLink } from "@/lib/founder/customers";
 
-import { AddEmail } from "./AddEmail";
 import { DidYouSend } from "./DidYouSend";
 
 const COPY_LABEL: Record<"copy_open_contact" | "copy_open_page" | "copy", string> = {
@@ -26,11 +25,9 @@ const COPY_LABEL: Record<"copy_open_contact" | "copy_open_page" | "copy", string
 /** The buttons under a founder's message: they depend on how we can reach the customer. */
 export function ReachActions({
   contact,
-  goalId,
   context,
 }: {
   contact: FounderContact;
-  goalId: string;
   context: EditorContext;
 }) {
   const reach = reachFor(contact);
@@ -69,8 +66,6 @@ export function ReachActions({
 
   return (
     <div className="space-y-4">
-      {!contact.email ? <AddEmail goalId={goalId} personId={contact.person_id} /> : null}
-
       {reach.kind === "email" && !sent ? (
         <div className="space-y-3">
           <EmailStatusBadge status={contact.email_status} />

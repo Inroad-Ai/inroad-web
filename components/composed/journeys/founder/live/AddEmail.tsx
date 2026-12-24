@@ -28,7 +28,7 @@ export function AddEmail({ goalId, personId }: { goalId: string; personId: strin
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-ink-muted">We found no email. Add one if you know it.</p>
+      <p className="text-sm text-ink-muted">Add their address if you know it.</p>
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Email address" htmlFor="founder-add-email">
           <Input

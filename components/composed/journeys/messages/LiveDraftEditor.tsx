@@ -50,6 +50,7 @@ export function LiveDraftEditor({
   autoWrite = false,
   actions,
   below,
+  underRecipient,
 }: {
   personId: string;
   compact?: boolean;
@@ -61,6 +62,8 @@ export function LiveDraftEditor({
   actions?: (context: EditorContext) => ReactNode;
   /** Shown under the message. */
   below?: ReactNode;
+  /** Shown under the "To" line, above the subject, such as a box to add their address. */
+  underRecipient?: ReactNode;
 }) {
   const people = usePeople();
   const review = useLiveReview();
@@ -159,6 +162,7 @@ export function LiveDraftEditor({
             </span>
           )}
         </div>
+        {underRecipient}
         {error ? (
           <Notice tone="error" boxed>
             {error}

@@ -8,6 +8,7 @@ import type { FounderContact } from "@/lib/api-client/client";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { useGoals } from "@/lib/workspace/goals";
 
+import { AddEmail } from "./AddEmail";
 import { MessageUses } from "./MessageUses";
 import { ReachActions } from "./ReachActions";
 
@@ -52,8 +53,11 @@ export function FounderDraftEditor({
       compact={compact}
       recipient={recipientOf(contact)}
       autoWrite
+      underRecipient={
+        contact.email ? null : <AddEmail goalId={goalId} personId={contact.person_id} />
+      }
       below={<MessageUses contact={contact} />}
-      actions={(context) => <ReachActions contact={contact} goalId={goalId} context={context} />}
+      actions={(context) => <ReachActions contact={contact} context={context} />}
     />
   );
 }
