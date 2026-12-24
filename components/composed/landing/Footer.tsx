@@ -11,8 +11,8 @@ const PRODUCT_LINKS = [
 ] as const;
 
 const ACCOUNT_LINKS = [
-  { label: "Create account", href: "/signup" },
-  { label: "Log in", href: "/login" },
+  { label: "Start free", href: "/signup" },
+  { label: "Sign in", href: "/login" },
 ] as const;
 
 const LINK_CLASS =

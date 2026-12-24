@@ -134,9 +134,12 @@ export interface Person {
   /** Only set after the user's own lookup. */
   email?: {
     address: string;
-    trust: "Verified" | "Likely" | "Unverified";
-    provider: string;
-    readDaysAgo: number;
+    /** The API's email status, kept as is so every surface reads it the same way. */
+    status: string;
+    /** Null when the provider was not recorded. */
+    provider: string | null;
+    /** Null when the address was never checked; left out when the source does not say. */
+    checkedAt?: string | null;
   };
   goals?: string[];
   /** Where this person sits relative to their company, for ordering. */

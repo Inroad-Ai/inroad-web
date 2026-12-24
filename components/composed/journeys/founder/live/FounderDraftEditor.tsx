@@ -11,11 +11,6 @@ import { useGoals } from "@/lib/workspace/goals";
 import { MessageUses } from "./MessageUses";
 import { ReachActions } from "./ReachActions";
 
-const TRUST: Record<string, "Verified" | "Likely" | "Unverified"> = {
-  verified: "Verified",
-  published: "Likely",
-};
-
 export function recipientOf(contact: FounderContact): Recipient {
   return {
     id: contact.person_id,
@@ -26,9 +21,8 @@ export function recipientOf(contact: FounderContact): Recipient {
     email: contact.email
       ? {
           address: contact.email,
-          trust: TRUST[contact.email_status ?? ""] ?? "Unverified",
-          provider: "",
-          readDaysAgo: 0,
+          status: contact.email_status ?? "unknown",
+          provider: null,
         }
       : undefined,
   };

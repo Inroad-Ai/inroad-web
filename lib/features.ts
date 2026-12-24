@@ -7,6 +7,9 @@ export const FEATURES = {
   // Live through inroad-agents' Resume Tailor (/api/companies/{id}/tailor).
   tailor: true,
   prep: false,
+  /** The short adaptive conversation in onboarding. The server flag INROAD_INTAKE_ENABLED
+   * decides whether it answers; when it does not, the two fixed questions show. */
+  intake: true,
   /** The optional helper step after the path. It has no backend yet. */
   helperStep: false,
 } as const;

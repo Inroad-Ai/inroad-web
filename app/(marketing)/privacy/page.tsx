@@ -5,7 +5,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
+  title: "Privacy Policy - Inroad",
   description: "What Inroad collects, why, who it is shared with, and how to have it deleted.",
 };
 
@@ -29,12 +29,13 @@ const SECTIONS: readonly LegalSection[] = [
   },
   {
     id: "what-we-collect",
-    title: "What we collect",
+    title: "What we collect from you",
     body: (
       <ul>
         <li>
-          <strong>Your account:</strong> your name, email address and password. The password is
-          stored only as a one-way hash, never in a form anyone can read.
+          <strong>Your account:</strong> your name, email address and either a password or your
+          Google sign-in. The password is stored only as a one-way hash, never in a form anyone can
+          read.
         </li>
         <li>
           <strong>Your profile:</strong> what you enter during onboarding or on your profile, such
@@ -42,23 +43,71 @@ const SECTIONS: readonly LegalSection[] = [
           skills, the roles you are looking for and how you want to work.
         </li>
         <li>
+          <strong>Your goals and your product:</strong> what you tell us you want, and for founders
+          the product, its website and the customers, investors or partners you want to reach.
+        </li>
+        <li>
           <strong>Your resume:</strong> if you upload one, we read it once to fill in your profile.
-          The file and its raw text are not stored; only the profile fields you keep are.
+          The file is not stored; only the profile fields you keep are.
         </li>
         <li>
-          <strong>What you do in Inroad:</strong> the companies you research and save, contacts,
-          notes, pipeline stages, job match runs and outreach drafts.
+          <strong>What you do in Inroad:</strong> the companies and people you research and save,
+          notes, pipeline stages, ratings, match runs, outreach drafts, your edits to them, and a
+          record of what was sent and whether it was answered or bounced.
         </li>
         <li>
-          <strong>Connected accounts:</strong> if you connect Gmail, Apollo or Hunter, the access
-          token or API key you give us, stored encrypted.
+          <strong>Your lists and offers:</strong> your do-not-contact list, and if you write one,
+          what you can help others with.
+        </li>
+        <li>
+          <strong>Connected accounts:</strong> if you connect Gmail, Apollo, Hunter or Prospeo, or
+          your own language model key, the access token or key you give us, stored encrypted.
         </li>
         <li>
           <strong>Your browser:</strong> two sign-in cookies that keep you logged in, and browser
-          storage for your theme choice and an unfinished onboarding form. We use no analytics,
-          advertising or tracking tools.
+          storage for your theme choice, the path you picked on the home page and an unfinished
+          onboarding form. We use no analytics, advertising or tracking tools.
         </li>
       </ul>
+    ),
+  },
+  {
+    id: "other-people",
+    title: "Information about other people",
+    body: (
+      <>
+        <p>
+          To help you write to someone, Inroad keeps information about people who are not Inroad
+          users: their name, job title, employer, the public page it came from, and a work email
+          address if one is found.
+        </p>
+        <ul>
+          <li>
+            <strong>Where it comes from:</strong> a company&apos;s own public website, public job
+            boards, news and open data such as public hiring threads, or a lookup service you
+            connect with your own key. We do not read LinkedIn profiles. An email address may be
+            published on a company page, returned by a lookup service, or inferred from a
+            company&apos;s address pattern, and each one is labelled with how it was found and how
+            sure we are.
+          </li>
+          <li>
+            <strong>What we do with it:</strong> show it to you with its source, and use public
+            facts about the person to draft a message you review. People found for you are saved to
+            your account and are not shared with other Inroad users.
+          </li>
+          <li>
+            <strong>How long:</strong> public observations are kept for a limited time, currently
+            about 90 days, and then refreshed or dropped. People you save stay in your account until
+            you remove them or your account is deleted.
+          </li>
+          <li>
+            <strong>If you are one of these people:</strong> write to {mail} and we will remove what
+            we hold and stop collecting it. We keep only a one-way fingerprint so that you are not
+            collected again. If you received a message sent with Inroad, you can also reply to the
+            sender, who controls their own mailbox.
+          </li>
+        </ul>
+      </>
     ),
   },
   {
@@ -68,36 +117,43 @@ const SECTIONS: readonly LegalSection[] = [
       <>
         <ul>
           <li>To run your account: sign-in, email verification and password reset.</li>
-          <li>To find companies that fit your profile and rank them for you.</li>
-          <li>To research companies and keep the results you save.</li>
-          <li>To draft outreach for you, and to send it only when you choose to.</li>
+          <li>
+            To find companies, customers, investors, industries and people that fit your goal, and
+            rank them for you.
+          </li>
+          <li>To research them and keep the results you save.</li>
+          <li>
+            To draft outreach for you, and to send it only as you have chosen: with your approval,
+            or automatically if you turned that on.
+          </li>
+          <li>To learn from your ratings and edits, if you rate or edit.</li>
           <li>To keep the service secure and fix problems.</li>
         </ul>
-        <p>We do not sell your information and we do not use it for advertising.</p>
+        <p>We do not sell information and we do not use it for advertising.</p>
       </>
     ),
   },
   {
     id: "company-research",
-    title: "Company research and public information",
+    title: "Public research",
     body: (
       <>
         <p>
           When you research a company, Inroad reads that company&apos;s own public website, its
           public job board and its own news or press pages, and may use a web search provider and an
-          AI model to pull out facts with the quote they came from. These results are about the
-          company, not about you, so they are shared between everyone who researches the same
-          company and are not linked to who asked.
+          AI model to pull out facts with the quote they came from. Facts about a company are not
+          about you, so they are shared between everyone who researches the same company and are not
+          linked to who asked.
         </p>
         <p>
-          To find companies for you, Inroad sends our research service only the roles you are
-          looking for, a few general skills, your city and whether you want remote work. Your name,
-          email, resume, profile text and saved companies are never sent.
+          To find companies for you, Inroad sends our research service only what the search needs,
+          such as the roles, industry or kind of company you are after, a few general skills, your
+          city and whether you want remote work. Your name, email, resume, profile text and saved
+          companies are never sent.
         </p>
         <p>
-          Our crawler identifies itself and follows each site&apos;s robots.txt. If you are named on
-          a company&apos;s own website and want Inroad to stop listing you, write to {mail} and we
-          will exclude you.
+          Our crawler identifies itself as InroadSourcingBot and follows each site&apos;s
+          robots.txt. A site owner who wants it to stop can say so in robots.txt or write to {mail}.
         </p>
       </>
     ),
@@ -114,24 +170,34 @@ const SECTIONS: readonly LegalSection[] = [
         <ul>
           <li>
             <strong>AI model providers</strong> (such as Google Gemini, Anthropic, OpenAI, Groq or
-            ModelScope, depending on configuration): your resume text when you upload one, your
-            profile and the company details when you ask for an outreach draft, and public web pages
-            during company research.
+            ModelScope, depending on configuration, or your own key if you add one): your resume
+            text when you upload one, your profile and public facts about the company and person
+            when you ask for an outreach draft, what you tell us during onboarding, and public web
+            pages during research.
           </li>
           <li>
             <strong>Olostep</strong>, a web search and page rendering service: search queries and
-            public page addresses for company research and matching. It receives none of your
-            personal details.
+            public page addresses for research and matching. It receives none of your personal
+            details.
           </li>
           <li>
-            <strong>Google:</strong> our own Gmail account sends verification and password reset
-            emails to you. If you connect Gmail, Inroad can create drafts and send the messages you
-            approve from your account. It cannot read your existing mail.
+            <strong>Google:</strong> if you sign in with Google, it tells us your verified email and
+            name. Our own Gmail account sends verification and password reset emails to you. If you
+            connect Gmail, Inroad can create drafts and send the messages you approve from your
+            account, and read message headers, not message bodies, to see replies and bounces.
           </li>
           <li>
-            <strong>Apollo and Hunter:</strong> only if you connect them with your own key, to look
-            up contact details for people at companies you research. Those requests run on your
-            account with them.
+            <strong>Apollo, Hunter and Prospeo:</strong> only if you connect them with your own key,
+            to look up work email addresses. They receive a person&apos;s name and company, and the
+            requests run on your account with them.
+          </li>
+          <li>
+            <strong>Gravatar and GitHub:</strong> at sign-up, an optional lookup can pre-fill your
+            profile from your verified email. You see what was found and confirm it before it is
+            saved.
+          </li>
+          <li>
+            <strong>Other Inroad users:</strong> only the helper offer you choose to make visible.
           </li>
           <li>
             <strong>Hosting:</strong> the providers that host our website, servers and database.
@@ -147,9 +213,10 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         We keep your information while your account exists. When you ask us to delete your account,
-        we delete your account, profile, saved companies, contacts, notes, drafts and connected
-        account credentials within 30 days. Public company research is not personal to you and may
-        be kept.
+        we delete your account, profile, goals, saved companies and people, notes, drafts, send
+        records and connected account credentials within 30 days. Public company research is not
+        personal to you and may be kept. Verification links last 24 hours, password reset links one
+        hour, and sign-in sessions up to 7 days.
       </p>
     ),
   },
@@ -169,11 +236,20 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Your choices and rights",
     body: (
       <ul>
-        <li>You can see and edit your profile at any time in the app.</li>
+        <li>You can see and edit your profile, goals and drafts at any time in the app.</li>
         <li>
-          You can disconnect Gmail, Apollo or Hunter at any time under Integrations, and revoke
-          Gmail access from your Google account settings.
+          Nothing is sent unless you approve it or turn on automatic sending, which you can switch
+          back to manual at any time in settings.
         </li>
+        <li>
+          You can add addresses or whole domains to your do-not-contact list, and Inroad will not
+          email them from any of your goals.
+        </li>
+        <li>
+          You can disconnect Gmail, Apollo, Hunter or Prospeo at any time under Integrations, which
+          deletes the stored credential, and revoke Gmail access from your Google account settings.
+        </li>
+        <li>You can clear what Inroad learned from your ratings and edits in settings.</li>
         <li>
           You can ask for a copy of your information, a correction, or deletion of your account by
           writing to {mail}. We will answer within 30 days.
@@ -186,8 +262,8 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Children",
     body: (
       <p>
-        Inroad is for people looking for work and is not meant for anyone under 18. We do not
-        knowingly collect information from children.
+        Inroad is not meant for anyone under 18. We do not knowingly collect information from
+        children.
       </p>
     ),
   },
@@ -229,9 +305,11 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       intro={
         <p>
-          Inroad helps you find companies, research them and write to someone who can hire you. To
-          do that it needs some information about you. This page explains what we collect, why, who
-          sees it, and how to have it removed, in plain words.
+          Inroad helps you find a job, customers, an industry to learn about or people to meet. It
+          researches companies and people from public sources and helps you write to them. To do
+          that it needs some information about you, and it keeps some about the people you might
+          write to. This page explains what we collect, why, who sees it, and how to have it
+          removed, in plain words.
         </p>
       }
       sections={SECTIONS}

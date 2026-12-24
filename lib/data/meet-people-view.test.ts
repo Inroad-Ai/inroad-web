@@ -293,6 +293,7 @@ describe("topPeople and wayIn", () => {
       kind: "email",
       value: "a@b.io",
       status: "verified",
+      provider: null,
     });
     expect(wayIn(person("A B", { links: { linkedin: "https://linkedin.com/in/ab" } }))).toEqual({
       kind: "profile",

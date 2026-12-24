@@ -31,6 +31,7 @@ import type {
 } from "./pending-paths";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
+import type { IntakeTurn } from "@/lib/onboarding/types";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
@@ -1483,6 +1484,20 @@ export async function understandOnboarding(
 ): Promise<UnderstandResult> {
   const result = await client.POST("/api/onboarding/understand", {
     body: { about, goal },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+/** One answer in the short onboarding conversation. `fallback` in the reply means the
+ * server wants the two fixed questions instead; it is never an error. */
+export async function intakeTurn(
+  body: components["schemas"]["IntakeTurnIn"],
+  accessToken: string,
+): Promise<IntakeTurn> {
+  const result = await client.POST("/api/onboarding/intake/turn", {
+    body,
     headers: authHeaders(accessToken),
   });
 
