@@ -1,0 +1,103 @@
+import { workStore } from "./work";
+import type { Work } from "./work";
+import { draftFor } from "./drafts";
+import { addDraft } from "./own-work";
+import type { Item } from "./types";
+
+export interface LinkTopic {
+  name: string;
+  x: number;
+  y: number;
+}
+export interface LinkPerson {
+  name: string;
+  x: number;
+  y: number;
+  topic: string;
+}
+
+export const LINK_TOPICS: LinkTopic[] = [
+  { name: "Same problem", x: 70, y: 35 },
+  { name: "You can help", x: 52, y: 70 },
+  { name: "Karachi", x: 28, y: 60 },
+  { name: "Same event", x: 25, y: 38 },
+  { name: "Same school", x: 33, y: 24 },
+  { name: "Data quality", x: 49, y: 26 },
+];
+
+const PLACES: LinkPerson[] = [
+  { name: "Daniel Osei", x: 79, y: 14, topic: "Same problem" },
+  { name: "Rafael Lima", x: 93, y: 34, topic: "Same problem" },
+  { name: "Ines Calder", x: 91, y: 58, topic: "Same problem" },
+  { name: "Mei Tanaka", x: 74, y: 84, topic: "You can help" },
+  { name: "Amara Obi", x: 50, y: 91, topic: "You can help" },
+  { name: "Grace Lin", x: 27, y: 90, topic: "You can help" },
+  { name: "Hana Yousaf", x: 9, y: 68, topic: "Karachi" },
+  { name: "Leila Farouk", x: 7, y: 38, topic: "Same event" },
+  { name: "Sofia Marin", x: 14, y: 14, topic: "Same school" },
+  { name: "Yusuf Demir", x: 38, y: 8, topic: "Data quality" },
+  { name: "Jonas Weber", x: 60, y: 7, topic: "Data quality" },
+];
+const FREE = [
+  { x: 91, y: 78 },
+  { x: 8, y: 88 },
+];
+
+/** Puts the people on the picture. Whoever has no room is named in the list only. */
+export function placePeople(items: Item[]): { shown: LinkPerson[]; more: Item[] } {
+  const known = PLACES.filter((place) => items.some((item) => item.name === place.name));
+  const rest = items.filter((item) => !PLACES.some((place) => place.name === item.name));
+  const free = [...FREE];
+  const more: Item[] = [];
+  const added = rest.flatMap((item) => {
+    const topic = LINK_TOPICS.find((entry) => entry.name === item.fit);
+    const spot = topic ? free.shift() : undefined;
+    if (!topic || !spot) {
+      more.push(item);
+      return [];
+    }
+    return [{ name: item.name, ...spot, topic: topic.name }];
+  });
+  return { shown: [...known, ...added], more };
+}
+
+export const topicOf = (item: Item, shown: LinkPerson[]) =>
+  shown.find((person) => person.name === item.name)?.topic ?? item.fit;
+
+export interface PersonStep {
+  label: string;
+  icon: string;
+  page: "reply" | "prep" | "write";
+  messageId?: string;
+}
+
+/** The one thing to do next with a person. */
+export function personStep(work: Work, item: Item): PersonStep {
+  if (item.stage === "Answered") return { label: "Read the answer", icon: "chat", page: "reply" };
+  if (item.stage === "Call booked")
+    return { label: "Prepare the call", icon: "cal2", page: "prep" };
+  const message = work.messages.find((entry) => entry.about === item.name);
+  if (message) {
+    return { label: "Read the message", icon: "mail", page: "write", messageId: message.id };
+  }
+  return { label: "Write a message", icon: "edit", page: "write" };
+}
+
+/** Writes a first message to someone and returns its id. */
+export function writeTo(item: Item): string {
+  const waiting = workStore("meet")
+    .get()
+    .messages.find((entry) => entry.about === item.name);
+  if (waiting) return waiting.id;
+  const id = `to-${item.id}`;
+  const draft = draftFor("meet", { name: item.name, sub: item.why });
+  addDraft("meet", { id, about: item.name, why: item.why, draft });
+  return id;
+}
+
+export function bestWay(item: Item): string {
+  if (item.stage === "Met") return "You have met. A short thank you keeps the door open.";
+  return item.sure === "Says so"
+    ? "They say in public that they are happy to talk."
+    : "We found no sign that they like messages. Keep it short.";
+}

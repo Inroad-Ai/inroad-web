@@ -546,7 +546,7 @@ export const data: PipelineData = {
   views: [
     {
       name: "You watch",
-      count: 6,
+      count: 7,
     },
     {
       name: "New this year",

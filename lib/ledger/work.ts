@@ -14,6 +14,7 @@ import {
 } from "./schemas";
 import { PIPELINE_KEYS } from "./types";
 import type { HistoryEntry, Item, PipelineKey } from "./types";
+import { cardIn } from "./work-cards";
 
 const messageSchema = z.object({
   id: z.string(),
@@ -113,10 +114,14 @@ export function moveCard(work: Work, cardId: string, columnId: string, at = 0): 
   const board = work.board.map((column) => {
     const cards = column.cards.filter((entry) => entry.id !== cardId);
     if (column.id !== columnId) return { ...column, cards };
-    return { ...column, cards: [...cards.slice(0, at), card, ...cards.slice(at)] };
+    const placed = cards.length < column.cards.length ? card : cardIn(card, columnId);
+    return { ...column, cards: [...cards.slice(0, at), placed, ...cards.slice(at)] };
   });
   return { ...work, board };
 }
+
+/** A thank you to a customer must not put that customer back to "Sent". */
+const NOT_SENT_YET = ["New", "Written", "Ready"];
 
 export function sendMessage(pipeline: PipelineKey, id: string, sendAt = ""): () => void {
   return changeWork(pipeline, (work) => {
@@ -131,8 +136,11 @@ export function sendMessage(pipeline: PipelineKey, id: string, sendAt = ""): () 
     if (sendAt) return log(next, `You planned the message to ${message.draft.to}`, sendAt);
     const target = work.board[1]?.id;
     const moved = target ? moveCard(next, id, target) : next;
+    const first = work.items.some(
+      (item) => item.name === message.about && NOT_SENT_YET.includes(item.stage ?? ""),
+    );
     return log(
-      setStage(moved, message.about, "Sent"),
+      first ? setStage(moved, message.about, "Sent") : moved,
       `You sent the message to ${message.draft.to}`,
       message.about,
     );
@@ -142,7 +150,13 @@ export function sendMessage(pipeline: PipelineKey, id: string, sendAt = ""): () 
 export function addItem(pipeline: PipelineKey, item: Omit<Item, "index">): () => void {
   return changeWork(pipeline, (work) =>
     log(
-      { ...work, items: [{ ...item, index: work.items.length }, ...work.items] },
+      {
+        ...work,
+        items: [
+          { ...item, index: Math.max(-1, ...work.items.map((entry) => entry.index)) + 1 },
+          ...work.items,
+        ],
+      },
       `You added ${item.name}`,
       item.why,
     ),
