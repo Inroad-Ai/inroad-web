@@ -1,0 +1,116 @@
+"use client";
+
+import { STATES } from "@/lib/ledger/data";
+import { couldRead } from "@/lib/ledger/setup-view";
+import type { PipelineKey } from "@/lib/ledger/types";
+
+import { Bone } from "../../ui/Bone";
+
+import { CheckLines } from "./CheckLines";
+import type { CheckLine } from "./CheckLines";
+import { MapCounts } from "./MapCounts";
+import { Switches } from "./Switches";
+import type { Live } from "./use-live";
+
+const LEFT: Record<
+  Exclude<PipelineKey, "map">,
+  { title: string; from: number; lines: CheckLine[] }
+> = {
+  find: {
+    title: "Your website, as a buyer sees it",
+    from: 1,
+    lines: [
+      { text: "The first line says what you do", at: 1 },
+      { text: "The price is easy to find", at: 2 },
+      { text: "No customer is named. Buyers look for one", at: 2.8, weak: true },
+    ],
+  },
+  job: {
+    title: "What you can show",
+    from: 1.4,
+    lines: [
+      { text: "Clinic booking app, team of three", at: 1.4 },
+      { text: "Two rounds of user tests", at: 2.2 },
+      { text: "No portfolio link. One of the 7 jobs asks for it", at: 3, weak: true },
+    ],
+  },
+  meet: {
+    title: "What you bring to the talk",
+    from: 1.6,
+    lines: [
+      { text: "Five years of sensor data", at: 1.6 },
+      { text: "You built a cleaning pipeline before", at: 3 },
+    ],
+  },
+};
+const RIGHT = {
+  find: {
+    title: "Who buys it",
+    names: ["Support teams with AI agents", "AI consultants", "Banks and insurers"],
+    hint: "Tap one to leave it out. The list below changes right away.",
+  },
+  job: {
+    title: "Also fine for you?",
+    names: ["Remote", "Part time", "Brand design"],
+    hint: "Tap one to leave it out. The list below changes right away.",
+  },
+  meet: {
+    title: "Why do you want to meet them?",
+    names: STATES.meet.noSite.choices,
+    hint: "We guessed. Your answer changes who we pick and how the message sounds.",
+  },
+};
+const CHOICES_AT = { find: 1.6, job: 1.4, meet: 1.6 };
+
+/** What we learnt about the person, next to the one choice that matters most. */
+export function LiveExtra({ live }: { live: Live }) {
+  const { pipeline, run, kind, at } = live;
+  if (pipeline === "map") return <MapCounts live={live} />;
+  const left = LEFT[pipeline];
+  const right = RIGHT[pipeline];
+  if (at < left.from || (pipeline === "find" && kind === "slow")) return null;
+  const read = pipeline === "meet" || couldRead(pipeline, run);
+  const toggle = (index: number) =>
+    live.patch({
+      off: run.off.includes(index)
+        ? run.off.filter((entry) => entry !== index)
+        : [...run.off, index],
+    });
+  return (
+    <section className="bxs rp">
+      {read ? (
+        <div>
+          <h2>{left.title}</h2>
+          <CheckLines lines={left.lines} at={at} />
+        </div>
+      ) : null}
+      <div className="who">
+        <h2>{right.title}</h2>
+        {at >= CHOICES_AT[pipeline] ? (
+          <>
+            {pipeline === "meet" ? (
+              <Switches
+                names={right.names}
+                isOn={(index) => run.why === index}
+                onPress={(why) => (why === run.why ? undefined : live.patch({ why }))}
+              />
+            ) : (
+              <Switches
+                several
+                names={right.names}
+                isOn={(index) => !run.off.includes(index)}
+                onPress={toggle}
+              />
+            )}
+            <small>{right.hint}</small>
+          </>
+        ) : (
+          <>
+            <Bone width="80%" />
+            <Bone width="55%" />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
