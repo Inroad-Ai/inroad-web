@@ -14,9 +14,15 @@ export interface IntakeEnding {
   options: { journey: string; label: string; reason: string }[];
 }
 
+export interface IntakeQuestion {
+  asks: string;
+  text: string;
+  choices: string[];
+}
+
 export type IntakeView =
   | { kind: "fallback" }
-  | { kind: "question"; question: { asks: string; text: string; choices: string[] } }
+  | { kind: "question"; question: IntakeQuestion }
   | { kind: "ending"; ending: IntakeEnding };
 
 const BASIS_LABELS: Record<Basis, string> = {
@@ -41,6 +47,7 @@ export function placeholderFor(asks: string | null): string {
   return (asks && PLACEHOLDERS[asks]) || OPENING_PLACEHOLDER;
 }
 
+export const MAX_ANSWER = 1200;
 export const MAX_ABOUT = 4000;
 export const MAX_GOAL = 2000;
 /** The goal becomes the goal's title, which the API keeps short. */
@@ -109,9 +116,54 @@ function cut(text: string, max: number): string {
   return (space > max * 0.6 ? head.slice(0, space) : head).trim();
 }
 
+type CardSlots = Record<string, { value: string; basis: Basis }>;
+
+/** The conversation so far: what is pending or how it ended, the card, and every answer. */
+export interface IntakeTalk {
+  question: IntakeQuestion | null;
+  ending: IntakeEnding | null;
+  slots: CardSlots;
+  answers: string[];
+}
+
+export const NO_TALK: IntakeTalk = { question: null, ending: null, slots: {}, answers: [] };
+
+export function talkFromDraft(draft: {
+  intake?: { slots?: CardSlots } | null;
+  intake_question?: { asks: string; text: string; choices?: string[] } | null;
+  intake_result?: Parameters<typeof endingOf>[0] | null;
+  intake_answers?: string[];
+}): IntakeTalk {
+  const question = draft.intake_question;
+  return {
+    question: question
+      ? { asks: question.asks, text: question.text, choices: question.choices ?? [] }
+      : null,
+    ending: draft.intake_result ? endingOf(draft.intake_result) : null,
+    slots: draft.intake?.slots ?? {},
+    answers: draft.intake_answers ?? [],
+  };
+}
+
+/** The conversation after one more turn. `restart` means the person rewrote what they said. */
+export function talkAfter(
+  talk: IntakeTalk,
+  said: string,
+  turn: IntakeTurn,
+  view: Exclude<IntakeView, { kind: "fallback" }>,
+  restart: boolean,
+): IntakeTalk {
+  return {
+    question: view.kind === "question" ? view.question : null,
+    ending: view.kind === "ending" ? view.ending : null,
+    slots: turn.card?.slots ?? (restart ? {} : talk.slots),
+    answers: restart ? [said] : [...talk.answers, said],
+  };
+}
+
 /** The two texts the rest of onboarding reads: what the person wrote, in their own
- * words, and what they want in a short line. After a reload the answers are gone, so the
- * card's values stand in. */
+ * words, and what they want in a short line. With no answers kept, the card's values
+ * stand in. */
 export function textFromConversation(
   answers: string[],
   slots: Record<string, { value: string }> | undefined,
@@ -178,8 +230,6 @@ export function foundFacts(
     }));
 }
 
-type CardSlots = Record<string, { value: string; basis: Basis }>;
-
 const CARD_ROWS: { slot: string; label: string; group: "about" | "goal" }[] = [
   { slot: "situation", label: "What you do", group: "about" },
   { slot: "field", label: "Field", group: "about" },
@@ -187,6 +237,14 @@ const CARD_ROWS: { slot: string; label: string; group: "about" | "goal" }[] = [
   { slot: "goal", label: "Looking for", group: "goal" },
   { slot: "constraints", label: "Also", group: "goal" },
 ];
+
+/** Lower case words only, so "AI" matches the word "AI" and not the middle of "Chairman". */
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}+#]+/u)
+    .filter(Boolean)
+    .join(" ");
 
 /** What the conversation learned goes first, in the person's own terms. The reader's own
  * rows follow, except where the card already says the same thing. */
@@ -205,10 +263,11 @@ export function understandingWithCard(
   if (slots.place?.value.trim()) covered.add("Location");
   if (slots.goal?.value.trim()) covered.add("Looking for");
   if (slots.situation?.value.trim()) covered.add("Role");
-  const said = Object.values(slots).map((slot) => slot.value.trim().toLowerCase());
+  const said = Object.values(slots).map((slot) => words(slot.value));
+  const within = (part: string, whole: string) => ` ${whole} `.includes(` ${part} `);
   const repeats = (value: string) => {
-    const v = value.trim().toLowerCase();
-    return said.some((s) => s === v || (v.length > 3 && (s.includes(v) || v.includes(s))));
+    const v = words(value);
+    return said.some((s) => s === v || (v.length > 3 && (within(v, s) || within(s, v))));
   };
   const rest = (rows: UnderstandRow[]) =>
     rows.filter((row) => !covered.has(row.label) && !repeats(row.value));
