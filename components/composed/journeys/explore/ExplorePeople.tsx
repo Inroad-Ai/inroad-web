@@ -238,7 +238,7 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
 export function ExplorePeople({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
-    <Screen what="people in this industry">
+    <Screen>
       {slug === null ? <Skeleton className="h-64 rounded-md" /> : <PeopleBody slug={slug} />}
     </Screen>
   );

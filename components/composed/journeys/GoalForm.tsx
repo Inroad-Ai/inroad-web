@@ -50,6 +50,7 @@ export function GoalForm({
   const [text, setText] = useState(initial);
   const [picked, setPicked] = useState<JourneyKey | null>(null);
   const [problem, setProblem] = useState<GoalCheck | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const trimmed = text.trim();
   const recommendation = useJourneyRecommendation(trimmed);
@@ -57,12 +58,26 @@ export function GoalForm({
     ? chooseJourney(picked, recommendation, suggestJourney(trimmed))
     : null;
   const full = !hasRoom(goals);
+  // The recommender's own name for a goal on a new path, such as "Freelance clients".
+  const label =
+    !picked && recommendation.status === "ready" && suggestion === "general"
+      ? (recommendation.label ?? "")
+      : "";
 
-  function submit(force = false) {
+  async function submit(force = false) {
     if (!suggestion) return;
-    const intent =
-      suggestion === "explore" ? { industry: (industry ?? trimmed).slice(0, 120) } : undefined;
-    const result = addGoal(trimmed, suggestion, force, intent);
+    setBusy(true);
+    const read =
+      !picked && recommendation.status === "ready" && recommendation.journey === suggestion
+        ? recommendation.details
+        : undefined;
+    // An Explore goal made from an industry page names that industry; the sentence stands in otherwise.
+    const result = await addGoal(trimmed, suggestion, force, {
+      ...read,
+      kind: label,
+      ...(industry ? { industry } : {}),
+    });
+    setBusy(false);
     if (result.ok) {
       setText("");
       setPicked(null);
@@ -121,14 +136,32 @@ export function GoalForm({
         </p>
       ) : null}
       {!picked && recommendation.status === "unclear" ? (
-        <p role="status" className="mt-4 text-sm text-ink-muted">
-          {recommendation.reason}
-        </p>
+        <div className="mt-4">
+          <p role="status" className="text-sm text-ink-muted">
+            {recommendation.reason} Or pick the path yourself:
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(Object.keys(JOURNEYS) as JourneyKey[]).map((j) => (
+              <Button key={j} size="xs" variant="quiet" onClick={() => setPicked(j)}>
+                {JOURNEYS[j].name}
+              </Button>
+            ))}
+          </div>
+        </div>
       ) : null}
       {suggestion ? (
         <div className="mt-4">
           <p className="text-sm text-ink">
-            We would treat this as <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
+            {label ? (
+              <>
+                This looks like: <b>{label}</b>. {JOURNEYS[suggestion].blurb}
+              </>
+            ) : (
+              <>
+                We would treat this as <b>{JOURNEYS[suggestion].name}</b>.{" "}
+                {JOURNEYS[suggestion].blurb}
+              </>
+            )}
           </p>
           {!picked && recommendation.status === "ready" ? (
             <p className="mt-1 text-sm text-ink-muted">{recommendation.reason}</p>
@@ -168,7 +201,7 @@ export function GoalForm({
                 <button
                   type="button"
                   className="underline underline-offset-4"
-                  onClick={() => submit(true)}
+                  onClick={() => void submit(true)}
                 >
                   Add anyway
                 </button>
@@ -180,8 +213,9 @@ export function GoalForm({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
+          loading={busy}
           disabled={!suggestion || full || trimmed.length < MIN_GOAL_LENGTH}
-          onClick={() => submit()}
+          onClick={() => void submit()}
         >
           {submitLabel}
         </Button>

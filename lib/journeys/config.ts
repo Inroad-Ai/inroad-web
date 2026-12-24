@@ -1,4 +1,3 @@
-import { dataSource } from "@/lib/data/flags";
 import { FEATURES } from "@/lib/features";
 import type { JourneyKey } from "@/lib/workspace/types";
 
@@ -64,11 +63,23 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
     companiesLabel: "Companies",
     peopleLabel: "People",
   },
+  general: {
+    key: "general",
+    label: "Something else",
+    discoverHref: "/goal",
+    peopleHref: "/goal",
+    homeTitle: "What we are finding for you",
+    homeSub: (g) => g,
+    companiesLabel: "Companies",
+    peopleLabel: "People",
+  },
 };
 
-const isCompetitors = (p: string) => p.startsWith("/companies/competitors");
+/** Competitors and investors live under /companies but belong to Discover. */
+const isCompetitors = (p: string) =>
+  p.startsWith("/companies/competitors") || p.startsWith("/companies/investors");
 
-/** Founders work per product: Discover holds the research, Customers the list. */
+/** Founders work per product: Discover holds the research, Leads the list. */
 function founderMain(): NavItem[] {
   return [
     { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
@@ -79,7 +90,7 @@ function founderMain(): NavItem[] {
       match: (p) => p.startsWith("/research") || isCompetitors(p),
     },
     {
-      label: "Customers",
+      label: "Leads",
       href: "/companies",
       icon: "target",
       match: (p) => p.startsWith("/companies") && !isCompetitors(p),
@@ -100,9 +111,9 @@ function founderMain(): NavItem[] {
   ];
 }
 
-/** The live founder journey has its own areas; every other journey shares one layout. */
+/** The founder journey has its own areas; every other journey shares one layout. */
 export function hasProductNav(journey: JourneyKey): boolean {
-  return journey === "founder" && dataSource("founder") === "live";
+  return journey === "founder";
 }
 
 /** The same areas in the same order for every journey. */
@@ -119,6 +130,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
         p.startsWith("/research") ||
         p.startsWith("/opportunities") ||
         p.startsWith("/explore") ||
+        p.startsWith("/goal") ||
         p.startsWith("/saved") ||
         p.startsWith("/product"),
     },
@@ -130,10 +142,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     },
     {
       label: "Companies",
-      href:
-        journey === "founder" && dataSource("founder") === "mock"
-          ? "/companies?segment=dental"
-          : "/companies",
+      href: "/companies",
       icon: "building",
       match: (p) => p.startsWith("/companies"),
     },
@@ -147,12 +156,21 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       match: (p) => p.startsWith("/projects"),
     });
   }
+  // Areas that do not apply or are not open yet. Meet people: Home is what needs doing
+  // now and People is everyone found. Explore: projects are for job searches.
+  const hidden: Partial<Record<JourneyKey, string[]>> = {
+    meet_people: ["Discover", "Companies", "Projects"],
+    explore: ["Projects"],
+    general: ["People", "Companies", "Projects"],
+  };
+  const visible = main.filter((item) => !hidden[journey]?.includes(item.label));
   if (journey === "explore") {
     // PDF 10's sidebar: Home, Discover, Saved, People, Learn. Saved companies
-    // are on Saved; /companies and /messages still open by link.
+    // are on Saved; /companies and /messages still open by link. The industry map
+    // (/explore/map) sits under Discover.
     const explorePages = (p: string) =>
       p.startsWith("/explore") && !/^\/explore(\/[^/]+)?\/(people|primer)/.test(p);
-    const byLabel = new Map(main.map((item) => [item.label, item]));
+    const byLabel = new Map(visible.map((item) => [item.label, item]));
     const pick = (label: string) => byLabel.get(label);
     return {
       main: [
@@ -182,25 +200,7 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
       you: youItems(),
     };
   }
-  if (journey === "meet_people" && dataSource("meetPeople") === "live") {
-    // The home page is the people list, so People, Discover, Companies and Projects are not separate places.
-    const hidden = new Set(["Discover", "People", "Companies", "Projects"]);
-    return {
-      main: main
-        .filter((item) => !hidden.has(item.label))
-        .map((item) =>
-          item.label === "Home"
-            ? {
-                ...item,
-                match: (p: string) =>
-                  p.startsWith("/overview") || p.startsWith("/contacts") || p.startsWith("/people"),
-              }
-            : item,
-        ),
-      you: youItems(),
-    };
-  }
-  return { main, you: youItems() };
+  return { main: visible, you: youItems() };
 }
 
 function youItems(): NavItem[] {

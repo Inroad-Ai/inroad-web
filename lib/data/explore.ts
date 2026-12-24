@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 
 import {
   askExplore,
@@ -27,36 +27,23 @@ import {
   type ApiProblem,
 } from "@/lib/api-client/explore";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { companyById, ALL_PEOPLE } from "@/lib/workspace/fixtures";
-import {
-  COMMUNITIES,
-  INDUSTRIES,
-  MOVES,
-  PEOPLE_TABS,
-  PERSON_TAB,
-  industryBySlug,
-  matchIndustry,
-  type Industry as FixtureIndustry,
-  type PeopleTab,
-} from "@/lib/workspace/fixtures/explore";
 import type { Company, Sourced } from "@/lib/workspace/types";
 
-import { dataSource } from "./flags";
 import type { DataState } from "./types";
 import { invalidate, useLive } from "./use-live";
 
-export { PEOPLE_TABS, type PeopleTab };
+export const PEOPLE_TABS = ["Founders", "Investors", "Researchers", "Communities"] as const;
+export type PeopleTab = (typeof PEOPLE_TABS)[number];
 
-/* What the Explore screens show. Mock mode fills it from the fixtures; live
- * mode from the API's copy of what inroad-sourcing published. A count that
- * was not read is null ("not known yet"), never 0. */
+/* What the Explore screens show, from the API's copy of what inroad-sourcing
+ * published. A count that was not read is null ("not known yet"), never 0. */
 
 export interface ExploreSubArea {
   name: string;
   companies: number;
   rounds12m: number | null;
   hiring90d: number | null;
-  /** The opt-in "Show which fit you" read; only the sample data has one yet. */
+  /** The opt-in "Show which fit you" read; the API does not send one yet. */
   fit?: { level: "High" | "Medium" | "Low"; why: string };
 }
 
@@ -113,7 +100,7 @@ export interface ExploreProblem extends ExploreProblemCard {
   approaches: ExploreApproach[];
   softwareFit: Sourced[];
   softwareRoles: ExploreRole[];
-  /** Companies researched in full (sample data only). */
+  /** Companies researched in full; the API does not send these yet. */
   researched: Company[];
   /** Every company placed in the problem, from the published read. */
   companies: ExploreCompanyLink[];
@@ -142,7 +129,7 @@ export interface ExplorePerson {
   headline: string;
   tab: PeopleTab;
   why: Sourced[];
-  /** In-app contact page (sample data) or the page that names them. */
+  /** The page that names them. */
   href?: string;
   external: boolean;
   canWrite: boolean;
@@ -168,96 +155,6 @@ export interface ExplorePrimer {
 export interface WithIndustry<T> {
   industryName: string;
   value: T;
-}
-
-/* ---- mock --------------------------------------------------------------- */
-
-function mockIndustry(i: FixtureIndustry): ExploreIndustry {
-  return {
-    slug: i.slug,
-    name: i.name,
-    blurb: i.blurb,
-    subAreas: i.subAreas,
-    companiesTotal: i.subAreas.reduce((n, a) => n + a.companies, 0),
-    problems: i.problems.map(({ slug, title, summary, companyCount }) => ({
-      slug,
-      title,
-      summary,
-      companyCount,
-    })),
-    paragraph: i.paragraph,
-    countsCaption: i.countsCaption,
-    primerReady: i.primer !== undefined,
-  };
-}
-
-function researchedLink(id: string): ExploreCompanyLink | null {
-  const c = companyById(id);
-  return c ? { key: id, name: c.name, href: `/companies/${id}`, external: false } : null;
-}
-
-function mockProblem(slug: string, problemSlug: string): ExploreProblem | null {
-  const industry = industryBySlug(slug);
-  const p = industry?.problems.find((x) => x.slug === problemSlug);
-  if (!industry || !p) return null;
-  const researched = p.companyIds.map(companyById).filter((c): c is Company => c !== undefined);
-  return {
-    slug: p.slug,
-    title: p.title,
-    summary: p.summary,
-    companyCount: p.companyCount,
-    industryName: industry.name,
-    active: true,
-    approaches: (p.approaches ?? []).map((a) => ({
-      name: a.name,
-      how: a.how,
-      tradeoff: a.tradeoff,
-      companies: a.companyIds
-        .map(researchedLink)
-        .filter((c): c is ExploreCompanyLink => c !== null),
-    })),
-    softwareFit: p.softwareFit ?? [],
-    softwareRoles: [],
-    researched,
-    companies: [],
-  };
-}
-
-function mockMoves(slug: string): ExploreMove[] {
-  return MOVES.filter((m) => m.industry === slug).map((m) => ({
-    id: m.id,
-    daysAgo: m.daysAgo,
-    kind: m.kind,
-    text: m.text,
-    note: m.note,
-    source: m.source,
-    sourceName: m.sourceName,
-    companyHref: m.companyId ? `/companies/${m.companyId}` : undefined,
-    personId: m.personId,
-  }));
-}
-
-function mockPeople(slug: string): { people: ExplorePerson[]; communities: ExploreCommunity[] } {
-  // The sample people and communities are climate tech's.
-  if (slug !== "climate-tech") return { people: [], communities: [] };
-  return {
-    people: ALL_PEOPLE.filter((p) => PERSON_TAB[p.id] !== undefined).map((p) => ({
-      id: p.id,
-      name: p.name,
-      headline: p.headline,
-      tab: PERSON_TAB[p.id],
-      why: p.why,
-      href: `/contacts/${p.id}`,
-      external: false,
-      canWrite: true,
-    })),
-    communities: COMMUNITIES.map((c) => ({
-      id: c.id,
-      name: c.name,
-      members: c.members,
-      why: c.why,
-    })),
-  };
 }
 
 /* ---- live --------------------------------------------------------------- */
@@ -417,74 +314,39 @@ export function livePrimer(p: ApiPrimer): ExplorePrimer | null {
 
 /* ---- hooks -------------------------------------------------------------- */
 
-function settle<T>(source: "mock" | "live", mock: DataState<T>, live: DataState<T>): DataState<T> {
-  if (source === "mock") return mock;
-  return live.status === "ready" || live.status === "error" ? live : { status: "loading" };
-}
-
 export function useExploreIndustries(): DataState<ExploreIndustry[]> {
-  const source = dataSource("explore");
-  const live = useLive(
-    async (token, signal) => {
-      const cards = await fetchIndustries(token, signal);
-      return cards.map<ExploreIndustry>((c) => ({
-        slug: c.slug,
-        name: c.name,
-        blurb: c.blurb,
-        subAreas: [],
-        companiesTotal: c.companies,
-        problems: [],
-        paragraph: null,
-        countsCaption: { text: "", source: "public", readDaysAgo: daysSince(c.read_on) },
-        primerReady: false,
-      }));
-    },
-    "explore:industries",
-    source === "live",
-  );
-  const mock = useMemo<DataState<ExploreIndustry[]>>(
-    () => ({ status: "ready", data: INDUSTRIES.map(mockIndustry) }),
-    [],
-  );
-  return settle(source, mock, live);
+  return useLive(async (token, signal) => {
+    const cards = await fetchIndustries(token, signal);
+    return cards.map<ExploreIndustry>((c) => ({
+      slug: c.slug,
+      name: c.name,
+      blurb: c.blurb,
+      subAreas: [],
+      companiesTotal: c.companies,
+      problems: [],
+      paragraph: null,
+      countsCaption: { text: "", source: "public", readDaysAgo: daysSince(c.read_on) },
+      primerReady: false,
+    }));
+  }, "explore:industries");
 }
 
 /** Null data: we do not cover that industry (yet). */
 export function useExploreIndustry(slug: string): DataState<ExploreIndustry | null> {
-  const source = dataSource("explore");
-  const live = useLive(
-    async (token, signal) => {
-      const a = await fetchIndustry(slug, token, signal);
-      return a ? liveIndustry(a) : null;
-    },
-    `explore:industry:${slug}`,
-    source === "live",
-  );
-  const mock = useMemo<DataState<ExploreIndustry | null>>(() => {
-    const i = industryBySlug(slug);
-    return { status: "ready", data: i ? mockIndustry(i) : null };
-  }, [slug]);
-  return settle(source, mock, live);
+  return useLive(async (token, signal) => {
+    const a = await fetchIndustry(slug, token, signal);
+    return a ? liveIndustry(a) : null;
+  }, `explore:industry:${slug}`);
 }
 
 export function useExploreProblem(
   slug: string,
   problemSlug: string,
 ): DataState<ExploreProblem | null> {
-  const source = dataSource("explore");
-  const live = useLive(
-    async (token, signal) => {
-      const p = await fetchProblem(slug, problemSlug, token, signal);
-      return p ? liveProblem(p) : null;
-    },
-    `explore:problem:${slug}:${problemSlug}`,
-    source === "live",
-  );
-  const mock = useMemo<DataState<ExploreProblem | null>>(
-    () => ({ status: "ready", data: mockProblem(slug, problemSlug) }),
-    [slug, problemSlug],
-  );
-  return settle(source, mock, live);
+  return useLive(async (token, signal) => {
+    const p = await fetchProblem(slug, problemSlug, token, signal);
+    return p ? liveProblem(p) : null;
+  }, `explore:problem:${slug}:${problemSlug}`);
 }
 
 /** A move on the Home feed: which industry, and why it is yours. */
@@ -512,83 +374,40 @@ export function liveFeed(f: ApiFeed): ExploreFeed {
 
 /** The Home feed. `version` changes when follows or saves change, so it reads again. */
 export function useExploreFeed(version: string): DataState<ExploreFeed> {
-  const source = dataSource("explore");
-  const live = useLive(
+  return useLive(
     async (token, signal) => liveFeed(await fetchFeed(token, signal)),
     `explore:feed:${version}`,
-    source === "live",
   );
-  if (source !== "live") return { status: "ready", data: { following: 0, items: [], newest: [] } };
-  return live;
 }
 
 export function useExploreMoves(slug: string): DataState<ExploreMove[] | null> {
-  const source = dataSource("explore");
-  const live = useLive(
-    async (token, signal) => {
-      const m = await fetchMoving(slug, token, signal);
-      return m ? liveMoves(m) : null;
-    },
-    `explore:moving:${slug}`,
-    source === "live",
-  );
-  const mock = useMemo<DataState<ExploreMove[] | null>>(
-    () => ({ status: "ready", data: industryBySlug(slug) ? mockMoves(slug) : null }),
-    [slug],
-  );
-  return settle(source, mock, live);
+  return useLive(async (token, signal) => {
+    const m = await fetchMoving(slug, token, signal);
+    return m ? liveMoves(m) : null;
+  }, `explore:moving:${slug}`);
 }
 
 export function useExplorePeople(
   slug: string,
 ): DataState<{ people: ExplorePerson[]; communities: ExploreCommunity[] } | null> {
-  const source = dataSource("explore");
-  const live = useLive(
-    async (token, signal) => {
-      const p = await fetchIndustryPeople(slug, token, signal);
-      return p ? livePeople(p) : null;
-    },
-    `explore:people:${slug}`,
-    source === "live",
-  );
-  const mock = useMemo(
-    () =>
-      ({
-        status: "ready",
-        data: industryBySlug(slug) ? mockPeople(slug) : null,
-      }) as DataState<{ people: ExplorePerson[]; communities: ExploreCommunity[] } | null>,
-    [slug],
-  );
-  return settle(source, mock, live);
+  return useLive(async (token, signal) => {
+    const p = await fetchIndustryPeople(slug, token, signal);
+    return p ? livePeople(p) : null;
+  }, `explore:people:${slug}`);
 }
 
 /** The primer, or null value when none is written yet for this industry. */
 export function useExplorePrimer(slug: string): DataState<ExplorePrimer | null> {
-  const source = dataSource("explore");
-  const live = useLive(
-    async (token, signal) => {
-      const p = await fetchPrimer(slug, token, signal);
-      return p ? livePrimer(p) : null;
-    },
-    `explore:primer:${slug}`,
-    source === "live",
-  );
-  const mock = useMemo<DataState<ExplorePrimer | null>>(
-    () => ({ status: "ready", data: industryBySlug(slug)?.primer ?? null }),
-    [slug],
-  );
-  return settle(source, mock, live);
+  return useLive(async (token, signal) => {
+    const p = await fetchPrimer(slug, token, signal);
+    return p ? livePrimer(p) : null;
+  }, `explore:primer:${slug}`);
 }
 
 export type AskAnswer = { href: string } | { covered: string[] };
 
-/** The question box. Live: the API's word match (it never stores the
- * question). Mock: the sample keywords. */
+/** The question box: the API's word match (it never stores the question). */
 export async function askQuestion(question: string): Promise<AskAnswer> {
-  if (dataSource("explore") === "mock") {
-    const hit = matchIndustry(question);
-    return hit ? { href: `/explore/${hit.slug}` } : { covered: INDUSTRIES.map((i) => i.name) };
-  }
   const answer = await askExplore(question, await requireAccessToken());
   return answer.status === "found" && answer.href
     ? { href: answer.href }
@@ -655,7 +474,7 @@ export function useIndustryAsk(
   words: string | undefined,
   location?: string,
 ): DataState<IndustryAsk> | null {
-  const live = dataSource("explore") === "live" && Boolean(words?.trim());
+  const live = Boolean(words?.trim());
   const state = useLive(
     async (token) => askForIndustry(words ?? "", token, location),
     `explore:ask-industry:${words ?? ""}:${location ?? ""}`,
@@ -685,14 +504,7 @@ export type RelatedIndustry = ApiRelatedIndustry;
 
 /** The industries this person searched for, newest first. */
 export function useExploreSearches(): DataState<ExploreSearch[]> & { reload: () => void } {
-  const live = dataSource("explore") === "live";
-  const state = useLive(
-    async (token, signal) => fetchSearches(token, signal),
-    "explore:searches",
-    live,
-  );
-  if (!live) return { status: "ready", data: [], reload: () => undefined };
-  return state;
+  return useLive(async (token, signal) => fetchSearches(token, signal), "explore:searches");
 }
 
 export async function forgetSearch(id: string): Promise<void> {
@@ -702,7 +514,7 @@ export async function forgetSearch(id: string): Promise<void> {
 
 /** Industries close to `slug`, for "Recommended for you". */
 export function useRelatedIndustries(slug: string | undefined): DataState<RelatedIndustry[]> {
-  const live = dataSource("explore") === "live" && Boolean(slug);
+  const live = Boolean(slug);
   const state = useLive(
     async (token, signal) => (await fetchRelated(slug ?? "", token, signal)) ?? [],
     `explore:related:${slug ?? ""}`,

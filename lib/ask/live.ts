@@ -20,7 +20,7 @@ export function emptyLiveAnswer(): LiveAnswer {
 }
 
 // Company data comes from public registers and job boards.
-const SOURCES: Record<string, ProvenanceKind> = { inroad_data: "public" };
+const SOURCES: Record<string, ProvenanceKind> = { inroad_data: "public", web: "public" };
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";

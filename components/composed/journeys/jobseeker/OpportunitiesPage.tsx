@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FilterChip, Fit } from "@/components/composed/journeys/company/parts";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -103,9 +103,9 @@ export function OpportunitiesList() {
       </ul>
 
       {companies.status === "error" ? (
-        <Notice tone="neutral" boxed className="mt-4">
-          {companies.message}
-        </Notice>
+        <div className="mt-4">
+          <ErrorBlock what="openings" message={companies.message} onRetry={companies.reload} />
+        </div>
       ) : null}
       {rows.length === 0 && companies.status === "ready" ? (
         <div className="mt-4">
@@ -144,7 +144,7 @@ export function OpportunitiesList() {
 
 export function OpportunitiesPage() {
   return (
-    <Screen what="opportunities">
+    <Screen>
       <PageTitle
         title="Opportunities"
         sub="Openings and hiring posts that fit your goal, each with its source."

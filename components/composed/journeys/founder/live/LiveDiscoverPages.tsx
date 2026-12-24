@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
@@ -14,8 +15,9 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderBrief, FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
-import { waysToReach } from "@/lib/founder/customers";
+import { customerHref, waysToReach } from "@/lib/founder/customers";
 
+import { BuyersTable } from "./BuyersTable";
 import { OutLink } from "./OutLink";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
@@ -243,13 +245,12 @@ function Gtm({ brief }: { brief: FounderBrief }) {
   );
 }
 
-type HubTab = "overview" | "market" | "partners" | "investors";
+type HubTab = "overview" | "market" | "partners";
 
 const HUB_TABS: { id: HubTab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "market", label: "Market" },
   { id: "partners", label: "Partners and channels" },
-  { id: "investors", label: "Investors" },
 ];
 
 function HubCard({
@@ -287,7 +288,7 @@ function HubCard({
   );
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function Overview({
   run,
@@ -304,28 +305,28 @@ function Overview({
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <HubCard
-        name="Customers"
-        count={plural(customers.length, "company")}
+        name="Leads"
+        count={plural(customers.length, "company", "companies")}
         line="Who could buy it, with proof."
         href="/companies"
       />
       <HubCard
         name="Buyers"
-        count={plural(buyers, "person")}
+        count={plural(buyers, "person", "people")}
         line="The people to write to at those companies."
         href="/contacts"
       />
       <HubCard
         name="Competitors"
-        count={plural(run.competitors?.length ?? 0, "company")}
+        count={plural(run.competitors?.length ?? 0, "company", "companies")}
         line="Who sells something similar."
         href="/companies/competitors"
       />
       <HubCard
         name="Investors"
-        count={done ? plural(done.people.investors.length, "investor") : undefined}
-        line="Investors whose portfolio lists one of your competitors."
-        onOpen={() => open("investors")}
+        count={plural(run.investors?.length ?? 0, "investor")}
+        line="Who funded your competitors."
+        href="/companies/investors"
       />
       <HubCard
         name="Partners and channels"
@@ -369,8 +370,6 @@ function Hub({ target, run }: FinishedSearch) {
           {(brief) =>
             tab === "market" ? (
               <Market brief={brief} />
-            ) : tab === "investors" ? (
-              <InvestorList brief={brief} />
             ) : (
               <div className="space-y-8">
                 <Partners brief={brief} />
@@ -384,86 +383,17 @@ function Hub({ target, run }: FinishedSearch) {
   );
 }
 
-function Buyers({ customers }: { customers: FounderCustomer[] }) {
-  const named = [...customers]
-    .sort((a, b) => a.rank - b.rank)
-    .filter((customer) => customer.contact.person);
-  if (named.length === 0) {
-    return (
-      <EmptyBlock title="No buyers named yet">
-        The latest search did not name a person at any customer.{" "}
-        <TextLink href="/companies">See your customers</TextLink>
-      </EmptyBlock>
-    );
-  }
-  return (
-    <ul className="divide-y divide-line rounded-md border border-line">
-      {named.map((customer) => {
-        const person = customer.contact.person!;
-        const best = waysToReach(customer)[0];
-        return (
-          <li key={customer.rank} className="flex items-start gap-3 p-4">
-            <Avatar name={person.name} size="sm" />
-            <div className="min-w-0 flex-1">
-              <p className="font-sans-semibold text-ink">
-                <OutLink href={person.source_url}>{person.name}</OutLink>
-              </p>
-              <p className="text-sm text-ink-muted">
-                {person.title ? `${person.title}, ` : ""}
-                <OutLink href={customer.url}>{customer.name}</OutLink>
-              </p>
-              <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{customer.why}</p>
-              <p className="mt-1 break-words text-sm text-ink">
-                {best ? (
-                  <a href={best.href} className="underline underline-offset-4">
-                    {best.text}
-                  </a>
-                ) : (
-                  <span className="text-ink-muted">No way to reach them found</span>
-                )}
-                {best?.note ? (
-                  <span className="ml-2 text-xs text-ink-muted">{best.note}</span>
-                ) : null}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function InvestorList({ brief }: { brief: FounderBrief }) {
-  return (
-    <section>
-      <p className="text-sm text-ink-muted">
-        Investors whose portfolio lists one of your competitors.
-      </p>
-      {brief.people.investors.length ? (
-        <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-          {brief.people.investors.map((i) => (
-            <li key={i.name} className="p-4 text-sm">
-              <p className="font-sans-semibold text-ink">{i.name}</p>
-              <p className="text-ink-muted">Backs {i.backs.join(", ")}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="mt-3">
-          <Empty>No investor in our data lists your competitors yet.</Empty>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function LivePeoplePage() {
   return (
-    <SearchGate title="People">
-      {({ run }) => (
-        <div className="max-w-3xl space-y-5">
-          <PageTitle title="People" sub={`The buyers to talk to about ${run.product.name}.`} />
-          <Buyers customers={run.customers ?? []} />
+    <SearchGate title="People" bySearch>
+      {({ run, target, searchPicker }) => (
+        <div className="space-y-5">
+          <PageTitle
+            title="People"
+            sub={`The buyers at your leads to talk to about ${run.product.name}.`}
+          />
+          {searchPicker}
+          <BuyersTable target={target} runId={run.run_id} customers={run.customers ?? []} />
         </div>
       )}
     </SearchGate>

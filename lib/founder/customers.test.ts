@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
 import {
+  customerHref,
   customersCsv,
-  customerStatus,
+  findCustomer,
   firstSignal,
   leftOut,
+  positionOf,
   segments,
   typeNamer,
   waysToReach,
@@ -21,7 +23,7 @@ const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   why: "Teaches Docker",
   rank: 1,
   proof: [{ quote: 'We "love" labs', url: "https://acme.test/jobs" }],
-  contact: { route: "none" },
+  contact: { route: "none", people_found: false },
   ...change,
 });
 
@@ -34,6 +36,7 @@ describe("waysToReach", () => {
           route: "email",
           email: { value: "sam@acme.test", status: "risky", shared_inbox: false },
           link: "https://acme.test/contact",
+          people_found: false,
         },
       }),
     );
@@ -89,15 +92,6 @@ const buyer = {
   own_site: true,
 };
 
-describe("customerStatus", () => {
-  it("asks to find a buyer when nobody is named", () => {
-    expect(customerStatus(customer())).toBe("Find buyer");
-    expect(customerStatus(customer({ contact: { route: "none", person: buyer } }))).toBe(
-      "Researched",
-    );
-  });
-});
-
 describe("firstSignal", () => {
   it("cuts a long quote at a word", () => {
     const long = customer({ proof: [{ quote: "word ".repeat(40), url: "https://acme.test" }] });
@@ -114,11 +108,52 @@ describe("firstSignal", () => {
 it("counts customers and named buyers per segment, in the saved order", () => {
   const list = [
     customer({ customer_type: "b" }),
-    customer({ customer_type: "a", contact: { route: "none", person: buyer } }),
+    customer({
+      customer_type: "a",
+      contact: { route: "none", person: buyer, people_found: false },
+    }),
     customer({ customer_type: "a" }),
   ];
   expect(segments(list, ["a", "b"])).toEqual([
     { id: "a", customers: 2, buyers: 1 },
     { id: "b", customers: 1, buyers: 0 },
   ]);
+});
+
+describe("customer pages", () => {
+  const run = {
+    run_id: "run-2",
+    customers: [
+      customer({ rank: 3, name: "C" }),
+      customer({ rank: 1, name: "A" }),
+      customer({ rank: 2, name: "B" }),
+    ],
+  } as unknown as FounderRun;
+
+  it("makes an address that carries the run", () => {
+    expect(customerHref("run-2", 3)).toBe("/companies/customers/3?run=run-2");
+  });
+
+  it("finds the customer of the same run by rank", () => {
+    const found = findCustomer(run, "2", "run-2");
+    expect(found !== "replaced" && found.name).toBe("B");
+  });
+
+  it("says replaced for another run, a missing run, or a rank not in the list", () => {
+    expect(findCustomer(run, "2", "run-1")).toBe("replaced");
+    expect(findCustomer(run, "2", null)).toBe("replaced");
+    expect(findCustomer(run, "9", "run-2")).toBe("replaced");
+    expect(findCustomer(run, "two", "run-2")).toBe("replaced");
+  });
+
+  it("gives the neighbours in rank order, not list order", () => {
+    const [first, second, third] = [1, 2, 3].map((rank) => {
+      const found = findCustomer(run, String(rank), "run-2");
+      if (found === "replaced") throw new Error("missing");
+      return positionOf(run, found);
+    });
+    expect([first.place, first.previous, first.next?.name]).toEqual([1, null, "B"]);
+    expect([second.previous?.name, second.next?.name]).toEqual(["A", "C"]);
+    expect([third.place, third.total, third.next]).toEqual([3, 3, null]);
+  });
 });

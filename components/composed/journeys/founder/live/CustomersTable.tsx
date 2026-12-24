@@ -1,109 +1,119 @@
+import type { MouseEvent } from "react";
+
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import type { FounderCustomer } from "@/lib/api-client/client";
-import { customerStatus, firstSignal, type CustomerStatus } from "@/lib/founder/customers";
+import { customerHref, domainOf, KIND_LABEL } from "@/lib/founder/customers";
+import type { Lead } from "@/lib/founder/leads";
 
-import { OutLink } from "./OutLink";
+import { LeadStatus } from "./LeadStatus";
 
-const KIND: Record<FounderCustomer["kind"], string> = {
-  company: "Company",
-  place: "Local place",
-  community: "Community",
-  person: "Person",
-};
-
-const TONE: Record<CustomerStatus, BadgeTone> = {
-  Researched: "neutral",
-  "Find buyer": "warning",
-};
-
-function domainOf(url: string | null | undefined, name: string): string {
-  try {
-    return url ? new URL(url).hostname.replace(/^www\./, "") : name;
-  } catch {
-    return name;
-  }
-}
-
-/** Company, Signals, Buyer, Why now, Status: the design's columns for F-04. */
+/** A short row per lead: company, buyer and status. Everything else opens in the panel. */
 export function CustomersTable({
-  customers,
+  runId,
+  leads,
   picked,
+  fresh = new Set(),
   onPick,
+  narrow = false,
 }: {
-  customers: FounderCustomer[];
-  picked: FounderCustomer | null;
-  onPick: (customer: FounderCustomer) => void;
+  runId: string;
+  leads: Lead[];
+  picked: Lead | null;
+  /** Numbers of the leads the newest search found first. */
+  fresh?: ReadonlySet<number>;
+  onPick: (lead: Lead) => void;
+  /** Beside the lead panel: the buyer is in the panel, and the status sits under the name. */
+  narrow?: boolean;
 }) {
   return (
     <div className="overflow-x-auto rounded-md border border-line">
-      <table className="w-full table-fixed text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="text-2xs uppercase tracking-wide text-ink-muted">
           <tr>
-            <th className="w-1/5 px-3 py-2 font-sans-medium">Company</th>
-            <th className="w-1/4 px-3 py-2 font-sans-medium">Signals</th>
-            <th className="w-1/6 px-3 py-2 font-sans-medium">Buyer</th>
-            <th className="w-1/4 px-3 py-2 font-sans-medium">Why now</th>
-            <th className="w-1/6 px-3 py-2 font-sans-medium">Status</th>
+            <th className="px-4 py-2 font-sans-medium">Company</th>
+            {narrow ? null : (
+              <>
+                <th className="px-4 py-2 font-sans-medium">Buyer</th>
+                <th className="px-4 py-2 font-sans-medium">Status</th>
+              </>
+            )}
+            <th className="px-4 py-2 font-sans-medium">
+              <span className="sr-only">Open</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {customers.map((customer) => {
+          {leads.map((lead) => {
+            const { customer } = lead;
             const { person } = customer.contact;
-            const signal = firstSignal(customer);
-            const status = customerStatus(customer);
-            const active = customer === picked;
+            const active = picked?.customer.rank === customer.rank;
             return (
-              <tr key={customer.rank} className={active ? "bg-surface-raised" : ""}>
-                <td className="px-3 py-3 align-top">
-                  <div className="flex items-start gap-2.5">
-                    <CompanyLogo
-                      logoUrl={null}
-                      seed={domainOf(customer.url, customer.name)}
-                      size="sm"
-                    />
+              <tr
+                key={customer.rank}
+                className={`cursor-pointer hover:bg-surface-raised ${active ? "bg-surface-raised" : ""}`}
+                onClick={() => onPick(lead)}
+              >
+                <td className="px-4 py-3 align-middle">
+                  <div className="flex items-center gap-3">
+                    <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="sm" />
                     <div className="min-w-0">
-                      <span className="break-words font-sans-semibold text-ink">
-                        <OutLink href={customer.url}>{customer.name}</OutLink>
-                      </span>
-                      <p className="mt-0.5 text-xs text-ink-muted">{KIND[customer.kind]}</p>
+                      <button
+                        type="button"
+                        aria-expanded={active}
+                        className="break-words text-left font-sans-semibold text-ink underline-offset-4 hover:underline"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onPick(lead);
+                        }}
+                      >
+                        {customer.name}
+                      </button>
+                      <p className="flex items-center gap-2 text-xs text-ink-muted">
+                        {KIND_LABEL[customer.kind]}
+                        {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
+                      </p>
+                      {narrow ? (
+                        <div className="mt-1">
+                          <LeadStatus lead={lead} />
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </td>
-                <td className="min-w-48 px-3 py-3 align-top text-ink-muted">
-                  {signal ? <q className="line-clamp-3 break-words">{signal}</q> : "Not found"}
-                </td>
-                <td className="min-w-40 px-3 py-3 align-top">
-                  {person ? (
-                    <div className="flex items-start gap-2">
-                      <Avatar name={person.name} size="xs" />
-                      <div className="min-w-0">
-                        <p className="text-ink">{person.name}</p>
-                        {person.title ? (
-                          <p className="text-xs text-ink-muted">{person.title}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-ink-muted">Not found</span>
-                  )}
-                </td>
-                <td className="min-w-56 px-3 py-3 align-top">
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`Why ${customer.name}: ${customer.why}`}
-                    className="line-clamp-3 break-words text-left text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
-                    onClick={() => onPick(customer)}
+                {narrow ? null : (
+                  <>
+                    <td className="px-4 py-3 align-middle">
+                      {person ? (
+                        <div className="flex items-center gap-2">
+                          <Avatar name={person.name} size="xs" />
+                          <div className="min-w-0">
+                            <p className="text-ink">{person.name}</p>
+                            {person.title ? (
+                              <p className="truncate text-xs text-ink-muted">{person.title}</p>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-ink-muted">Not found</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 align-middle">
+                      <LeadStatus lead={lead} />
+                    </td>
+                  </>
+                )}
+                <td className="px-4 py-3 text-right align-middle">
+                  <Button
+                    href={customerHref(runId, customer.rank)}
+                    variant="quiet"
+                    size="xs"
+                    aria-label={`Open ${customer.name} in a full page`}
+                    onClick={(event: MouseEvent) => event.stopPropagation()}
                   >
-                    {customer.why}
-                  </button>
-                </td>
-                <td className="px-3 py-3 align-top">
-                  <Badge tone={TONE[status]} dot>
-                    {status}
-                  </Badge>
+                    Open
+                  </Button>
                 </td>
               </tr>
             );

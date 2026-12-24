@@ -11,9 +11,7 @@
 
 import { jwtVerify } from "jose";
 
-import { MOCK_JWT_SECRET, MOCK_MODE } from "@/lib/mock/config";
-
-const signingKey = MOCK_MODE ? MOCK_JWT_SECRET : process.env.JWT_SECRET;
+const signingKey = process.env.JWT_SECRET;
 const secret = signingKey ? new TextEncoder().encode(signingKey) : null;
 
 export async function verifyAccessToken(token: string): Promise<string | null> {

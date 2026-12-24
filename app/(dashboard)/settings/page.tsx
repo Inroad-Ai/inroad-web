@@ -4,7 +4,7 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 
 export default function SettingsPage() {
   return (
-    <Screen what="your settings">
+    <Screen>
       <PageTitle
         title="Settings"
         sub="Your account, your connections and how Inroad follows up. Profile details live on Profile."

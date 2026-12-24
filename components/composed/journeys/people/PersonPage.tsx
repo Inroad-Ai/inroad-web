@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -12,22 +13,13 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
-import { loadState } from "@/lib/mock/store";
 import { ago } from "@/lib/workspace/dates";
-import { usePerson } from "@/lib/data/people";
-import { dataSource } from "@/lib/data/flags";
+import { lookupEmail, usePerson } from "@/lib/data/people";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
 import type { Thread } from "@/lib/workspace/messages-machine";
-import {
-  lookupFor,
-  rankedWarm,
-  useLookups,
-  useNotRelevant,
-  useNotes,
-  useSaved,
-} from "@/lib/workspace/people-state";
-import { useRequests } from "@/lib/workspace/requests";
+import { rankedWarm, useNotRelevant, useNotes, useSaved } from "@/lib/workspace/people-state";
 
 import { WarmPathDiagram } from "./WarmPathDiagram";
 import { MeetPersonDetail } from "./MeetPeople";
@@ -41,8 +33,6 @@ function stageOf(t: Thread | undefined, dismissed: boolean): (typeof STAGES)[num
   return "Found";
 }
 
-const trustTone = { Verified: "success", Likely: "warning", Unverified: "neutral" } as const;
-
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-5">
@@ -54,15 +44,13 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 
 function PersonBody({ id }: { id: string }) {
   const person = usePerson(id);
-  const { byPerson, email } = useMessages();
-  const { requests } = useRequests();
+  const { byPerson } = useMessages();
   const [saved, setSaved] = useSaved();
   const [dismissed, setDismissed] = useNotRelevant();
   const [notes, setNotes] = useNotes();
-  const [lookups, setLookups] = useLookups();
   const [noting, setNoting] = useState(false);
   const [draft, setDraft] = useState("");
-  const [lookupError, setLookupError] = useState(false);
+  const [lookup, setLookup] = useState<"idle" | "looking" | "none" | "failed">("idle");
 
   if (!person) {
     return (
@@ -82,27 +70,18 @@ function PersonBody({ id }: { id: string }) {
   const thread = byPerson(person.id);
   const notRelevant = dismissed.includes(person.id);
   const stage = stageOf(thread, notRelevant);
-  const contact = lookups[person.id] ?? person.email;
+  const contact = person.email;
   const mine = notes[person.id] ?? [];
-  const asked = requests.filter((r) => r.fromEmail === email && r.toPersonId === person.id);
   const paths = rankedWarm(person);
 
-  const lookup = () => {
-    if (loadState().flags.lookupDown) {
-      setLookupError(true);
-      return;
-    }
-    setLookupError(false);
-    setLookups({ ...lookups, [person.id]: lookupFor(person) });
+  const findEmail = () => {
+    setLookup("looking");
+    lookupEmail(person.id)
+      .then((found) => setLookup(found ? "idle" : "none"))
+      .catch(() => setLookup("failed"));
   };
 
-  const history = [
-    ...(thread?.events.map((e) => ({ text: e.text, daysAgo: e.daysAgo })) ?? []),
-    ...asked.map((r) => ({
-      text: `You asked for an introduction: ${r.state}.`,
-      daysAgo: r.sentDaysAgo,
-    })),
-  ].sort((a, b) => a.daysAgo - b.daysAgo);
+  const history = [...(thread?.events ?? [])].sort((a, b) => a.daysAgo - b.daysAgo);
 
   return (
     <div className="space-y-6">
@@ -130,9 +109,6 @@ function PersonBody({ id }: { id: string }) {
             Write
           </Button>
         )}
-        <Button href={`/contacts/${person.id}/introduce`} size="sm" variant="quiet">
-          How to connect
-        </Button>
         <Button size="sm" variant="quiet" onClick={() => setNoting((n) => !n)}>
           Add a note
         </Button>
@@ -232,9 +208,7 @@ function PersonBody({ id }: { id: string }) {
 
       <Block title="History with you">
         {history.length === 0 && mine.length === 0 ? (
-          <p className="text-sm text-ink-muted">
-            Nothing yet. You have not written to them or asked for an introduction.
-          </p>
+          <p className="text-sm text-ink-muted">Nothing yet. You have not written to them.</p>
         ) : (
           <ul className="space-y-1 text-sm text-ink">
             {history.map((h, i) => (
@@ -254,8 +228,7 @@ function PersonBody({ id }: { id: string }) {
       <Block title="Warm paths">
         {paths.length === 0 ? (
           <p className="text-sm text-ink-muted">
-            We found no one who connects you. You can write directly or ask for an introduction on
-            Inroad.
+            We found no one who connects you. You can write to them directly.
           </p>
         ) : (
           <>
@@ -291,24 +264,35 @@ function PersonBody({ id }: { id: string }) {
         {contact ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
             <span className="font-sans-semibold">{contact.address}</span>
-            <Badge tone={trustTone[contact.trust]} dot>
-              {contact.trust}
-            </Badge>
-            <span className="text-ink-muted">
-              From {contact.provider}, read {ago(contact.readDaysAgo)}
-            </span>
+            <EmailStatusBadge
+              status={contact.status}
+              provider={contact.provider}
+              checkedAt={contact.checkedAt}
+              source
+            />
           </p>
         ) : (
           <div>
             <p className="text-sm text-ink-muted">
               We have not looked up an email. We only do that when you ask.
             </p>
-            <Button className="mt-2" size="sm" variant="quiet" onClick={lookup}>
+            <Button
+              className="mt-2"
+              size="sm"
+              variant="quiet"
+              loading={lookup === "looking"}
+              onClick={findEmail}
+            >
               Look up email
             </Button>
-            {lookupError ? (
+            {lookup === "none" ? (
+              <Notice className="mt-2" tone="neutral">
+                None of your connected email finders had an address for them.
+              </Notice>
+            ) : null}
+            {lookup === "failed" ? (
               <Notice className="mt-2" tone="error">
-                The lookup service is not available right now. Nothing was changed. Try again later.
+                The lookup did not go through. Nothing was changed. Try again later.
               </Notice>
             ) : null}
           </div>
@@ -321,17 +305,25 @@ function PersonBody({ id }: { id: string }) {
 export function PersonPage() {
   const { id } = useParams<{ id: string }>();
   const person = usePerson(id);
-  const { active } = useGoals();
-  if (active?.journey === "meet_people" && dataSource("meetPeople") === "live") {
+  const { active, goalsLoaded, goalsFailed } = useGoals();
+  if (!goalsLoaded && !goalsFailed) {
     return (
-      <Screen what="this person">
+      <Screen>
+        <PageTitle title="Person" />
+        <Skeleton className="h-64" />
+      </Screen>
+    );
+  }
+  if (active?.journey === "meet_people") {
+    return (
+      <Screen>
         <PageTitle title="Person" />
         <MeetPersonDetail id={id} />
       </Screen>
     );
   }
   return (
-    <Screen what="this person">
+    <Screen>
       <PageTitle title={person?.name ?? "Person"} />
       <PersonBody id={id} />
     </Screen>

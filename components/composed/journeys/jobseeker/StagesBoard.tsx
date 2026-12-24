@@ -255,7 +255,7 @@ function Body() {
 
 export function StagesBoard() {
   return (
-    <Screen what="Stages">
+    <Screen>
       <Body />
     </Screen>
   );

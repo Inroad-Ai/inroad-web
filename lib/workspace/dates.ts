@@ -1,4 +1,4 @@
-/** "today", "3 days ago", "2 weeks ago". Mock dates are stored as days before today. */
+/** "today", "3 days ago", "2 weeks ago". Takes a number of days before today. */
 export function ago(days: number): string {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";

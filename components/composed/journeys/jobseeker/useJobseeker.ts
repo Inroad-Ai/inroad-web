@@ -2,24 +2,17 @@
 
 import { useCallback } from "react";
 
-import { dataSource } from "@/lib/data/flags";
-import { useGoals } from "@/lib/workspace/goals";
-import { JS_KEYS, SAVED_SEED, toggle, type NewRole } from "@/lib/workspace/jobseeker-state";
+import { JS_KEYS, toggle, type NewRole } from "@/lib/workspace/jobseeker-state";
 import { useUserState } from "@/lib/workspace/store";
 
-const NO_SAVED: string[] | null = null;
 const NO_IDS: string[] = [];
 const NO_ROLES: NewRole[] = [];
-const EMPTY_SAVED: string[] = [];
+const NO_SAVED: string[] = [];
 
 export { useStages } from "@/lib/data/stages";
 
 export function useSaved() {
-  const { journey } = useGoals();
-  const [stored, setStored] = useUserState<string[] | null>(JS_KEYS.saved, NO_SAVED);
-  const saved =
-    stored ??
-    (dataSource("companies") === "mock" && journey === "job_seeker" ? SAVED_SEED : EMPTY_SAVED);
+  const [saved, setStored] = useUserState<string[]>(JS_KEYS.saved, NO_SAVED);
   const flip = useCallback((id: string) => setStored(toggle(saved, id)), [saved, setStored]);
   /** Saves or unsaves several companies in one step, for the bulk bar. */
   const setMany = useCallback(

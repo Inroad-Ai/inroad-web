@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   createGoalRow,
+  enrichPerson,
   postPersonOutcome,
   updatePersonStage,
 } from "@/lib/api-client/client";
@@ -14,20 +15,19 @@ import {
   fetchMeetGoalPeople,
   saveMeetGoal,
   startMeetPeopleSearch,
+  stopMeetPeopleSearch,
   type MeetGoalPeople,
   type MeetPeopleRun,
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
 import { isRunning, startErrorMessage, type MeetIntent } from "./meet-people-view";
-import type { DataState } from "./types";
+import type { Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
 const POLL_MS = 2500;
 /** Lost polls in a row a running search survives before it shows an error. */
 const MAX_LOST_POLLS = 4;
-
-type Reloadable<T> = DataState<T> & { reload: () => void };
 
 const key = (goalId: string) => `meet-people:${goalId}`;
 const peopleKey = (goalId: string) => `meet-people:${goalId}:people`;
@@ -131,6 +131,34 @@ export async function startNewMeetGoal(intent: MeetIntent): Promise<string> {
   return created.id;
 }
 
+export async function stopSearch(goalId: string, runId: string, keep: boolean): Promise<void> {
+  await stopMeetPeopleSearch(goalId, runId, keep, await requireAccessToken());
+  invalidate(key(goalId));
+}
+
+const STOP_CHECK_MS = 1500;
+const STOP_GIVE_UP_MS = 90_000;
+
+/** Stops the running search, waits for it to end, then searches again with the
+ * new words. The goal is only changed once the old search is over. */
+export async function stopThenSearch(
+  goalId: string,
+  runId: string,
+  keep: boolean,
+  intent: MeetIntent,
+): Promise<void> {
+  await stopSearch(goalId, runId, keep);
+  const since = Date.now();
+  while (isRunning(await fetchLatestMeetPeopleSearch(goalId, await requireAccessToken()))) {
+    if (Date.now() - since > STOP_GIVE_UP_MS) {
+      throw new Error("The search is slow to stop. Try again in a moment.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, STOP_CHECK_MS));
+  }
+  invalidate(peopleKey(goalId));
+  await searchAgainWith(goalId, intent);
+}
+
 /** What to tell the person when an action failed: the rate limit in hours,
  * anything else in the API's own words. */
 export function actionError(caught: unknown): string {
@@ -158,6 +186,15 @@ export function useFirstSearch(
       .finally(() => setStarting(false));
   }, [goalId, neverSearched]);
   return { starting, error };
+}
+
+/** Asks the user's own connected email finder for the person's address. False
+ * when nothing connected had one; the people lists reload either way. */
+export async function lookUpEmail(goalId: string, personId: string): Promise<boolean> {
+  const row = await enrichPerson(personId, await requireAccessToken());
+  invalidate(peopleKey(goalId));
+  invalidate("people");
+  return Boolean(row.email);
 }
 
 /** Marks a person as not relevant, or brings them back. */

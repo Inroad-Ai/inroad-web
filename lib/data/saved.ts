@@ -10,14 +10,22 @@ import {
   type ApiSavedKind,
 } from "@/lib/api-client/explore";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import type { SavedItem, SavedKind } from "@/lib/workspace/explore-state";
 
-import { dataSource } from "./flags";
 import { invalidate, useLive } from "./use-live";
 
 /* Saved and followed items in the account (PUT/DELETE /api/saved), so they
- * are on every device. Screens keep using explore/hooks.ts; it calls these
- * only when Explore's data is live. */
+ * are on every device. Screens reach these through explore/hooks.ts. */
+
+export type SavedKind = "Company" | "Industry" | "Problem" | "Person";
+
+export interface SavedItem {
+  id: string;
+  kind: SavedKind;
+  label: string;
+  href: string;
+  /** Milliseconds since the epoch. */
+  savedAt: number;
+}
 
 const KEY = "saved:items";
 const KIND_OUT: Record<SavedKind, ApiSavedKind> = {
@@ -51,12 +59,8 @@ function toItem(row: ApiSavedItem): SavedItem | null {
   };
 }
 
-export function liveSavedEnabled(): boolean {
-  return dataSource("explore") === "live";
-}
-
 function useRows() {
-  return useLive((token, signal) => fetchSaved(token, signal), KEY, liveSavedEnabled());
+  return useLive((token, signal) => fetchSaved(token, signal), KEY);
 }
 
 async function write(run: (token: string) => Promise<unknown>): Promise<void> {

@@ -5,21 +5,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { listProjects, projectAction, startProject } from "@/lib/api-client/client";
 import { askGoalId } from "@/lib/ask/live";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { dataSource } from "@/lib/data/flags";
 import { fromServer, type ServerProject } from "@/lib/projects/live";
 import { newProject, type Project } from "@/lib/projects/projects";
 import { useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 import type { JourneyKey } from "@/lib/workspace/types";
 
-const NO_PROJECTS: Project[] = [];
 const NO_IDS: Record<string, string> = {};
-// Live projects run in inroad-agents; test mode keeps the simulated ones in the browser.
-const LIVE = dataSource("ask") === "live";
 const REFRESH_MS = 5_000;
 
 export function useProjects() {
-  const [stored, setProjects] = useUserState<Project[]>("projects", NO_PROJECTS);
   // Server id -> the id a screen gave the project before the server answered.
   const [clientIds, setClientIds] = useUserState<Record<string, string>>("projects:ids", NO_IDS);
   const [server, setServer] = useState<ServerProject[]>([]);
@@ -33,14 +28,13 @@ export function useProjects() {
 
   const busy = server.some((p) => p.status === "running") || pending.length > 0;
   useEffect(() => {
-    if (!LIVE) return;
     void refresh();
     if (!busy) return;
     const id = window.setInterval(() => void refresh(), REFRESH_MS);
     return () => window.clearInterval(id);
   }, [refresh, busy]);
 
-  const live = useMemo(() => {
+  const projects = useMemo(() => {
     const journeyOf = (goalId: string): JourneyKey =>
       goals.find((g) => g.id === goalId)?.journey ?? "job_seeker";
     return [
@@ -62,10 +56,6 @@ export function useProjects() {
   const add = useCallback(
     (sentence: string, journey: JourneyKey): Project => {
       const project = newProject(sentence, journey, Date.now());
-      if (!LIVE) {
-        setProjects((prev) => [project, ...prev]);
-        return project;
-      }
       setPending((prev) => [project, ...prev]);
       void (async () => {
         const token = await ensureValidAccessToken();
@@ -82,38 +72,14 @@ export function useProjects() {
       })();
       return project;
     },
-    [active, refresh, setClientIds, setProjects],
+    [active, refresh, setClientIds],
   );
 
-  const patch = useCallback(
-    (id: string, change: Partial<Project>) =>
-      setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...change } : p))),
-    [setProjects],
-  );
-
-  const pause = useCallback(
-    (p: Project) =>
-      LIVE ? void act(p, "pause") : patch(p.id, { paused: true, pausedAt: Date.now() }),
-    [act, patch],
-  );
-
-  const resume = useCallback(
-    (p: Project) =>
-      LIVE
-        ? void act(p, "resume")
-        : patch(p.id, {
-            paused: false,
-            pausedAt: null,
-            pausedTotalMs: p.pausedTotalMs + (p.pausedAt ? Date.now() - p.pausedAt : 0),
-          }),
-    [act, patch],
-  );
+  const pause = useCallback((p: Project) => void act(p, "pause"), [act]);
+  const resume = useCallback((p: Project) => void act(p, "resume"), [act]);
 
   /** The person reviewed the drafts. Marks the project done; nothing is sent. */
-  const approve = useCallback(
-    (p: Project) => (LIVE ? void act(p, "approve") : patch(p.id, { reviewedAt: Date.now() })),
-    [act, patch],
-  );
+  const approve = useCallback((p: Project) => void act(p, "approve"), [act]);
 
   /** Starts a new project with the same words on the same goal; returns its id. */
   const retry = useCallback(
@@ -127,22 +93,7 @@ export function useProjects() {
     [refresh],
   );
 
-  const remove = useCallback(
-    (id: string) => setProjects((prev) => prev.filter((p) => p.id !== id)),
-    [setProjects],
-  );
-
-  return {
-    projects: LIVE ? live : stored,
-    add,
-    patch,
-    pause,
-    resume,
-    approve,
-    retry,
-    remove,
-    live: LIVE,
-  };
+  return { projects, add, pause, resume, approve, retry };
 }
 
 /** The current time, refreshed every second, for screens that show live progress. */

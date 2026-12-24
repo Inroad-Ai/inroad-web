@@ -32,7 +32,7 @@ export function ExploreCompanies() {
   const companies = items.filter((i) => i.kind === "Company");
 
   return (
-    <Screen what="companies">
+    <Screen>
       <PageTitle
         title="Companies"
         sub={`${companies.length} saved while exploring. Press Save on any company in Explore to keep it here.`}

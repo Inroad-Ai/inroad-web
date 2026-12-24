@@ -13,7 +13,10 @@ import { DashboardPanel } from "../DashboardPanel";
 import { IntegrationsBoard } from "../integrations/IntegrationsBoard";
 import { IntegrationsSkeleton } from "../integrations/IntegrationsSkeleton";
 import { PageNotice, SetupNotice } from "../PageNotice";
+import { AutoSendLog } from "./AutoSendLog";
 import { CadenceOptions } from "./CadenceOptions";
+import { NightlyRoutine } from "./NightlyRoutine";
+import { SendingModeOptions } from "./SendingModeOptions";
 import { NotificationMatrix } from "./NotificationMatrix";
 import { LearningSection } from "./LearningSection";
 import { GoalsSection } from "./GoalsSection";
@@ -46,6 +49,8 @@ const HASH_TO_TAB: Record<string, TabId> = {
   connections: "connections",
   outreach: "outreach",
   cadence: "outreach",
+  sending: "outreach",
+  routine: "outreach",
   learning: "learning",
   "career-arc": "learning",
 };
@@ -146,7 +151,7 @@ export function SettingsPanel() {
             <DashboardPanel
               id="daily-review"
               title="Daily review"
-              description="Once a day, Inroad works through your goals: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Everything waits for you in Ask Inroad and Review. Nothing is sent without your approval."
+              description="Once a day, Inroad works through your goals: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Drafts appear in Ask Inroad and Review. Follow-ups wait for you; first messages follow your sending mode, under Outreach."
             >
               <DailyReviewToggle />
             </DashboardPanel>
@@ -170,6 +175,27 @@ export function SettingsPanel() {
             <div id="outreach">
               <OutreachSettings />
             </div>
+            <DashboardPanel
+              id="sending"
+              title="Sending"
+              description="Who decides that a first message goes out. You can change this at any time."
+            >
+              <SendingModeOptions />
+            </DashboardPanel>
+            <DashboardPanel
+              id="routine"
+              title="Daily drafting"
+              description="Have Inroad write the day's drafts at a time you pick. It only writes drafts. Whether any are sent follows the choice above."
+            >
+              <NightlyRoutine />
+            </DashboardPanel>
+            <DashboardPanel
+              id="sending-log"
+              title="What automatic sending did"
+              description="Every message it scheduled or left for you, and why."
+            >
+              <AutoSendLog />
+            </DashboardPanel>
             <DashboardPanel
               id="cadence"
               title="Follow-up cadence"

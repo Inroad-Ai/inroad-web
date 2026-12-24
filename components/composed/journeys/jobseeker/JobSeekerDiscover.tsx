@@ -400,7 +400,7 @@ function CompaniesTab() {
 export function JobSeekerDiscover() {
   const [tab, setTab] = useState<"companies" | "opportunities">("companies");
   return (
-    <Screen what="Discover">
+    <Screen>
       <PageTitle
         title="Discover"
         sub="Companies researched for your goal, scored from what you told us."

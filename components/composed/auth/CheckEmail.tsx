@@ -9,8 +9,6 @@ import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import { requestMagicLink } from "@/lib/api-client/client";
 import { PENDING_EMAIL_KEY } from "@/lib/auth-flow";
-import { MOCK_MODE } from "@/lib/mock/config";
-import { loadState } from "@/lib/mock/store";
 
 import { AuthHeading } from "./AuthHeading";
 
@@ -56,11 +54,6 @@ export function CheckEmail() {
     }
   }
 
-  function openLink() {
-    const link = loadState().link;
-    router.push(link ? `/auth/magic?token=${encodeURIComponent(link.token)}` : "/auth/magic");
-  }
-
   return (
     <div className="grid justify-items-center gap-6">
       <span className="grid h-12 w-12 place-items-center rounded-full bg-surface-raised text-ink">
@@ -70,11 +63,6 @@ export function CheckEmail() {
         We sent a sign-in link to <strong className="text-ink">{pending.email}</strong>. The link
         expires in 15 minutes.
       </AuthHeading>
-      {MOCK_MODE ? (
-        <Button onClick={openLink} size="lg">
-          Open the link
-        </Button>
-      ) : null}
       <div className="flex flex-wrap justify-center gap-3">
         <Button variant="quiet" loading={busy} onClick={resend}>
           Resend link

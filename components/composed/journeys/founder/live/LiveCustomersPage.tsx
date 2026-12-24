@@ -1,17 +1,29 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
+import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
+import {
+  filterLeads,
+  leadBucket,
+  leadsFrom,
+  sortLeads,
+  type ContactFilter,
+  type LeadSort,
+} from "@/lib/founder/leads";
+import { isNew } from "@/lib/founder/searches";
 
-import { CustomerDetails } from "./CustomerDetails";
 import { CustomersTable } from "./CustomersTable";
+import { LeadFilters } from "./LeadFilters";
+import { LeadPanel } from "./LeadPanel";
 import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
@@ -27,11 +39,13 @@ function download(name: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
-function Customers({ target, run, product }: FinishedSearch) {
+function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSearch) {
+  const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ContactFilter>("any");
+  const [sort, setSort] = useState<LeadSort>("ready");
   const [pickedRank, setPickedRank] = useState<number | null>(null);
-  const details = useRef<HTMLDivElement>(null);
 
   const customers = useMemo(
     () => [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank),
@@ -42,25 +56,33 @@ function Customers({ target, run, product }: FinishedSearch) {
     customers,
     product.customer_types.map((type) => type.id),
   );
-  const buyers = customers.filter((customer) => customer.contact.person).length;
   const active = chips.length === 1 ? chips[0].id : tab;
   const chosen = product.customer_types.find((type) => type.id === active);
   const chosenChip = chips.find((chip) => chip.id === active);
   const madeOn = listDate(run.finished_at ?? run.created_at);
   const needle = query.trim().toLowerCase();
-  const shown = customers.filter(
-    (customer) =>
+  const leads = leadsFrom(
+    customers,
+    contacts.status === "ready" ? contacts.data : [],
+    target.productId,
+  );
+  const ready = leads.filter((lead) => leadBucket(lead) === "ready").length;
+  const messaged = leads.filter((lead) => lead.stage !== "not_started").length;
+  const inView = leads.filter(
+    ({ customer }) =>
       (active === ALL || customer.customer_type === active) &&
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
-  const picked = shown.find((customer) => customer.rank === pickedRank) ?? shown[0] ?? null;
+  const shown = sortLeads(filterLeads(inView, filter), sort);
+  const fresh = new Set(customers.filter((c) => isNew(c, run)).map((c) => c.rank));
+  const picked = leads.find((lead) => lead.customer.rank === pickedRank) ?? null;
   const removed = leftOut(run);
 
   return (
     <div>
       <PageTitle
-        title="Customers"
-        sub={`${customers.length} ${customers.length === 1 ? "customer" : "customers"}, ${buyers} ${buyers === 1 ? "buyer" : "buyers"} found for ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
+        title="Leads"
+        sub={`${customers.length} ${customers.length === 1 ? "lead" : "leads"} for ${run.product.name}: ${ready} ready to contact, ${messaged} with a message${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
             <SearchAgain target={target} />
@@ -68,7 +90,7 @@ function Customers({ target, run, product }: FinishedSearch) {
               <Button
                 size="sm"
                 onClick={() =>
-                  download(`customers-${run.run_id}.csv`, customersCsv(customers, typeName))
+                  download(`leads-${run.run_id}.csv`, customersCsv(customers, typeName))
                 }
               >
                 Export list
@@ -82,6 +104,8 @@ function Customers({ target, run, product }: FinishedSearch) {
         <TextLink href="/companies/competitors">Competitors</TextLink>
         <TextLink href="/product">Your product</TextLink>
       </p>
+
+      {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
 
       {run.notes?.length ? (
         <ul className="mb-5 space-y-1 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">
@@ -121,34 +145,60 @@ function Customers({ target, run, product }: FinishedSearch) {
         </div>
       ) : null}
 
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div>
+      <div className={`grid gap-6 ${picked ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+        {picked ? (
+          <LeadPanel
+            lead={picked}
+            target={target}
+            runId={run.run_id}
+            onClose={() => setPickedRank(null)}
+          />
+        ) : null}
+        <div className="min-w-0">
           {customers.length > 0 ? (
-            <div className="mb-3 max-w-xs">
-              <Input
-                type="search"
-                aria-label="Filter customers"
-                placeholder="Filter this list"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
+            <div className="mb-4 grid gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="w-full max-w-xs">
+                  <Input
+                    type="search"
+                    aria-label="Search leads"
+                    placeholder="Search this list"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-ink-muted">
+                  Sort
+                  <Select
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as LeadSort)}
+                  >
+                    <option value="ready">Ready to contact first</option>
+                    <option value="recent">Recently found first</option>
+                  </Select>
+                </label>
+              </div>
+              <LeadFilters leads={inView} value={filter} onChange={setFilter} />
             </div>
           ) : null}
           {shown.length > 0 ? (
             <CustomersTable
-              customers={shown}
+              runId={run.run_id}
+              leads={shown}
               picked={picked}
-              onPick={(customer) => {
-                setPickedRank(customer.rank);
-                details.current?.focus({ preventScroll: true });
-                details.current?.scrollIntoView({ block: "start" });
-              }}
+              fresh={fresh}
+              onPick={(lead) => setPickedRank(lead.customer.rank)}
+              narrow={picked !== null}
             />
           ) : customers.length > 0 ? (
-            <EmptyBlock title="No customers match">Try another word or tab.</EmptyBlock>
+            <EmptyBlock title="No leads match">Try another word, tab or filter.</EmptyBlock>
+          ) : oneSearch ? (
+            <EmptyBlock title="This search found none">
+              Pick All searches under Show to see every lead.
+            </EmptyBlock>
           ) : (
             <EmptyBlock
-              title="No customers found"
+              title="No leads found"
               action={
                 <Button href="/product" size="sm" variant="quiet">
                   Edit your product
@@ -158,14 +208,8 @@ function Customers({ target, run, product }: FinishedSearch) {
               Try wider places, or describe your customers in a different way.
             </EmptyBlock>
           )}
-        </div>
-
-        <aside className="h-fit space-y-5 2xl:max-w-none max-w-2xl">
-          <div ref={details} tabIndex={-1} className="scroll-mt-20 outline-none">
-            {picked ? <CustomerDetails customer={picked} /> : null}
-          </div>
           {removed.length > 0 ? (
-            <section className="rounded-md border border-line p-4">
+            <section className="mt-6 max-w-2xl rounded-md border border-line p-4">
               <h2 className="font-sans-semibold text-ink">Left out of the list</h2>
               <ul className="mt-2 space-y-1 text-sm text-ink-muted">
                 {removed.map(({ reason, count }) => (
@@ -176,7 +220,7 @@ function Customers({ target, run, product }: FinishedSearch) {
               </ul>
             </section>
           ) : null}
-        </aside>
+        </div>
       </div>
     </div>
   );
@@ -184,7 +228,7 @@ function Customers({ target, run, product }: FinishedSearch) {
 
 export function LiveCustomersPage() {
   return (
-    <SearchGate title="Customers">
+    <SearchGate title="Leads" bySearch>
       {(search) => <Customers key={search.run.run_id} {...search} />}
     </SearchGate>
   );

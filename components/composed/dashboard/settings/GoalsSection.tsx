@@ -14,9 +14,10 @@ import {
   MAX_ACTIVE_GOALS,
   moveGoal,
   statusOf,
+  pathName,
   type GoalCheck,
 } from "@/lib/journeys/goals";
-import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
+import { suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -40,7 +41,7 @@ function GoalRow({
   onMove: (from: number, to: number) => void;
   onDropAt: (to: number) => void;
 }) {
-  const { editGoal, pause, resume, finish, reopen, remove } = useGoals();
+  const { editGoal, pause, resume, finish, reopen, deleteGoal } = useGoals();
   const status = statusOf(goal);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(goal.text);
@@ -87,7 +88,7 @@ function GoalRow({
               {goal.text}
             </p>
           )}
-          <p className="mt-1 text-xs text-ink-muted">{JOURNEYS[goal.journey].name}</p>
+          <p className="mt-1 text-xs text-ink-muted">{pathName(goal)}</p>
         </div>
         <Badge tone={TONE[status]} dot>
           {LABEL[status]}
@@ -112,10 +113,18 @@ function GoalRow({
       {confirming ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink">
-            Delete this goal? Saved companies, people and messages stay.
+            Delete this goal for good? The people, companies and messages it found go with it. Mark
+            it done instead to keep them.
           </span>
-          <Button size="xs" variant="quiet" onClick={() => remove(goal.id)}>
-            Delete
+          <Button
+            size="xs"
+            variant="quiet"
+            onClick={async () => {
+              const result = await deleteGoal(goal.id);
+              if (!result.ok) setProblem(result);
+            }}
+          >
+            Delete for good
           </Button>
           <Button size="xs" variant="ghost" onClick={() => setConfirming(false)}>
             Keep it

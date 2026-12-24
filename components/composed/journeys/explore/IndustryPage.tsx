@@ -198,7 +198,7 @@ function IndustryView({ slug, industry }: { slug: string; industry: ExploreIndus
 export function IndustryPage({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
-    <Screen what="this industry">
+    <Screen>
       {slug === null ? <Skeleton className="h-64 rounded-md" /> : <IndustryBody slug={slug} />}
     </Screen>
   );

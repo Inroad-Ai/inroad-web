@@ -1,4 +1,3 @@
-import { ALL_COMPANIES } from "./fixtures";
 import { HIRING_TEXT, type Company, type Role } from "./types";
 
 /** Keys for the job seeker journey, all per user. */
@@ -32,14 +31,6 @@ export interface NewRole {
 }
 
 const DAY = 86_400_000;
-
-/** What a job seeker sees before they change anything. */
-export const STAGE_SEED: StageMap = {
-  "northwind-labs": { stage: "Researched", since: Date.now() - 3 * DAY },
-  ledgerline: { stage: "Researched", since: Date.now() - 5 * DAY },
-  "vellum-systems": { stage: "Researched", since: Date.now() - 9 * DAY },
-};
-export const SAVED_SEED: string[] = ["northwind-labs", "ledgerline"];
 
 export function moveStage(map: StageMap, id: string, stage: Stage, outcome?: Outcome): StageMap {
   return { ...map, [id]: { stage, since: Date.now(), ...(outcome ? { outcome } : {}) } };
@@ -77,7 +68,7 @@ export function stageLine(entry: StageEntry, now = Date.now()): string {
   }
 }
 
-/** All roles for a company, including ones the mock panel added. */
+/** All roles for a company, newest additions first. */
 export function rolesFor(company: Company, extra: NewRole[]): Role[] {
   const added = extra.filter((n) => n.companyId === company.id).map((n) => n.role);
   return [...added, ...company.roles];
@@ -131,18 +122,3 @@ export function sortCompanies(list: Company[], key: SortKey): Company[] {
   }
   return copy.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
 }
-
-/** A mock email lookup result. Always Likely: a real lookup would verify it. */
-export function mockEmail(name: string, domain: string) {
-  const [first, ...rest] = name.replace(/\./g, "").toLowerCase().split(" ");
-  const last = rest.join("") || "x";
-  return {
-    address: `${first}.${last}@${domain}`,
-    trust: "Likely" as const,
-    provider: "Hunter",
-    readDaysAgo: 0,
-  };
-}
-
-export const companyDomain = (id?: string) =>
-  ALL_COMPANIES.find((c) => c.id === id)?.domain ?? "example.test";

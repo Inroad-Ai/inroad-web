@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Spinner } from "@/components/ui/Spinner";
 import { Ic } from "@/components/ui/kit";
+import { useChosenSearch } from "@/hooks/useChosenSearch";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
 import type { FounderRun } from "@/lib/api-client/client";
 import {
@@ -17,14 +18,22 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
+import { ALL_SEARCHES, chosenSearch, forSearch, shownRun } from "@/lib/founder/searches";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
 
 import { LoadingRows, ProductGate } from "./GoalGate";
+import { SearchPicker } from "./SearchPicker";
 
 export interface FinishedSearch {
   target: ProductRef;
+  /** Every finished search together, or only the one the founder picked (`bySearch`). */
   run: FounderRun;
   product: FounderIntent;
+  /** The "which search" picker, for the page to place under its title. Empty unless
+   * `bySearch` and there are two searches or more. */
+  searchPicker: ReactNode;
+  /** One search is picked, so an empty list may only mean that search found nothing. */
+  oneSearch: boolean;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
@@ -142,21 +151,85 @@ function NoResults({
   );
 }
 
+/** Above the earlier results while a new search runs, or after it failed. */
+function LatestSearch({ run }: { run: FounderRun }) {
+  const seconds = useElapsedSeconds(Date.parse(run.created_at));
+  if (run.status === "failed") {
+    return (
+      <Notice boxed className="mb-5">
+        The new search did not finish: {run.error ?? "something went wrong on our side"}. Your
+        earlier results are below. Try again with Search again.
+      </Notice>
+    );
+  }
+  return (
+    <div className="mb-5 flex items-center gap-2 rounded-md bg-surface-raised px-4 py-3 text-sm">
+      <Spinner />
+      <p role="status" className="text-ink">
+        A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+        ). New leads join this list when it ends; nothing here is removed.
+      </p>
+    </div>
+  );
+}
+
+function Finished({
+  target,
+  latest,
+  shown,
+  product,
+  bySearch,
+  children,
+}: {
+  target: ProductRef;
+  latest: FounderRun;
+  shown: FounderRun;
+  product: FounderIntent;
+  bySearch: boolean;
+  children: (search: FinishedSearch) => ReactNode;
+}) {
+  const { chosen, choose } = useChosenSearch(target.productId);
+  const which = bySearch ? chosenSearch(shown, chosen) : ALL_SEARCHES;
+  const run = bySearch ? forSearch(shown, which) : shown;
+  const searchPicker = bySearch ? (
+    <SearchPicker run={shown} value={which} onChange={choose} />
+  ) : null;
+  return (
+    <>
+      {latest.status === "completed" ? null : <LatestSearch run={latest} />}
+      {children({ target, run, product, searchPicker, oneSearch: which !== ALL_SEARCHES })}
+    </>
+  );
+}
+
 function SearchBody({
   target,
   title,
+  bySearch,
   children,
 }: {
   target: ProductRef;
   title: string;
+  bySearch: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const product = useFounderProduct(target);
   const search = useFounderSearch(target);
 
   if (product.status === "ready" && search.status === "ready") {
-    if (search.data?.status === "completed") {
-      return <>{children({ target, run: search.data, product: product.data })}</>;
+    const shown = search.data ? shownRun(search.data) : null;
+    if (search.data && shown) {
+      return (
+        <Finished
+          target={target}
+          latest={search.data}
+          shown={shown}
+          product={product.data}
+          bySearch={bySearch}
+        >
+          {children}
+        </Finished>
+      );
     }
     const isActive = search.data?.status === "pending" || search.data?.status === "running";
     return (
@@ -176,6 +249,7 @@ function SearchBody({
         <PageTitle title={title} />
         <ErrorBlock
           what={title.toLowerCase()}
+          message={product.status === "error" ? product.message : undefined}
           onRetry={() => {
             product.reload();
             search.reload();
@@ -187,18 +261,22 @@ function SearchBody({
   return <LoadingRows label={`Loading ${title.toLowerCase()}`} />;
 }
 
-/** Shows `children` once the goal's newest search is done, and what to do next until then. */
+/** Shows `children` once a search of the product has finished, and what to do next until
+ * then. A newer search running or failing shows above the earlier results. `bySearch`: the
+ * page can show one search at a time, and `run` holds only what the picked search found. */
 export function SearchGate({
   title,
+  bySearch = false,
   children,
 }: {
   title: string;
+  bySearch?: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   return (
     <ProductGate title={title}>
       {(target) => (
-        <SearchBody target={target} title={title}>
+        <SearchBody target={target} title={title} bySearch={bySearch}>
           {children}
         </SearchBody>
       )}

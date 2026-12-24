@@ -29,9 +29,9 @@ import type {
   OnboardingDraft,
   UnderstandResult,
 } from "./pending-paths";
-import { MOCK_MODE } from "@/lib/mock/config";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
+import type { IntakeTurn } from "@/lib/onboarding/types";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
@@ -53,12 +53,16 @@ export type Connection = components["schemas"]["ConnectionOut"];
 export type ConnectionProvider =
   paths["/api/connections/{provider}"]["put"]["parameters"]["path"]["provider"];
 export type ResumeParseResult = components["schemas"]["ResumeParseResult"];
+export type Readiness = components["schemas"]["ReadinessOut"];
+export type ReadinessQuestion = components["schemas"]["QuestionOut"];
+export type ReadinessAnswers = components["schemas"]["QuestionAnswers"];
 export type OutreachDraft = components["schemas"]["OutreachDraftOut"];
 export type OutreachChannel = components["schemas"]["OutreachChannel"];
 export type GmailDraft = components["schemas"]["GmailDraftOut"];
 export type GmailSend = components["schemas"]["GmailSendOut"];
 export type UserSettings = components["schemas"]["UserSettingsOut"];
 export type FollowUpCadence = components["schemas"]["FollowUpCadence"];
+export type SendingMode = components["schemas"]["SendingMode"];
 export type UserSettingsUpdate = components["schemas"]["UserSettingsUpdate"];
 export type Notification = components["schemas"]["NotificationOut"];
 export type NotificationPage = components["schemas"]["NotificationPage"];
@@ -95,19 +99,14 @@ export type CareerArcParseRun = components["schemas"]["CareerArcParseRun"];
 export type CareerArcParseResult = components["schemas"]["CareerArcParseResult"];
 export type CareerArcWarning = components["schemas"]["ParseWarning"];
 
-/** Mock mode uses a placeholder origin; the in-browser mock answers before a request leaves. */
-const BASE_URL = MOCK_MODE
-  ? "http://mock.inroad.test"
-  : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
 async function apiFetch(
   rawInput: Request | string | URL,
   rawInit?: RequestInit,
 ): Promise<Response> {
   const [input, init] = withSelectedGoal(rawInput, rawInit);
-  if (!MOCK_MODE) return fetch(input, init);
-  const { mockFetch } = await import("@/lib/mock/transport");
-  return mockFetch(input, init);
+  return fetch(input, init);
 }
 
 const client = createClient<ClientPaths>({
@@ -121,12 +120,20 @@ export class ApiError extends Error {
   /** The backend's machine-readable error code, when it sent one. Callers
    * branch on this rather than matching on message text. */
   readonly code: string | null;
+  /** Extra facts the backend sent with the error, such as `can_send_anyway`. */
+  readonly details: Record<string, unknown> | null;
 
-  constructor(message: string, status: number, code: string | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    code: string | null = null,
+    details: Record<string, unknown> | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -136,9 +143,15 @@ interface ApiResult<T> {
   response: Response;
 }
 
-function errorEnvelope(body: unknown): { code?: string; message?: string } | null {
+function errorEnvelope(
+  body: unknown,
+): { code?: string; message?: string; details?: Record<string, unknown> | null } | null {
   if (body && typeof body === "object" && "error" in body) {
-    const envelope = (body as { error?: { code?: string; message?: string } }).error;
+    const envelope = (
+      body as {
+        error?: { code?: string; message?: string; details?: Record<string, unknown> | null };
+      }
+    ).error;
     if (envelope && typeof envelope === "object") return envelope;
   }
   return null;
@@ -169,6 +182,7 @@ function unwrap<T>(result: ApiResult<T>, unreachable: string): T {
       describeFailure(response.status, error),
       response.status,
       errorEnvelope(error)?.code ?? null,
+      errorEnvelope(error)?.details ?? null,
     );
   }
   if (data === undefined) {
@@ -413,6 +427,37 @@ export async function startMatchRun(
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as PipelineRunOut;
+}
+
+const READINESS_UNREACHABLE = "Could not reach your profile check.";
+
+/** How ready the profile is to search, and the few questions worth asking.
+ * A 404 with code job_seeker_readiness_disabled means the feature is off. */
+export async function fetchReadiness(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Readiness> {
+  const result = await client.GET("/api/goals/{goal_id}/job-seeker/readiness", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, READINESS_UNREACHABLE);
+}
+
+/** Saves the answers given and returns the new readiness, with new questions. */
+export async function answerReadiness(
+  goalId: string,
+  body: ReadinessAnswers,
+  accessToken: string,
+): Promise<Readiness> {
+  const result = await client.POST("/api/goals/{goal_id}/job-seeker/readiness/answers", {
+    params: { path: { goal_id: goalId } },
+    body,
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, READINESS_UNREACHABLE);
 }
 
 export async function getLatestMatchRun(
@@ -735,6 +780,22 @@ export async function fetchReviewQueue(
   return unwrap(result, OUTREACH_UNREACHABLE).items;
 }
 
+export type BatchApproveResult = components["schemas"]["BatchApproveOut"];
+
+/** Schedules the saved email of each person for one step (0 the first message), spread out so
+ * they do not leave in a burst. People the send guard refuses come back in `skipped`. */
+export async function approveBatch(
+  personIds: string[],
+  sequenceIndex: number,
+  accessToken: string,
+): Promise<BatchApproveResult> {
+  const result = await client.POST("/api/outreach/approve-batch", {
+    body: { person_ids: personIds, sequence_index: sequenceIndex },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 /** Queues a draft and returns its run (the one already in flight, if any);
  * poll getOutreachDraftRun for the drafts. Once it completes it replaces
  * whatever was at this sequence position, saved edits included.
@@ -833,9 +894,13 @@ export async function sendOutreachEmail(
   sequenceIndex: number,
   accessToken: string,
   signal?: AbortSignal,
+  allowRisky = false,
 ): Promise<GmailSend> {
   const result = await client.POST("/api/people/{person_id}/outreach/send/{sequence_index}", {
-    params: { path: { person_id: personId, sequence_index: sequenceIndex } },
+    params: {
+      path: { person_id: personId, sequence_index: sequenceIndex },
+      query: allowRisky ? { allow_risky: true } : undefined,
+    },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -1034,9 +1099,13 @@ export async function readIndustry(jobId: string, accessToken: string): Promise<
 
 /** Which path fits a sentence about what someone wants, recommended by inroad-agents. */
 export interface JourneyRecommendation {
-  journey: "job_seeker" | "founder" | "explore" | "meet_people" | null;
+  journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general" | null;
   clear: boolean;
   reason: string;
+  /** A short name for a path we have no page for: "Freelance clients". */
+  label?: string;
+  /** What they already said, so they type less. */
+  details?: { who?: string; where?: string; industry?: string; roles?: string[] };
 }
 
 export async function recommendJourney(
@@ -1048,6 +1117,38 @@ export async function recommendJourney(
     headers: authHeaders(accessToken),
   });
   return unwrap(result, OUTREACH_UNREACHABLE) as JourneyRecommendation;
+}
+
+// --- research on a goal agents works alone (explore and general) ---
+
+export type GoalResearch = components["schemas"]["ResearchOut"];
+
+export async function fetchGoalResearch(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<GoalResearch> {
+  const result = await client.GET("/api/goals/{goal_id}/research", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+/** `suggestion` is the position of a next step shown; null runs the research again. */
+export async function runGoalResearch(
+  goalId: string,
+  suggestion: number | null,
+  accessToken: string,
+  label: string | null = null,
+): Promise<void> {
+  const result = await client.POST("/api/goals/{goal_id}/research", {
+    params: { path: { goal_id: goalId } },
+    body: { suggestion, label },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, OUTREACH_UNREACHABLE);
 }
 
 // --- settings ---
@@ -1145,7 +1246,7 @@ export async function fetchDiscoverQueryResults(
   signal?: AbortSignal,
 ): Promise<DiscoverQueryResults> {
   const result = await client.POST("/api/discover/query-results", {
-    body: { slug },
+    body: { slug, refresh: false },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -1383,6 +1484,20 @@ export async function understandOnboarding(
 ): Promise<UnderstandResult> {
   const result = await client.POST("/api/onboarding/understand", {
     body: { about, goal },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+/** One answer in the short onboarding conversation. `fallback` in the reply means the
+ * server wants the two fixed questions instead; it is never an error. */
+export async function intakeTurn(
+  body: components["schemas"]["IntakeTurnIn"],
+  accessToken: string,
+): Promise<IntakeTurn> {
+  const result = await client.POST("/api/onboarding/intake/turn", {
+    body,
     headers: authHeaders(accessToken),
   });
 
@@ -1721,6 +1836,56 @@ export interface TodayQueue {
 }
 export type TodayKind = components["schemas"]["TodayKind"];
 
+export type MessageList = components["schemas"]["MessageList"];
+export type MessageThreadRow = components["schemas"]["MessageThread"];
+
+/** Every email thread of the selected goal: drafted, scheduled, sent, replied. */
+export async function fetchMessages(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MessageList> {
+  const result = await client.GET("/api/messages", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, "Could not reach your messages.");
+}
+
+export type DoNotContact = components["schemas"]["DoNotContactOut"];
+
+const DNC_UNREACHABLE = "Could not reach your never contact list.";
+
+/** Addresses and domains the API never sends to, from any goal. */
+export async function fetchDoNotContact(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<DoNotContact[]> {
+  const result = await client.GET("/api/do-not-contact", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, DNC_UNREACHABLE);
+}
+
+export async function addDoNotContact(
+  entry: components["schemas"]["DoNotContactIn"],
+  accessToken: string,
+): Promise<DoNotContact> {
+  const result = await client.POST("/api/do-not-contact", {
+    body: entry,
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, DNC_UNREACHABLE);
+}
+
+export async function removeDoNotContact(entryId: string, accessToken: string): Promise<void> {
+  const result = await client.DELETE("/api/do-not-contact/{entry_id}", {
+    params: { path: { entry_id: entryId } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.response.status !== 204) unwrap(result, DNC_UNREACHABLE);
+}
+
 const TODAY_UNREACHABLE = "Could not reach your Today list.";
 
 export async function fetchTodayQueue(
@@ -1817,6 +1982,15 @@ export async function renameGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** Deletes the goal and, with it, what its searches found. Finishing keeps everything. */
+export async function deleteGoalRow(goalId: string, accessToken: string): Promise<void> {
+  const result = await client.DELETE("/api/goals/{goal_id}", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.response.status !== 204) unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
 /** Saves the goals' order, most important first; the API returns them in that order. */
 export async function reorderGoals(goalIds: string[], accessToken: string): Promise<GoalRow[]> {
   const result = await client.POST("/api/goals/order", {
@@ -1846,6 +2020,7 @@ export async function setGoalState(
 
 export type FounderRun = components["schemas"]["FounderRun"];
 export type FounderCustomer = components["schemas"]["Customer"];
+export type FounderContact = components["schemas"]["FounderContactOut"];
 
 const FOUNDER_UNREACHABLE = "Could not reach the customer search.";
 
@@ -2224,5 +2399,66 @@ export async function projectAction(
 }
 
 /** For the per-journey call files beside this one (meet-people.ts), so they
- * share the one transport, mock switch and error handling. */
+ * share the one transport and error handling. */
 export { authHeaders, client as apiClient, unwrap };
+
+// --- founder outreach ---
+
+/** Saves a customer as a person to write to. Nothing is written or sent. */
+export async function startFounderContact(
+  goalId: string,
+  productId: string,
+  body: { runId: string; rank: number },
+  accessToken: string,
+): Promise<FounderContact> {
+  const result = await client.POST("/api/goals/{goal_id}/founder/products/{product_id}/outreach", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    body: { run_id: body.runId, rank: body.rank },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function fetchFounderContacts(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderContact[]> {
+  const result = await client.GET("/api/goals/{goal_id}/founder/outreach", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function saveFounderContactEmail(
+  goalId: string,
+  personId: string,
+  email: string,
+  accessToken: string,
+): Promise<FounderContact> {
+  const result = await client.PATCH("/api/goals/{goal_id}/founder/outreach/{person_id}", {
+    params: { path: { goal_id: goalId, person_id: personId } },
+    body: { email },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export type SendLogList = components["schemas"]["SendLogList"];
+export type SendLogEntry = components["schemas"]["SendLogOut"];
+
+/** What automatic sending did, newest first, with the reason for each decision. */
+export async function fetchAutoSendLog(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SendLogList> {
+  const result = await client.GET("/api/outreach/auto-log", {
+    params: { query: { limit: 20 } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE);
+}

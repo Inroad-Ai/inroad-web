@@ -4,17 +4,21 @@ import { useEffect, useState } from "react";
 
 import { recommendJourney } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { dataSource } from "@/lib/data/flags";
 import type { JourneyKey } from "@/lib/workspace/types";
 
-const LIVE = dataSource("ask") === "live";
 const PAUSE_MS = 800;
 const MIN_LENGTH = 8;
 
 export type Recommendation =
   | { status: "idle" }
   | { status: "thinking" }
-  | { status: "ready"; journey: JourneyKey; reason: string }
+  | {
+      status: "ready";
+      journey: JourneyKey;
+      reason: string;
+      label?: string;
+      details?: { who?: string; where?: string; industry?: string };
+    }
   | { status: "unclear"; reason: string }
   | { status: "unavailable" };
 
@@ -43,10 +47,6 @@ export function useJourneyRecommendation(
   const [state, setState] = useState<Recommendation>({ status: "idle" });
 
   useEffect(() => {
-    if (!LIVE) {
-      setState({ status: "unavailable" });
-      return;
-    }
     if (wanted.length < MIN_LENGTH && who.length < MIN_LENGTH) {
       setState({ status: "idle" });
       return;
@@ -63,7 +63,13 @@ export function useJourneyRecommendation(
           if (stop) return;
           setState(
             found.clear && found.journey
-              ? { status: "ready", journey: found.journey, reason: found.reason }
+              ? {
+                  status: "ready",
+                  journey: found.journey,
+                  reason: found.reason,
+                  label: found.label,
+                  details: found.details,
+                }
               : { status: "unclear", reason: found.reason },
           );
         } catch {

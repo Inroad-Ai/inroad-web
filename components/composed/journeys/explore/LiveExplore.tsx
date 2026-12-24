@@ -127,8 +127,7 @@ function Result({ map }: { map: IndustryMap }) {
 type Phase =
   { name: "idle" } | { name: "running" } | { name: "failed" } | { name: "done"; map: IndustryMap };
 
-/** Name an industry, a product or a problem; we read what our own data holds on it.
- * Not routed yet: Explore opens after the job seeker and founder journeys. */
+/** Name an industry, a product or a problem; we read what our own data holds on it. */
 export function LiveExplore() {
   const router = useRouter();
   const asked = useSearchParams().get("q") ?? "";
@@ -159,7 +158,7 @@ export function LiveExplore() {
   }, [asked]);
 
   return (
-    <Screen what="the explore page">
+    <Screen>
       <PageTitle
         title="What do you want to understand?"
         sub="Name an industry, a product or a problem. We read what our own company data holds on it."
@@ -168,7 +167,8 @@ export function LiveExplore() {
         className="mb-6 flex max-w-2xl flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim().length >= 2) router.push(`/explore?q=${encodeURIComponent(text.trim())}`);
+          if (text.trim().length >= 2)
+            router.push(`/explore/map?q=${encodeURIComponent(text.trim())}`);
         }}
       >
         <label htmlFor="explore-q" className="sr-only">

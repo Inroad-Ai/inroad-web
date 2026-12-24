@@ -30,9 +30,9 @@ export function LegalPage({
         <Link href="/" aria-label="Inroad home" className="rounded-full">
           <Logo />
         </Link>
-        <ThemeControl compact />
+        <ThemeControl compact showLabel />
       </header>
-      <main className="mx-auto max-w-3xl px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
+      <main id="main-content" className="mx-auto max-w-3xl px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
         <Eyebrow dot="static">Legal</Eyebrow>
         <h1 className="mt-4 text-balance font-display text-title font-sans-semibold leading-display tracking-display text-ink">
           {title}

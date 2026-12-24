@@ -11,12 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Ic } from "@/components/ui/kit";
 import { useLinkIntercept } from "@/hooks/useLinkIntercept";
 
-import { DraftEditor } from "./WritePage";
+import { LivePersonEditor } from "./LivePersonEditor";
 
 interface WriteControls {
   /** Opens the quick-write drawer for one person, without leaving the page. */
@@ -40,12 +39,8 @@ const WRITE_LINK = /^\/messages\/new\?person=([\w-]+)$/;
  */
 export function WriteProvider({ children }: { children: ReactNode }) {
   const [personId, setPersonId] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const open = useCallback((id: string) => {
-    setSentTo(null);
-    setPersonId(id);
-  }, []);
+  const open = useCallback((id: string) => setPersonId(id), []);
   const close = useCallback(() => setPersonId(null), []);
 
   useLinkIntercept(WRITE_LINK, open);
@@ -63,9 +58,6 @@ export function WriteProvider({ children }: { children: ReactNode }) {
         <div className="flex h-full flex-col">
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5">
             <h2 className="font-sans-semibold text-ink">Write</h2>
-            <span className="hidden text-xs text-ink-muted sm:inline">
-              Nothing sends without your approval.
-            </span>
             <button
               type="button"
               aria-label="Close"
@@ -76,24 +68,7 @@ export function WriteProvider({ children }: { children: ReactNode }) {
             </button>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-            {sentTo ? (
-              <div role="status" className="animate-fade-in">
-                <p className="font-sans-semibold text-ink">Your draft to {sentTo} is in Review.</p>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Nothing has been sent. Approve it in Review when you are ready.
-                </p>
-                <div className="mt-4 flex gap-2">
-                  <Button size="sm" href="/messages/review" onClick={close}>
-                    Open Review
-                  </Button>
-                  <Button size="sm" variant="quiet" onClick={close}>
-                    Stay here
-                  </Button>
-                </div>
-              </div>
-            ) : personId ? (
-              <DraftEditor key={personId} personId={personId} compact onSubmitted={setSentTo} />
-            ) : null}
+            {personId ? <LivePersonEditor key={personId} personId={personId} compact /> : null}
           </div>
         </div>
       </Drawer>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FilterChip, Fit, HiringTag } from "@/components/composed/journeys/company/parts";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -64,7 +64,7 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
 
   if (result.status === "loading") {
     return (
-      <Screen what="companies">
+      <Screen>
         <PageTitle title="Companies" />
         <div className="grid gap-3" role="status" aria-label="Loading companies">
           <Skeleton className="h-20 w-full rounded-md" />
@@ -77,17 +77,15 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
 
   if (result.status === "error") {
     return (
-      <Screen what="companies">
+      <Screen>
         <PageTitle title="Companies" />
-        <Notice tone="neutral" boxed>
-          {result.message}
-        </Notice>
+        <ErrorBlock what="your companies" message={result.message} onRetry={result.reload} />
       </Screen>
     );
   }
 
   return (
-    <Screen what="companies">
+    <Screen>
       <PageTitle
         title="Companies"
         sub={`${pool.length} researched. ${saved.length} saved.`}

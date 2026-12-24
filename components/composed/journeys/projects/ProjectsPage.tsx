@@ -10,9 +10,7 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { progressOf, STATUS_LABEL, type Progress } from "@/lib/projects/projects";
-import { PROJECT_INITIAL, PROJECT_KEY, type ProjectState } from "@/lib/workspace/fixtures/founder";
 import { useGoals } from "@/lib/workspace/goals";
-import { useUserState } from "@/lib/workspace/store";
 
 import { PlanCard } from "./PlanCard";
 import { RouteLine } from "./RouteLine";
@@ -39,7 +37,6 @@ function ProjectsBody() {
   const now = useNow();
   const { journey } = useGoals();
   const { projects, add } = useProjects();
-  const [founderProject] = useUserState<ProjectState>(PROJECT_KEY, PROJECT_INITIAL);
   const [sentence, setSentence] = useState("");
   const [planning, setPlanning] = useState(false);
   const [query, setQuery] = useState("");
@@ -58,12 +55,6 @@ function ProjectsBody() {
       .filter((r) => `${r.name} ${r.sentence}`.toLowerCase().includes(query.trim().toLowerCase()))
       .sort((a, b) => order[a.progress.status] - order[b.progress.status]);
   }, [projects, now, filter, query]);
-
-  const showFounder =
-    journey === "founder" &&
-    (filter === "all" || filter === (founderProject.paused ? "paused" : "waiting")) &&
-    founderProject.name.toLowerCase().includes(query.trim().toLowerCase());
-  const waitingFounder = founderProject.drafts.filter((d) => d.state === "waiting").length;
 
   return (
     <div>
@@ -131,7 +122,7 @@ function ProjectsBody() {
         </div>
       </div>
 
-      {rows.length === 0 && !showFounder ? (
+      {rows.length === 0 ? (
         <EmptyBlock title={projects.length === 0 ? "No projects yet" : "No projects match"}>
           {projects.length === 0
             ? "Describe an outcome above, or ask in Ask Inroad. Larger requests become projects."
@@ -139,24 +130,6 @@ function ProjectsBody() {
         </EmptyBlock>
       ) : (
         <ul className="divide-y divide-line rounded-md border border-line bg-surface">
-          {showFounder ? (
-            <li>
-              <Link
-                href="/projects/p-1"
-                className="flex flex-wrap items-center gap-4 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-raised"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-sans-semibold text-ink">{founderProject.name}</p>
-                  <p className="mt-0.5 text-sm text-ink-muted">
-                    {waitingFounder} drafts waiting for your approval.
-                  </p>
-                </div>
-                <Badge tone={founderProject.paused ? "neutral" : "amber"} dot>
-                  {founderProject.paused ? "Paused" : "Waiting for you"}
-                </Badge>
-              </Link>
-            </li>
-          ) : null}
           {rows.map((r) => (
             <li key={r.id}>
               <Link
@@ -184,7 +157,7 @@ function ProjectsBody() {
 
 export function ProjectsPage() {
   return (
-    <Screen what="your projects">
+    <Screen>
       <ProjectsBody />
     </Screen>
   );

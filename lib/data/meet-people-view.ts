@@ -6,11 +6,13 @@ import type {
   MeetGoalPeople,
   MeetPeopleRun,
   MeetPerson,
+  MeetPreviewPerson,
   MeetSearchGroup,
 } from "@/lib/api-client/meet-people";
 import type { LiveStep } from "@/components/composed/progress/LiveSteps";
 
-export type MeetView = "none" | "running" | "failed" | "needs_detail" | "too_few" | "ready";
+export type MeetView =
+  "none" | "running" | "failed" | "stopped" | "needs_detail" | "too_few" | "ready";
 
 /** Fewer than this after the widest round is shown as "too few". */
 export const FEW = 3;
@@ -55,6 +57,7 @@ export function viewOf(run: MeetPeopleRun | null): MeetView {
   if (!run) return "none";
   if (isRunning(run)) return "running";
   if (run.status === "failed") return "failed";
+  if (run.stop) return "stopped";
   if (run.needs_detail) return "needs_detail";
   return (run.people ?? []).length < FEW ? "too_few" : "ready";
 }
@@ -63,9 +66,12 @@ export function viewOf(run: MeetPeopleRun | null): MeetView {
 export const needsAccounts = (run: MeetPeopleRun | null): boolean =>
   (run?.notes ?? []).some((n) => n.startsWith("Connect Hunter or Apollo"));
 
-/** Notes worth showing: the accounts note has its own block. */
+/** Notes worth showing: the accounts note has its own block, and the count
+ * note repeats the status strip above the list. */
 export const shownNotes = (run: MeetPeopleRun | null): string[] =>
-  (run?.notes ?? []).filter((n) => !n.startsWith("Connect Hunter or Apollo"));
+  (run?.notes ?? []).filter(
+    (n) => !n.startsWith("Connect Hunter or Apollo") && !/^We found \d+ /.test(n),
+  );
 
 /** The API's steps so far. Under Searching, each of sourcing's own stages
  * with what it found ("Reading pages", "7 people named"). */
@@ -95,20 +101,50 @@ export const topPeople = (run: MeetPeopleRun | null, n = TOP): MeetPerson[] =>
 export const foundSoFar = (run: MeetPeopleRun | null): MeetPerson[] =>
   isRunning(run) ? (run?.people ?? []) : [];
 
+/** Saved people to show under "Found so far". The people list holds early finds too, so only a
+ * scored entry there takes someone out. */
+export function arrivingPeople(run: MeetPeopleRun | null, listed: MeetPerson[]): MeetPerson[] {
+  const scored = new Set(listed.filter((person) => person.fit != null).map((person) => person.id));
+  return foundSoFar(run).filter((person) => !scored.has(person.id));
+}
+
+/** People a running search has named that are not in a list yet, each name
+ * once. They are replaced by the saved list when the search ends. */
+export function previewPeople(
+  run: MeetPeopleRun | null,
+  listed: MeetPerson[],
+): MeetPreviewPerson[] {
+  if (!isRunning(run)) return [];
+  const taken = new Set(listed.map((person) => person.name.trim().toLowerCase()));
+  return (run?.preview ?? []).filter((person) => !taken.has(person.name.trim().toLowerCase()));
+}
+
+/** Everyone this search has found so far, saved or only named, each once. */
+export function foundByRun(run: MeetPeopleRun | null): { name: string; line: string }[] {
+  const seen = new Set<string>();
+  return [...(run?.people ?? []), ...(run?.preview ?? [])].flatMap((person) => {
+    const name = person.name.trim().toLowerCase();
+    if (seen.has(name)) return [];
+    seen.add(name);
+    return [{ name: person.name, line: [person.title, person.org].filter(Boolean).join(" at ") }];
+  });
+}
+
 /** Finished, and everyone it found was already in the goal. */
 export const noNewPeople = (run: MeetPeopleRun | null): boolean =>
   Boolean(run && run.status === "completed" && run.no_new_people);
 
 /** The line for a search that found few people, never "We found 0 people". */
-export function fewTitle(run: MeetPeopleRun): string {
+export function fewTitle(run: MeetPeopleRun, total = 0): string {
   const count = (run.people ?? []).length;
   if (noNewPeople(run)) return NO_NEW_PEOPLE;
   if (count === 0) return NOBODY_FOUND;
-  return `We found ${count} ${count === 1 ? "person" : "people"}.`;
+  const found = `${count} ${count === 1 ? "person" : "people"}`;
+  return total > count ? `Your last search found ${found}.` : `We found ${found}.`;
 }
 
 export type WayIn =
-  | { kind: "email"; value: string; status: string }
+  | { kind: "email"; value: string; status: string; provider: string | null }
   | { kind: "profile"; url: string; label: string }
   | { kind: "none" };
 
@@ -122,7 +158,12 @@ const PROFILE_LABELS: [string, string][] = [
  * website link is named by its host: "Profile on adplist.org". */
 export function wayIn(person: MeetPerson): WayIn {
   if (person.email)
-    return { kind: "email", value: person.email, status: person.email_status ?? "unknown" };
+    return {
+      kind: "email",
+      value: person.email,
+      status: person.email_status ?? "unknown",
+      provider: person.email_provider ?? null,
+    };
   for (const [key, label] of PROFILE_LABELS) {
     const url = person.links?.[key];
     if (url)
@@ -187,16 +228,6 @@ export const allGoalPeople = (people: MeetGoalPeople): MeetPerson[] => [
   ...(people.earlier ?? []).flatMap((group) => group.people ?? []),
 ];
 
-export const EMAIL_STATUS_LABEL: Record<string, string> = {
-  published: "Published by them",
-  verified: "Verified",
-  accept_all: "Not checkable",
-  unverified: "Not verified",
-  unknown: "Not checked",
-  guessed: "Guessed",
-  bounced: "Bounced",
-};
-
 export function seenOn(seenAt: string | null | undefined): string | null {
   if (!seenAt) return null;
   const date = new Date(seenAt);
@@ -227,12 +258,30 @@ export function cleanQuote(quote: string | null | undefined, name?: string): str
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^[\]\n]*)\]\(\s*[^)\s]*(?:\s+"[^"]*")?\s*\)/g, "$1")
     .replace(/(?:https?:\/\/|www\.)[^\s)\]]+/g, " ")
+    .replace(/<[^>]*>/g, " ")
     .replace(/^[ \t]{0,3}#{1,6}[ \t]*/gm, "")
     .replace(/\*\*|__|`/g, "")
     .replace(/[[\]]/g, " ")
     .replace(/^\s*[)\]]+\s*/, "")
     .replace(/\s+/g, " ")
     .trim();
+  if (plain.length < QUOTE_MIN) return null;
+  return aroundName(plain, name);
+}
+
+const LIST_BREAKS = /[\u2192\u00bb|\u2022\u00b7]/g;
+
+/** Cuts a run of page text to the part about the person: it starts after the
+ * last list break before the name (a card for someone else comes first on a
+ * team grid) and, when long, ends a little after it. */
+function aroundName(text: string, name?: string): string | null {
+  let plain = text;
+  const at0 = name ? plain.indexOf(name) : -1;
+  if (at0 > 0) {
+    const breaks = [...plain.slice(0, at0).matchAll(LIST_BREAKS)];
+    const last = breaks.at(-1);
+    if (last?.index !== undefined) plain = plain.slice(last.index + 1).trim();
+  }
   if (plain.length < QUOTE_MIN) return null;
   const at = name ? plain.indexOf(name) : -1;
   if (at === -1 || plain.length <= QUOTE_BEFORE + QUOTE_AFTER + (name?.length ?? 0)) return plain;
@@ -547,4 +596,19 @@ export const refineIntent = (
 ): MeetIntent => ({ ...intent, who: option.who, where: option.where ?? [] });
 
 export const SEARCH_COUNT_NOTE =
-  "This counts as one of your 3 searches a day. People you already have stay in your list.";
+  "This counts as one of your searches for today. People you already have stay in your list.";
+
+/** Who to write to first: the best fits nobody has written to or turned down. */
+export function nextUp(people: MeetPerson[], n = 4): MeetPerson[] {
+  return sortPeople(
+    people.filter((person) => !isNotRelevant(person) && !isInTouch(person) && person.fit != null),
+    "fit",
+  ).slice(0, n);
+}
+
+/** People already written to, newest search first. */
+export const inTouchPeople = (people: MeetPerson[]): MeetPerson[] =>
+  sortPeople(
+    people.filter((person) => isInTouch(person) && !isNotRelevant(person)),
+    "newest",
+  );

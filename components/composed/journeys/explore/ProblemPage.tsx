@@ -259,7 +259,7 @@ function ProblemBody({ slug, problemSlug }: { slug: string; problemSlug: string 
 export function ProblemPage() {
   const params = useParams<{ industry: string; problem: string }>();
   return (
-    <Screen what="this problem">
+    <Screen>
       <ProblemBody slug={params.industry} problemSlug={params.problem} />
     </Screen>
   );

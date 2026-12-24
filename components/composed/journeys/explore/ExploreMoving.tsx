@@ -17,9 +17,6 @@ import {
   type ExploreIndustry,
   type ExploreMove,
 } from "@/lib/data/explore";
-import { dataSource } from "@/lib/data/flags";
-import { LIVE_MOVES_KEY, NO_MOVES } from "@/lib/workspace/explore-state";
-import { useSharedState } from "@/lib/workspace/store";
 
 import { useFollows, useRememberVisit } from "./hooks";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -58,8 +55,6 @@ function MovingBody({ slug }: { slug: string }) {
 
 function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustry }) {
   const [filter, setFilter] = useState<Filter>("All");
-  // Moves the mock panel adds; only shown on sample data.
-  const [panel] = useSharedState(LIVE_MOVES_KEY, NO_MOVES);
   const state = useExploreMoves(slug);
   const { follows } = useFollows();
   const peopleState = useExplorePeople(slug);
@@ -71,16 +66,7 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
   const followedDomains = new Set(followedHere.flatMap((p) => p.domains ?? []));
 
   const read: ExploreMove[] = state.status === "ready" ? (state.data ?? []) : [];
-  const added: ExploreMove[] =
-    dataSource("explore") === "mock"
-      ? panel
-          .filter((m) => m.industry === slug)
-          .map((m) => ({
-            ...m,
-            companyHref: m.companyId ? `/companies/${m.companyId}` : undefined,
-          }))
-      : [];
-  const all = [...added, ...read].sort((a, b) => a.daysAgo - b.daysAgo);
+  const all = [...read].sort((a, b) => a.daysAgo - b.daysAgo);
   const shown = all.filter((m) =>
     filter === "All"
       ? true
@@ -204,7 +190,7 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
 export function ExploreMoving({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
-    <Screen what="what is moving">
+    <Screen>
       {slug === null ? <Skeleton className="h-64 rounded-md" /> : <MovingBody slug={slug} />}
     </Screen>
   );

@@ -10,7 +10,9 @@ import {
   agoText,
   cleanQuote,
   facetsOf,
+  inTouchPeople,
   isBigChange,
+  nextUp,
   optionLine,
   refineIntent,
   filterPeople,
@@ -25,16 +27,19 @@ import {
   fewTitle,
   fitRows,
   fitSource,
+  arrivingPeople,
   foundSoFar,
   groupTitle,
   intentFrom,
   needsAccounts,
   noNewPeople,
   placeIntent,
+  previewPeople,
   progressSteps,
   shownNotes,
   topPeople,
   viewOf,
+  foundByRun,
   wayIn,
   widenIntent,
 } from "./meet-people-view";
@@ -79,6 +84,31 @@ function run(extra: Partial<MeetPeopleRun> = {}): MeetPeopleRun {
   };
 }
 
+describe("a stopped search", () => {
+  it("says it was stopped, not that too few were found", () => {
+    expect(viewOf(run({ stop: "discard", people: [] }))).toBe("stopped");
+    expect(viewOf(run({ stop: "keep" }))).toBe("stopped");
+    expect(viewOf(run({ stop: "keep", status: "running" }))).toBe("running");
+  });
+
+  it("lists what the search has so far, saved or only named, once each", () => {
+    const [first] = FIVE;
+    const found = foundByRun(
+      run({
+        status: "running",
+        people: [first],
+        preview: [
+          { name: first.name.toUpperCase(), source_url: "https://x.io" },
+          { name: "New Person", title: "Engineer", org: "Acme", source_url: "https://x.io" },
+        ],
+      }),
+    );
+
+    expect(found.map((p) => p.name)).toEqual([first.name, "New Person"]);
+    expect(found[1].line).toBe("Engineer at Acme");
+  });
+});
+
 describe("viewOf", () => {
   it("is none before any search", () => {
     expect(viewOf(null)).toBe("none");
@@ -107,10 +137,15 @@ describe("the accounts note", () => {
   const note = "Connect Hunter or Apollo on the Integrations page to find work emails";
 
   it("is found and kept out of the other notes", () => {
-    const r = run({ notes: [note, "We found 2 people."] });
+    const r = run({ notes: [note, "Some places were skipped."] });
     expect(needsAccounts(r)).toBe(true);
-    expect(shownNotes(r)).toEqual(["We found 2 people."]);
+    expect(shownNotes(r)).toEqual(["Some places were skipped."]);
     expect(needsAccounts(run())).toBe(false);
+  });
+
+  it("drops the count note, which the status strip already says", () => {
+    const r = run({ notes: ["We found 2 people. Try a wider place or more roles to find more."] });
+    expect(shownNotes(r)).toEqual([]);
   });
 });
 
@@ -155,11 +190,44 @@ describe("a running search", () => {
   });
 });
 
+describe("found so far after the page is opened again", () => {
+  const early = person("Sara Ali", { fit: null });
+  const running = run({ status: "running", people: [early] });
+
+  it("keeps an unscored find that the people list already holds", () => {
+    expect(arrivingPeople(running, [early])).toEqual([early]);
+  });
+
+  it("leaves out someone the list already has with a score", () => {
+    expect(arrivingPeople(running, [person("Sara Ali", { fit: 80 })])).toEqual([]);
+  });
+});
+
+describe("people named while the search runs", () => {
+  const preview = [
+    { name: "Ayesha Khan", title: "Product Manager", org: "Payfast" },
+    { name: "Omar Siddiqui", title: "Designer", org: "Tag" },
+  ];
+
+  it("lists them until the search ends", () => {
+    expect(previewPeople(run({ status: "running", preview }), [])).toHaveLength(2);
+    expect(previewPeople(run({ status: "completed", preview }), [])).toEqual([]);
+    expect(previewPeople(null, [])).toEqual([]);
+  });
+
+  it("leaves out anyone already in a list, whatever the letter case", () => {
+    const shown = previewPeople(run({ status: "running", preview }), [person("AYESHA KHAN")]);
+    expect(shown.map((p) => p.name)).toEqual(["Omar Siddiqui"]);
+  });
+});
+
 describe("a search that found nobody new", () => {
   it("never says it found 0 people", () => {
     expect(fewTitle(run({ people: [] }))).toBe(NOBODY_FOUND);
     expect(fewTitle(run({ people: FIVE.slice(0, 2), no_new_people: true }))).toBe(NO_NEW_PEOPLE);
     expect(fewTitle(run({ people: FIVE.slice(0, 1) }))).toBe("We found 1 person.");
+    expect(fewTitle(run({ people: FIVE.slice(0, 2) }), 5)).toBe("Your last search found 2 people.");
+    expect(fewTitle(run({ people: FIVE.slice(0, 2) }), 2)).toBe("We found 2 people.");
     expect(noNewPeople(run({ no_new_people: true }))).toBe(true);
     expect(noNewPeople(run({ status: "running", no_new_people: true }))).toBe(false);
   });
@@ -225,6 +293,7 @@ describe("topPeople and wayIn", () => {
       kind: "email",
       value: "a@b.io",
       status: "verified",
+      provider: null,
     });
     expect(wayIn(person("A B", { links: { linkedin: "https://linkedin.com/in/ab" } }))).toEqual({
       kind: "profile",
@@ -415,6 +484,26 @@ describe("cleanQuote", () => {
     expect(cleanQuote(text, "Apoorva Sharma")).toBe(text);
   });
 
+  it("drops page tags, leaving nothing when only the name was inside them", () => {
+    expect(cleanQuote("<h2>Anna Szostek</h2>", "Anna Szostek")).toBeNull();
+    expect(cleanQuote("[ <h2>Dana Ritter</h2>", "Dana Ritter")).toBeNull();
+  });
+
+  it("starts at the person when other people's cards come first on the page", () => {
+    expect(
+      cleanQuote(
+        "Daniel Käser Migros Online Mentor:inProfil ansehen \u2192 Edgar Kussberg Group Product Manager",
+        "Edgar Kussberg",
+      ),
+    ).toBe("Edgar Kussberg Group Product Manager");
+    expect(
+      cleanQuote(
+        "ansehen \u2192 Noam Ben-Haim Uber Mentor:inProfil ansehen \u2192 Tilke Judd Founding Product Manager",
+        "Tilke Judd",
+      ),
+    ).toBe("Tilke Judd Founding Product Manager");
+  });
+
   it("returns null for nothing", () => {
     expect(cleanQuote("", "A B")).toBeNull();
     expect(cleanQuote(null, "A B")).toBeNull();
@@ -498,5 +587,24 @@ describe("changing the goal", () => {
       where: ["Berlin", "Paris"],
       leave_out: ["Recruiters"],
     });
+  });
+});
+
+describe("what needs the person now", () => {
+  const people = [
+    person("Ana One", { fit: 90 }),
+    person("Ben Two", { fit: 85, stage: "contacted" }),
+    person("Cy Three", { fit: 80, outcome: "wrong_person" }),
+    person("Di Four", { fit: 70 }),
+    person("Ed Five", { fit: null }),
+  ];
+
+  it("lists the best fits nobody has written to or set aside", () => {
+    expect(nextUp(people).map((p) => p.name)).toEqual(["Ana One", "Di Four"]);
+    expect(nextUp(people, 1).map((p) => p.name)).toEqual(["Ana One"]);
+  });
+
+  it("lists who has been written to", () => {
+    expect(inTouchPeople(people).map((p) => p.name)).toEqual(["Ben Two"]);
   });
 });

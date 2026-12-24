@@ -8,9 +8,11 @@ import { Notice } from "@/components/ui/Notice";
 import { postPersonOutcome } from "@/lib/api-client/client";
 import type { PersonOutcome } from "@/lib/types";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { invalidate } from "@/lib/data/use-live";
+import { useGoals } from "@/lib/workspace/goals";
 
-import { LiveDraftEditor } from "./LiveDraftEditor";
+import { LivePersonEditor } from "./LivePersonEditor";
 
 const OUTCOMES: { value: PersonOutcome; label: string }[] = [
   { value: "bounced", label: "It bounced" },
@@ -22,6 +24,12 @@ const OUTCOMES: { value: PersonOutcome; label: string }[] = [
 export function LiveThread({ personId }: { personId: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const { active } = useGoals();
+  const contacts = useFounderContacts(active?.journey === "founder" ? active.id : null);
+  const founder =
+    contacts.status === "ready" ? contacts.data.find((c) => c.person_id === personId) : undefined;
+  // A founder's customer has nothing to report until a message went out.
+  const showOutcomes = !founder || ["sent", "contacted", "replied"].includes(founder.status);
 
   async function record(outcome: PersonOutcome) {
     setFailed(false);
@@ -41,30 +49,32 @@ export function LiveThread({ personId }: { personId: string }) {
 
   return (
     <div className="space-y-6">
-      <LiveDraftEditor personId={personId} />
-      <section className="border-t border-line pt-5">
-        <h2 className="font-serif text-lg text-ink">How did it go?</h2>
-        <div className="mt-3 flex flex-wrap gap-3">
-          {OUTCOMES.map((o) => (
-            <Button key={o.value} variant="quiet" size="sm" onClick={() => record(o.value)}>
-              {o.label}
-            </Button>
-          ))}
-        </div>
-        {failed ? (
-          <Notice tone="error" boxed>
-            Could not save that. Try again.
-          </Notice>
-        ) : null}
-        {note ? (
-          <p role="status" className="mt-2 text-sm text-ink-muted">
-            {note}{" "}
-            <Link href="/messages" className="underline underline-offset-4">
-              All messages
-            </Link>
-          </p>
-        ) : null}
-      </section>
+      <LivePersonEditor personId={personId} />
+      {showOutcomes ? (
+        <section className="border-t border-line pt-5">
+          <h2 className="font-serif text-lg text-ink">How did it go?</h2>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {OUTCOMES.map((o) => (
+              <Button key={o.value} variant="quiet" size="sm" onClick={() => record(o.value)}>
+                {o.label}
+              </Button>
+            ))}
+          </div>
+          {failed ? (
+            <Notice tone="error" boxed>
+              Could not save that. Try again.
+            </Notice>
+          ) : null}
+          {note ? (
+            <p role="status" className="mt-2 text-sm text-ink-muted">
+              {note}{" "}
+              <Link href="/messages" className="underline underline-offset-4">
+                All messages
+              </Link>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

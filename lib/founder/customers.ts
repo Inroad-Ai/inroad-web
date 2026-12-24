@@ -38,6 +38,49 @@ export function leftOut(run: FounderRun): { reason: string; count: number }[] {
     .sort((a, b) => b.count - a.count);
 }
 
+export const KIND_LABEL: Record<FounderCustomer["kind"], string> = {
+  company: "Company",
+  place: "Local place",
+  community: "Community",
+  person: "Person",
+};
+
+/** The page of one customer in one search. The run is part of the address because a
+ * newer search renumbers the list. */
+export const customerHref = (runId: string, rank: number): string =>
+  `/companies/customers/${rank}?run=${encodeURIComponent(runId)}`;
+
+/** The customer an address points at, or "replaced" when the list is not the one the
+ * address was made from, so the wrong company is never shown. */
+export function findCustomer(
+  run: FounderRun,
+  rank: string,
+  runParam: string | null,
+): FounderCustomer | "replaced" {
+  if (runParam !== run.run_id || !/^\d+$/.test(rank)) return "replaced";
+  return (run.customers ?? []).find((customer) => customer.rank === Number(rank)) ?? "replaced";
+}
+
+export interface Position {
+  /** 1-based place in rank order. */
+  place: number;
+  total: number;
+  previous: FounderCustomer | null;
+  next: FounderCustomer | null;
+}
+
+/** Where a customer stands in the list, and its neighbours in rank order. */
+export function positionOf(run: FounderRun, customer: FounderCustomer): Position {
+  const ordered = [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank);
+  const at = ordered.findIndex((each) => each.rank === customer.rank);
+  return {
+    place: at + 1,
+    total: ordered.length,
+    previous: ordered[at - 1] ?? null,
+    next: ordered[at + 1] ?? null,
+  };
+}
+
 /** Addresses come from pages on the open web, so only web links are ever made clickable. */
 export function webLink(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -55,6 +98,13 @@ export interface Reach {
   note: string | null;
 }
 
+/** The way in the search chose, in words. */
+export function routeLabel(route: string): string {
+  if (route === "email") return "Email";
+  if (route === "none") return "None found";
+  return LINK_TEXT[route] ?? route.replace(/_/g, " ");
+}
+
 const LINK_TEXT: Record<string, string> = {
   contact_form: "Contact page",
   join_link: "Join link",
@@ -65,6 +115,15 @@ function emailNote(email: NonNullable<FounderCustomer["contact"]["email"]>): str
   if (email.shared_inbox) return "Shared inbox";
   if (email.status === "verified") return "Verified";
   return email.status === "risky" ? "May bounce" : null;
+}
+
+/** The website's host without "www.", or the name: what a company's logo and monogram use. */
+export function domainOf(customer: Pick<FounderCustomer, "url" | "name">): string {
+  try {
+    return customer.url ? new URL(customer.url).hostname.replace(/^www\./, "") : customer.name;
+  } catch {
+    return customer.name;
+  }
 }
 
 /** Every way to reach a customer, best first. Empty when nothing was found. */
@@ -141,12 +200,6 @@ export function typeNamer(types: { id: string; name: string }[]): (id: string) =
     return names.get(id) ?? words.charAt(0).toUpperCase() + words.slice(1);
   };
 }
-
-/** Draft ready and Replied join these once Messages links drafts to customers. */
-export type CustomerStatus = "Researched" | "Find buyer";
-
-export const customerStatus = (customer: FounderCustomer): CustomerStatus =>
-  customer.contact.person ? "Researched" : "Find buyer";
 
 /** The first proof quote, cut at a word so it fits a table cell. */
 export function firstSignal(customer: FounderCustomer, max = 110): string | null {

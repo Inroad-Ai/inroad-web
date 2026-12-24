@@ -147,7 +147,7 @@ function ExploreHomeBody() {
 /** With `withFeed` it is Home: the goal, the news and a side column instead of the industry grid. */
 export function ExploreHome({ withFeed = false }: { withFeed?: boolean }) {
   return (
-    <Screen what="Explore">
+    <Screen>
       <Trail crumbs={[]} />
       {withFeed ? <HomeBody /> : <ExploreHomeBody />}
     </Screen>

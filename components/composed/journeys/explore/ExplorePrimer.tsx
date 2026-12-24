@@ -142,7 +142,7 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
 export function ExplorePrimer({ industry }: { industry?: string }) {
   const slug = useIndustrySlug(industry);
   return (
-    <Screen what="the primer">
+    <Screen>
       {slug === null ? <Skeleton className="h-64 rounded-md" /> : <PrimerBody slug={slug} />}
     </Screen>
   );

@@ -22,6 +22,7 @@ function Row({ row, onEdit }: { row: UnderstandRow; onEdit: () => void }) {
 
 export function StepUnderstood({
   result,
+  summary,
   busy,
   error,
   onBack,
@@ -29,6 +30,8 @@ export function StepUnderstood({
   onConfirm,
 }: {
   result: UnderstandResult;
+  /** One plain sentence from the conversation about who they are and what they want. */
+  summary?: string;
   busy: boolean;
   error: string | null;
   onBack: () => void;
@@ -58,14 +61,31 @@ export function StepUnderstood({
           <h1 className="text-balance font-display text-title text-ink">
             Here is how we understood you
           </h1>
-          <p className="mt-2 text-sm text-ink-muted">
+          {summary ? (
+            <p className="mt-5 rounded-md border border-line bg-surface-raised px-4 py-3 text-base text-ink">
+              {summary}
+            </p>
+          ) : null}
+          <p className="mt-4 text-sm text-ink-muted">
             Check each line. Use Edit to go back and change what you wrote.
           </p>
-          <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-surface">
-            {rows.map((row) => (
-              <Row key={row.label} row={row} onEdit={onEdit} />
-            ))}
-          </ul>
+          {rows.length ? (
+            <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-surface">
+              {rows.map((row) => (
+                <Row key={row.label} row={row} onEdit={onEdit} />
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-6 rounded-md border border-line bg-surface px-4 py-4">
+              <p className="text-sm text-ink">
+                We could not pick out any details from what you wrote. Add a sentence or two, or
+                continue and fill in your profile later.
+              </p>
+              <Button variant="quiet" size="sm" className="mt-3" onClick={onEdit}>
+                Add more
+              </Button>
+            </div>
+          )}
           {error ? (
             <Notice boxed className="mt-6">
               {error}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -18,13 +19,10 @@ import { usePagination } from "@/hooks/usePagination";
 import { useSelection } from "@/hooks/useSelection";
 import { Tabs } from "@/components/ui/Tabs";
 import { JOURNEYS } from "@/lib/journeys/suggest";
-import { dataSource } from "@/lib/data/flags";
 import { usePeople } from "@/lib/data/people";
-import { suggestedPeopleFor } from "@/lib/workspace/fixtures";
 import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
 import { bestWarm, useNotRelevant, useSaved } from "@/lib/workspace/people-state";
-import { useRequests } from "@/lib/workspace/requests";
 import type { JourneyKey, Person, PersonKind } from "@/lib/workspace/types";
 
 import { MeetPeopleList } from "./MeetPeople";
@@ -67,6 +65,12 @@ function Row({
           {warm ? <Badge tone="teal">Warm path: {warm.strength}</Badge> : null}
         </div>
         <p className="text-sm text-ink-muted">{p.headline}</p>
+        {p.email ? (
+          <p className="mt-1 text-sm text-ink">
+            <span className="mr-2 break-all">{p.email.address}</span>
+            <EmailStatusBadge status={p.email.status} provider={p.email.provider} />
+          </p>
+        ) : null}
         {p.why[0] ? (
           <p className="mt-1 text-sm text-ink">
             <Claim claim={p.why[0]} />
@@ -91,8 +95,6 @@ function Row({
 function PeopleBody() {
   const { goals, journey } = useGoals();
   const { threads } = useMessages();
-  const { requests } = useRequests();
-  const { email } = useMessages();
   const [saved, setSaved] = useSaved();
   const [dismissed, setDismissed] = useNotRelevant();
   const [tab, setTab] = useState<Tab>("suggested");
@@ -100,16 +102,12 @@ function PeopleBody() {
   const [goalId, setGoalId] = useState("all");
   const [query, setQuery] = useState("");
 
-  const talking = new Set<string>([
-    ...threads.filter((t) => t.status !== "Draft").map((t) => t.personId),
-    ...requests
-      .filter((r) => r.fromEmail === email && r.state === "Accepted" && r.toPersonId)
-      .map((r) => r.toPersonId as string),
-  ]);
+  const talking = new Set<string>(
+    threads.filter((t) => t.status !== "Draft").map((t) => t.personId),
+  );
 
   const peopleState = usePeople();
   const allPeople = peopleState.status === "ready" ? peopleState.data : [];
-  const suggested = dataSource("people") === "live" ? allPeople : suggestedPeopleFor(journey);
   const goal = goals.find((g) => g.id === goalId);
   const fitsGoal = (p: Person) =>
     !goal ||
@@ -126,7 +124,7 @@ function PeopleBody() {
       ? allPeople.filter((p) => saved.includes(p.id))
       : tab === "talking"
         ? allPeople.filter((p) => talking.has(p.id))
-        : suggested
+        : allPeople
             .filter((p) => !saved.includes(p.id) && !dismissed.includes(p.id) && !talking.has(p.id))
             .sort((a, b) => mine(a) - mine(b));
   const needle = query.trim().toLowerCase();
@@ -138,7 +136,7 @@ function PeopleBody() {
   );
   const paging = usePagination(shown, PAGE_SIZE);
   const selection = useSelection(paging.pageItems.map((p) => p.id));
-  const kinds = Array.from(new Set(suggested.map((p) => p.kind)));
+  const kinds = Array.from(new Set(allPeople.map((p) => p.kind)));
 
   const empty = {
     suggested: [
@@ -146,10 +144,7 @@ function PeopleBody() {
       "We suggest people only with a reason that is not just a shared job title.",
     ],
     saved: ["You have not saved anyone yet", "Save people from Suggested to keep them here."],
-    talking: [
-      "No conversations yet",
-      "People you have written to, or who accepted an introduction, show here.",
-    ],
+    talking: ["No conversations yet", "People you have written to show here."],
   }[tab];
 
   return (
@@ -276,31 +271,22 @@ function PeopleBody() {
           <Pagination {...paging} onChange={paging.setPage} />
         </>
       )}
-      <p className="mt-4 text-sm text-ink-muted">
-        <Link href="/contacts/requests" className="underline underline-offset-4">
-          Introduction requests
-        </Link>
-        {" and "}
-        <Link href="/contacts/keep-in-touch" className="underline underline-offset-4">
-          Keep in touch
-        </Link>
-      </p>
     </div>
   );
 }
 
 export function PeoplePage() {
   const { active } = useGoals();
-  const meet = active?.journey === "meet_people" && dataSource("meetPeople") === "live";
+  const meet = active?.journey === "meet_people";
   if (meet) {
     return (
-      <Screen what="your people">
+      <Screen>
         <MeetPeopleList />
       </Screen>
     );
   }
   return (
-    <Screen what="your people">
+    <Screen>
       <PageTitle
         title="People"
         sub="People worth meeting, each with the reason, and how you could reach them."

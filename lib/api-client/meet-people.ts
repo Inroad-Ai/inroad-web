@@ -9,12 +9,28 @@ export type MeetPerson = components["schemas"]["MeetPerson"];
 export type MeetSource = components["schemas"]["MeetSource"];
 export type FitCheck = components["schemas"]["FitCheck"];
 export type MeetProgressStep = components["schemas"]["MeetProgressStep"];
+export type MeetPreviewPerson = components["schemas"]["MeetPreviewPerson"];
 export type MeetGoalPeople = components["schemas"]["MeetGoalPeople"];
 export type MeetSearchGroup = components["schemas"]["MeetSearchGroup"];
 
 const UNREACHABLE = "Could not reach the people search.";
 /** The API's answer when Find more has no wider round left. */
 export const AS_WIDE_AS_IT_GETS = "search_as_wide_as_it_gets";
+
+/** Asks a running search to stop, keeping or discarding what it found. */
+export async function stopMeetPeopleSearch(
+  goalId: string,
+  runId: string,
+  keep: boolean,
+  accessToken: string,
+): Promise<MeetPeopleRun> {
+  const result = await apiClient.POST("/api/goals/{goal_id}/meet-people/search/{run_id}/stop", {
+    params: { path: { goal_id: goalId, run_id: runId } },
+    body: { keep },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, UNREACHABLE);
+}
 
 /** Starts a search for the goal, or returns the one already running. Find
  * more goes on past the rounds the last search used. */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { companyById } from "./fixtures";
 import {
   dataQuality,
   hiringLabel,
@@ -11,13 +10,48 @@ import {
   stageLine,
   toggle,
 } from "./jobseeker-state";
+import type { Company, HiringLevel, Role } from "./types";
+
+const ROLE: Role = {
+  id: "r-1",
+  title: "Senior Backend Engineer",
+  where: "Remote",
+  postedDaysAgo: 3,
+  evidence: "Careers page",
+  fit: 80,
+  evidenceKind: "careers",
+};
+
+function company(id: string, level: HiringLevel, score: number, roles: Role[]): Company {
+  return {
+    id,
+    name: id,
+    domain: `${id}.test`,
+    oneLiner: "",
+    city: "",
+    context: "job",
+    score,
+    hiring: { level },
+    inShort: "",
+    facts: [{ label: "Founded", text: "2020", source: "verified", readDaysAgo: 2 }],
+    reasons: [],
+    mentions: [],
+    roles,
+    product: { description: "", customers: [] },
+    similar: [],
+    signals: [],
+    sources: [],
+    peopleIds: [],
+    tags: [],
+  };
+}
 
 describe("jobseeker state", () => {
-  const ledgerline = companyById("ledgerline")!;
-  const quarry = companyById("quarry")!;
+  const ledgerline = company("ledgerline", "verified", 90, [ROLE]);
+  const quarry = company("quarry", "signal", 40, []);
 
   it("names the role for a verified opening", () => {
-    expect(hiringLabel(ledgerline)).toBe("Hiring for Senior Backend Engineer, Metering");
+    expect(hiringLabel(ledgerline)).toBe("Hiring for Senior Backend Engineer");
   });
 
   it("never calls a funding signal hiring", () => {

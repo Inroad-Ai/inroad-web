@@ -24,7 +24,9 @@ function SavedBody() {
     ? `Find a software role at a company working on ${problem.toLowerCase()}`
     : hasCompanies && industry
       ? `Find a software role at a ${industry.toLowerCase()} company`
-      : `Understand ${(industry ?? "climate tech").toLowerCase()}`;
+      : industry
+        ? `Understand ${industry.toLowerCase()}`
+        : "Understand an industry";
 
   return (
     <div>
@@ -119,7 +121,7 @@ function SavedBody() {
 
 export function SavedPage() {
   return (
-    <Screen what="your saved items">
+    <Screen>
       <SavedBody />
     </Screen>
   );

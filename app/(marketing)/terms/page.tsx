@@ -5,7 +5,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Terms of Service",
+  title: "Terms of Service - Inroad",
   description:
     "The rules for using Inroad, what you can expect from it, and what it expects of you.",
 };
@@ -25,7 +25,7 @@ const SECTIONS: readonly LegalSection[] = [
       <p>
         These terms are an agreement between you and the {LEGAL.operator}, which runs Inroad. By
         creating an account or using Inroad you accept them. If you do not agree, do not use Inroad.
-        How we handle your information is covered by our{" "}
+        How we handle information is covered by our{" "}
         <TextLink href="/privacy">Privacy Policy</TextLink>.
       </p>
     ),
@@ -37,6 +37,7 @@ const SECTIONS: readonly LegalSection[] = [
       <ul>
         <li>You must be at least 18 to use Inroad.</li>
         <li>Give accurate information and keep your password to yourself.</li>
+        <li>You can sign in with an email address and password, or with Google.</li>
         <li>
           You are responsible for what happens under your account. Tell us at once if you think
           someone else has access to it.
@@ -50,13 +51,15 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          Inroad finds companies that fit your profile, researches them from public sources, and
-          helps you draft outreach to people there. It is free during early access, and features may
-          change, be added or be removed as it develops.
+          Inroad helps with four kinds of goal: finding a job, finding customers, investors or
+          partners for your product, exploring an industry, and meeting people who can help. For
+          each one it finds companies and people from public sources, researches them, and helps you
+          draft messages to them. It is free during early access, and features may change, be added
+          or be removed as it develops.
         </p>
         <p>
-          Inroad is a tool to help your search. It does not promise you a reply, an interview or a
-          job.
+          Inroad is a tool to help your search. It does not promise you a reply, an interview, a
+          job, a customer, funding, an introduction or a sale.
         </p>
       </>
     ),
@@ -66,30 +69,69 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Your content",
     body: (
       <p>
-        Your profile, notes, drafts and anything else you add stay yours. You let us store and
-        process them only as needed to run Inroad for you, as described in the Privacy Policy. You
-        confirm you have the right to give us anything you upload.
+        Your profile, product and business details, notes, drafts and anything else you add stay
+        yours. You let us store and process them only as needed to run Inroad for you, as described
+        in the Privacy Policy. You confirm you have the right to give us anything you upload.
       </p>
     ),
   },
   {
-    id: "outreach",
-    title: "Outreach and acceptable use",
+    id: "other-people",
+    title: "People who appear in Inroad",
     body: (
       <>
         <p>
-          Nothing is sent without you. Messages go from your own email account only when you choose
-          to send them, and you are responsible for what you send and to whom. You must follow the
-          laws that apply to your messages, including anti-spam and privacy laws, and respect anyone
-          who asks you not to contact them again.
+          Inroad shows you information about other people, such as a name, job title, employer and
+          work email address. It comes from public sources, or from a lookup service you connect. It
+          is a lead for you to check, not a verified fact. Each email address is labelled with how
+          it was found and how sure we are of it, and a guessed address is marked as guessed.
+        </p>
+        <p>You agree to:</p>
+        <ul>
+          <li>
+            use that information only to write to a person about the goal you have in Inroad, and
+            not to build lists, profile people, or pass it on or sell it;
+          </li>
+          <li>
+            check an address before you rely on it, and accept the risk if you choose to write to
+            one Inroad has marked as guessed or unchecked;
+          </li>
+          <li>
+            stop contacting anyone who asks you to, and add them to your do-not-contact list, which
+            Inroad checks before every send.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: "outreach",
+    title: "Messages you send",
+    body: (
+      <>
+        <p>
+          By default nothing is sent until you approve it. Inroad writes drafts, and you read, edit
+          and send them. You can instead turn on automatic sending in settings. It is off until you
+          choose it, it covers first messages that meet Inroad&apos;s conditions (including that you
+          have approved at least five by hand), follow-ups need their own switch, every automatic
+          decision is logged, and you can return to manual approval at any time.
+        </p>
+        <p>
+          Either way, messages go from your own email account, and you are responsible for what you
+          send and to whom. You must follow the laws that apply to your messages, including
+          anti-spam and privacy laws in the places you write to, and respect anyone who asks you not
+          to contact them again. Inroad limits how fast and how often you can send, and pauses
+          sending when messages bounce. You must not try to get around those limits.
         </p>
         <p>You must not use Inroad to:</p>
         <ul>
           <li>send spam, bulk unsolicited messages, harassment or threats;</li>
-          <li>impersonate anyone or misrepresent who you are;</li>
+          <li>impersonate anyone or misrepresent who you are or why you are writing;</li>
           <li>
-            collect or sell people&apos;s contact details for purposes other than your own job
-            search;
+            collect or sell people&apos;s contact details for purposes other than your own goal;
+          </li>
+          <li>
+            contact people who have asked you not to, or write to them about something unrelated;
           </li>
           <li>
             overload, attack, probe or scrape the service, or get around its limits or security;
@@ -100,13 +142,25 @@ const SECTIONS: readonly LegalSection[] = [
     ),
   },
   {
+    id: "helper-pool",
+    title: "Offering help to others",
+    body: (
+      <p>
+        You can describe what you can help others with and choose whether it is visible in the
+        helper pool. If it is, other Inroad users who are looking for help may see it and ask you.
+        What you write must be true and your own, and you can hide or change it at any time.
+      </p>
+    ),
+  },
+  {
     id: "accuracy",
     title: "Research and AI-written content",
     body: (
       <p>
-        Company research comes from public sources and AI models, and drafts are written with AI.
-        Both can be wrong, incomplete or out of date. Inroad shows where facts came from so you can
-        check them; read and verify anything before you rely on it or send it.
+        Research about companies, customers, competitors, investors and people comes from public
+        sources and AI models, and drafts are written with AI. Both can be wrong, incomplete or out
+        of date. Inroad shows where facts came from so you can check them; read and verify anything
+        before you rely on it or send it.
       </p>
     ),
   },
@@ -115,9 +169,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Services you connect",
     body: (
       <p>
-        If you connect Gmail, Apollo or Hunter, your use of them is also governed by their own
-        terms. Requests to Apollo and Hunter run with your own key and count against your own
-        account and limits with them. You can disconnect them at any time.
+        If you connect Gmail, Apollo, Hunter or Prospeo, or add your own language model key, your
+        use of them is also governed by their own terms. Requests to them run with your own key or
+        account and count against your own limits with them. You can disconnect them at any time.
       </p>
     ),
   },
@@ -189,8 +243,9 @@ export default function TermsPage() {
       title="Terms of Service"
       intro={
         <p>
-          The short version: use Inroad to help your own job search, send only messages you would be
-          happy to sign, and check what it tells you. The details are below.
+          The short version: use Inroad for your own goal, whether that is a job, customers,
+          learning an industry or meeting people. Send only messages you would be happy to sign,
+          respect anyone who asks you to stop, and check what it tells you. The details are below.
         </p>
       }
       sections={SECTIONS}

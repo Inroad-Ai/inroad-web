@@ -3,14 +3,12 @@
 import { fetchGoals, fetchMe, fetchProfile } from "@/lib/api-client/client";
 import type { Goal, JourneyKey } from "@/lib/workspace/types";
 
-import { dataSource } from "./flags";
 import { useLive } from "./use-live";
 
 const NONE: Goal[] = [];
 
-/** The signed-in user's goals from the API. Empty until loaded or in mock mode. */
-export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
-  const live = dataSource("companies") === "live";
+/** The signed-in user's goals from the API. Empty until loaded. */
+export function useLiveGoals(): { goals: Goal[]; loaded: boolean; failed: boolean } {
   const state = useLive(
     async (token, signal) =>
       (await fetchGoals(token, signal)).map<Goal>((g) => ({
@@ -23,18 +21,17 @@ export function useLiveGoals(): { goals: Goal[]; loaded: boolean } {
         createdAt: Date.parse(g.created_at),
       })),
     "goals",
-    live,
+    true,
   );
   return state.status === "ready"
-    ? { goals: state.data, loaded: true }
-    : { goals: NONE, loaded: false };
+    ? { goals: state.data, loaded: true, failed: false }
+    : { goals: NONE, loaded: false, failed: state.status === "error" };
 }
 
 /** Whether a job seeker goal is open. The job data endpoints answer 404 without one.
- * Null until the goals load; always true in mock mode. */
+ * Null until the goals load. */
 export function useHasJobGoal(): boolean | null {
   const { goals, loaded } = useLiveGoals();
-  if (dataSource("companies") !== "live") return true;
   if (!loaded) return null;
   return goals.some((g) => g.journey === "job_seeker" && !g.done);
 }
@@ -47,7 +44,6 @@ export interface LiveUser {
 }
 
 export function useLiveUser(): LiveUser | null {
-  const live = dataSource("companies") === "live";
   const state = useLive(
     async (token, signal) => {
       const [me, profile] = await Promise.all([
@@ -62,7 +58,7 @@ export function useLiveUser(): LiveUser | null {
       };
     },
     "user",
-    live,
+    true,
   );
   return state.status === "ready" ? state.data : null;
 }

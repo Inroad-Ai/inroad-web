@@ -13,7 +13,7 @@ interface Json<T> {
 }
 
 /** The journeys a person can choose between at the end of onboarding. */
-export type JourneyId = "job_seeker" | "founder" | "explore" | "meet_people";
+export type JourneyId = "job_seeker" | "founder" | "explore" | "meet_people" | "general";
 
 export type PrefillRow = components["schemas"]["DraftRow"];
 export type OnboardingDraft = components["schemas"]["OnboardingDraftOut"];

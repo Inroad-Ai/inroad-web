@@ -2,104 +2,112 @@
 
 import { useMemo } from "react";
 
-import { fetchOutreachDrafts } from "@/lib/api-client/client";
+import { fetchMessages, type MessageThreadRow } from "@/lib/api-client/client";
 import { newDraft, type Thread } from "@/lib/workspace/messages-machine";
-import type { Person } from "@/lib/workspace/types";
+import type { MessageStatus } from "@/lib/workspace/types";
 
-import { useCompanies } from "./companies";
-import { dataSource } from "./flags";
 import { usePeople } from "./people";
-import { useLiveReview } from "./review";
 import { useLive } from "./use-live";
 
-const MAX_PEOPLE = 40;
 const NONE: Thread[] = [];
 const DAY_MS = 86_400_000;
 
-function threadFrom(
-  person: Person,
-  rows: Awaited<ReturnType<typeof fetchOutreachDrafts>>,
-): Thread | null {
-  const emails = rows
-    .filter((r) => r.channel === "email")
-    .sort((a, b) => a.sequence_index - b.sequence_index);
+export interface MessageStats {
+  sentLast24h: number;
+  scheduled: number;
+}
+
+function statusOf(row: MessageThreadRow, sentLast: boolean, scheduled: boolean): MessageStatus {
+  if (row.outcome === "bounced") return "Bounced";
+  if (row.stage === "replied") return "Replied";
+  if (row.stage === "closed") return "Stopped";
+  if (scheduled) return "Scheduled";
+  return sentLast ? "Sent" : "Draft";
+}
+
+function daysSince(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / DAY_MS));
+}
+
+function threadFrom(row: MessageThreadRow, why: Thread["sources"]): Thread | null {
+  const emails = [...row.emails].sort((a, b) => a.sequence_index - b.sequence_index);
   const current = emails[emails.length - 1];
   if (!current) return null;
-  const sent = emails.filter((r) => r.sent_at);
+  const sent = emails.filter((e) => e.sent_at);
+  const waiting = emails.find((e) => !e.sent_at && e.scheduled_for);
   const base = newDraft({
     owner: "",
-    personId: person.id,
-    personName: person.name,
-    personRole: person.headline,
+    personId: row.person_id,
+    personName: row.person_name,
+    personRole: row.person_title ?? row.company_name ?? "",
     subject: current.subject ?? "",
     body: current.body,
-    sources: person.why,
+    sources: why,
     maxMessages: Math.max(3, emails.length),
-    recipient: person.email?.address,
+    recipient: row.person_email ?? undefined,
   });
-  const asSent = sent.map((r) => ({
-    subject: r.subject ?? "",
-    body: r.body,
-    daysAgo: Math.max(0, Math.floor((Date.now() - Date.parse(r.sent_at as string)) / DAY_MS)),
+  const asSent = sent.map((e) => ({
+    subject: e.subject ?? "",
+    body: e.body,
+    daysAgo: daysSince(e.sent_at as string),
   }));
-  const lastSent = asSent[asSent.length - 1];
+  const lastSent = sent[sent.length - 1];
+  const events = [
+    ...(lastSent
+      ? [
+          {
+            id: `sent-${row.person_id}`,
+            daysAgo: daysSince(lastSent.sent_at as string),
+            text: "Sent.",
+            tag: "Observed" as const,
+          },
+        ]
+      : base.events),
+    ...(waiting?.scheduled_for
+      ? [
+          {
+            id: `later-${row.person_id}`,
+            daysAgo: 0,
+            text: `Goes out ${new Date(waiting.scheduled_for).toLocaleString()}.`,
+            tag: "Observed" as const,
+          },
+        ]
+      : []),
+  ];
   return {
     ...base,
-    status: current.sent_at ? "Sent" : "Draft",
+    status: statusOf(row, Boolean(current.sent_at), Boolean(waiting)),
     asSent,
     sequence: { max: base.sequence.max, sent: sent.length, active: sent.length > 0 },
-    events: lastSent
-      ? [{ id: `sent-${person.id}`, daysAgo: lastSent.daysAgo, text: "Sent.", tag: "Observed" }]
-      : base.events,
+    events,
+    scheduledFor: waiting?.scheduled_for ?? undefined,
+    sendError: emails.find((e) => e.send_error)?.send_error ?? undefined,
+    gmailThreadId: sent.find((e) => e.gmail_thread_id)?.gmail_thread_id ?? undefined,
+    lastSentAt: lastSent?.sent_at ?? undefined,
   };
 }
 
-/** Threads for people the user has reached out to, read from saved outreach.
- * People at companies still in the first stage have none, so they are skipped. */
-export function useLiveThreads(): Thread[] {
-  const enabled = dataSource("people") === "live";
-  const companies = useCompanies();
+/** Threads for everyone the user has written to in this goal, read in one call. */
+export function useLiveMessages(): { threads: Thread[]; stats: MessageStats | null } {
   const people = usePeople();
-  const reached =
-    enabled && companies.status === "ready" && people.status === "ready"
-      ? people.data
-          .filter((p) => {
-            const c = companies.data.find((x) => x.id === p.companyId);
-            return c?.pipeline && c.pipeline.stage !== "Researched";
-          })
-          .slice(0, MAX_PEOPLE)
-      : [];
-  const key = `threads:${reached.map((p) => p.id).join(",")}`;
-  const review = useLiveReview();
-  const state = useLive(
-    async (token) => {
-      const out = await Promise.all(
-        reached.map(async (p) => threadFrom(p, await fetchOutreachDrafts(p.id, token))),
-      );
-      return out.filter((t): t is Thread => t !== null);
-    },
-    key,
-    enabled && reached.length > 0,
-  );
-  const threads = state.status === "ready" ? state.data : NONE;
-  // Drafts that Ask or a project wrote (and every founder-goal draft) belong to people the
-  // pipeline filter above skips. Review already lists them, so they get a thread here too.
+  const state = useLive((token, signal) => fetchMessages(token, signal), "threads", true);
+  const sources = useMemo(() => {
+    const byId = new Map<string, Thread["sources"]>();
+    if (people.status === "ready") people.data.forEach((p) => byId.set(p.id, p.why));
+    return byId;
+  }, [people]);
   return useMemo(() => {
-    const have = new Set(threads.map((t) => t.personId));
-    const extra = review.items
-      .filter((d) => !have.has(d.person_id))
-      .map((d) =>
-        newDraft({
-          owner: "",
-          personId: d.person_id,
-          personName: d.person_name,
-          personRole: d.person_title ?? d.company_name ?? d.company_domain ?? "",
-          subject: d.subject ?? "",
-          body: d.body,
-          sources: [],
-          maxMessages: 3,
-        }),
-      );
-    return extra.length ? [...threads, ...extra] : threads;
-  }, [threads, review.items]);
+    if (state.status !== "ready") return { threads: NONE, stats: null };
+    const threads = state.data.items
+      .map((row) => threadFrom(row, sources.get(row.person_id) ?? []))
+      .filter((t): t is Thread => t !== null);
+    return {
+      threads,
+      stats: { sentLast24h: state.data.sent_last_24h, scheduled: state.data.scheduled },
+    };
+  }, [state, sources]);
+}
+
+export function useLiveThreads(): Thread[] {
+  return useLiveMessages().threads;
 }

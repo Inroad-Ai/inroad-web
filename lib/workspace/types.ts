@@ -1,7 +1,7 @@
 import type { ProvenanceKind } from "@/components/ui/Provenance";
 
 export type { ProvenanceKind };
-export type JourneyKey = "job_seeker" | "founder" | "explore" | "meet_people";
+export type JourneyKey = "job_seeker" | "founder" | "explore" | "meet_people" | "general";
 
 /** One claim with its source mark. Every claim on a screen is one of these. */
 export interface Sourced {
@@ -69,7 +69,7 @@ export interface Company {
   size?: string;
   stage?: string;
   context: CompanyContext;
-  /** 0 to 100 fit for the persona the fixture belongs to. */
+  /** 0 to 100 fit for the user. */
   score?: number;
   hiring: { level: HiringLevel; detail?: string };
   inShort: string;
@@ -89,7 +89,7 @@ export interface Company {
   sources: SourceRow[];
   peopleIds: string[];
   tags: string[];
-  /** Skills the persona has that match, and ones missing. */
+  /** Skills the user has that match, and ones missing. */
   matched?: string[];
   missing?: string[];
   /** Where the company stands, when the API tracks it. */
@@ -134,9 +134,12 @@ export interface Person {
   /** Only set after the user's own lookup. */
   email?: {
     address: string;
-    trust: "Verified" | "Likely" | "Unverified";
-    provider: string;
-    readDaysAgo: number;
+    /** The API's email status, kept as is so every surface reads it the same way. */
+    status: string;
+    /** Null when the provider was not recorded. */
+    provider: string | null;
+    /** Null when the address was never checked; left out when the source does not say. */
+    checkedAt?: string | null;
   };
   goals?: string[];
   /** Where this person sits relative to their company, for ordering. */
@@ -147,35 +150,12 @@ export interface Person {
   tz?: string;
 }
 
-export type RequestState = "Looking" | "Waiting" | "Accepted" | "Did not go ahead";
-
-/** An introduction request. Shared by every mock user, so Sara's shows up for David. */
-export interface IntroRequest {
-  id: string;
-  fromEmail: string;
-  fromName: string;
-  fromHeadline: string;
-  topic: string;
-  message: string;
-  /** "Why Inroad suggested this", the only reason the other side sees. */
-  why: Sourced;
-  state: RequestState;
-  sentDaysAgo: number;
-  /** Set when a person was chosen or matched. */
-  toPersonId?: string;
-  toName?: string;
-  toEmail?: string;
-  /** The receiver chose Not now. */
-  snoozed?: boolean;
-  /** The receiver sent times after accepting. */
-  timesSent?: boolean;
-}
-
 /** The message record shared by Write, Review, Messages and Activity. */
 export type MessageStatus =
   | "Draft"
   | "Ready for review"
   | "Approved"
+  | "Scheduled"
   | "Sent"
   | "Replied"
   | "Follow-up due"
@@ -192,12 +172,4 @@ export interface Goal {
   /** The journey's own answers, such as the industry. Only the live API sends it. */
   intent?: Record<string, unknown>;
   createdAt: number;
-}
-
-export interface MockAction {
-  id: string;
-  label: string;
-  hint: string;
-  /** Runs against the signed-in user's workspace. */
-  run: () => void;
 }
