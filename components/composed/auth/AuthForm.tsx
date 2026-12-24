@@ -11,8 +11,14 @@ import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ApiError, login, resendVerification, signup } from "@/lib/api-client/client";
 import { finishSignIn } from "@/lib/auth-flow";
-import { isValidEmail } from "@/lib/onboarding";
-import { MIN_PASSWORD_LENGTH, newPasswordProblem } from "@/lib/password";
+import {
+  PASSWORD_RULE,
+  emailBlurError,
+  firstInvalidField,
+  validateAuthFields,
+  type AuthField,
+  type AuthFieldErrors,
+} from "@/lib/auth-validation";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
@@ -60,21 +66,37 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [touched, setTouched] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
-  const passwordsMatch = mode === "login" || password === confirmPassword;
-  const valid = isValidEmail(email) && password.length >= MIN_PASSWORD_LENGTH && passwordsMatch;
+  function setFieldError(field: AuthField, message: string | null) {
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (message) next[field] = message;
+      else delete next[field];
+      return next;
+    });
+  }
 
-  function validationMessage(): string {
-    if (!isValidEmail(email)) return "That doesn't look like a real email.";
-    return (
-      newPasswordProblem(password, mode === "login" ? password : confirmPassword) ??
-      "Those passwords don't match."
-    );
+  function clearErrorsOnEdit(...fields: AuthField[]) {
+    setFieldErrors((current) => {
+      const next = { ...current };
+      for (const field of fields) delete next[field];
+      return next;
+    });
+    setError(null);
+    setUnverified(false);
+  }
+
+  function fieldProps(field: AuthField, id: string) {
+    const message = fieldErrors[field];
+    return {
+      "aria-invalid": message ? true : undefined,
+      "aria-describedby": message ? `${id}-error` : undefined,
+    } as const;
   }
 
   async function handleResendFromLogin() {
@@ -85,8 +107,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setTouched(true);
-    if (!valid) return;
+    const errors = validateAuthFields(mode, { email, password, confirmPassword });
+    setFieldErrors(errors);
+    const invalid = firstInvalidField(errors);
+    if (invalid) {
+      document
+        .getElementById(invalid === "confirmPassword" ? "confirm-password" : invalid)
+        ?.focus();
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -125,24 +154,39 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
       <GoogleSignIn />
 
-      <form onSubmit={handleSubmit} className="grid gap-4">
-        <Field label="Email" htmlFor="email">
+      <form onSubmit={handleSubmit} noValidate className="grid gap-4">
+        <Field label="Email" htmlFor="email" error={fieldErrors.email} errorId="email-error">
           <Input
             id="email"
             type="email"
             autoFocus
             autoComplete="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearErrorsOnEdit("email");
+            }}
+            onBlur={() => setFieldError("email", emailBlurError(email))}
             placeholder="you@example.com"
+            {...fieldProps("email", "email")}
           />
         </Field>
-        <Field label="Password" htmlFor="password">
+        <Field
+          label="Password"
+          htmlFor="password"
+          error={fieldErrors.password}
+          errorId="password-error"
+          hint={mode === "signup" && !fieldErrors.password ? PASSWORD_RULE : undefined}
+        >
           <PasswordInput
             id="password"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              clearErrorsOnEdit("password", "confirmPassword");
+            }}
+            {...fieldProps("password", "password")}
           />
         </Field>
         {mode === "login" ? (
@@ -153,17 +197,25 @@ export function AuthForm({ mode }: { mode: Mode }) {
             Forgot password?
           </Link>
         ) : (
-          <Field label="Confirm password" htmlFor="confirm-password">
+          <Field
+            label="Confirm password"
+            htmlFor="confirm-password"
+            error={fieldErrors.confirmPassword}
+            errorId="confirm-password-error"
+          >
             <PasswordInput
               id="confirm-password"
               autoComplete="new-password"
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              onChange={(event) => {
+                setConfirmPassword(event.target.value);
+                clearErrorsOnEdit("confirmPassword");
+              }}
+              {...fieldProps("confirmPassword", "confirm-password")}
             />
           </Field>
         )}
 
-        {touched && !valid ? <Notice>{validationMessage()}</Notice> : null}
         {error ? <Notice>{error}</Notice> : null}
         {unverified ? (
           <button
