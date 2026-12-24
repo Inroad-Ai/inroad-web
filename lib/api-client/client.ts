@@ -31,6 +31,7 @@ import type {
 } from "./pending-paths";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
+import type { IntakeTurn } from "@/lib/onboarding/types";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
@@ -779,6 +780,22 @@ export async function fetchReviewQueue(
   return unwrap(result, OUTREACH_UNREACHABLE).items;
 }
 
+export type BatchApproveResult = components["schemas"]["BatchApproveOut"];
+
+/** Schedules the saved email of each person for one step (0 the first message), spread out so
+ * they do not leave in a burst. People the send guard refuses come back in `skipped`. */
+export async function approveBatch(
+  personIds: string[],
+  sequenceIndex: number,
+  accessToken: string,
+): Promise<BatchApproveResult> {
+  const result = await client.POST("/api/outreach/approve-batch", {
+    body: { person_ids: personIds, sequence_index: sequenceIndex },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 /** Queues a draft and returns its run (the one already in flight, if any);
  * poll getOutreachDraftRun for the drafts. Once it completes it replaces
  * whatever was at this sequence position, saved edits included.
@@ -1082,9 +1099,13 @@ export async function readIndustry(jobId: string, accessToken: string): Promise<
 
 /** Which path fits a sentence about what someone wants, recommended by inroad-agents. */
 export interface JourneyRecommendation {
-  journey: "job_seeker" | "founder" | "explore" | "meet_people" | null;
+  journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general" | null;
   clear: boolean;
   reason: string;
+  /** A short name for a path we have no page for: "Freelance clients". */
+  label?: string;
+  /** What they already said, so they type less. */
+  details?: { who?: string; where?: string; industry?: string; roles?: string[] };
 }
 
 export async function recommendJourney(
@@ -1096,6 +1117,38 @@ export async function recommendJourney(
     headers: authHeaders(accessToken),
   });
   return unwrap(result, OUTREACH_UNREACHABLE) as JourneyRecommendation;
+}
+
+// --- research on a goal agents works alone (explore and general) ---
+
+export type GoalResearch = components["schemas"]["ResearchOut"];
+
+export async function fetchGoalResearch(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<GoalResearch> {
+  const result = await client.GET("/api/goals/{goal_id}/research", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+/** `suggestion` is the position of a next step shown; null runs the research again. */
+export async function runGoalResearch(
+  goalId: string,
+  suggestion: number | null,
+  accessToken: string,
+  label: string | null = null,
+): Promise<void> {
+  const result = await client.POST("/api/goals/{goal_id}/research", {
+    params: { path: { goal_id: goalId } },
+    body: { suggestion, label },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, OUTREACH_UNREACHABLE);
 }
 
 // --- settings ---
@@ -1193,7 +1246,7 @@ export async function fetchDiscoverQueryResults(
   signal?: AbortSignal,
 ): Promise<DiscoverQueryResults> {
   const result = await client.POST("/api/discover/query-results", {
-    body: { slug },
+    body: { slug, refresh: false },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -1431,6 +1484,20 @@ export async function understandOnboarding(
 ): Promise<UnderstandResult> {
   const result = await client.POST("/api/onboarding/understand", {
     body: { about, goal },
+    headers: authHeaders(accessToken),
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE);
+}
+
+/** One answer in the short onboarding conversation. `fallback` in the reply means the
+ * server wants the two fixed questions instead; it is never an error. */
+export async function intakeTurn(
+  body: components["schemas"]["IntakeTurnIn"],
+  accessToken: string,
+): Promise<IntakeTurn> {
+  const result = await client.POST("/api/onboarding/intake/turn", {
+    body,
     headers: authHeaders(accessToken),
   });
 

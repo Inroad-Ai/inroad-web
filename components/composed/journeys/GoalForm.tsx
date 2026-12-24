@@ -55,11 +55,20 @@ export function GoalForm({
     ? chooseJourney(picked, recommendation, suggestJourney(trimmed))
     : null;
   const full = !hasRoom(goals);
+  // The recommender's own name for a goal on a new path, such as "Freelance clients".
+  const label =
+    !picked && recommendation.status === "ready" && suggestion === "general"
+      ? (recommendation.label ?? "")
+      : "";
 
   async function submit(force = false) {
     if (!suggestion) return;
     setBusy(true);
-    const result = await addGoal(trimmed, suggestion, force);
+    const read =
+      !picked && recommendation.status === "ready" && recommendation.journey === suggestion
+        ? recommendation.details
+        : undefined;
+    const result = await addGoal(trimmed, suggestion, force, { ...read, kind: label });
     setBusy(false);
     if (result.ok) {
       setText("");
@@ -135,7 +144,16 @@ export function GoalForm({
       {suggestion ? (
         <div className="mt-4">
           <p className="text-sm text-ink">
-            We would treat this as <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
+            {label ? (
+              <>
+                This looks like: <b>{label}</b>. {JOURNEYS[suggestion].blurb}
+              </>
+            ) : (
+              <>
+                We would treat this as <b>{JOURNEYS[suggestion].name}</b>.{" "}
+                {JOURNEYS[suggestion].blurb}
+              </>
+            )}
           </p>
           {!picked && recommendation.status === "ready" ? (
             <p className="mt-1 text-sm text-ink-muted">{recommendation.reason}</p>

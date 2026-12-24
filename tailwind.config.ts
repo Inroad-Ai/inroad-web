@@ -42,6 +42,7 @@ const config: Config = {
         violet: withOpacity("--color-violet"),
         "violet-subtle": withOpacity("--color-violet-subtle"),
         "line-strong": withOpacity("--color-line-strong"),
+        "line-control": withOpacity("--color-line-control"),
         chalk: withOpacity("--color-chalk"),
         "monogram-1": withOpacity("--color-monogram-1"),
         "monogram-2": withOpacity("--color-monogram-2"),

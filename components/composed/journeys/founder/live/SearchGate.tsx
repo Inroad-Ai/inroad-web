@@ -176,6 +176,7 @@ function SearchBody({
         <PageTitle title={title} />
         <ErrorBlock
           what={title.toLowerCase()}
+          message={product.status === "error" ? product.message : undefined}
           onRetry={() => {
             product.reload();
             search.reload();

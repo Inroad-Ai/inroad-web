@@ -16,7 +16,7 @@ const OPTIONS: { value: SendingMode; label: string; description: string }[] = [
     value: "automatic",
     label: "Send the strongest ones for me",
     description:
-      "A first message goes out on its own only when it rests on real work of theirs, the address is verified, and you have approved at least five by hand. Everything else waits for you.",
+      "A first message goes out on its own only when it rests on real work of theirs, the address is verified, and you have approved at least five by hand. Everything else waits for you, unless you also turn on follow-ups below.",
   },
 ];
 
@@ -55,6 +55,26 @@ export function SendingModeOptions() {
           ))}
         </div>
       )}
+      {settings?.sending_mode === "automatic" ? (
+        <label className="mt-4 flex items-start gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 shrink-0"
+            checked={settings.auto_follow_ups}
+            disabled={saving}
+            onChange={(e) => update({ auto_follow_ups: e.target.checked })}
+          />
+          <span>
+            <span className="block font-sans-semibold">Send follow-ups too</span>
+            <span className="block text-xs text-ink-muted">
+              A follow-up goes out on its own only when one is due, it rests on something new and
+              real about them, the address is verified, and their Gmail thread, read again just
+              before, shows no reply. If the thread cannot be read, it waits for you. Off by
+              default.
+            </span>
+          </span>
+        </label>
+      ) : null}
       {saving ? (
         <p className="mt-3 text-xs text-ink-muted" role="status">
           Saving...

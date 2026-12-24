@@ -7,8 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
-import { activeGoals, statusOf, type GoalCheck } from "@/lib/journeys/goals";
-import { JOURNEYS } from "@/lib/journeys/suggest";
+import { activeGoals, pathName, statusOf, type GoalCheck } from "@/lib/journeys/goals";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -50,7 +49,7 @@ export function GoalDialog({
 
   return (
     <Modal open onClose={onClose} title="This goal">
-      <p className="text-sm text-ink-muted">{JOURNEYS[goal.journey].name}</p>
+      <p className="text-sm text-ink-muted">{pathName(goal)}</p>
 
       <form
         className="mt-4 grid gap-3"

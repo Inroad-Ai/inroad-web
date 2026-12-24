@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Notice } from "@/components/ui/Notice";
 import type { Goal } from "@/lib/workspace/types";
 
 import { MeetHome } from "./people/MeetHome";
@@ -32,9 +31,15 @@ export function JourneyHome({
         </p>
         <p className="mt-1 text-lg text-ink">{answer || "Not set"}</p>
       </section>
-      <Notice tone="neutral" boxed className="mt-5">
-        This path is not open yet. We saved what you told us and will use it when it opens.
-      </Notice>
+      <p className="mt-5 text-sm text-ink">
+        <Link
+          href={answer ? `/explore?q=${encodeURIComponent(answer)}` : "/explore"}
+          className="underline underline-offset-4"
+        >
+          See the map of this industry
+        </Link>
+        : companies, roles they hire for, funding and investors from our data.
+      </p>
       <p className="mt-4 text-sm text-ink-muted">
         Meanwhile you can{" "}
         <Link href="/profile" className="underline underline-offset-4">

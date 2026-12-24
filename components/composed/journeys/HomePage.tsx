@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
+import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
-import { Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -49,6 +51,12 @@ const NUDGES: Record<JourneyKey, { id: string; text: string; href: string; cta: 
     text: "Connect your email to find people you already know.",
     href: "/settings",
     cta: "Open connections",
+  },
+  general: {
+    id: "n-research",
+    text: "See what we found and what to look into next.",
+    href: "/goal",
+    cta: "Open research",
   },
 };
 
@@ -162,11 +170,7 @@ function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
   const waiting = useLiveReview().items.length;
   if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   if (state.status === "error") {
-    return (
-      <p role="alert" className="text-sm text-danger">
-        Could not load your list. Refresh to try again.
-      </p>
-    );
+    return <ErrorBlock what="your list" message={state.message} onRetry={state.reload} />;
   }
   if (state.data.rows.length === 0) {
     if (waiting > 0) return null;
@@ -228,8 +232,14 @@ function HomeBody() {
   }
 
   if (hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
-    return <JourneyHome goal={active} journey={journey} />;
+    return (
+      <>
+        <JourneyHome goal={active} journey={journey} />
+        <NextSteps goalId={active?.id} />
+      </>
+    );
   }
+  if (hasGoal && journey === "general" && !showAdd) return <GoalResearch />;
 
   return (
     <div>
@@ -266,6 +276,8 @@ function HomeBody() {
           </div>
         )}
       </div>
+
+      {hasGoal ? <NextSteps goalId={active?.id} /> : null}
 
       {nudge && !dismissed.includes(nudge.id) ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-raised px-4 py-3">

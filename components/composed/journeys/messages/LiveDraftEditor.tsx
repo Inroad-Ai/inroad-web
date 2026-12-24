@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSettings } from "@/hooks/useSettings";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
+import { describeEmailStatus } from "@/lib/email-trust";
 import { usePeople } from "@/lib/data/people";
 import { useGoals } from "@/lib/workspace/goals";
 import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
@@ -139,11 +140,11 @@ export function LiveDraftEditor({
       className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
     >
       <div className="space-y-4">
-        <p className="text-sm text-ink">
+        <div className="text-sm text-ink">
           To <b>{person.name}</b>, {person.headline}.{" "}
           {address ? (
             <span className="text-ink-muted">
-              {address} ({person.email?.trust})
+              {address} ({describeEmailStatus(person.email?.status).label})
             </span>
           ) : (
             <span className="text-ink-muted">
@@ -157,7 +158,7 @@ export function LiveDraftEditor({
               ) : null}
             </span>
           )}
-        </p>
+        </div>
         {error ? (
           <Notice tone="error" boxed>
             {error}
@@ -318,7 +319,7 @@ export function LiveDraftEditor({
           <h2 className="font-serif text-lg text-ink">Before you send</h2>
           <p className="text-sm text-ink-muted">
             {person.email
-              ? `The address is ${person.email.trust.toLowerCase()}. Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
+              ? `${describeEmailStatus(person.email.status).hint} Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
               : "Look up an address first. Nothing is guessed."}
           </p>
         </aside>

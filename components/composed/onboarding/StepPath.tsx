@@ -8,8 +8,11 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { journeyAvailable } from "@/lib/features";
+import { starterIntent } from "@/lib/journeys/goals";
+import { decidePath } from "@/lib/journeys/path-choice";
 import { useJourneyRecommendation } from "@/lib/journeys/recommend";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
+import type { IntakeEnding } from "@/lib/onboarding/intake";
 
 export type PathIntent = Record<string, unknown>;
 
@@ -39,16 +42,21 @@ const text = (intent: PathIntent, key: string) =>
 
 export function StepPath({
   suggested: wanted,
+  preferred,
   about,
   goal,
   initialIntent,
   askJobTitle,
   busy,
   error,
+  intake,
+  onAddMore,
   onChoose,
 }: {
   /** The read from Step 3, used when the recommender cannot answer. */
   suggested: JourneyId;
+  /** The path picked on the home page, if any. */
+  preferred: JourneyId | null;
   /** Both Step 2 answers; the server adds what Step 1 found and the resume. */
   about: string;
   goal: string;
@@ -56,27 +64,48 @@ export function StepPath({
   askJobTitle: boolean;
   busy: boolean;
   error: string | null;
+  /** How the short conversation ended; when present the recommender is not asked again. */
+  intake: IntakeEnding | null;
+  /** Back to the step where they describe themselves. */
+  onAddMore: () => void;
   onChoose: (journey: JourneyId, intent: PathIntent) => void;
 }) {
-  const recommendation = useJourneyRecommendation(goal, about, 0);
+  const recommendation = useJourneyRecommendation(intake ? "" : goal, intake ? "" : about, 0);
   const [picked, setPicked] = useState<JourneyId | null>(null);
   const [answer, setAnswer] = useState(initialIntent);
-  const recommended =
-    recommendation.status === "ready" && journeyAvailable(recommendation.journey)
-      ? recommendation.journey
-      : null;
-  if (recommendation.status === "thinking") {
+  const choice = decidePath({
+    intake,
+    recommendation,
+    keyword: wanted,
+    available: journeyAvailable,
+    preferred,
+  });
+  if (!choice) {
     return (
       <p role="status" className="text-sm text-ink-muted">
         Reading everything you told us to pick your path.
       </p>
     );
   }
-  const suggested = recommended ?? (journeyAvailable(wanted) ? wanted : "job_seeker");
+  const suggested: JourneyId =
+    choice.kind === "recommended" || choice.kind === "keyword" ? choice.journey : "job_seeker";
   const main = JOURNEYS[suggested];
 
+  const label = choice.kind === "recommended" && suggested === "general" ? choice.label : "";
   const choose = (id: JourneyId) => {
-    if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) setPicked(id);
+    if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) {
+      // What was already read fills the one question, so they type less.
+      const read = choice.kind === "recommended" && choice.journey === id;
+      const details = read ? choice.details : undefined;
+      const known: PathIntent = {
+        ...(details?.industry ? { industry: details.industry } : {}),
+        ...(details?.who ? { who: details.who } : {}),
+        ...(details?.where ? { where_text: details.where } : {}),
+      };
+      setAnswer((current) => ({ ...known, ...current }));
+      setPicked(id);
+    } else if (id === "general")
+      onChoose(id, starterIntent("general", goal, { kind: label ?? "" }));
     else onChoose(id, {});
   };
 
@@ -150,23 +179,84 @@ export function StepPath({
     );
   }
 
+  if (choice.kind === "unclear" || choice.kind === "options") {
+    const unclear = choice.kind === "unclear";
+    const listed = unclear
+      ? JOURNEY_ORDER.filter((id) => journeyAvailable(id)).map((id) => ({
+          journey: id,
+          label: JOURNEYS[id].name,
+          reason: JOURNEYS[id].blurb,
+        }))
+      : choice.options;
+    return (
+      <div>
+        <h1 className="text-balance font-display text-title text-ink">
+          {unclear ? "Tell us a little more" : "Which of these fits you best?"}
+        </h1>
+        {unclear ? (
+          <Notice tone="neutral" boxed className="mt-4">
+            {choice.reason ||
+              "We could not tell what you want yet. Add what you do and what you want from the next few months."}
+          </Notice>
+        ) : (
+          <p className="mt-2 text-sm text-ink-muted">
+            We are not sure yet, so we will not guess. Pick the closest one. You can change it
+            later.
+          </p>
+        )}
+        {unclear ? (
+          <Button className="mt-5" disabled={busy} onClick={onAddMore}>
+            Add more details
+          </Button>
+        ) : null}
+        <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+          {listed.map((option) => (
+            <li key={option.journey}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => choose(option.journey)}
+                className="h-full w-full rounded-md border border-line bg-surface p-4 text-left hover:bg-surface-raised disabled:opacity-60"
+              >
+                <span className="block text-sm font-sans-semibold text-ink">{option.label}</span>
+                <span className="mt-1 block text-xs text-ink-muted">{option.reason}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error ? (
+          <Notice boxed className="mt-6">
+            {error}
+          </Notice>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div>
       <h1 className="text-balance font-display text-title text-ink">
         We think this is the right path for you
       </h1>
       <section className="mt-8 rounded-md border border-line-strong bg-surface p-6">
-        <h2 className="font-display text-xl text-ink">{main.name}</h2>
+        <h2 className="font-display text-xl text-ink">
+          {label ? `This looks like: ${label}` : main.name}
+        </h2>
         <p className="mt-2 text-sm text-ink-muted">{main.blurb}</p>
-        {recommended && recommendation.status === "ready" ? (
-          <p className="mt-2 text-sm text-ink">{recommendation.reason}</p>
+        {choice.kind === "recommended" ? (
+          <p className="mt-2 text-sm text-ink">{choice.reason}</p>
+        ) : null}
+        {choice.kind === "recommended" && choice.assumed ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            This is our best read from what you told us. Pick another one below if it is not right.
+          </p>
         ) : null}
         <p className="mt-3 text-sm text-ink">
           <span className="text-ink-muted">Includes: </span>
           {main.contains}
         </p>
         <Button className="mt-5" size="lg" loading={busy} onClick={() => choose(suggested)}>
-          Start with {main.name}
+          Start with {label || main.name}
         </Button>
       </section>
       <h2 className="mt-10 text-sm font-sans-semibold text-ink">Or pick a different one</h2>

@@ -22,14 +22,12 @@ import {
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
 import { isRunning, startErrorMessage, type MeetIntent } from "./meet-people-view";
-import type { DataState } from "./types";
+import type { Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
 const POLL_MS = 2500;
 /** Lost polls in a row a running search survives before it shows an error. */
 const MAX_LOST_POLLS = 4;
-
-type Reloadable<T> = DataState<T> & { reload: () => void };
 
 const key = (goalId: string) => `meet-people:${goalId}`;
 const peopleKey = (goalId: string) => `meet-people:${goalId}:people`;

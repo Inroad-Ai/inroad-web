@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FilterChip, Fit, HiringTag } from "@/components/composed/journeys/company/parts";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -79,9 +79,7 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
     return (
       <Screen>
         <PageTitle title="Companies" />
-        <Notice tone="neutral" boxed>
-          {result.message}
-        </Notice>
+        <ErrorBlock what="your companies" message={result.message} onRetry={result.reload} />
       </Screen>
     );
   }

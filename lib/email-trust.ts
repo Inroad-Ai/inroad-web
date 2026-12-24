@@ -3,6 +3,9 @@ import type { EmailStatus, Person } from "@/lib/types";
 
 export type EmailTrustTone = "success" | "warning" | "rose" | "neutral";
 
+/** How much weight an address can carry, whatever the surface that shows it. */
+export type EmailTrustLevel = "positive" | "caution" | "risk" | "danger";
+
 export interface EmailTrust {
   label: string;
   tone: EmailTrustTone;
@@ -12,43 +15,77 @@ export interface EmailTrust {
   detail: string | null;
 }
 
-const STATUS: Record<EmailStatus, Omit<EmailTrust, "detail">> = {
+export interface EmailStatusView {
+  label: string;
+  level: EmailTrustLevel;
+  /** Plain-English line to show next to the address. */
+  hint: string;
+  /** False when a send needs a deliberate extra step first. */
+  canSendOneClick: boolean;
+}
+
+const POSITIVE_HINT = "An email provider says this address accepts mail.";
+
+const STATUS: Record<EmailStatus, EmailStatusView> = {
   published: {
     label: "Published",
-    tone: "success",
-    meaning: "The address is listed on the company's own pages.",
+    level: "positive",
+    hint: "The address is listed on the company's own pages.",
+    canSendOneClick: true,
   },
   verified: {
     label: "Verified",
-    tone: "success",
-    meaning: "An email provider says this address accepts mail.",
+    level: "positive",
+    hint: POSITIVE_HINT,
+    canSendOneClick: true,
   },
   accept_all: {
     label: "Accept-all",
-    tone: "warning",
-    meaning: "The mail server accepts every address, so this one cannot be confirmed.",
+    level: "caution",
+    hint: "The mail server accepts any address, so we cannot confirm this inbox exists.",
+    canSendOneClick: false,
   },
   unverified: {
     label: "Unverified",
-    tone: "neutral",
-    meaning: "A provider returned this address but could not confirm it.",
+    level: "risk",
+    hint: "A provider returned this address but could not confirm it. It may bounce.",
+    canSendOneClick: false,
   },
   guessed: {
     label: "Guessed",
-    tone: "warning",
-    meaning: "Built from the company's address pattern. Nobody has confirmed it.",
+    level: "risk",
+    hint: "Built from the company's address pattern. Nobody has confirmed it, so it may bounce.",
+    canSendOneClick: false,
   },
   bounced: {
     label: "Bounced",
-    tone: "rose",
-    meaning: "Mail to this address came back. It will not be picked again.",
+    level: "danger",
+    hint: "Mail to this address came back. Do not use it.",
+    canSendOneClick: false,
   },
   unknown: {
     label: "Not checked",
-    tone: "neutral",
-    meaning: "We have not checked whether this address works.",
+    level: "risk",
+    hint: "We have not checked whether this address works. It may bounce.",
+    canSendOneClick: false,
   },
 };
+
+/** The label, level and hint for an API email status. A missing or future
+ * status reads as not checked, never as trusted. */
+export function describeEmailStatus(status: string | null | undefined): EmailStatusView {
+  return Object.hasOwn(STATUS, status ?? "") ? STATUS[status as EmailStatus] : STATUS.unknown;
+}
+
+const LEVEL_TONE: Record<EmailTrustLevel, EmailTrustTone> = {
+  positive: "success",
+  caution: "warning",
+  risk: "neutral",
+  danger: "rose",
+};
+
+/** The badge tone for a level. */
+export const emailLevelTone = (level: EmailTrustLevel): EmailTrustTone => LEVEL_TONE[level];
 
 const PROVIDER_LABEL: Record<string, string> = {
   hunter: "Hunter",
@@ -61,11 +98,25 @@ type TrustFields = Pick<
   "email" | "email_status" | "email_confidence" | "email_provider" | "email_checked_at"
 >;
 
+/** The provider's display name, or "Source not recorded" when none is known. */
+export function providerLabel(provider: string | null | undefined): string {
+  const key = provider?.trim();
+  if (!key) return "Source not recorded";
+  return PROVIDER_LABEL[key.toLowerCase()] ?? key;
+}
+
+/** When an address was last checked, or "Not checked" when it never was. */
+export function checkedLabel(checkedAt: string | null | undefined): string {
+  if (!checkedAt || Number.isNaN(Date.parse(checkedAt))) return "Not checked";
+  return `Checked ${formatRelativeDays(checkedAt)}`;
+}
+
 /** How far to trust a person's email, or null when they have none. Rows saved
  * before the status existed read as not checked, never as verified. */
 export function emailTrust(person: TrustFields): EmailTrust | null {
   if (!person.email) return null;
-  const base = STATUS[person.email_status ?? "unknown"] ?? STATUS.unknown;
+  const view = describeEmailStatus(person.email_status);
+  const base = { label: view.label, tone: LEVEL_TONE[view.level], meaning: view.hint };
 
   const parts: string[] = [];
   if (person.email_provider) {

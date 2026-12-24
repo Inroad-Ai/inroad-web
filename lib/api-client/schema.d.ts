@@ -1561,6 +1561,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/intake/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Turn
+         * @description One answer in the first-screen conversation. Its own limits and any failure answer
+         *     `fallback: true`, never an error, so onboarding is never blocked by it.
+         */
+        post: operations["intake_turn_api_onboarding_intake_turn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile": {
         parameters: {
             query?: never;
@@ -2397,6 +2418,24 @@ export interface paths {
         get: operations["get_run_api_goals__goal_id__runs__run_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goal Research Overview */
+        get: operations["goal_research_overview_api_goals__goal_id__research_get"];
+        put?: never;
+        /** Run Goal Research */
+        post: operations["run_goal_research_api_goals__goal_id__research_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4180,6 +4219,12 @@ export interface components {
             source_url?: string | null;
             /** Read At */
             read_at?: string | null;
+            /**
+             * Basis
+             * @default guess
+             * @enum {string}
+             */
+            basis: "told" | "verified" | "likely" | "guess";
         };
         /** DraftRowIn */
         DraftRowIn: {
@@ -4209,6 +4254,11 @@ export interface components {
          * @enum {string}
          */
         EmailStatus: "published" | "verified" | "accept_all" | "unverified" | "guessed" | "bounced" | "unknown";
+        /** EvidenceBadge */
+        EvidenceBadge: {
+            status: components["schemas"]["EvidenceStatus"];
+            strength?: components["schemas"]["Strength"] | null;
+        };
         /** EvidencePack */
         EvidencePack: {
             /**
@@ -4665,6 +4715,15 @@ export interface components {
              */
             updated_at: string;
         };
+        /** GoalResults */
+        GoalResults: {
+            /** Status */
+            status: string;
+            /** Run Id */
+            run_id?: string | null;
+            /** Items */
+            items?: components["schemas"]["ResultItem"][];
+        };
         /** GoalUpdate */
         GoalUpdate: {
             /** Title */
@@ -4770,6 +4829,153 @@ export interface components {
              * @description apple-touch-icon / favicon / og:image, in that preference order
              */
             logo_url?: string | null;
+        };
+        /**
+         * IntakeCardOut
+         * @description What the intake conversation knows so far. The person's quotes stay on the server.
+         */
+        IntakeCardOut: {
+            /** Slots */
+            slots?: {
+                [key: string]: components["schemas"]["IntakeSlotOut"];
+            };
+            /** Facts */
+            facts?: components["schemas"]["IntakeFactOut"][];
+        };
+        /** IntakeDetailsOut */
+        IntakeDetailsOut: {
+            /** Who */
+            who?: string | null;
+            /** Where */
+            where?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Roles */
+            roles?: string[] | null;
+        };
+        /** IntakeFactOut */
+        IntakeFactOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "told" | "verified" | "likely" | "guess";
+        };
+        /** IntakeOptionOut */
+        IntakeOptionOut: {
+            /**
+             * Journey
+             * @enum {string}
+             */
+            journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general";
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+        };
+        /** IntakeQuestionOut */
+        IntakeQuestionOut: {
+            /** Asks */
+            asks: string;
+            /** Text */
+            text: string;
+            /** Choices */
+            choices?: string[];
+        };
+        /**
+         * IntakeResultOut
+         * @description How a finished conversation ended.
+         */
+        IntakeResultOut: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "confident" | "assumed" | "options";
+            /** Journey */
+            journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            details?: components["schemas"]["IntakeDetailsOut"];
+            /** Options */
+            options?: components["schemas"]["IntakeOptionOut"][];
+        };
+        /** IntakeSlotOut */
+        IntakeSlotOut: {
+            /** Value */
+            value: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "told" | "verified" | "likely" | "guess";
+        };
+        /** IntakeTurnIn */
+        IntakeTurnIn: {
+            /** Answer */
+            answer: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * Restart
+             * @default false
+             */
+            restart: boolean;
+        };
+        /**
+         * IntakeTurnOut
+         * @description One turn. `fallback` true means: ask the two fixed questions instead.
+         */
+        IntakeTurnOut: {
+            /**
+             * Fallback
+             * @default false
+             */
+            fallback: boolean;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            question?: components["schemas"]["IntakeQuestionOut"] | null;
+            /** Outcome */
+            outcome?: ("confident" | "assumed" | "options") | null;
+            /** Journey */
+            journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            details?: components["schemas"]["IntakeDetailsOut"];
+            /** Options */
+            options?: components["schemas"]["IntakeOptionOut"][];
+            card?: components["schemas"]["IntakeCardOut"] | null;
+            /**
+             * Questions
+             * @default 0
+             */
+            questions: number;
         };
         /** LLMAssignmentOut */
         LLMAssignmentOut: {
@@ -5141,6 +5347,7 @@ export interface components {
             is_new: boolean;
             /** Sources */
             sources?: components["schemas"]["MeetSource"][];
+            evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /**
          * MeetPreviewPerson
@@ -5464,7 +5671,7 @@ export interface components {
              * Journey
              * @enum {string}
              */
-            journey: "job_seeker" | "founder" | "explore" | "meet_people";
+            journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general";
             profile: components["schemas"]["ProfileUpsert"];
             /**
              * Title
@@ -5501,7 +5708,7 @@ export interface components {
              */
             goal: string;
             /** Journey */
-            journey?: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
+            journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
         };
         /** OnboardingDraftOut */
@@ -5522,8 +5729,18 @@ export interface components {
             /** Goal */
             goal: string;
             /** Journey */
-            journey: ("job_seeker" | "founder" | "explore" | "meet_people") | null;
+            journey: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+            intake?: components["schemas"]["IntakeCardOut"] | null;
+            intake_question?: components["schemas"]["IntakeQuestionOut"] | null;
+            intake_result?: components["schemas"]["IntakeResultOut"] | null;
+            /**
+             * Intake Questions
+             * @default 0
+             */
+            intake_questions: number;
+            /** Intake Answers */
+            intake_answers?: string[];
         };
         /** OptionOut */
         OptionOut: {
@@ -5939,6 +6156,7 @@ export interface components {
             updated_at: string;
             /** Company Domain */
             company_domain: string;
+            evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /** PersonListResponse */
         PersonListResponse: {
@@ -6063,6 +6281,20 @@ export interface components {
          * @enum {string}
          */
         PipelineRunStatus: "pending" | "running" | "completed" | "failed";
+        /** PlanStatusOut */
+        PlanStatusOut: {
+            /** Status */
+            status: string;
+            /** Steps */
+            steps?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
         /**
          * PostingContact
          * @description Someone a posting itself names: who the role reports to
@@ -6618,6 +6850,13 @@ export interface components {
             /** Fresh Until */
             fresh_until?: string | null;
         };
+        /** ResearchOut */
+        ResearchOut: {
+            plan: components["schemas"]["PlanStatusOut"];
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+            results: components["schemas"]["GoalResults"];
+        };
         /**
          * ResearchRunSummary
          * @description One research_runs row without its raw_response, for the history list.
@@ -6639,6 +6878,13 @@ export interface components {
             from_cache: boolean;
             /** Elapsed Ms */
             elapsed_ms: number;
+        };
+        /** ResearchStart */
+        ResearchStart: {
+            /** Suggestion */
+            suggestion?: number | null;
+            /** Label */
+            label?: string | null;
         };
         /** ResearchStatus */
         ResearchStatus: {
@@ -6667,6 +6913,34 @@ export interface components {
             token: string;
             /** Password */
             password: string;
+        };
+        /**
+         * ResultItem
+         * @description One result of a goal's search, as the person's screen shows it. Never an
+         *     email address: only whether one is held.
+         */
+        ResultItem: {
+            /** Name */
+            name: string;
+            /** Detail */
+            detail?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Why */
+            why?: string | null;
+            /** Fit */
+            fit?: number | null;
+            /** Stage */
+            stage?: string | null;
+            /** Person */
+            person?: string | null;
+            /** Person Title */
+            person_title?: string | null;
+            /**
+             * Has Email
+             * @default false
+             */
+            has_email: boolean;
         };
         /** ResumeParseResult */
         ResumeParseResult: {
@@ -7078,6 +7352,16 @@ export interface components {
              */
             url: string;
         };
+        /**
+         * SuggestionOut
+         * @description A next step the person can press. The objective stays on the server.
+         */
+        SuggestionOut: {
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+        };
         /** TailorIn */
         TailorIn: {
             /** Role */
@@ -7230,7 +7514,7 @@ export interface components {
              * Suggested Journey
              * @enum {string}
              */
-            suggested_journey: "job_seeker" | "founder" | "explore" | "meet_people";
+            suggested_journey: "job_seeker" | "founder" | "explore" | "meet_people" | "general";
             fields: components["schemas"]["UnderstandFields"];
         };
         /** UnderstandRow */
@@ -7260,6 +7544,8 @@ export interface components {
             /** Daily Review Enabled */
             daily_review_enabled: boolean;
             sending_mode: components["schemas"]["SendingMode"];
+            /** Auto Follow Ups */
+            auto_follow_ups: boolean;
             routine: components["schemas"]["RoutineOut"];
         };
         /**
@@ -7273,6 +7559,8 @@ export interface components {
             /** Daily Review Enabled */
             daily_review_enabled?: boolean | null;
             sending_mode?: components["schemas"]["SendingMode"] | null;
+            /** Auto Follow Ups */
+            auto_follow_ups?: boolean | null;
             routine?: components["schemas"]["RoutineUpdate"] | null;
         };
         /** ValidationError */
@@ -7324,6 +7612,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /** WeeklyCompanyCount */
         WeeklyCompanyCount: {
@@ -10505,6 +10794,41 @@ export interface operations {
             };
         };
     };
+    intake_turn_api_onboarding_intake_turn_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeTurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_profile_api_profile_get: {
         parameters: {
             query?: never;
@@ -12405,6 +12729,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_research_overview_api_goals__goal_id__research_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_goal_research_api_goals__goal_id__research_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

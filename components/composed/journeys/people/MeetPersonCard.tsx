@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
+import { EvidenceChip } from "@/components/composed/outreach/EvidenceChip";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +17,6 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { actionError, setContacted, setNotRelevant } from "@/lib/data/meet-people";
 import {
-  EMAIL_STATUS_LABEL,
   FIT_BAND_LABEL,
   FIT_RESULT_LABEL,
   NO_FIT_DETAILS,
@@ -124,13 +125,7 @@ function Details({ person, goalId, open }: { person: MeetPerson; goalId?: string
             {way.kind === "email" ? (
               <p className="flex flex-wrap items-center gap-2 text-ink">
                 <TextLink href={`mailto:${way.value}`}>{way.value}</TextLink>
-                <Badge
-                  tone={
-                    way.status === "published" || way.status === "verified" ? "success" : "warning"
-                  }
-                >
-                  {EMAIL_STATUS_LABEL[way.status] ?? way.status}
-                </Badge>
+                <EmailStatusBadge status={way.status} provider={way.provider} />
               </p>
             ) : null}
             {way.kind === "profile" ? (
@@ -258,6 +253,7 @@ export function MeetPersonCard({
             )}
             {person.is_new ? <Badge tone="amber">New</Badge> : null}
             {isInTouch(person) ? <Badge tone="teal">In touch</Badge> : null}
+            <EvidenceChip evidence={person.evidence} />
             {turnedDown ? <Badge tone="neutral">Not relevant</Badge> : null}
           </div>
           {role || person.place ? (
