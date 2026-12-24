@@ -11,7 +11,6 @@ export function MessageUses({ contact }: { contact: FounderContact }) {
   const site = contact.site;
   return (
     <section aria-label="What this message uses" className="space-y-3">
-      <h3 className="font-serif text-lg text-ink">What this message uses</h3>
       {site ? (
         <Card variant="nested" padding="sm">
           <p className="text-xs text-ink-muted">From their website</p>

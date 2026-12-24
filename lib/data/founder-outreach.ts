@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ApiError,
+  enrichPerson,
   fetchFounderContacts,
   saveFounderContactEmail,
   startFounderContact,
@@ -55,4 +57,34 @@ export async function saveContactEmail(
   invalidate(CONTACTS_KEY);
   invalidate("people");
   return contact;
+}
+
+/** What looking an address up came to. "no_finder" means no Hunter, Apollo or Prospeo is
+ * connected, so the founder is sent to Settings. */
+export type LookupResult =
+  | { kind: "found" }
+  | { kind: "none" }
+  | { kind: "no_finder" }
+  | { kind: "failed"; message: string };
+
+/** Looks the buyer up with the founder's own connected email finders, in order. Nothing is
+ * guessed: when they have nothing, it says so. */
+export async function findContactEmail(personId: string): Promise<LookupResult> {
+  try {
+    const row = await enrichPerson(personId, await requireAccessToken());
+    invalidate(CONTACTS_KEY);
+    invalidate("people");
+    return row.email ? { kind: "found" } : { kind: "none" };
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.code === "no_enrichment_provider_connected") {
+      return { kind: "no_finder" };
+    }
+    if (caught instanceof ApiError && caught.code === "enrichment_cap_reached") {
+      return {
+        kind: "failed",
+        message: "You used this month's lookups. Type the address instead.",
+      };
+    }
+    return { kind: "failed", message: "The lookup did not finish. Try again in a minute." };
+  }
 }

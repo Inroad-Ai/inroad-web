@@ -4452,6 +4452,8 @@ export interface components {
             scheduled_for?: string | null;
             /** Contacted At */
             contacted_at?: string | null;
+            /** Gmail Thread Id */
+            gmail_thread_id?: string | null;
         };
         /**
          * FounderIntent
