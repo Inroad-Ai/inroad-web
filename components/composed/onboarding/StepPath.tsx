@@ -42,6 +42,7 @@ const text = (intent: PathIntent, key: string) =>
 
 export function StepPath({
   suggested: wanted,
+  preferred,
   about,
   goal,
   initialIntent,
@@ -54,6 +55,8 @@ export function StepPath({
 }: {
   /** The read from Step 3, used when the recommender cannot answer. */
   suggested: JourneyId;
+  /** The path picked on the home page, if any. */
+  preferred: JourneyId | null;
   /** Both Step 2 answers; the server adds what Step 1 found and the resume. */
   about: string;
   goal: string;
@@ -75,6 +78,7 @@ export function StepPath({
     recommendation,
     keyword: wanted,
     available: journeyAvailable,
+    preferred,
   });
   if (!choice) {
     return (

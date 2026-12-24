@@ -16,6 +16,34 @@ const ending = (over: Partial<IntakeEnding>): IntakeEnding => ({
 });
 
 describe("decidePath", () => {
+  it("starts with the path picked on the home page, ahead of the conversation and recommender", () => {
+    const choice = decidePath({
+      intake: ending({ journey: "founder" }),
+      recommendation: { status: "unclear", reason: "Add a little more." },
+      keyword: "explore",
+      available,
+      preferred: "meet_people",
+    });
+    expect(choice).toMatchObject({ kind: "recommended", journey: "meet_people", assumed: false });
+  });
+
+  it("ignores a home page pick that is not available, and no pick at all", () => {
+    const base = {
+      intake: null,
+      recommendation: { status: "unclear", reason: "Add a little more." } as const,
+      keyword: "explore" as const,
+      available,
+    };
+    expect(decidePath({ ...base, preferred: "prep" as never })).toEqual({
+      kind: "unclear",
+      reason: "Add a little more.",
+    });
+    expect(decidePath({ ...base, preferred: null })).toEqual({
+      kind: "unclear",
+      reason: "Add a little more.",
+    });
+  });
+
   it("never defaults to Job seeker when the sentence is unclear", () => {
     const choice = decidePath({
       intake: null,

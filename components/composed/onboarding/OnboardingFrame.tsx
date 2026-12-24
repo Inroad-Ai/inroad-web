@@ -59,7 +59,10 @@ export function OnboardingFrame({
           ))}
         </div>
       </header>
-      <main className={`mx-auto w-full flex-1 px-5 py-8 sm:px-8 sm:py-12 ${WIDTHS[width]}`}>
+      <main
+        id="main-content"
+        className={`mx-auto w-full flex-1 px-5 py-8 sm:px-8 sm:py-12 ${WIDTHS[width]}`}
+      >
         {children}
       </main>
       {footer ? (

@@ -5,7 +5,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Terms of Service",
+  title: "Terms of Service - Inroad",
   description:
     "The rules for using Inroad, what you can expect from it, and what it expects of you.",
 };

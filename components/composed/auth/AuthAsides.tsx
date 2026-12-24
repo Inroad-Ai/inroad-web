@@ -38,7 +38,10 @@ export function LoginAside() {
 }
 
 const STEPS = [
-  ["You get a link", "We email a sign-in link. No password to make or lose."],
+  [
+    "Create your account",
+    "Use an email and password, or Google. We email one link to confirm your address.",
+  ],
   ["You tell us about you", "Four short steps. We show what we found and where it came from."],
   ["You pick a path", "Find a role, find customers, explore, or meet people."],
 ];
