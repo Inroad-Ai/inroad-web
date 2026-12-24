@@ -7,8 +7,8 @@ export const HERO = {
 
 export const HOW_STEPS = [
   {
-    title: "Enter your email",
-    body: "We send a sign-in link. There is no password to make or lose.",
+    title: "Create your account",
+    body: "Use an email and password, or Google. We email one link to confirm your address.",
   },
   {
     title: "Confirm what we found",
