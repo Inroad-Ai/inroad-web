@@ -37,6 +37,7 @@ import {
   type LiveAnswer,
 } from "@/lib/ask/live";
 import { ASK_STARTERS } from "@/lib/ask/starters";
+import { safeHref } from "@/lib/safe-href";
 import type { AskAnswer, AskConfirm, AskMessage, AskThread, AskToolStep } from "@/lib/ask/types";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { useGoals } from "@/lib/workspace/goals";
@@ -321,21 +322,34 @@ function AnswerView({
           </div>
         ) : (
           <ul key={i} className="divide-y divide-line rounded-md border border-line bg-surface">
-            {block.items.map((item) => (
-              <li key={item.href + item.title}>
-                <Link
-                  href={item.href}
-                  onClick={onClose}
-                  className="block px-3.5 py-3 transition-colors duration-fast hover:bg-surface-raised"
-                >
+            {block.items.map((item) => {
+              const href = safeHref(item.href);
+              const body = (
+                <>
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-sans-semibold text-ink">{item.title}</span>
                     {item.source ? <Provenance kind={item.source} /> : null}
                   </span>
                   <span className="mt-1 block text-xs text-ink-muted">{item.sub}</span>
-                </Link>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li key={item.href + item.title}>
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block px-3.5 py-3 transition-colors duration-fast hover:bg-surface-raised"
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <div className="px-3.5 py-3">{body}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ),
       )}
