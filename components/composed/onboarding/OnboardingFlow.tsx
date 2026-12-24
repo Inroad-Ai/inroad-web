@@ -38,6 +38,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
+import { clearLandingPath, readLandingPath } from "@/lib/journeys/landing-path";
 import {
   endingOf,
   understandingWithCard,
@@ -240,6 +241,9 @@ export function OnboardingFlow() {
     }
   }, []);
 
+  const [landingPath, setLandingPath] = useState<JourneyId | null>(null);
+  useEffect(() => setLandingPath(readLandingPath()), []);
+
   const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const answered = draft.about.trim().length > 0;
@@ -361,6 +365,7 @@ export function OnboardingFlow() {
       setError("Add your first and last name.");
       return;
     }
+    clearLandingPath();
     if (journey === "founder") {
       // The goal is created at the end of step 5, with the product.
       patch({ journey }, 5);
@@ -666,6 +671,7 @@ export function OnboardingFlow() {
       >
         <StepPath
           suggested={suggested}
+          preferred={landingPath}
           about={draft.about}
           goal={draft.goal}
           initialIntent={draft.confirmed?.intent ?? {}}

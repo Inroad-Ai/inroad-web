@@ -48,7 +48,7 @@ export function Nav() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden md:block">
-            <ThemeControl compact />
+            <ThemeControl compact showLabel />
           </div>
           {signedIn ? (
             <Button href="/overview" size="sm">
