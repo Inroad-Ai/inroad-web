@@ -31,7 +31,10 @@ export function GoalForm({
   onCancel,
   onAdded,
   plain = false,
+  industry,
 }: {
+  /** For an Explore goal: the industry it is about. The sentence stands in without one. */
+  industry?: string;
   title: string;
   intro: string;
   /** Called after a goal is added or an existing one is opened, so the caller can close or refresh. */
@@ -68,7 +71,12 @@ export function GoalForm({
       !picked && recommendation.status === "ready" && recommendation.journey === suggestion
         ? recommendation.details
         : undefined;
-    const result = await addGoal(trimmed, suggestion, force, { ...read, kind: label });
+    // An Explore goal made from an industry page names that industry; the sentence stands in otherwise.
+    const result = await addGoal(trimmed, suggestion, force, {
+      ...read,
+      kind: label,
+      ...(industry ? { industry } : {}),
+    });
     setBusy(false);
     if (result.ok) {
       setText("");

@@ -167,7 +167,8 @@ export function LiveExplore() {
         className="mb-6 flex max-w-2xl flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim().length >= 2) router.push(`/explore?q=${encodeURIComponent(text.trim())}`);
+          if (text.trim().length >= 2)
+            router.push(`/explore/map?q=${encodeURIComponent(text.trim())}`);
         }}
       >
         <label htmlFor="explore-q" className="sr-only">

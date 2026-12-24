@@ -11,6 +11,8 @@ import { journeyAvailable } from "@/lib/features";
 import { starterIntent } from "@/lib/journeys/goals";
 import { decidePath } from "@/lib/journeys/path-choice";
 import { useJourneyRecommendation } from "@/lib/journeys/recommend";
+
+import { IndustryPicker } from "./IndustryPicker";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
 import type { IntakeEnding } from "@/lib/onboarding/intake";
 
@@ -28,7 +30,7 @@ const QUESTIONS: Partial<Record<JourneyId, { key: string; label: string; hint: s
   explore: {
     key: "industry",
     label: "Which industry do you want to explore?",
-    hint: "For example climate tech, healthcare or logistics.",
+    hint: "Type the industry you want to explore.",
   },
   meet_people: {
     key: "who",
@@ -119,14 +121,22 @@ export function StepPath({
         <h1 className="text-balance font-display text-title text-ink">{JOURNEYS[picked].name}</h1>
         <p className="mt-2 text-sm text-ink-muted">One question, then you are in.</p>
         <div className="mt-6 grid max-w-xl gap-5">
-          <Field label={question.label} hint={question.hint} htmlFor="path-answer">
-            <Input
-              id="path-answer"
+          {picked === "explore" ? (
+            <IndustryPicker
               value={text(answer, question.key)}
               maxLength={MAX_ANSWER}
-              onChange={(e) => setAnswer({ ...answer, [question.key]: e.target.value })}
+              onChange={(industry) => setAnswer({ ...answer, [question.key]: industry })}
             />
-          </Field>
+          ) : (
+            <Field label={question.label} hint={question.hint} htmlFor="path-answer">
+              <Input
+                id="path-answer"
+                value={text(answer, question.key)}
+                maxLength={MAX_ANSWER}
+                onChange={(e) => setAnswer({ ...answer, [question.key]: e.target.value })}
+              />
+            </Field>
+          )}
           {picked === "meet_people" ? (
             <>
               <Field label="Why? (optional)" htmlFor="path-why">

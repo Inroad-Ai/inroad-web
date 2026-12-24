@@ -41,7 +41,7 @@ function run(): FounderRun {
       { name: "Firecrawl", website: "https://firecrawl.dev", about: "", found_in: [NEW, OLD] },
       { name: "Oxylabs", website: "https://oxylabs.io", about: "", found_in: [OLD] },
     ],
-    investors: [{ name: "Northwind", backs: [], found_in: [OLD] }],
+    investors: [{ name: "Northwind", kind: "firm", backs: [], found_in: [OLD] }],
   } as FounderRun;
 }
 

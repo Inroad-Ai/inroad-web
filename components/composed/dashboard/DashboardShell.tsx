@@ -24,13 +24,16 @@ import { ThemeMenu } from "./ThemeMenu";
 import { Av, Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
+import { useFollows, useSaved } from "@/components/composed/journeys/explore/hooks";
 
 const TITLES: [string, string][] = [
   ["/overview", "Home"],
   ["/research", "Discover"],
   ["/opportunities", "Discover"],
-  ["/explore", "Discover"],
+  ["/explore/people", "People"],
+  ["/explore/primer", "Learn"],
   ["/saved", "Saved"],
+  ["/explore", "Discover"],
   ["/product/new", "Add a product"],
   ["/product", "Your product"],
   ["/contacts", "People"],
@@ -47,7 +50,25 @@ const TITLES: [string, string][] = [
 ];
 
 /** Founders name the header after their own areas, so Companies reads as Customers. */
+/** Mounted only beside items that show a count, so other journeys read nothing. */
+function NavCount({ of }: { of: "saved" | "follows" }) {
+  return of === "saved" ? <SavedCount /> : <FollowsCount />;
+}
+
+function SavedCount() {
+  const { counts } = useSaved();
+  return counts.total ? <span className="n">{counts.total}</span> : null;
+}
+
+function FollowsCount() {
+  const { follows } = useFollows();
+  return follows.length ? <span className="n">{follows.length}</span> : null;
+}
+
 function titleFor(path: string, founderNav: NavItem[] | null): string {
+  // PDF 10: an industry's people page is titled People, its primer Learn.
+  if (/^\/explore\/[^/]+\/people/.test(path)) return "People";
+  if (/^\/explore\/[^/]+\/primer/.test(path)) return "Learn";
   const fromNav = path.startsWith("/product")
     ? undefined
     : founderNav?.find((item) => item.match(path))?.label;
@@ -133,6 +154,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         >
                           <Ic n={item.icon} size="s" />
                           {item.label}
+                          {item.count ? <NavCount of={item.count} /> : null}
                         </Link>
                       ))}
                     </div>

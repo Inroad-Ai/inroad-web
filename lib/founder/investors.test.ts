@@ -20,7 +20,7 @@ function backing(competitor: string, changes: Partial<InvestorBacking> = {}): In
 }
 
 function investor(name: string, ...competitors: string[]): FounderInvestor {
-  return { name, backs: competitors.map((c) => backing(c)) };
+  return { name, kind: "firm", backs: competitors.map((c) => backing(c)) };
 }
 
 describe("sourceHost", () => {

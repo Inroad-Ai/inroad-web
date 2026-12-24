@@ -6,6 +6,8 @@ export interface NavItem {
   href: string;
   icon: string;
   match: (path: string) => boolean;
+  /** Shows a live count beside the label (PDF 10: Saved and People). */
+  count?: "saved" | "follows";
 }
 
 export interface JourneyConfig {
@@ -155,17 +157,50 @@ export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] }
     });
   }
   // Areas that do not apply or are not open yet. Meet people: Home is what needs doing
-  // now and People is everyone found. Explore: following people is not open, and
-  // projects are for job searches.
+  // now and People is everyone found. Explore: projects are for job searches.
   const hidden: Partial<Record<JourneyKey, string[]>> = {
     meet_people: ["Discover", "Companies", "Projects"],
-    explore: ["People", "Projects"],
+    explore: ["Projects"],
     general: ["People", "Companies", "Projects"],
   };
-  return {
-    main: main.filter((item) => !hidden[journey]?.includes(item.label)),
-    you: youItems(),
-  };
+  const visible = main.filter((item) => !hidden[journey]?.includes(item.label));
+  if (journey === "explore") {
+    // PDF 10's sidebar: Home, Discover, Saved, People, Learn. Saved companies
+    // are on Saved; /companies and /messages still open by link. The industry map
+    // (/explore/map) sits under Discover.
+    const explorePages = (p: string) =>
+      p.startsWith("/explore") && !/^\/explore(\/[^/]+)?\/(people|primer)/.test(p);
+    const byLabel = new Map(visible.map((item) => [item.label, item]));
+    const pick = (label: string) => byLabel.get(label);
+    return {
+      main: [
+        pick("Home")!,
+        { ...pick("Discover")!, match: explorePages },
+        {
+          label: "Saved",
+          href: "/saved",
+          icon: "star",
+          match: (p) => p.startsWith("/saved"),
+          count: "saved",
+        },
+        {
+          label: "People",
+          href: "/explore/people",
+          icon: "users",
+          match: (p) => /^\/explore(\/[^/]+)?\/people/.test(p) || p.startsWith("/people"),
+          count: "follows",
+        },
+        {
+          label: "Learn",
+          href: "/explore/primer",
+          icon: "book",
+          match: (p) => /^\/explore(\/[^/]+)?\/primer/.test(p) || p.startsWith("/primer"),
+        },
+      ],
+      you: youItems(),
+    };
+  }
+  return { main: visible, you: youItems() };
 }
 
 function youItems(): NavItem[] {
