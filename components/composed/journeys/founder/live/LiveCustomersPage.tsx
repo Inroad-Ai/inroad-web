@@ -13,6 +13,7 @@ import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { customersCsv, leftOut, listDate, segments, typeNamer } from "@/lib/founder/customers";
 import {
   filterLeads,
+  leadBucket,
   leadsFrom,
   sortLeads,
   type ContactFilter,
@@ -65,7 +66,8 @@ function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSe
     contacts.status === "ready" ? contacts.data : [],
     target.productId,
   );
-  const ready = leads.filter((lead) => lead.state !== "none").length;
+  const ready = leads.filter((lead) => leadBucket(lead) === "ready").length;
+  const messaged = leads.filter((lead) => lead.stage !== "not_started").length;
   const inView = leads.filter(
     ({ customer }) =>
       (active === ALL || customer.customer_type === active) &&
@@ -80,7 +82,7 @@ function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSe
     <div>
       <PageTitle
         title="Leads"
-        sub={`${customers.length} ${customers.length === 1 ? "lead" : "leads"} for ${run.product.name}, ${ready} with a way to contact them${madeOn ? `. List from ${madeOn}` : ""}.`}
+        sub={`${customers.length} ${customers.length === 1 ? "lead" : "leads"} for ${run.product.name}: ${ready} ready to contact, ${messaged} with a message${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <div className="flex flex-wrap gap-2">
             <SearchAgain target={target} />

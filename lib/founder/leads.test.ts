@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
 
-import { contactState, filterLeads, leadsFrom, messageStage } from "./leads";
+import { contactState, filterLeads, leadBucket, leadsFrom, messageStage } from "./leads";
 
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
@@ -88,11 +88,19 @@ describe("leadsFrom and filterLeads", () => {
     expect(leads[0].stage).toBe("sent");
   });
 
-  it("filters by how the lead can be contacted", () => {
-    const leads = leadsFrom(list, contacts, "prod");
+  it("filters leads with no message by how they can be contacted", () => {
+    const leads = leadsFrom(list, [], "prod");
     expect(filterLeads(leads, "any")).toHaveLength(3);
     expect(filterLeads(leads, "ready").map((lead) => lead.customer.name)).toEqual(["Ready"]);
     expect(filterLeads(leads, "unsure").map((lead) => lead.customer.name)).toEqual(["Unsure"]);
     expect(filterLeads(leads, "none").map((lead) => lead.customer.name)).toEqual(["No way"]);
+  });
+
+  it("puts a lead with a message under where the message is, as its status shows", () => {
+    const leads = leadsFrom(list, contacts, "prod");
+    expect(filterLeads(leads, "ready")).toEqual([]);
+    expect(filterLeads(leads, "sent").map((lead) => lead.customer.name)).toEqual(["Ready"]);
+    expect(leadBucket(leads[0])).toBe("sent");
+    expect(filterLeads(leads, "unsure").map((lead) => lead.customer.name)).toEqual(["Unsure"]);
   });
 });

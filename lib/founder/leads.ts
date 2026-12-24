@@ -82,8 +82,16 @@ export function sortLeads(leads: Lead[], sort: LeadSort): Lead[] {
   return [...leads].sort((a, b) => a.customer.rank - b.customer.rank);
 }
 
-export type ContactFilter = "any" | ContactState;
+/** One place per lead, the same one its Status shows: where the message is once one is started,
+ * otherwise how the lead can be contacted. */
+export type LeadBucket = ContactState | Exclude<MessageStage, "not_started">;
+
+export function leadBucket(lead: Pick<Lead, "state" | "stage">): LeadBucket {
+  return lead.stage === "not_started" ? lead.state : lead.stage;
+}
+
+export type ContactFilter = "any" | LeadBucket;
 
 export function filterLeads(leads: Lead[], filter: ContactFilter): Lead[] {
-  return filter === "any" ? leads : leads.filter((lead) => lead.state === filter);
+  return filter === "any" ? leads : leads.filter((lead) => leadBucket(lead) === filter);
 }
