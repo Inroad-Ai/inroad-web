@@ -1,8 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { useWrite } from "@/components/composed/journeys/messages/WriteDrawer";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
@@ -19,24 +19,21 @@ const TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
   replied: "teal",
 };
 
-/** Writing to any customer: it saves the customer as a person, then opens the write drawer.
- * Nothing is written or sent until the founder asks in the drawer. */
+/** Writing to any customer: it saves the customer as a person, then opens the editor.
+ * Nothing is written or sent until the founder asks there. */
 export function WriteMessage({
   target,
   runId,
   customer,
-  onOpen,
   compact = false,
 }: {
   target: ProductRef;
   runId: string;
   customer: FounderCustomer;
-  /** Called as the writer opens, so a panel under it can close first. */
-  onOpen?: () => void;
   /** A smaller button for a table row. */
   compact?: boolean;
 }) {
-  const write = useWrite();
+  const router = useRouter();
   const contacts = useFounderContacts(target.goalId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,16 +43,11 @@ export function WriteMessage({
 
   async function open() {
     setError(null);
-    if (contact) {
-      onOpen?.();
-      write.open(contact.person_id);
-      return;
-    }
+    if (contact) return router.push(`/messages/new?person=${contact.person_id}`);
     setBusy(true);
     try {
       const started = await startContact(target.goalId, target.productId, runId, customer.rank);
-      onOpen?.();
-      write.open(started.person_id);
+      router.push(`/messages/new?person=${started.person_id}`);
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Could not start the message. Try again.",

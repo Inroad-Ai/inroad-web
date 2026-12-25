@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { StepProduct } from "@/components/composed/onboarding/StepProduct";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { addFounderProduct, startFirstWork, useProductChoice } from "@/lib/data/founder";
 import {
   checkAnswers,
@@ -57,6 +58,7 @@ function AddProduct({ goalId }: { goalId: string }) {
 
   return (
     <div className="max-w-2xl">
+      <PageHeader title="Add a product" />
       <StepProduct
         answers={answers}
         errors={checking ? checkAnswers(answers) : {}}

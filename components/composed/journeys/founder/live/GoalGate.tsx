@@ -3,8 +3,8 @@
 import { Fragment, type ReactNode } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProductChoice, type ProductRef } from "@/lib/data/founder";
 import { useGoals } from "@/lib/workspace/goals";
@@ -32,17 +32,16 @@ export function GoalGate({
   if (active?.journey !== "founder") {
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         <EmptyBlock
-          title="This belongs to a founder goal"
+          title="This belongs to your Find customers pipeline"
           action={
             <Button href="/overview?goal=new" variant="quiet" size="sm">
-              Add a goal
+              Add a pipeline
             </Button>
           }
         >
-          Switch to your founder goal at the top of the menu, or add one, such as &quot;Find
-          customers for my product&quot;.
+          Switch to Find customers at the top of the menu, or add that pipeline.
         </EmptyBlock>
       </>
     );
@@ -65,7 +64,7 @@ function Products({
   if (list.status === "error") {
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         <EmptyBlock
           title="Your products did not load"
           action={
@@ -82,7 +81,7 @@ function Products({
   if (!current) {
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         <EmptyBlock
           title="Add your product first"
           action={

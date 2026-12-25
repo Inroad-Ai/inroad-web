@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Ic } from "@/components/ui/kit";
 import { useChosenSearch } from "@/hooks/useChosenSearch";
@@ -158,7 +158,7 @@ function LatestSearch({ run }: { run: FounderRun }) {
     return (
       <Notice boxed className="mb-5">
         The new search did not finish: {run.error ?? "something went wrong on our side"}. Your
-        earlier results are below. Try again with Search again.
+        earlier results are below. Try again with Find more companies.
       </Notice>
     );
   }
@@ -167,7 +167,7 @@ function LatestSearch({ run }: { run: FounderRun }) {
       <Spinner />
       <p role="status" className="text-ink">
         A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        ). New leads join this list when it ends; nothing here is removed.
+        ). New companies join this list when it ends; nothing here is removed.
       </p>
     </div>
   );
@@ -234,7 +234,7 @@ function SearchBody({
     const isActive = search.data?.status === "pending" || search.data?.status === "running";
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         {search.data && isActive ? (
           <Searching run={search.data} />
         ) : (
@@ -246,7 +246,7 @@ function SearchBody({
   if (product.status === "error" || search.status === "error") {
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         <ErrorBlock
           what={title.toLowerCase()}
           message={product.status === "error" ? product.message : undefined}
