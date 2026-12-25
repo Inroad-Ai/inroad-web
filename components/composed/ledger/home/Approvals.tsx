@@ -19,9 +19,19 @@ const ICONS: Record<HomeApproval["target"]["kind"], string> = {
   page: "file",
 };
 
-export function Approvals({ list }: { list: HomeApproval[] }) {
+interface ApprovalsProps {
+  list: HomeApproval[];
+  /** The big card above holds something that waits as well. */
+  more?: boolean;
+}
+
+export function Approvals({ list, more }: ApprovalsProps) {
   if (!list.length) {
-    return <p className="mu nyn">Nothing waits for your yes. We show the next one here.</p>;
+    return (
+      <p className="mu nyn">
+        {more ? "Nothing else waits" : "Nothing waits"} for your yes. We show the next one here.
+      </p>
+    );
   }
   return (
     <ul className="ny2">

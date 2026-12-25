@@ -3,15 +3,17 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { DATA, EXTRAS, INFO } from "@/lib/ledger/data";
+import { dataFor, extrasFor } from "@/lib/ledger/account";
+import { INFO } from "@/lib/ledger/data";
 import { settingsStores } from "@/lib/ledger/settings-store";
 import type { Extras, PipelineData, PipelineInfo, PipelineKey } from "@/lib/ledger/types";
 import { useStore } from "@/lib/ledger/use-store";
+import { workStore } from "@/lib/ledger/work";
 
 interface PipelineValue {
   pipeline: PipelineKey;
   info: PipelineInfo;
-  /** The data as it ships. Use useWork for anything the person can change. */
+  /** What the account started with. Use useWork for anything the person can change. */
   data: PipelineData;
   extras: Extras;
 }
@@ -26,6 +28,7 @@ export function PipelineProvider({
   children: ReactNode;
 }) {
   const { name } = useStore(settingsStores.of(pipeline));
+  const { setupRows } = useStore(workStore(pipeline));
   const value = useMemo(
     () => ({
       pipeline,
@@ -34,10 +37,10 @@ export function PipelineProvider({
         person: name,
         firstName: name.trim().split(" ")[0] || INFO[pipeline].firstName,
       },
-      data: DATA[pipeline],
-      extras: EXTRAS[pipeline],
+      data: dataFor(pipeline, { setupRows }),
+      extras: extrasFor(pipeline, { setupRows }),
     }),
-    [pipeline, name],
+    [pipeline, name, setupRows],
   );
   return <PipelineContext value={value}>{children}</PipelineContext>;
 }

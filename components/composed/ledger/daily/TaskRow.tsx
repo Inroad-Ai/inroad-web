@@ -1,9 +1,12 @@
 "use client";
 
+import { messageOfTask } from "@/lib/ledger/first-tasks";
 import { handOver, setDone, setDue } from "@/lib/ledger/task-plans";
 import type { Task } from "@/lib/ledger/types";
 import { openPanel, showToast, togglePopover } from "@/lib/ledger/ui-store";
+import { messageBehind } from "@/lib/ledger/work-links";
 
+import { useOpenMessage } from "../home/use-open-message";
 import { usePipeline } from "../shell/PipelineContext";
 import { useAsk } from "../shell/use-ask";
 import { useLedgerAction } from "../shell/use-ledger-action";
@@ -24,6 +27,8 @@ export function TaskRow({ task, prepared }: TaskRowProps) {
   const { pipeline } = usePipeline();
   const act = useLedgerAction();
   const ask = useAsk();
+  const openMessage = useOpenMessage();
+  const message = messageOfTask(task.id) || messageBehind(pipeline, task.id);
   const picksDate = task.action.kind === "say" && task.label === "Change the date";
   const readsAnswer = prepared === "ready" && task.action.kind === "none";
 
@@ -33,6 +38,7 @@ export function TaskRow({ task, prepared }: TaskRowProps) {
     else if (task.action.kind === "say") {
       showToast(`We tell you on ${task.due}`, handOver(pipeline, task.id, true));
     } else if (task.action.kind === "none") openPanel("task", task.id);
+    else if (message) openMessage(message);
     else act(task.action);
   };
   const tick = () => {
@@ -68,10 +74,14 @@ export function TaskRow({ task, prepared }: TaskRowProps) {
           if (due !== task.due) showToast(`Moved to ${due}`, setDue(pipeline, task.id, due));
         }}
       />
-      <AskMenu id={`task-${task.id}`} label="Ask" about={task.title} />
-      <Button small look={task.now && !task.done ? "primary" : "plain"} onClick={run}>
-        {readsAnswer ? "Read it" : task.label}
-      </Button>
+      {task.done ? null : (
+        <>
+          <AskMenu id={`task-${task.id}`} label="Ask" about={task.title} />
+          <Button small look={task.now ? "primary" : "plain"} onClick={run}>
+            {readsAnswer ? "Read it" : task.label}
+          </Button>
+        </>
+      )}
       <TaskMore pipeline={pipeline} task={task} byInRoad={prepared !== undefined} />
     </li>
   );

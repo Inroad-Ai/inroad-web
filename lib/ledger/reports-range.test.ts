@@ -48,4 +48,19 @@ describe("messages sent now", () => {
     expect(shown.title).toBe("4 of 11 people answered");
     expect(shown.points.at(-1)).toEqual({ label: "This week", first: 2, second: 0 });
   });
+
+  it.each(["find", "job", "meet"] as const)("stay out of the past weeks of %s", (pipeline) => {
+    const { report } = DATA[pipeline];
+    for (const range of RANGES[pipeline].slice(1)) {
+      expect(reportFor(pipeline, report, range, 2)).toEqual(reportFor(pipeline, report, range));
+    }
+  });
+
+  it("leave last week at 3 of 5", () => {
+    const range = RANGES.find[2];
+    if (!range) throw new Error("no range");
+    const shown = reportFor("find", DATA.find.report, range, 2);
+    expect(shown.title).toBe("3 of 5 people answered");
+    expect(shown.points).toHaveLength(1);
+  });
 });

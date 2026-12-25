@@ -1594,7 +1594,7 @@ export const states: SetupStates = {
 export const extras: Extras = {
   next: [
     {
-      when: "Today, 18:00",
+      when: "Thursday, 18:00",
       title: "Dr Lin Wei gets a reminder",
       detail: "Doctors answer in the evening",
       label: "Stop it",

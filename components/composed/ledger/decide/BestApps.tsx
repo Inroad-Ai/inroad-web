@@ -1,16 +1,37 @@
 "use client";
 
 import { APPS } from "@/lib/ledger/connections-data";
+import { nobodyFound } from "@/lib/ledger/draft-plain";
+import { itemsWord } from "@/lib/ledger/list-facts";
 import { connectionStores, stateOf } from "@/lib/ledger/connections-store";
+import type { Item, PipelineKey } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
+/** Lines with a number count the list as it is now, so they match the menu. */
+function whyNow(pipeline: PipelineKey, name: string, why: string, items: Item[]): string {
+  if (/^Your \d+ /.test(why)) {
+    return why.replace(
+      /^Your \d+ \w+/,
+      `Your ${items.length} ${itemsWord(pipeline, items.length)}`,
+    );
+  }
+  if (pipeline === "find" && name === "LinkedIn") {
+    const count = items.filter(nobodyFound).length;
+    if (!count) return "Open the page of anyone on your list with one press";
+    return `${count} ${count === 1 ? "company has" : "companies have"} no email. You could write there`;
+  }
+  return why.replace("Connected. ", "");
+}
+
 export function BestApps() {
   const { pipeline, extras } = usePipeline();
+  const { items } = useWork();
   const connections = useStore(connectionStores.of(pipeline));
   return (
     <>
@@ -28,7 +49,7 @@ export function BestApps() {
               <h3 className="x3h">
                 {best.name} {on ? "helps you now" : "would help now"}
               </h3>
-              <p>{best.why.replace("Connected. ", "")}</p>
+              <p>{whyNow(pipeline, best.name, best.why, items)}</p>
               <div className="rw">
                 <Button
                   small

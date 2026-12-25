@@ -6,6 +6,8 @@ import { draftFor } from "./drafts";
 import { addDraft } from "./own-work";
 import type { Draft, Item, PipelineKey } from "./types";
 import { changeWork, setStage, workStore } from "./work";
+import { AFTER, ANSWER, REMINDER, THANKS } from "./work-ids";
+import { laterDay } from "./work-links";
 import { callFor, prepStores } from "./work-prep";
 
 /** What the person said right after the call with this item. */
@@ -14,13 +16,14 @@ function toldAbout(pipeline: PipelineKey, item: Item): string {
   return (call && prepStores.of(pipeline).get()[call.id]?.told) ?? "";
 }
 
-export const REMINDER = "reminder-";
-export const ANSWER = "answer-";
-export const THANKS = "thanks-";
-export const AFTER = "after-";
+export { AFTER, ANSWER, REMINDER, THANKS };
 const FOLLOW_UPS = [
   { start: REMINDER, write: reminderDraft },
-  { start: ANSWER, write: answerDraft },
+  {
+    start: ANSWER,
+    write: (pipeline: PipelineKey, item: Item) =>
+      answerDraft(pipeline, item, laterDay(pipeline, workStore(pipeline).get(), item.name)),
+  },
   { start: THANKS, write: thanksDraft },
   {
     start: AFTER,
@@ -37,6 +40,9 @@ function followUp(pipeline: PipelineKey, id: string): { about: string; draft: Dr
     .items.find((entry) => id === `${kind?.start}${entry.id}`);
   return item && kind ? { about: item.name, draft: kind.write(pipeline, item) } : null;
 }
+
+/** These are only written when somebody asks for them, so they count as waiting at once. */
+const WRITTEN_ON_ASK = [ANSWER, THANKS, AFTER];
 
 /** Makes sure a written letter waits in the queue. Letters are only added once somebody opens them. */
 export function ensureLetter(pipeline: PipelineKey, id: string): void {
@@ -57,6 +63,7 @@ export function ensureLetter(pipeline: PipelineKey, id: string): void {
         when: "Today",
         status: "waiting",
         sendAt: "",
+        quiet: !WRITTEN_ON_ASK.some((start) => id.startsWith(start)),
         draft: letter.draft,
       },
       ...work.messages,

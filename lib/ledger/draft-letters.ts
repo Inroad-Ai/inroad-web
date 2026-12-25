@@ -57,7 +57,7 @@ const FIND: Letter[] = [
     draft: {
       ...address({
         to: "Tomas Berg",
-        role: "Guest Services Director, Larkspur Hotels",
+        role: "Head of Support, Larkspur Hotels",
         email: "tomas@larkspur.example",
         state: "Published",
       }),

@@ -1,7 +1,7 @@
 import { isNewAccount } from "./account";
 import { checkFinds } from "./list-pool";
 import type { Item, PipelineKey } from "./types";
-import { changeWork, log, workStore } from "./work";
+import { changeWork, log, nextIndex, workStore } from "./work";
 
 const PRICE_CHANGE = {
   name: "Kindred Line",
@@ -12,7 +12,7 @@ const PRICE_CHANGE = {
 /** Puts new items on top of the list, once each. */
 export function addFound(pipeline: PipelineKey, found: Omit<Item, "index">[]): () => void {
   return changeWork(pipeline, (work) => {
-    const next = Math.max(-1, ...work.items.map((item) => item.index)) + 1;
+    const next = nextIndex(pipeline, work);
     const fresh = found
       .filter((item) => !work.items.some((entry) => entry.name === item.name))
       .map((item, at) => ({ ...item, index: next + at }));

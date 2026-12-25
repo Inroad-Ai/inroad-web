@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-import { NO_WISHES, TONES, applyWishes, readEdit } from "./draft-refine";
+import { NO_WISHES, TONES, applyWishes, editText, readEdit } from "./draft-refine";
 import type { Wishes } from "./draft-refine";
 import { perPipeline } from "./per-pipeline";
 import { draftSchema } from "./schemas";
 import type { Draft, PipelineKey } from "./types";
+import { chooseLines } from "./words-example";
 import { wordsStores, changeWords } from "./words-store";
+import { firstTimes } from "./work-reply-times";
 import { changeWork, log, sendMessage, workStore } from "./work";
 import type { Message, Work } from "./work";
 
@@ -27,15 +29,29 @@ const both = (first: () => void, second: () => void) => () => {
   first();
 };
 
-const changeFor = (pipeline: PipelineKey, message: Message): Change =>
-  writingStores.of(pipeline).get()[message.id] ?? { ...NO_WISHES, base: message.draft };
+/** The message without the writing rules, which are only laid over it to show or send it. */
+const rawDraft = (pipeline: PipelineKey, { id, draft }: Message): Draft =>
+  workStore(pipeline)
+    .get()
+    .messages.find((entry) => entry.id === id)?.draft ?? draft;
+
+function changeFor(pipeline: PipelineKey, message: Message): Change {
+  const saved = writingStores.of(pipeline).get()[message.id];
+  if (saved) return saved;
+  const draft = rawDraft(pipeline, message);
+  const { setupRows } = workStore(pipeline).get();
+  const body = setupRows ? draft.body : chooseLines(draft.body, wordsStores.of(pipeline).get());
+  return { ...NO_WISHES, base: { ...draft, body } };
+}
 
 export const wishesOf = (pipeline: PipelineKey, message: Message): Wishes =>
   changeFor(pipeline, message);
 
-const putDraft = (work: Work, id: string, draft: Draft): Work => ({
+const putDraft = (work: Work, id: string, change: Partial<Message>): Work => ({
   ...work,
-  messages: work.messages.map((entry) => (entry.id === id ? { ...entry, draft } : entry)),
+  messages: work.messages.map((entry) =>
+    entry.id === id ? { ...entry, ...change, quiet: false } : entry,
+  ),
 });
 
 /** Changes how a message sounds. The proofs stay, because only whole lines come and go. */
@@ -53,12 +69,30 @@ export function setWishes(
   }));
   const undoWork = changeWork(pipeline, (work) =>
     putDraft(work, message.id, {
-      ...message.draft,
-      subject: base.subject,
-      body: applyWishes(base, wishes),
+      draft: {
+        ...rawDraft(pipeline, message),
+        subject: base.subject,
+        body: applyWishes(base, wishes),
+      },
+      touched: message.touched ?? "wishes",
+      cut: wishes.removed.filter((text) => !wishes.added.includes(text)),
     }),
   );
   return both(undoBook, undoWork);
+}
+
+/** Puts the free times of this week in a message that waits, unless it names a time already. */
+export function offerTimes(pipeline: PipelineKey, id: string): void {
+  const message = workStore(pipeline)
+    .get()
+    .messages.find((entry) => entry.id === id && entry.status === "waiting");
+  const times = firstTimes(pipeline);
+  if (!message || !times || /\d{1,2}:\d{2}/.test(editText(message.draft))) return;
+  const wishes = wishesOf(pipeline, message);
+  setWishes(pipeline, message, {
+    ...wishes,
+    added: [...wishes.added, `I am free on ${times}, if you would like to talk.`],
+  });
 }
 
 /** Saves what the person typed in the message itself. */
@@ -74,30 +108,37 @@ export function saveEdit(
     [message.id]: { ...NO_WISHES, base: draft },
   }));
   const undoWork = changeWork(pipeline, (work) =>
-    log(putDraft(work, message.id, draft), `You changed the message to ${draft.to}`, draft.subject),
+    log(
+      putDraft(work, message.id, { draft, touched: "text", cut: [] }),
+      `You changed the message to ${draft.to}`,
+      draft.subject,
+    ),
   );
   return both(undoBook, undoWork);
 }
 
-/** Puts a line in the writing rules and in every other message that still waits. */
+/**
+ * Puts a line in the writing rules, so every message that waits has it. A text written by hand does
+ * not follow the rules, so it gets the line as a wish.
+ */
 export function alwaysWrite(
   pipeline: PipelineKey,
   text: string,
   from: string,
 ): { others: number; undo: () => void } {
   const { own } = wordsStores.of(pipeline).get();
-  const undos = own.includes(text)
-    ? []
-    : [changeWords(pipeline, { own: [...own, text] }, `Always write: ${text}`)];
+  const rule = `Always write: ${text}`;
+  const undos = own.includes(rule) ? [] : [changeWords(pipeline, { own: [...own, rule] }, rule)];
   const others = workStore(pipeline)
     .get()
     .messages.filter(
       (message) =>
         message.status === "waiting" &&
+        !message.quiet &&
         message.id !== from &&
         !message.draft.body.some((line) => line.text === text),
     );
-  for (const message of others) {
+  for (const message of others.filter(({ touched }) => touched === "text")) {
     const wishes = wishesOf(pipeline, message);
     undos.push(setWishes(pipeline, message, { ...wishes, added: [...wishes.added, text] }));
   }
@@ -111,7 +152,9 @@ export const takeBack = (pipeline: PipelineKey, message: Message) =>
       {
         ...work,
         messages: work.messages.map((entry) =>
-          entry.id === message.id ? { ...entry, status: "waiting" as const, sendAt: "" } : entry,
+          entry.id === message.id
+            ? { ...entry, status: "waiting" as const, sendAt: "", quiet: false }
+            : entry,
         ),
       },
       `You took back the message to ${message.draft.to}`,
@@ -121,9 +164,11 @@ export const takeBack = (pipeline: PipelineKey, message: Message) =>
 
 const isOpen = (message: Message) => message.status === "waiting" || message.status === "scheduled";
 
-/** Messages to read, in order. Planned ones come last. */
-export function queueOf(work: Work): Message[] {
-  const open = work.messages.filter(isOpen);
+/** Messages to read, in order. Planned ones come last. A quiet one is only there while it is open. */
+export function queueOf(work: Work, reading: string[] = []): Message[] {
+  const open = work.messages.filter(
+    (message) => isOpen(message) && (!message.quiet || reading.includes(message.id)),
+  );
   return [
     ...open.filter((message) => message.status === "waiting"),
     ...open.filter((message) => message.status === "scheduled"),

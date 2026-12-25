@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { dataFor, isNewAccount } from "./account";
+import { connectionStores } from "./connections-store";
 import { DATA } from "./data";
 import { startFirstDay } from "./first-day";
+import { FILTERS } from "./setup-rows";
 import { decisionOpen } from "./first-tasks";
 import { liveRuns } from "./live-run";
 import { nothingYet } from "./nothing-yet";
@@ -10,8 +12,9 @@ import { briefStore } from "./own-brief";
 import { changesStore, unreadChanges } from "./own-changes";
 import { openRow } from "./setup-finish";
 import { draftOf, rowFacts } from "./setup-letters";
-import { END, patchRun, resultRows, runs } from "./setup-run";
-import { keepMessage } from "./setup-send";
+import { END, NEW_LETTER, patchRun, resultRows, runs } from "./setup-run";
+import { keepMessage, messageId } from "./setup-send";
+import { patchSetup } from "./setup-store";
 import { PIPELINE_KEYS } from "./types";
 import type { PipelineKey } from "./types";
 import { openTasks, sendMessage, waitingMessages, workStore } from "./work";
@@ -31,6 +34,7 @@ const names = (pipeline: PipelineKey) =>
 beforeEach(() => {
   for (const pipeline of PIPELINE_KEYS) {
     workStore(pipeline).reset();
+    connectionStores.of(pipeline).reset();
     setUp(pipeline);
   }
 });
@@ -111,6 +115,53 @@ describe("the first day of a new account", () => {
     const before = work(pipeline);
     startFirstDay(pipeline);
     expect(work(pipeline)).toBe(before);
+  });
+
+  it("keeps the question about the market when its company is not in the results", () => {
+    const narrow = FILTERS.map.firstChoices.find((first) => {
+      patchRun("map", { first });
+      const rows = resultRows("map", runs.of("map").get());
+      return rows.length > 0 && !rows.includes(0);
+    });
+    expect(narrow).toBeDefined();
+    expect(resultRows("map", runs.of("map").get())).not.toContain(0);
+    startFirstDay("map");
+    expect(waitingMessages(work("map")).map(({ draft }) => draft.to)).toEqual(["Farah Nadeem"]);
+    expectOneStory("map");
+  });
+
+  it.each(["find", "job", "meet"] as const)(
+    "%s keeps a sent message when its row left the results, and drops one that waits",
+    (pipeline) => {
+      const run = runs.of(pipeline).get();
+      const [first = 0, second = 1] = resultRows(pipeline, run);
+      const write = (row: number) => {
+        const draft = draftOf(pipeline, run, row);
+        if (!draft) throw new Error("no draft");
+        keepMessage(pipeline, row, draft);
+        patchRun(pipeline, { letters: { ...runs.of(pipeline).get().letters, [row]: NEW_LETTER } });
+        return messageId(pipeline, row, draft);
+      };
+      sendMessage(pipeline, write(first));
+      write(second);
+      patchRun(pipeline, { out: [first, second] });
+      startFirstDay(pipeline);
+      const now = work(pipeline);
+      const { about } = rowFacts(pipeline, first);
+      expect(now.messages.filter(({ status }) => status === "sent")).toHaveLength(1);
+      expect(now.items.some(({ name }) => name === about)).toBe(true);
+      expect(now.messages.some((m) => m.about === rowFacts(pipeline, second).about)).toBe(false);
+      expectOneStory(pipeline);
+    },
+  );
+
+  it("has only the apps that were connected in setup", () => {
+    startFirstDay("find");
+    expect(connectionStores.of("find").get().links).toEqual({});
+    patchSetup({ mail: "Gmail" });
+    startFirstDay("job");
+    expect(Object.keys(connectionStores.of("job").get().links)).toEqual(["Gmail"]);
+    patchSetup({ mail: "" });
   });
 
   it("leaves the other pipelines alone", () => {

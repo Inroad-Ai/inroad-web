@@ -8,7 +8,8 @@ import { settingsStores } from "@/lib/ledger/settings-store";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import type { Message } from "@/lib/ledger/work";
-import { endText } from "@/lib/ledger/work-send";
+import { endWith } from "@/lib/ledger/words-example";
+import { wordsStores } from "@/lib/ledger/words-store";
 import { takeBack } from "@/lib/ledger/work-write";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -31,11 +32,12 @@ interface MailActionsProps {
 export function MailActions({ message, mayGo, onSend, onEdit }: MailActionsProps) {
   const { pipeline } = usePipeline();
   const settings = useStore(settingsStores.of(pipeline));
+  const words = useStore(wordsStores.of(pipeline));
   const [copied, setCopied] = useState(false);
   const { draft } = message;
-  const copy = async (words: string) => {
-    const done = await copyText(fullText(draft, endText(settings)));
-    showToast(done ? words : "Your browser did not let us copy. Press Edit and copy it by hand");
+  const copy = async (said: string) => {
+    const done = await copyText(fullText(draft, endWith(words, settings).join("\n")));
+    showToast(done ? said : "Your browser did not let us copy. Press Edit and copy it by hand");
     if (done) setCopied(true);
   };
   const edit = (

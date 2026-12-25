@@ -7,6 +7,8 @@ import { Tour } from "../ask/Tour";
 import { useHoldSpace } from "../ask/use-hold-space";
 import { useTourStart } from "../ask/use-tour-start";
 import { VoiceOverlay } from "../ask/VoiceOverlay";
+import { LikePanel } from "../daily/LikePanel";
+import { NamesPanel } from "../daily/NamesPanel";
 import { TaskPanel } from "../daily/TaskPanel";
 import { AppPanel } from "../decide/AppPanel";
 import { DeleteAccountDialog } from "../decide/DeleteAccountDialog";
@@ -42,6 +44,8 @@ const PANELS = {
   left: LeaveOutPanel,
   plans: PlansPanel,
   sign: SignPanel,
+  names: NamesPanel,
+  like: LikePanel,
 };
 const DIALOGS = { del: DeleteAccountDialog };
 const OVERLAYS = {

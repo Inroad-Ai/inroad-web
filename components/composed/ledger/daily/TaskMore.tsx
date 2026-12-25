@@ -3,9 +3,11 @@
 import { useRef } from "react";
 
 import { deleteTask, setByInRoad, setDue } from "@/lib/ledger/task-plans";
+import { NOTHING_TO_PREPARE, isPreparable } from "@/lib/ledger/task-prepare";
 import type { PipelineKey, Task } from "@/lib/ledger/types";
 import { closePopover, openPanel, showToast, togglePopover } from "@/lib/ledger/ui-store";
 
+import { useWork } from "../shell/use-work";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 import { Popover } from "../ui/Popover";
@@ -18,6 +20,7 @@ interface TaskMoreProps {
 
 export function TaskMore({ pipeline, task, byInRoad }: TaskMoreProps) {
   const anchor = useRef<HTMLButtonElement>(null);
+  const possible = isPreparable(pipeline, useWork(), task);
   const popover = `task-${task.id}`;
   const run = (change: () => void, text: string) => {
     closePopover();
@@ -55,12 +58,17 @@ export function TaskMore({ pipeline, task, byInRoad }: TaskMoreProps) {
         </button>
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            if (!byInRoad && !possible) {
+              closePopover();
+              showToast(NOTHING_TO_PREPARE);
+              return;
+            }
             run(
               setByInRoad(pipeline, task.id, !byInRoad),
               byInRoad ? "You do this one yourself" : "InRoad gets it ready for you to read",
-            )
-          }
+            );
+          }}
         >
           <Icon name={byInRoad ? "user" : "bolt"} size={15} />
           {byInRoad ? "I do it myself" : "Let InRoad prepare it"}

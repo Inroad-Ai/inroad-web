@@ -7,19 +7,25 @@ import { useStore } from "@/lib/ledger/use-store";
 import { sendWindow, writeExample } from "@/lib/ledger/words-example";
 import { NO_RULES } from "@/lib/ledger/words-store";
 import type { Words } from "@/lib/ledger/words-store";
+import { waitingMessages, workStore } from "@/lib/ledger/work";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { Chip } from "../ui/Chip";
 
-const SHORT = 50;
+const SHORT = 60;
 
 /** The next message, written again at once each time a rule changes. */
 export function WordExample({ words, thing }: { words: Words; thing: string }) {
   const { pipeline, data } = usePipeline();
   const settings = useStore(settingsStores.of(pipeline));
   const [before, setBefore] = useState(false);
-  const draft = data.draft;
-  const shown = writeExample(draft, before ? NO_RULES : words, settings.name);
+  const work = useStore(workStore(pipeline));
+  // A text that was written by hand does not follow the rules, so it cannot show them.
+  const waiting = waitingMessages(work).filter((message) => message.touched !== "text");
+  const message = waiting.find((entry) => entry.draft.to === data.draft.to) ?? waiting[0];
+  const draft = message?.draft ?? data.draft;
+  const own = message?.touched === "wishes" || Boolean(work.setupRows);
+  const shown = writeExample(pipeline, draft, before ? NO_RULES : words, settings, own);
   return (
     <>
       <div className="sh1 pv1">

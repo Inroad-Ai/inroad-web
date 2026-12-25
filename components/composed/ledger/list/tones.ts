@@ -13,7 +13,6 @@ const FIT: Record<string, Tone> = {
 const STAGE: Record<string, Tone> = {
   Written: "am",
   Ready: "am",
-  Replied: "bl",
   Answered: "bl",
   "Call booked": "bl",
   Interview: "bl",

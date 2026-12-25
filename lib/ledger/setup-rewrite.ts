@@ -118,12 +118,13 @@ export function readWish(wish: string, lines: LetterLine[]): Rewrite {
   return unknown(HOW);
 }
 
-const NEXT =
+/** Where one wish ends and the next begins. */
+export const NEXT_WISH =
   /\s*(?:,|;|\.|\band\b|\bthen\b)+\s*(?=(?:make|ask|say|add|mention|remove|leave out|take out|drop|shorten|tell|thank)\b)/i;
 
 /** One wish can hold two, such as “make it shorter and ask for a call”. */
 export function readWishes(wish: string, lines: LetterLine[]): Rewrite[] {
-  const parts = wish.split(NEXT).filter((part) => part.trim());
+  const parts = wish.split(NEXT_WISH).filter((part) => part.trim());
   const found = parts.map((part) => readWish(part, lines));
   const clear = found.every((entry) => entry.kind !== "unknown");
   return parts.length > 1 && (clear || found[0]?.kind !== "add") ? found : [readWish(wish, lines)];

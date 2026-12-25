@@ -84,10 +84,14 @@ function prepStep(pipeline: PipelineKey): NextStep[] {
 /** Everything that waits for the person, most urgent first. */
 function allSteps(pipeline: PipelineKey, work: Work): NextStep[] {
   const word = INFO[pipeline].draftWord;
-  const messages = waitingMessages(work).map(({ id, about, draft }): NextStep => ({
+  const waiting = waitingMessages(work);
+  const messages = waiting.map(({ id, about, draft }): NextStep => ({
     id,
     name: `The ${word} to ${draft.to}`,
-    tag: `One ${word} is ready to read`,
+    tag:
+      waiting.length === 1
+        ? `One ${word} is ready to read`
+        : `The first of ${waiting.length} ${word}s`,
     title: `Your ${word} to ${draft.to}${about === draft.to ? "" : ` at ${about}`}`,
     quote: draft.groups[0]?.proofs[0]?.quote ?? "",
     person: draft.to,

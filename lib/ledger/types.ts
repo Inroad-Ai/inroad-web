@@ -124,6 +124,8 @@ export interface Item {
   sub: string;
   why: string;
   fit: string;
+  /** The fit it came with, kept when the person's own rules change the word. */
+  firstFit?: string;
   person?: string;
   emailState?: string;
   stage?: string;

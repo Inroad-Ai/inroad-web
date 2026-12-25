@@ -14,6 +14,7 @@ import {
   takeBack,
 } from "./work-write";
 import { resetLedgerPreview } from "./create-store";
+import { workNow } from "./rules-order";
 import { wordsStores } from "./words-store";
 
 const work = () => workStore("find").get();
@@ -87,6 +88,15 @@ describe("changing the text", () => {
     setWishes("find", first(), NO_WISHES);
     expect(first().draft.body).toEqual(draft.body);
   });
+  it("does both halves of one wish, or says which one is not done", () => {
+    const { body } = first().draft;
+    const both = readRefine("make it more friendly and ask for a call", NO_WISHES, body);
+    if (!both.ok) throw new Error(both.why);
+    expect(both.wishes.tone).toBe("Warmer");
+    expect(both.wishes.added).toHaveLength(1);
+    const half = readRefine("make it shorter and bolder", NO_WISHES, body);
+    expect(half.ok && half.said).toContain("Not done: “bolder”");
+  });
   it("says why when it does not understand", () => {
     expect(readRefine("purple", NO_WISHES, first().draft.body).ok).toBe(false);
   });
@@ -111,11 +121,11 @@ describe("changing the text", () => {
     const before = wordsStores.of("find").get().own;
     const { others, undo } = alwaysWrite("find", "I am free on Tuesday.", first().id);
     expect(others).toBe(5);
-    expect(wordsStores.of("find").get().own).toContain("I am free on Tuesday.");
-    expect(work().messages[1]?.draft.body.at(-2)?.text).toBe("I am free on Tuesday.");
+    expect(wordsStores.of("find").get().own).toContain("Always write: I am free on Tuesday.");
+    expect(workNow("find").messages[1]?.draft.body.at(-2)?.text).toBe("I am free on Tuesday.");
     undo();
     expect(wordsStores.of("find").get().own).toEqual(before);
-    expect(work().messages[1]?.draft.body.at(-2)?.text).not.toBe("I am free on Tuesday.");
+    expect(workNow("find").messages[1]?.draft.body.at(-2)?.text).not.toBe("I am free on Tuesday.");
   });
   it("never leaves the text empty", () => {
     const { draft } = first();

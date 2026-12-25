@@ -6,9 +6,12 @@ import { taskPlans } from "@/lib/ledger/task-plans";
 import { autoIsOn, switchAuto } from "@/lib/ledger/task-reminders";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
+import { autosNow } from "@/lib/ledger/work-truth";
 
+import { useOpenMessage } from "../home/use-open-message";
 import { usePipeline } from "../shell/PipelineContext";
 import { useLedgerAction } from "../shell/use-ledger-action";
+import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
@@ -19,6 +22,9 @@ export function NextNotices() {
   const plan = useStore(taskPlans.of(pipeline));
   const settings = useStore(settingsStores.of(pipeline));
   const auto = NEXT_AUTO[pipeline] ?? "";
+  const openMessage = useOpenMessage();
+  const reminder = autosNow(pipeline, useWork()).find((entry) => entry.title === auto);
+  const planned = reminder?.planned;
 
   return (
     <>
@@ -26,16 +32,19 @@ export function NextNotices() {
       <section className="bxs ntl">
         {extras.next.map((next, index) => {
           const stops = next.action.kind === "say";
-          const stopped = stops && !autoIsOn(auto, plan, settings);
+          if (stops && !reminder) return null;
+          const stopped = stops && !planned && !autoIsOn(auto, plan, settings);
           const kind = extras.next.length === 1 ? "fits" : (NEXT_KINDS[pipeline][index] ?? "rest");
           const quiet = !stops && !choices[kind];
           const detail = stopped
             ? "Stopped. Nothing goes out"
             : quiet
               ? "You switched this off, so we stay quiet"
-              : next.detail;
+              : stops && planned
+                ? "You planned it"
+                : next.detail;
           return (
-            <div key={next.title} className={`ntr ${stopped || quiet ? "off" : ""}`}>
+            <div key={next.title} className={`ntr ${stopped || quiet ? "held" : ""}`}>
               <i className="ico bl">
                 <Icon name={stopped || quiet ? "pause" : "clock"} size={16} />
               </i>
@@ -43,16 +52,17 @@ export function NextNotices() {
                 <b>{next.title}</b>
                 <small>{detail}</small>
               </div>
-              <small className="tm0">{next.when}</small>
+              <small className="tm0">{stops && planned ? planned.sendAt : next.when}</small>
               <Button
                 small
                 onClick={() => {
                   if (!stops) act(next.action);
+                  else if (planned) openMessage(planned.id);
                   else if (stopped) switchAuto(pipeline, auto, true);
                   else showToast("Stopped. Nothing goes out", switchAuto(pipeline, auto, false));
                 }}
               >
-                {stopped ? "Let it go out" : next.label}
+                {stopped ? "Let it go out" : stops && planned ? "Open it" : next.label}
               </Button>
             </div>
           );

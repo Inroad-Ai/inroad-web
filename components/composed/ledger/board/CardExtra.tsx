@@ -65,7 +65,7 @@ export function CardExtra({ card, columnId }: { card: BoardCard; columnId: strin
   const said = data.thread.messages.at(-1)?.text ?? "";
   return (
     <>
-      <p>{work.replySent ? "You answered today" : card.sub}</p>
+      <p>{card.sub}</p>
       <blockquote className="bq">{said.split(/(?<=[.?])\s/)[0]}</blockquote>
     </>
   );

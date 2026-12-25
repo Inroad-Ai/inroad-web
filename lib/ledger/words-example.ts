@@ -1,4 +1,6 @@
-import type { Draft } from "./types";
+import type { Settings } from "./settings-store";
+import type { Draft, DraftLine, PipelineKey } from "./types";
+import { firstTimes } from "./work-reply-times";
 
 export const TONES = ["Like me", "Friendly", "Direct", "Formal"] as const;
 export type Tone = (typeof TONES)[number];
@@ -83,67 +85,156 @@ function speak(text: string, tone: Tone): string {
   return forms.reduce((current, [from, to]) => current.replace(from, to), text);
 }
 
-/** What a rule in the person's own words does to the example, when we can show it. */
+const sentence = (text: string) => {
+  const clean = text.trim().replace(/^["'“]|["'”]$/g, "");
+  const ended = /[.?]$/.test(clean) ? clean : `${clean}.`;
+  return `${ended.charAt(0).toUpperCase()}${ended.slice(1)}`;
+};
+const ORDER =
+  /^(always|never|do|don['’]t|be|use|keep|write|end|start|sign|avoid|make|no|please|ask|offer|mention|say|add|tell)\b/i;
+
+/** What a rule in the person's own words does to a message, when we can show it. */
 export function readOwnRule(rule: string): {
   avoid?: Avoid;
   thanks?: boolean;
   firstName?: boolean;
+  /** A sentence that stands in every message, word for word. */
+  line?: string;
 } {
   const word =
     /(?:never|do not|don't|no longer|stop)\s+(?:use|say|write|using|saying)\s+(?:the\s+)?(?:words?\s+)?["']?([\p{L}\p{N} -]+?)["']?[.\s]*$/iu.exec(
       rule,
     )?.[1];
   if (word) return { avoid: { word: word.trim().toLowerCase(), instead: "" } };
-  if (/thank/i.test(rule)) return { thanks: true };
+  const always = /^always (?:write|say|add|include)(?: that)?(?:\s*:\s*|\s+)(.+)$/i.exec(
+    rule.trim(),
+  )?.[1];
+  if (always && !/^(thanks?|thank you)[.\s]*$/i.test(always)) return { line: sentence(always) };
   if (/first name/i.test(rule)) return { firstName: true };
+  if (/[.?]$/.test(rule.trim()) && !ORDER.test(rule.trim())) return { line: sentence(rule) };
+  if (/thank/i.test(rule)) return { thanks: true };
   return {};
 }
 
 export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-/** The same message, written with these rules. */
-export function writeExample(draft: Draft, rules: WordRules, name: string): Example {
-  const first = draft.to.split(" ")[0] ?? draft.to;
-  const own = rules.own.map(readOwnRule);
+type End = Pick<Settings, "signOff" | "name" | "line">;
+
+/** The end of a message: what the rules say about it, on top of the end from Settings. */
+export function endWith(rules: WordRules, { signOff, name, line: last }: End): string[] {
+  const goodbyes: Record<Tone, string> = {
+    "Like me": rules.goodbye || signOff,
+    Friendly: "All the best,",
+    Direct: "",
+    Formal: "Kind regards,",
+  };
+  const byFirst = rules.own.some((rule) => readOwnRule(rule).firstName);
+  const signed = byFirst ? (name.trim().split(" ")[0] ?? name) : name;
+  return [goodbyes[rules.tone], signed, last].map((text) => text.trim()).filter(Boolean);
+}
+
+export interface RuledLine extends ExampleLine {
+  proofId: string;
+}
+
+const FOUR = 4;
+const HAND_ON = "If somebody else looks after this, please send it on to them.";
+const LIKE_IT = "Either way, I like what you are doing.";
+const NEW_YEAR = "I hope the new year started well.";
+const THANKS = "Thank you for reading.";
+
+const freeLine = (pipeline: PipelineKey) =>
+  `I am free on ${firstTimes(pipeline) || "Tuesday at 11:00"}.`;
+
+/** Which lines stay and in which order. */
+export function chooseLines(
+  body: DraftLine[],
+  { short, theirWords }: Pick<WordRules, "short" | "theirWords">,
+): DraftLine[] {
+  const cut = short && body.length > FOUR ? [...body.slice(0, FOUR - 1), ...body.slice(-1)] : body;
+  const [one, two, ...rest] = cut;
+  return !theirWords && one && two ? [two, one, ...rest] : cut;
+}
+
+interface Ruled {
+  greeting: string;
+  lines: RuledLine[];
+  changed: string[];
+}
+
+/**
+ * The one place where the writing rules meet a text. The example on How we write and every message
+ * that waits go through here, so they can never say two different things.
+ * `own` means that the person already chose the lines, so we do not leave out or move any.
+ */
+export function withRules(
+  pipeline: PipelineKey,
+  draft: Pick<Draft, "to" | "greeting" | "body">,
+  rules: WordRules,
+  own = false,
+): Ruled {
   const changed: string[] = [];
-  const clean = (text: string, fresh = false): ExampleLine => {
-    const spoken = speak(text, rules.tone);
-    const done = avoidWords(spoken, rules.avoid);
+  const clean = (text: string, proofId = "", fresh = false): RuledLine => {
+    const done = avoidWords(speak(text, rules.tone), rules.avoid);
     changed.push(...done.changed);
-    return line(done.text, fresh || done.text !== text);
+    return { text: done.text, proofId, fresh: fresh || done.text !== text };
+  };
+  const lines = (own ? draft.body : chooseLines(draft.body, rules)).map(({ text, proofId }) =>
+    clean(text, proofId),
+  );
+  const has = (text: string) => lines.some((entry) => entry.text === text);
+  const beforeLast = (text: string) => {
+    const next = clean(text, "", true);
+    if (!has(next.text)) lines.splice(-1, 0, next);
+  };
+  const last = (text: string) => {
+    const next = clean(text, "", true);
+    if (!has(next.text)) lines.push(next);
   };
 
-  const written = (rules.short ? draft.short : draft.body).map((part) => part.text);
-  const [one = "", two = "", ...rest] = written;
-  const ordered = rules.theirWords ? written : [two, one, ...rest];
-  const lines = ordered.map((text) => clean(text));
-  if (rules.freeTime) lines.splice(-1, 0, clean("I am free on Tuesday at 11:00.", true));
-  if (rules.warm) lines.unshift(clean("I hope the new year started well.", true));
-  if (rules.tone === "Friendly") lines.push(clean("Either way, I like what you are doing.", true));
-  if (own.some((rule) => rule.thanks)) lines.push(clean("Thank you for reading.", true));
+  if (!rules.short) beforeLast(HAND_ON);
+  if (rules.freeTime && !lines.some((entry) => /\d{1,2}:\d{2}/.test(entry.text)))
+    beforeLast(freeLine(pipeline));
+  const read = rules.own.map(readOwnRule);
+  for (const rule of read) if (rule.line) beforeLast(rule.line);
+  if (rules.warm && !/^I hope /.test(lines[0]?.text ?? ""))
+    lines.unshift(clean(NEW_YEAR, "", true));
+  if (rules.tone === "Friendly") last(LIKE_IT);
+  if (read.some((rule) => rule.thanks)) last(THANKS);
 
+  const first = draft.to.split(" ")[0] ?? draft.to;
   const greetings: Record<Tone, string> = {
-    "Like me": rules.hello ? `${rules.hello} ${first},` : draft.greeting,
+    "Like me": rules.hello
+      ? draft.greeting.replace(/^(hi|hello|hey|dear|salam|good morning)\b/i, rules.hello)
+      : draft.greeting,
     Friendly: `Hello ${first},`,
     Direct: `${first},`,
     Formal: `Dear ${draft.to},`,
   };
-  const greeting = greetings[rules.tone];
-  const goodbye =
-    rules.tone === "Formal"
-      ? "Kind regards,"
-      : rules.tone === "Friendly"
-        ? "All the best,"
-        : rules.tone === "Like me"
-          ? rules.goodbye
-          : "";
-  const signed = own.some((rule) => rule.firstName) ? (name.split(" ")[0] ?? name) : name;
+  const team = / team,$/.test(draft.greeting);
+  return {
+    greeting: team && rules.tone !== "Like me" ? draft.greeting : greetings[rules.tone],
+    lines: lines.filter((entry) => entry.text),
+    changed: [...new Set(changed)],
+  };
+}
+
+/** The message, written with these rules, and what the rules changed in it. */
+export function writeExample(
+  pipeline: PipelineKey,
+  draft: Draft,
+  rules: WordRules,
+  settings: End,
+  own = false,
+): Example {
+  const { greeting, lines, changed } = withRules(pipeline, draft, rules, own);
+  const usual = [settings.signOff, settings.name, settings.line].map((text) => text.trim());
   return {
     greeting: line(greeting, greeting !== draft.greeting),
-    lines: lines.filter((entry) => entry.text),
-    end: [...(goodbye ? [line(goodbye, true)] : []), line(signed, signed !== name)],
+    lines: lines.map(({ text, fresh }) => line(text, fresh)),
+    end: endWith(rules, settings).map((text) => line(text, !usual.includes(text))),
     words: lines.reduce((sum, entry) => sum + countWords(entry.text), 0),
-    changed: [...new Set(changed)],
+    changed,
   };
 }
 

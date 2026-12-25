@@ -273,3 +273,18 @@
     line-height: 1.25;
   }
 }
+/* the grey shape before the saved state is read */
+.ledger .swh,
+.ledger .swb {
+  display: grid;
+  gap: 12px;
+}
+.ledger .swh {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .ledger:has(> main) {
+    min-height: 100dvh;
+  }
+}

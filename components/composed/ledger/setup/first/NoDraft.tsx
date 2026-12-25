@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { INFO } from "@/lib/ledger/data";
@@ -15,7 +15,6 @@ import type { First } from "./use-first";
 export function NoDraft({ first }: { first: First }) {
   const { pipeline, row, next } = first;
   const { draftWord, unitOne } = INFO[pipeline];
-  const id = useId();
   const [value, setValue] = useState("");
   const [tried, setTried] = useState(false);
   const write = (event: FormEvent) => {
@@ -40,9 +39,9 @@ export function NoDraft({ first }: { first: First }) {
       </div>
       <form className="bxs qf ndr" onSubmit={write} noValidate>
         <h2>One line from you is enough</h2>
-        <label htmlFor={id}>Why should they care?</label>
+        <label htmlFor="setup-reason">Why should they care?</label>
         <input
-          id={id}
+          id="setup-reason"
           className={`in ${tried && !value.trim() ? "er" : ""}`}
           aria-invalid={tried && !value.trim()}
           placeholder="For example: we helped a hotel group with the same problem"

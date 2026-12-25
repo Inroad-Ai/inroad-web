@@ -35,7 +35,7 @@ export function WordOwnRule({ words, thing }: { words: Words; thing: string }) {
     const own = [...words.own.filter((entry) => entry !== rule), rule];
     changeWords(pipeline, { own }, `Added: ${rule}`);
     setAnswer(
-      read.thanks || read.firstName
+      read.thanks || read.firstName || read.line
         ? `Added. See it in the ${thing}.`
         : `Added. We follow it from the next ${thing} on. This example does not need it.`,
     );

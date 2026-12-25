@@ -6,7 +6,9 @@ import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { answerText, editAnswer, sendAnswer, setAnswer, stopAnswer } from "@/lib/ledger/work-reply";
 import type { Answer } from "@/lib/ledger/work-reply";
-import { endText, threadReceiver } from "@/lib/ledger/work-send";
+import { endWith } from "@/lib/ledger/words-example";
+import { wordsStores } from "@/lib/ledger/words-store";
+import { threadReceiver } from "@/lib/ledger/work-send";
 import { threadFor } from "@/lib/ledger/work-threads";
 import { sayTime } from "@/lib/ledger/work-write";
 
@@ -35,6 +37,7 @@ interface ReplyMailProps {
 export function ReplyMail({ id, answer, proof, editing, onEditing }: ReplyMailProps) {
   const { pipeline } = usePipeline();
   const settings = useStore(settingsStores.of(pipeline));
+  const words = useStore(wordsStores.of(pipeline));
   const { who, role } = threadFor(pipeline, id);
   const { stop, mayGo } = useSendStop(
     threadReceiver(id, who, role),
@@ -49,7 +52,7 @@ export function ReplyMail({ id, answer, proof, editing, onEditing }: ReplyMailPr
     );
   };
   const copy = async () => {
-    const done = await copyText(`${answerText(answer)}\n\n${endText(settings)}`);
+    const done = await copyText(`${answerText(answer)}\n\n${endWith(words, settings).join("\n")}`);
     showToast(done ? "Copied" : "Your browser did not let us copy");
   };
   const head = (

@@ -38,7 +38,7 @@ const COLUMNS: Record<PipelineKey, ListColumn[]> = {
       id: "fit",
       name: "Fit",
       width: 8,
-      tip: "How many of your five checks pass",
+      tip: "How well they match your rules in How we choose",
       text: (item) => item.fit,
     },
     { id: "checks", name: "Your checks", width: 13, tip: "Hover one to read it", text: checks },

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { matchAnswer } from "./facts-answers";
 import { perPipeline } from "./per-pipeline";
 import type { PipelineKey } from "./types";
 import { changeWork, log } from "./work";
@@ -54,8 +55,10 @@ export function saveAnswer(pipeline: PipelineKey, question: string, answer: stri
     ...notes,
     answers: { ...notes.answers, [question]: answer },
   }));
+  const undoFacts = matchAnswer(pipeline, question, answer);
   return () => {
     undoWork();
     undoNotes();
+    undoFacts();
   };
 }

@@ -7,6 +7,7 @@ import { pageHref } from "@/lib/ledger/routes";
 import type { Item, PageKey } from "@/lib/ledger/types";
 import { closeEverything } from "@/lib/ledger/ui-store";
 import { ANSWER, REMINDER, THANKS, writeFirst } from "@/lib/ledger/work-letters";
+import { letterState } from "@/lib/ledger/work-links";
 
 import { useOpenMessage } from "../home/use-open-message";
 import { usePipeline } from "../shell/PipelineContext";
@@ -62,8 +63,14 @@ export function useItemStep(item: Item): ItemStep {
         run: () => openMessage(waiting?.id ?? writeFirst(pipeline, item)),
       };
     case "Sent":
-      return { label: "Write a reminder", icon: "clock", run: letter(REMINDER) };
-    case "Replied":
+      return {
+        label:
+          letterState(work, `${REMINDER}${item.id}`) === "planned"
+            ? "Open the reminder"
+            : "Write a reminder",
+        icon: "clock",
+        run: letter(REMINDER),
+      };
     case "Answered":
       if (person !== data.thread.who)
         return { label: "Write an answer", icon: "edit", run: letter(ANSWER) };

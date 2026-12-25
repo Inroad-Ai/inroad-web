@@ -48,7 +48,7 @@ export function RulePreview({ saved, next, changed }: RulePreviewProps) {
 
   const wide = MORE[pipeline].groups.flatMap((group) => group.options);
   const own = candidatesFor(pipeline, items);
-  const { rows, enters, leaves } = previewRules(own, saved, next);
+  const { rows, enters, leaves, stays } = previewRules(own, saved, next);
   const fresh =
     pipeline === "map"
       ? missedOnes(pipeline)
@@ -139,9 +139,16 @@ export function RulePreview({ saved, next, changed }: RulePreviewProps) {
             <span>
               <Icon name="minus" size={15} />
               Leaves: {names(leaves)}
+              {pipeline === "map" ? ". The companies there stay on your list" : ""}
             </span>
           ) : null}
-          {enters.length + leaves.length === 0 ? (
+          {stays.length ? (
+            <span>
+              <Icon name="info" size={15} />
+              Still on your list, because you already wrote to them: {names(stays)}
+            </span>
+          ) : null}
+          {enters.length + leaves.length + (changed ? stays.length : 0) === 0 ? (
             <span>
               <Icon name="info" size={15} />
               {changed

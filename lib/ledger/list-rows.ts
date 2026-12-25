@@ -20,36 +20,27 @@ const rank = (order: string[], value = "") => {
   const at = order.indexOf(value);
   return at < 0 ? order.length : at;
 };
-const FITS = ["Strong", "Good", "Partial", "Fits all", "Fits most", "Fits some"];
-const REASONS = [
-  "Same problem",
-  "You can help",
-  "Same school",
-  "Same city",
-  "Same job",
-  "Same event",
-  "Same topic",
-];
 
 type Compare = (a: Item, b: Item) => number;
+const asListed: Compare = () => 0;
 const byNew: Compare = (a, b) =>
   newness(b.newest ?? b.changedOn) - newness(a.newest ?? a.changedOn);
-const byFit: Compare = (a, b) => rank(FITS, a.fit) - rank(FITS, b.fit);
 const byTeam: Compare = (a, b) => teamSize(b) - teamSize(a);
 
-const SORTS: Record<PipelineKey, { name: string; compare: Compare }[]> = {
+/** Sorts without `compare` follow the rules on How we choose. */
+const SORTS: Record<PipelineKey, { name: string; compare?: Compare }[]> = {
   find: [
     { name: "Newest first", compare: byNew },
-    { name: "Best fit first", compare: byFit },
+    { name: "Best fit first" },
     { name: "Biggest team first", compare: byTeam },
   ],
   job: [
     { name: "Closing first", compare: (a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0) },
-    { name: "Best fit first", compare: byFit },
+    { name: "Best fit first" },
     { name: "Newest first", compare: (a, b) => b.index - a.index },
   ],
   meet: [
-    { name: "Best reason first", compare: (a, b) => rank(REASONS, a.fit) - rank(REASONS, b.fit) },
+    { name: "Best reason first" },
     {
       name: "Open to talk first",
       compare: (a, b) => rank(["Says so"], a.sure) - rank(["Says so"], b.sure),
@@ -59,7 +50,7 @@ const SORTS: Record<PipelineKey, { name: string; compare: Compare }[]> = {
   map: [
     { name: "Newest first", compare: byNew },
     { name: "Biggest team first", compare: byTeam },
-    { name: "By part", compare: (a, b) => a.sub.localeCompare(b.sub) },
+    { name: "By part" },
   ],
 };
 export const sortNames = (pipeline: PipelineKey) => SORTS[pipeline].map((sort) => sort.name);
@@ -71,7 +62,7 @@ const inStage =
     stages.includes(item.stage ?? "");
 /** In the order of the tabs. The last tab always shows everything. */
 const VIEWS: Record<PipelineKey, ((item: Item) => boolean)[]> = {
-  find: [inStage("Written"), inStage("Sent"), inStage("Replied", "Call booked")],
+  find: [inStage("Written"), inStage("Sent"), inStage("Answered", "Call booked")],
   job: [inStage("Ready"), inStage("Sent"), inStage("Answered", "Interview", "Offer")],
   meet: [inStage("Written"), inStage("Sent"), inStage("Answered", "Call booked")],
   map: [
@@ -93,6 +84,8 @@ export interface ListQuery {
   sort: string;
   off: Off;
   word: string;
+  /** The order from the rules, see `byRules`. */
+  best?: Compare;
 }
 
 const text = (item: Item) =>
@@ -122,17 +115,17 @@ export const matchesWord = (item: Item, word: string) => {
 export function listRows(
   pipeline: PipelineKey,
   items: Item[],
-  { view, sort, off, word }: ListQuery,
+  { view, sort, off, word, best = asListed }: ListQuery,
 ): Item[] {
   const tab = DATA[pipeline].views.findIndex((entry) => entry.name === view);
   const inView = VIEWS[pipeline][tab];
-  const compare = (SORTS[pipeline].find((entry) => entry.name === sort) ?? SORTS[pipeline][0])
-    ?.compare;
+  const { compare = best } =
+    SORTS[pipeline].find((entry) => entry.name === sort) ?? SORTS[pipeline][0] ?? {};
   const rows = items.filter(
     (item) =>
       (!inView || inView(item)) &&
       passesFilters(pipeline, item, off) &&
       matchesWord(item, word.trim()),
   );
-  return compare ? [...rows].sort(compare) : rows;
+  return [...rows].sort(compare);
 }

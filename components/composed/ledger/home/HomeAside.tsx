@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 
 import { pageHref } from "@/lib/ledger/routes";
+import { weekNow } from "@/lib/ledger/work-truth";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useWork } from "../shell/use-work";
 import { BoneRows } from "../ui/Bone";
+import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
 
 import { useWorking } from "./use-working";
@@ -13,15 +16,23 @@ import { useWorking } from "./use-working";
 export function HomeAside({ loading = false }: { loading?: boolean }) {
   const { pipeline, data } = usePipeline();
   const { working } = useWorking();
+  const work = useWork();
   const router = useRouter();
   return (
     <aside>
       <Section title="This week">
         <ol className="wks">
-          {data.week.map((entry) => (
+          {weekNow(pipeline, work, data.week).map((entry) => (
             <li key={entry.day} className={entry.tone}>
               <b>{entry.day}</b>
-              {entry.text ? <span>{entry.text}</span> : <span className="mu">Free</span>}
+              {entry.text ? (
+                <span>
+                  {entry.done ? <Icon name="check" size={14} /> : null}
+                  {entry.text}
+                </span>
+              ) : (
+                <span className="mu">Free</span>
+              )}
             </li>
           ))}
         </ol>

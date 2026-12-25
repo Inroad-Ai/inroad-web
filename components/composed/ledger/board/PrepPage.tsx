@@ -61,7 +61,7 @@ export function PrepPage({ state }: LedgerPageProps) {
               showToast("Saved to your downloads. Open it to add the call and your notes");
             }}
           >
-            Put notes in my calendar
+            Download for my calendar
           </Button>
         ) : null
       }

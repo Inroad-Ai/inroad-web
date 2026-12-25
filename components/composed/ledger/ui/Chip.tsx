@@ -19,7 +19,6 @@ const TONES: Record<string, Tone> = {
   "Fits some": "am",
   "Same problem": "bl",
   "You can help": "gr",
-  Replied: "bl",
   Answered: "bl",
   Customer: "gr",
   Offer: "gr",

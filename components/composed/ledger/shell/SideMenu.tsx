@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { isNewAccount } from "@/lib/ledger/account";
+import { liveRuns } from "@/lib/ledger/live-run";
 import { PIPELINE_MENU, SHARED_MENU } from "@/lib/ledger/menu";
 import { changesStore, unreadChanges } from "@/lib/ledger/own-changes";
 import { pageHref } from "@/lib/ledger/routes";
@@ -11,6 +13,8 @@ import { openOverlay } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { freshNotifications, openTasks, waitingMessages } from "@/lib/ledger/work";
 
+import { useWorking } from "../home/use-working";
+import { Bone } from "../ui/Bone";
 import { Face } from "../ui/Face";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
@@ -20,22 +24,33 @@ import { BoardBars } from "./BoardBars";
 import { MenuLink } from "./MenuLink";
 import { usePipeline } from "./PipelineContext";
 import { PipelineSwitch } from "./PipelineSwitch";
+import { useSaved } from "./use-saved";
 import { useWork } from "./use-work";
 
 export function SideMenu() {
-  const { pipeline, info, data } = usePipeline();
+  const { pipeline, info } = usePipeline();
   const work = useWork();
+  const saved = useSaved();
   const session = useStore(sessionStore);
+  const run = useStore(liveRuns.of(pipeline)).status;
   const page = usePathname().split("/").at(-1) ?? "home";
   const state = useSearchParams().get("state") ?? "";
   const small = session.menuSmall;
+  const isNew = isNewAccount(work);
+  const { working } = useWorking();
+  // The pictures of a first day show the example account without its numbers.
   const firstDay =
-    state === "empty" ||
-    (page === "home" && (["first", "run"].includes(state) || session.firstDay.includes(pipeline)));
+    !isNew &&
+    (state === "empty" ||
+      (page === "home" &&
+        (["first", "run"].includes(state) || session.firstDay.includes(pipeline))));
+  const quiet = isNew
+    ? !working.length
+    : !working.length || state === "empty" || run === "stopped" || run === "done";
 
   const counts = {
     items: { value: work.items.length, tone: "" },
-    messages: { value: waitingMessages(work).length + (data.board[0]?.more ?? 0), tone: "hot" },
+    messages: { value: waitingMessages(work).length + (work.board[0]?.more ?? 0), tone: "hot" },
     changes: { value: unreadChanges(useStore(changesStore)), tone: "hot" },
   };
   const isOn = (target: string) =>
@@ -57,7 +72,7 @@ export function SideMenu() {
     <nav className={`nv ${small ? "nar" : ""}`} aria-label="Main">
       <div className="ws2">
         <Mark size={28} />
-        <b>{pipeline === "find" ? info.thing : info.person}</b>
+        <b>{pipeline === "find" ? info.thing : saved ? info.person : <Bone width={110} />}</b>
         <IconButton
           icon="panel"
           size={16}
@@ -101,10 +116,12 @@ export function SideMenu() {
       </MenuLink>
       <MenuLink
         {...shared(tasks)}
+        waiting={!saved}
         count={firstDay ? 0 : openTasks(work).filter((t) => t.now).length}
       />
       <MenuLink
         {...shared(notes)}
+        waiting={!saved}
         count={firstDay ? 0 : freshNotifications(work).length}
         tone="red"
       />
@@ -119,18 +136,25 @@ export function SideMenu() {
             href={pageHref(pipeline, entry.page)}
             on={isOn(entry.page)}
             small={small}
+            waiting={!saved && Boolean(entry.count)}
             count={firstDay ? 0 : count?.value}
             tone={count?.tone}
-            mark={entry.count === "board" && !firstDay ? <BoardBars board={work.board} /> : null}
+            mark={
+              saved && entry.count === "board" && !firstDay ? (
+                <BoardBars board={work.board} />
+              ) : null
+            }
           />
         );
       })}
       <h3>What we do for you</h3>
-      <MenuLink {...shared(live)}>
-        {state === "empty" ? null : (
-          <span className="pul" data-tip={data.working[0]?.title}>
+      <MenuLink {...shared(live)} waiting={!saved}>
+        {!saved ? null : run === "paused" ? (
+          <span className="pul held">Paused</span>
+        ) : quiet ? null : (
+          <span className="pul" data-tip={working[0]?.title}>
             <i />
-            {data.working.length}
+            {working.length}
           </span>
         )}
       </MenuLink>
@@ -142,9 +166,9 @@ export function SideMenu() {
       ))}
       <div className="nvf">
         <Link href={pageHref(pipeline, "set")} className={page === "set" ? "on" : ""}>
-          <Face name={info.person} size={26} />
+          {saved ? <Face name={info.person} size={26} /> : <Bone className="c" />}
           <span>
-            <b>{info.person}</b>
+            <b>{saved ? info.person : <Bone width={90} />}</b>
           </span>
           <Icon name="gear" size={16} />
         </Link>

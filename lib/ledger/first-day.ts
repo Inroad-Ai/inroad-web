@@ -1,5 +1,6 @@
 import { dataFor, isNewAccount } from "./account";
 import { chatStore } from "./chat";
+import { connectionStores } from "./connections-store";
 import { DATA, INFO } from "./data";
 import { firstTasks } from "./first-tasks";
 import { historyMarks } from "./history-undo";
@@ -13,13 +14,14 @@ import { rowDraft, rowFacts } from "./setup-letters";
 import { NEW_LETTER, resultRows, runs } from "./setup-run";
 import type { Run } from "./setup-run";
 import { messageId, messageOf } from "./setup-send";
+import { setupStore } from "./setup-store";
 import { taskPlans } from "./task-plans";
 import type { BoardCard, HistoryEntry, PipelineKey } from "./types";
 import { hideToast, showToast, uiStore } from "./ui-store";
 import { historyEntry, workStore } from "./work";
 import type { Message, Work } from "./work";
 import { cardIn } from "./work-cards";
-import { homeStores } from "./work-home";
+import { homeStores, markSeen } from "./work-home";
 import { prepStores } from "./work-prep";
 import { answerStores } from "./work-reply";
 import { writingStores } from "./work-write";
@@ -29,17 +31,25 @@ interface Written {
   message: Message;
 }
 
-/** The messages written in setup. One the busy example also has only counts when it was opened. */
+/**
+ * The messages written in setup. One the busy example also has only counts when it was opened. A
+ * message that already went out stays, also when its row left the results later, and the question
+ * about a market goes to somebody who is never in the list.
+ */
 function writtenHere(pipeline: PipelineKey, run: Run, rows: number[]): Written[] {
   const work = workStore(pipeline).get();
   const shipped = new Set((DATA[pipeline].board[0]?.cards ?? []).map((card) => card.id));
   const open = openRow(pipeline, run);
-  return rows.flatMap((row) => {
+  const outside = INFO[pipeline].rows.map((_, row) => row).filter((row) => !rows.includes(row));
+  return [...rows, ...outside].flatMap((row) => {
     const reason = (run.letters[row] ?? NEW_LETTER).reason;
     const id = messageId(pipeline, row, rowDraft(pipeline, row, reason || "x", run.why));
     const message = messageOf(work, id);
     const opened = row === open || run.letters[row] !== undefined || !shipped.has(id);
-    return message && message.status !== "skipped" && opened ? [{ row, message }] : [];
+    if (!message || message.status === "skipped" || !opened) return [];
+    const asksMarket = pipeline === "map" && row === 0 && !run.out.includes(0);
+    const stays = rows.includes(row) || asksMarket || message.status !== "waiting";
+    return stays ? [{ row, message }] : [];
   });
 }
 
@@ -72,9 +82,12 @@ function doneInSetup(pipeline: PipelineKey, written: Written[]): HistoryEntry[] 
     );
 }
 
-function firstWork(pipeline: PipelineKey, rows: number[], written: Written[]): Work {
+function firstWork(pipeline: PipelineKey, found: number[], written: Written[]): Work {
   const info = INFO[pipeline];
   const before = workStore(pipeline).get();
+  // Somebody you wrote to stays in the list. The question about a market is not about its company.
+  const wroteTo = pipeline === "map" ? [] : written.map(({ row }) => row);
+  const rows = [...new Set([...found, ...wroteTo])];
   const data = dataFor(pipeline, { setupRows: rows });
   const stages = new Map(
     written.map(({ row, message }) => [
@@ -108,10 +121,10 @@ function firstWork(pipeline: PipelineKey, rows: number[], written: Written[]): W
       ...written.map(({ message }) =>
         historyEntry(`Wrote the ${info.draftWord} to ${message.draft.to}`, message.about, "Writer"),
       ),
-      ...(rows.length
+      ...(found.length
         ? [
             historyEntry(
-              `Found ${rows.length} ${rows.length === 1 ? info.unitOne : info.unit}`,
+              `Found ${found.length} ${found.length === 1 ? info.unitOne : info.unit}`,
               "Each one with its reason",
               "Finder",
             ),
@@ -143,6 +156,18 @@ function clearTheRest(pipeline: PipelineKey): void {
   changesStore.set({ read, checked: false, people: "" });
   briefStore.reset();
   briefStore.set((brief) => ({ ...brief, quote: "" }));
+}
+
+/** Only what the person connected in setup is connected. The example account starts with two apps. */
+function keepLinks(pipeline: PipelineKey): void {
+  const { mail } = setupStore.get();
+  connectionStores.of(pipeline).set((connections) => ({
+    ...connections,
+    links: Object.fromEntries(
+      Object.entries(connections.links).filter(([name]) => mail !== "" && name === "Gmail"),
+    ),
+  }));
+  if (mail) markSeen(pipeline, "Connect your email");
 }
 
 /** An undo from setup would bring the busy example back, so it only takes back the sending. */
@@ -178,6 +203,7 @@ export function startFirstDay(pipeline: PipelineKey): void {
   const written = writtenHere(pipeline, run, rows);
   const next = firstWork(pipeline, rows, written);
   clearTheRest(pipeline);
+  keepLinks(pipeline);
   store.set(next);
   keepUndo(pipeline, rows, written);
 }

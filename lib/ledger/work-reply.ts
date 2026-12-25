@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { NO_WISHES, readEdit, readRefine } from "./draft-refine";
 import { perPipeline } from "./per-pipeline";
+import { NEXT_WISH } from "./setup-rewrite";
 import type { Draft, DraftLine, PipelineKey } from "./types";
 import { changeWork, log } from "./work";
 import type { Work } from "./work";
@@ -17,6 +18,10 @@ const answerSchema = z.object({
   added: z.array(z.string()),
   status: z.enum(["open", "scheduled", "sent"]),
   sendAt: z.string(),
+  /** Written by hand. The writing rules leave it alone. */
+  edited: z.boolean().optional(),
+  /** Lines of a writing rule that the person took out here. */
+  cut: z.array(z.string()).optional(),
 });
 export type Answer = z.infer<typeof answerSchema>;
 
@@ -46,6 +51,7 @@ export function pickTimes(pipeline: PipelineKey, answer: Answer, picked: string[
   return { ...answer, picked, lines: withTimes(answer.lines, timeLine(pipeline, picked)) };
 }
 
+const WARM = "It was good to read your answer.";
 const QUESTIONS =
   "My four questions: what made you start again, what you kept, what you would buy instead of build, and who you would hire first.";
 const NUMBER = "One more thing: how many of your clinics pay for each patient now?";
@@ -58,8 +64,15 @@ const addLine = (answer: Answer, line: string): Answer => ({
 
 export type AnswerChange = { ok: true; answer: Answer; said: string } | { ok: false; why: string };
 
-/** Reads what the person typed or said about the answer and turns it into one change. */
-export function changeAnswer(pipeline: PipelineKey, answer: Answer, text: string): AnswerChange {
+/** Shortens every line to its first sentence. The offered times stay whole. */
+const shorter = (lines: DraftLine[]) =>
+  lines.map((line) =>
+    line.proofId === CALENDAR
+      ? line
+      : { ...line, text: /^.*?[.?](?=\s|$)/.exec(line.text)?.[0] ?? line.text },
+  );
+
+function changeOne(pipeline: PipelineKey, answer: Answer, text: string): AnswerChange {
   const days = readDays(pipeline, text, answer.picked);
   if (days)
     return { ok: true, answer: pickTimes(pipeline, answer, days), said: "The times are new." };
@@ -83,29 +96,46 @@ export function changeAnswer(pipeline: PipelineKey, answer: Answer, text: string
   const read = readRefine(text, NO_WISHES, answer.lines);
   if (!read.ok) return read;
   const { tone, added, removed } = read.wishes;
-  if (added[0]) return { ok: true, answer: addLine(answer, added[0]), said: read.said };
-  if (removed.length) {
-    const lines = answer.lines.filter((line) => !removed.includes(line.text));
-    return { ok: true, answer: { ...answer, lines }, said: read.said };
+  const kept = answer.lines.filter((line) => !removed.includes(line.text));
+  const toned =
+    tone === "Warmer"
+      ? [{ text: WARM, proofId: "" }, ...kept]
+      : tone === "Shorter"
+        ? shorter(kept)
+        : kept;
+  const next = added.reduce(addLine, { ...answer, lines: toned });
+  if (JSON.stringify(next) !== JSON.stringify(answer))
+    return { ok: true, answer: next, said: read.said };
+  return {
+    ok: false,
+    why: read.subject
+      ? "An answer in a thread has no subject of its own."
+      : "It is like that already.",
+  };
+}
+
+const NEXT_OFFER = /\s*(?:,|\band\b|\bthen\b)+\s*(?=(?:offer|suggest|propose|only)\b)/i;
+
+/** Reads what the person typed or said about the answer. Every part is done, or we say which not. */
+export function changeAnswer(pipeline: PipelineKey, answer: Answer, text: string): AnswerChange {
+  const parts = text
+    .split(NEXT_WISH)
+    .flatMap((part) => part.split(NEXT_OFFER))
+    .filter((part) => part.trim());
+  if (parts.length < 2) return changeOne(pipeline, answer, text);
+  const said: string[] = [];
+  let next = answer;
+  let missed = false;
+  for (const part of parts) {
+    const read = changeOne(pipeline, next, part);
+    if (read.ok) {
+      next = read.answer;
+      said.push(read.said);
+    } else missed = true;
   }
-  if (tone === "Warmer")
-    return {
-      ok: true,
-      answer: {
-        ...answer,
-        lines: [{ text: "It was good to read your answer.", proofId: "" }, ...answer.lines],
-      },
-      said: read.said,
-    };
-  if (tone === "Shorter") {
-    const lines = answer.lines.map((line) =>
-      line.proofId === CALENDAR
-        ? line
-        : { ...line, text: /^.*?[.?](?=\s|$)/.exec(line.text)?.[0] ?? line.text },
-    );
-    return { ok: true, answer: { ...answer, lines }, said: read.said };
-  }
-  return { ok: false, why: "An answer in a thread has no subject of its own." };
+  if (!said.length) return changeOne(pipeline, answer, text);
+  if (missed) said.push("One part of it we did not understand, so that part is not done.");
+  return { ok: true, answer: next, said: said.join(" ") };
 }
 
 /** The answer as the text field shows it. */
@@ -128,7 +158,7 @@ export function editAnswer(answer: Answer, text: string): Answer {
   };
   const { greeting, body } = readEdit(draft, text, "");
   const lines: DraftLine[] = body;
-  return { ...answer, greeting, lines, added: [] };
+  return { ...answer, greeting, lines, added: [], edited: true };
 }
 
 const setTasks = (work: Work, done: boolean): Work => ({

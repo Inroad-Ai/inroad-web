@@ -88,7 +88,7 @@ export function TasksPage({ state }: LedgerPageProps) {
                 <p>You can stop here. We tell you when something new needs you.</p>
               </Section>
             ) : null}
-            <VoiceBar />
+            <VoiceBar today={today.length} />
           </div>
           <TasksAside plan={plan} />
         </div>

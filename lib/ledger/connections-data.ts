@@ -31,7 +31,7 @@ export const APPS: AppInfo[] = [
       { id: "send", label: "Send what you approved", needed: true },
       { id: "read", label: "Read answers to those messages" },
     ],
-    never: ["Nothing else in your inbox"],
+    never: ["Anything else in your inbox"],
     broken: "We cannot send. Your messages wait here, nothing is lost",
   },
   {

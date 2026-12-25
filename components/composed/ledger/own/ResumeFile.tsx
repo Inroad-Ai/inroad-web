@@ -43,7 +43,7 @@ export function ResumeFile({ label, main, onAdded }: ResumeFileProps) {
       <input
         ref={input}
         type="file"
-        className="off"
+        className="hidden-file"
         tabIndex={-1}
         aria-label={label}
         accept=".pdf,.doc,.docx,.txt"

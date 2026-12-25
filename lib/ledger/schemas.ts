@@ -57,6 +57,7 @@ export const itemSchema: z.ZodType<Item> = z.object({
   sub: z.string(),
   why: z.string(),
   fit: z.string(),
+  firstFit: z.string().optional(),
   person: z.string().optional(),
   emailState: z.string().optional(),
   stage: z.string().optional(),

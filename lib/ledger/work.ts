@@ -13,8 +13,9 @@ import {
   taskSchema,
 } from "./schemas";
 import { PIPELINE_KEYS } from "./types";
-import type { HistoryEntry, Item, PipelineKey } from "./types";
+import type { Draft, HistoryEntry, Item, PipelineKey } from "./types";
 import { cardIn } from "./work-cards";
+import { settle } from "./work-links";
 import { followUp } from "./first-tasks";
 
 const messageSchema = z.object({
@@ -24,12 +25,25 @@ const messageSchema = z.object({
   when: z.string(),
   status: z.enum(["waiting", "scheduled", "sent", "skipped"]),
   sendAt: z.string(),
+  /** A letter that was only opened to read it. It does not count as waiting. */
+  quiet: z.boolean().optional(),
+  /** What the person changed: single wishes, or the whole text by hand. The rules leave a text alone. */
+  touched: z.enum(["wishes", "text"]).optional(),
+  /** Lines the person took out, also when a writing rule would put them in. */
+  cut: z.array(z.string()).optional(),
   draft: draftSchema,
+  /** The text as it went out, so a rule that changes later does not change it. */
+  sent: draftSchema.optional(),
 });
 export type Message = z.infer<typeof messageSchema>;
 
 const workSchema = z.object({
-  items: z.array(itemSchema),
+  /** "Replied" is the old word for the stage that the board calls "Answered". */
+  items: z.array(
+    itemSchema.transform((item) =>
+      item.stage === "Replied" ? { ...item, stage: "Answered" } : item,
+    ),
+  ),
   board: boardSchema,
   messages: z.array(messageSchema),
   tasks: z.array(taskSchema),
@@ -81,7 +95,12 @@ export const workStore = (pipeline: PipelineKey): LedgerStore<Work> => stores[pi
 export function changeWork(pipeline: PipelineKey, change: (work: Work) => Work): () => void {
   const store = stores[pipeline];
   const before = store.get();
-  store.set((work) => followUp(pipeline, work, change(work), log));
+  store.set((work) => {
+    const next = change(work);
+    return work.setupRows && next.setupRows
+      ? followUp(pipeline, work, next, log)
+      : settle(pipeline, work, next);
+  });
   return () => store.set(before);
 }
 
@@ -128,13 +147,24 @@ export function moveCard(work: Work, cardId: string, columnId: string, at = 0): 
 /** A thank you to a customer must not put that customer back to "Sent". */
 const NOT_SENT_YET = ["New", "Written", "Ready"];
 
-export function sendMessage(pipeline: PipelineKey, id: string, sendAt = ""): () => void {
+export function sendMessage(
+  pipeline: PipelineKey,
+  id: string,
+  sendAt = "",
+  sent?: Draft,
+): () => void {
   return changeWork(pipeline, (work) => {
     const message = work.messages.find((entry) => entry.id === id);
     if (!message) return work;
     const messages = work.messages.map((entry) =>
       entry.id === id
-        ? { ...entry, status: sendAt ? ("scheduled" as const) : ("sent" as const), sendAt }
+        ? {
+            ...entry,
+            status: sendAt ? ("scheduled" as const) : ("sent" as const),
+            sendAt,
+            sent,
+            quiet: false,
+          }
         : entry,
     );
     const next = { ...work, messages };
@@ -152,15 +182,20 @@ export function sendMessage(pipeline: PipelineKey, id: string, sendAt = ""): () 
   });
 }
 
+/** A number no other item had before, because tasks and links keep pointing at old ones. */
+export const nextIndex = (pipeline: PipelineKey, work: Work) =>
+  Math.max(
+    -1,
+    ...DATA[pipeline].items.map(({ index }) => index),
+    ...work.items.map(({ index }) => index),
+  ) + 1;
+
 export function addItem(pipeline: PipelineKey, item: Omit<Item, "index">): () => void {
   return changeWork(pipeline, (work) =>
     log(
       {
         ...work,
-        items: [
-          { ...item, index: Math.max(-1, ...work.items.map((entry) => entry.index)) + 1 },
-          ...work.items,
-        ],
+        items: [{ ...item, index: nextIndex(pipeline, work) }, ...work.items],
       },
       `You added ${item.name}`,
       item.why,
@@ -169,6 +204,6 @@ export function addItem(pipeline: PipelineKey, item: Omit<Item, "index">): () =>
 }
 
 export const waitingMessages = (work: Work) =>
-  work.messages.filter((message) => message.status === "waiting");
+  work.messages.filter((message) => message.status === "waiting" && !message.quiet);
 export const openTasks = (work: Work) => work.tasks.filter((task) => !task.done);
 export const freshNotifications = (work: Work) => work.notifications.filter((note) => note.fresh);

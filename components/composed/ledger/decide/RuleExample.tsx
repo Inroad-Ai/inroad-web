@@ -1,6 +1,6 @@
 "use client";
 
-import { LEVELS, inList, lastName, scoreOf } from "@/lib/ledger/rules-preview";
+import { LEVELS, fitScore, inList, lastName } from "@/lib/ledger/rules-preview";
 import type { Candidate, Rules } from "@/lib/ledger/rules-preview";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -9,7 +9,7 @@ import { ItemMark } from "../ui/ItemMark";
 /** One example taken apart: how much of each rule it has, and how much that counts now. */
 export function RuleExample({ sample, rules }: { sample: Candidate; rules: Rules }) {
   const { data } = usePipeline();
-  const score = scoreOf(sample.marks, rules.values);
+  const score = fitScore(sample, rules);
   return (
     <>
       <div className="exh">

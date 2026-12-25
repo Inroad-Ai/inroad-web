@@ -15,7 +15,7 @@ describe("history", () => {
       filterHistory(entries, "You", "Everything", "").every((entry) => entry.by === "You"),
     ).toBe(true);
     expect(filterHistory(entries, "All", "Everything", "hugo").map((entry) => entry.id)).toEqual([
-      "you-approved-the-email-to-hugo-lind",
+      "you-kept-the-email-to-hugo-lind-for-later",
     ]);
     expect(filterHistory(entries, "All", "Rules and facts", "").map((entry) => entry.id)).toEqual([
       "you-changed-a-rule",

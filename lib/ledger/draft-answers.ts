@@ -1,6 +1,7 @@
 import { line, proof } from "./draft-parts";
 import { plainDraft } from "./draft-plain";
 import type { Draft, DraftLine, Item, PipelineKey } from "./types";
+import { firstTimes } from "./work-reply-times";
 
 interface Words {
   subject: string;
@@ -14,30 +15,33 @@ const ANSWER: Record<PipelineKey, Words> = {
     body: [
       "Thank you for writing back. You asked at a good moment.",
       "I can show you the product on ten of your own conversations, so you see it work on real questions.",
-      "Does Thursday at 11:00 or Friday at 10:00 suit you? Twenty minutes is enough.",
+      `Does ${firstTimes("find")} suit you? Twenty minutes is enough.`,
     ],
-    short: ["Thank you for writing back.", "Does Thursday at 11:00 suit you for twenty minutes?"],
+    short: [
+      "Thank you for writing back.",
+      `Does ${firstTimes("find")} suit you for twenty minutes?`,
+    ],
   },
   job: {
     subject: "Re: your answer",
     body: [
       "Thank you for writing back. I would like to talk.",
       "I can walk you through one project from the first test to the last screen.",
-      "I am free on Thursday at 11:00 and on Friday at 16:00. Which one is easier for you?",
+      `I am free on ${firstTimes("job")}. Which one is easier for you?`,
     ],
-    short: [
-      "Thank you for writing back.",
-      "I am free on Thursday at 11:00 and on Friday at 16:00.",
-    ],
+    short: ["Thank you for writing back.", `I am free on ${firstTimes("job")}.`],
   },
   meet: {
     subject: "Re: your answer",
     body: [
       "Thank you for writing back. I was glad to see your name.",
       "I would like to hear how you do it, and I will bring what went wrong on my side as well.",
-      "Is Friday at 10:00 a good time for a short call?",
+      `Is ${firstTimes("meet")} a good time for a short call?`,
     ],
-    short: ["Thank you for writing back.", "Is Friday at 10:00 a good time for a short call?"],
+    short: [
+      "Thank you for writing back.",
+      `Is ${firstTimes("meet")} a good time for a short call?`,
+    ],
   },
   map: {
     subject: "Re: your answer",
@@ -68,6 +72,20 @@ const AFTER: Words = {
     "If a question comes up before then, write to me. I answer the same day.",
   ],
   short: ["Thank you for your time.", "What I promised comes this week."],
+};
+
+/** For somebody who asked to hear from you later. It offers no call. */
+const later = (day: string): Words => {
+  const when = /^\d/.test(day) ? `on ${day}` : day.toLowerCase();
+  return {
+    subject: "Re: your answer",
+    body: [
+      "Thank you for telling me when it suits you.",
+      `You asked me to write again ${when}, so I will, and not before.`,
+      "If something changes sooner, one line from you is enough.",
+    ],
+    short: ["Thank you for telling me when it suits you.", `I will write again ${when}.`],
+  };
 };
 
 const lines = (texts: string[]): DraftLine[] =>
@@ -103,8 +121,8 @@ function follow(pipeline: PipelineKey, item: Item, words: Words, step: string): 
   };
 }
 
-export const answerDraft = (pipeline: PipelineKey, item: Item) =>
-  follow(pipeline, item, ANSWER[pipeline], "They wrote back");
+export const answerDraft = (pipeline: PipelineKey, item: Item, day = "") =>
+  follow(pipeline, item, day ? later(day) : ANSWER[pipeline], "They wrote back");
 export const thanksDraft = (pipeline: PipelineKey, item: Item) =>
   follow(pipeline, item, THANKS, "They said yes");
 

@@ -14,32 +14,33 @@ import { NO_RULES, wordsStores } from "./words-store";
 
 const rules = wordsStores.of("find").getInitial();
 const draft = DATA.find.draft;
+const SAM = { signOff: "Thank you,", name: "Sam Lee", line: "" };
 
 describe("the example", () => {
-  it.each(PIPELINE_KEYS)("starts as the short draft for %s", (pipeline) => {
-    const example = writeExample(DATA[pipeline].draft, rules, "Sam Lee");
+  it.each(PIPELINE_KEYS)("starts as the message that waits, for %s", (pipeline) => {
+    const example = writeExample(pipeline, DATA[pipeline].draft, rules, SAM);
     expect(example.lines.map((entry) => entry.text)).toEqual(
-      DATA[pipeline].draft.short.map((entry) => entry.text),
+      DATA[pipeline].draft.body.map((entry) => entry.text),
     );
     expect(example.lines.some((entry) => entry.fresh)).toBe(false);
-    expect(example.words).toBeLessThan(50);
+    expect(example.words).toBeLessThan(70);
   });
 
   it.each(PIPELINE_KEYS)("really changes with each tone for %s", (pipeline) => {
     const texts = (["Like me", "Friendly", "Direct", "Formal"] as const).map((tone) =>
-      JSON.stringify(writeExample(DATA[pipeline].draft, { ...rules, tone }, "Sam Lee")),
+      JSON.stringify(writeExample(pipeline, DATA[pipeline].draft, { ...rules, tone }, SAM)),
     );
     expect(new Set(texts).size).toBe(4);
   });
 
   it("adds a line before the question", () => {
-    const { lines } = writeExample(draft, { ...rules, freeTime: true }, "Sam Lee");
-    expect(lines.at(-2)).toEqual({ text: "I am free on Tuesday at 11:00.", fresh: true });
+    const { lines } = writeExample("find", draft, { ...rules, freeTime: true }, SAM);
+    expect(lines.at(-2)).toEqual({ text: "I am free on Thursday at 11:00 or 15:00.", fresh: true });
   });
 
   it("is longer without rules", () => {
-    expect(writeExample(draft, NO_RULES, "Sam Lee").words).toBeGreaterThan(
-      writeExample(draft, rules, "Sam Lee").words,
+    expect(writeExample("find", draft, NO_RULES, SAM).words).toBeGreaterThan(
+      writeExample("find", draft, rules, SAM).words,
     );
   });
 });
@@ -60,6 +61,13 @@ describe("words to avoid", () => {
       avoid: { word: "synergy", instead: "" },
     });
     expect(readOwnRule("Always say thank you")).toEqual({ thanks: true });
+    expect(readOwnRule("Always thank them at the end")).toEqual({ thanks: true });
+    expect(readOwnRule("Always write: I can call on Thursday.")).toEqual({
+      line: "I can call on Thursday.",
+    });
+    expect(readOwnRule("always say that I answer the same day")).toEqual({
+      line: "I answer the same day.",
+    });
     expect(readOwnRule("Be kind")).toEqual({});
   });
 });

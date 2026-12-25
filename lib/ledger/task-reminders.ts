@@ -27,12 +27,22 @@ export function setRemind(pipeline: PipelineKey, remind: boolean): () => void {
   };
 }
 
-/** Turning one reminder on also turns reminders on, because it could not go out without that. */
+/** Written down in History. Turning one reminder on also turns reminders on, because it could not go out without that. */
 export function switchAuto(pipeline: PipelineKey, title: string, on: boolean): () => void {
   const wasOff = on && isReminder(title) && !settingsStores.of(pipeline).get().remind;
   const undoAll = wasOff ? setRemind(pipeline, true) : null;
   const undoOne = setAuto(pipeline, title, on);
+  const undoLog = undoAll
+    ? null
+    : changeWork(pipeline, (work) =>
+        log(
+          work,
+          `You turned ${on ? "on" : "off"}: ${title}`,
+          on ? "We do this for you again" : "We do not do this any more",
+        ),
+      );
   return () => {
+    undoLog?.();
     undoOne();
     undoAll?.();
   };

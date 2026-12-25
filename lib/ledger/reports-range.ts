@@ -24,7 +24,7 @@ export const RANGES: Record<PipelineKey, ReportRange[]> = {
 
 function weeks(): ReportRange[] {
   return [
-    { key: "all", name: "All 3 weeks", last: 3 },
+    { key: "all", name: "All weeks", last: 3 },
     { key: "two", name: "Last 2 weeks", last: 2 },
     { key: "one", name: "Last week", last: 1 },
   ];
@@ -47,14 +47,15 @@ const WHO: Record<PipelineKey, string> = {
   map: "",
 };
 
-/** The report for the chosen time. Messages sent in this browser come in as one more week. */
+/** The report for the chosen time. Only the longest one also counts what was sent this week. */
 export function reportFor(
   pipeline: PipelineKey,
   report: Report,
   range: ReportRange,
-  sentNow = 0,
+  sentToday = 0,
 ): RangeReport {
   const all = report.trend.points;
+  const sentNow = range.last >= all.length ? sentToday : 0;
   const from = Math.max(0, all.length - range.last);
   const own = SPLIT[pipeline];
   const points = all.slice(from);

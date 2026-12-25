@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { signAs } from "@/lib/ledger/setup-sign";
 
@@ -8,7 +8,6 @@ import { Button } from "../../ui/Button";
 
 /** Asked once, when we do not know how to sign. */
 export function NameField({ onSave }: { onSave: () => void }) {
-  const id = useId();
   const [value, setValue] = useState("");
   const save = () => {
     if (!value.trim()) return;
@@ -17,10 +16,10 @@ export function NameField({ onSave }: { onSave: () => void }) {
   };
   return (
     <div className="nmx">
-      <label htmlFor={id}>Your name, to sign it</label>
+      <label htmlFor="setup-name">Your name, to sign it</label>
       <span className="nmr">
         <input
-          id={id}
+          id="setup-name"
           className="in"
           placeholder="First and last name"
           autoComplete="name"

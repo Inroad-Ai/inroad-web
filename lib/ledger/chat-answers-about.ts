@@ -195,31 +195,31 @@ function aboutTask(facts: AskFacts, kind: "simple" | "next" | "from"): Answer | 
 function prepared(facts: AskFacts): Answer | null {
   const title = /^show me what you prepared for: (.+)$/i.exec(facts.question.trim())?.[1];
   if (!title) return null;
-  const { items } = facts;
-  const plan = [
-    `Write one line that says when “${title}” is done`,
-    "Do the smallest part first",
-    "Tick it off, or move the rest to another day",
-  ];
+  const { items, messages } = facts;
+  const steps = ["Read your task", "Looked in your list and your messages"];
+  const [message] = messages;
+  if (items.length)
+    return answer(
+      `For ${bold(title)} I read everything about ${join(items.map((item) => item.name))}. It is here in one place.`,
+      {
+        steps,
+        list: { title: "What we know", rows: items.slice(0, 4).map(itemRow) },
+        buttons: [nextStep(facts, items[0]).button],
+      },
+    );
+  if (message)
+    return answer(
+      `For ${bold(title)} I found the ${facts.info.draftWord} to ${bold(message.draft.to)}: ${quoted(message.draft.subject)}.`,
+      {
+        steps,
+        buttons: [
+          button(`Read the ${facts.info.draftWord}`, "mail", { kind: "message", id: message.id }),
+        ],
+      },
+    );
   return answer(
-    items.length
-      ? `For ${bold(title)} I read everything about ${join(items.map((item) => item.name))}. It is here in one place.`
-      : `For ${bold(title)} I wrote a short plan with three steps. Change it as you like.`,
-    {
-      steps: ["Read your task", "Looked in your list and your messages"],
-      list: items.length
-        ? { title: "What we know", rows: items.slice(0, 4).map(itemRow) }
-        : {
-            title: "The plan",
-            rows: plan.map((name, index) => ({ name, why: `Step ${index + 1}` })),
-          },
-      buttons: items.length
-        ? [nextStep(facts, items[0]).button]
-        : [
-            button("Copy the plan", "copy", { kind: "copy", text: plan.join("\n") }),
-            page("Open your tasks", "task", "tasks"),
-          ],
-    },
+    `For ${bold(title)} there is nothing I can prepare. It names nobody from your list or your messages. Put a name from your list in the task, and I show everything we know about them.`,
+    { steps, buttons: [page("Open your tasks", "task", "tasks")] },
   );
 }
 

@@ -18,6 +18,8 @@ export interface Candidate {
   marks: number[];
   /** Already talking to them, so a rule never takes them away. */
   safe: boolean;
+  /** Puts the score under the first rules where the first fit word says it is. */
+  lift?: number;
 }
 
 export interface Ranked extends Candidate {
@@ -31,6 +33,8 @@ export interface Preview {
   rows: Ranked[];
   enters: Ranked[];
   leaves: Ranked[];
+  /** Named in what is always left out, but kept because you already write with them. */
+  stays: Ranked[];
 }
 
 export const LEVELS = ["Ignore", "A little", "Some", "Important", "Very important"];
@@ -125,6 +129,32 @@ function marksFor(pipeline: PipelineKey, name: string, text: string): number[] {
   return kept ? capped : capped.map((mark, index) => (index === 0 ? FOUND : mark));
 }
 
+/** The fit words from best to weakest, where the word says how well it matches. */
+const FIT_WORDS: Partial<Record<PipelineKey, string[]>> = {
+  find: ["Strong", "Good", "Partial"],
+  job: ["Fits all", "Fits most", "Fits some"],
+};
+const BANDS = [
+  { from: 2.5, to: 5 },
+  { from: 1.6, to: 2.45 },
+  { from: 0, to: 1.55 },
+];
+const CLOSE = 1e-6;
+
+/** The word for a score. Undefined when this pipeline has no such words. */
+export const fitWord = (pipeline: PipelineKey, score: number): string | undefined =>
+  FIT_WORDS[pipeline]?.[BANDS.findIndex((band) => score >= band.from - CLOSE)];
+
+function liftFor(pipeline: PipelineKey, item: Omit<Item, "index">, marks: number[]): number {
+  const band = BANDS[FIT_WORDS[pipeline]?.indexOf(item.firstFit ?? item.fit) ?? -1];
+  if (!band || BEST.includes(marks)) return 0;
+  const score = scoreOf(
+    marks,
+    DATA[pipeline].rules.sliders.map((slider) => slider.value),
+  );
+  return Math.min(band.to, Math.max(band.from, score)) - score;
+}
+
 /** Nothing has gone out yet at these steps, so a rule may still take the item away. */
 const NOT_SENT = ["", "New", "Written", "Ready"];
 
@@ -132,12 +162,14 @@ export function fromItem(pipeline: PipelineKey, item: Omit<Item, "index">): Cand
   const text = [item.name, item.sub, item.role, item.why, item.fit, item.closes && "closes"]
     .filter(Boolean)
     .join(". ");
+  const marks = marksFor(pipeline, item.name, text);
   return {
     name: item.name,
     sub: item.role ?? "",
     text,
-    marks: marksFor(pipeline, item.name, text),
+    marks,
     safe: !NOT_SENT.includes(item.stage ?? ""),
+    lift: liftFor(pipeline, item, marks),
   };
 }
 
@@ -174,6 +206,12 @@ export function scoreOf(marks: number[], values: number[]): number {
   return marks.reduce((sum, mark, index) => sum + mark * (weights[index] ?? 0), 0) / total;
 }
 
+/** How well it matches these rules, from 0 to 5. Every page that ranks uses this one. */
+export function fitScore({ marks, lift = 0 }: Candidate, rules: Rules): number {
+  const score = scoreOf(marks, rules.values);
+  return score === 0 ? 0 : Math.min(5, Math.max(0, score + lift));
+}
+
 export function inList(candidate: Candidate, rules: Rules): boolean {
   if (candidate.safe) return true;
   if (rules.letIn.includes(candidate.name)) return true;
@@ -184,12 +222,12 @@ export function inList(candidate: Candidate, rules: Rules): boolean {
   );
 }
 
-function inOrder(candidates: Candidate[], rules: Rules) {
+export function inOrder(candidates: Candidate[], rules: Rules) {
   return candidates
     .map((candidate, index) => ({
       candidate,
       index,
-      score: scoreOf(candidate.marks, rules.values),
+      score: fitScore(candidate, rules),
     }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
 }
@@ -215,6 +253,7 @@ export function previewRules(candidates: Candidate[], saved: Rules, next: Rules)
     rows,
     enters: rows.filter((entry) => !before.includes(entry.name)),
     leaves: ranked.filter((entry) => !entry.inList && before.includes(entry.name)),
+    stays: rows.filter((entry) => entry.safe && blockedBy(next.never, entry.text)),
   };
 }
 

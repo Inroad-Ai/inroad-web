@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { changeFacts } from "@/lib/ledger/facts-link";
 import { addFact } from "@/lib/ledger/knows-store";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { showToast } from "@/lib/ledger/ui-store";
@@ -25,10 +26,10 @@ export function FactAdd({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     const said = text.trim();
     if (!said) return;
-    showToast(
-      "Added. We use it from now on",
+    const { undo } = changeFacts(pipeline, () =>
       addFact(pipeline, said.charAt(0).toUpperCase() + said.slice(1)),
     );
+    showToast("Added. We use it from now on", undo);
     onDone();
   };
   return (

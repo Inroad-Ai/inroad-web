@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { INFO, STATES } from "@/lib/ledger/data";
@@ -18,7 +18,6 @@ export function LiveQuestions({ live }: { live: Live }) {
   const { pipeline, kind, run } = live;
   const { noSite, blocked } = STATES[pipeline];
   const ask = questionsFor(pipeline, run);
-  const id = useId();
   const picker = useRef<HTMLInputElement>(null);
   const [first, setFirst] = useState(ask.firstValue);
   const [second, setSecond] = useState(ask.secondValue);
@@ -64,34 +63,34 @@ export function LiveQuestions({ live }: { live: Live }) {
     <div className="f2">
       <form className="bxs qf" onSubmit={submit} noValidate>
         <h2>{kind === "nosite" ? ask.title : "Tell us instead"}</h2>
-        <label htmlFor={`${id}1`}>{ask.first}</label>
+        <label htmlFor="setup-first">{ask.first}</label>
         <input
-          id={`${id}1`}
+          id="setup-first"
           className={`in ${tried && !first.trim() ? "er" : ""}`}
-          aria-describedby={`${id}3`}
+          aria-describedby="setup-first-hint"
           aria-invalid={tried && !first.trim()}
           value={first}
           onChange={(event) => setFirst(event.target.value)}
         />
-        <small className="hp" id={`${id}3`}>
+        <small className="hp" id="setup-first-hint">
           {tried && !first.trim()
             ? "Write a few words here"
             : first && first === ask.firstValue
               ? "From what you typed"
               : "A few words are enough"}
         </small>
-        <label htmlFor={`${id}2`}>{ask.second}</label>
+        <label htmlFor="setup-second">{ask.second}</label>
         <input
-          id={`${id}2`}
+          id="setup-second"
           className={`in ${tried && !second.trim() ? "er" : ""}`}
-          aria-describedby={`${id}4`}
+          aria-describedby="setup-second-hint"
           aria-invalid={tried && !second.trim()}
           placeholder={ask.hint}
           value={second}
           onChange={(event) => setSecond(event.target.value)}
         />
         {tried && !second.trim() ? (
-          <small className="hp" id={`${id}4`} role="alert">
+          <small className="hp" id="setup-second-hint" role="alert">
             {ask.choices.length ? "Pick one below or write your own" : "Write a few words here"}
           </small>
         ) : null}

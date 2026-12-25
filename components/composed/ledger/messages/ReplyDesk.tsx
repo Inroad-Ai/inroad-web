@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { useStore } from "@/lib/ledger/use-store";
+import { answerNow, keepCut } from "@/lib/ledger/words-apply";
+import { wordsStores } from "@/lib/ledger/words-store";
 import { answerStores, firstAnswer, setAnswer } from "@/lib/ledger/work-reply";
 import type { Answer } from "@/lib/ledger/work-reply";
 import { MAIN, threadFor, threadTitle } from "@/lib/ledger/work-threads";
@@ -28,10 +30,15 @@ export function ReplyDesk({ id }: { id: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
   const thread = threadFor(pipeline, id);
-  const answer = useStore(answerStores.of(pipeline))[id] ?? firstAnswer(pipeline, id);
+  const words = useStore(wordsStores.of(pipeline));
+  const saved = useStore(answerStores.of(pipeline))[id] ?? firstAnswer(pipeline, id);
+  const answer = useMemo(
+    () => answerNow(pipeline, thread.who, saved, words),
+    [pipeline, thread.who, saved, words],
+  );
   const proof = useProofPick(answer.lines);
   const [name = thread.who] = thread.who.split(" ");
-  const save = (next: Answer) => setAnswer(pipeline, id, next);
+  const save = (next: Answer) => setAnswer(pipeline, id, keepCut(saved, answer, next));
   const open = answer.status === "open";
   const title =
     answer.status === "sent"

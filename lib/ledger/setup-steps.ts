@@ -27,12 +27,13 @@ const lower = (text: string) =>
 /** The name of a step, the same in the list of steps and under the title. */
 export function stepName(pipeline: PipelineKey, run: Run, index: number): string {
   const text = INFO[pipeline].logs[index]?.text ?? "";
+  if (pipeline === "find" && index === 4 && !isExample(pipeline, run))
+    return "Finding who to write to at each one";
   if (!couldRead(pipeline, run) && run.halt?.why !== "blocked")
     return WITHOUT_SOURCE[pipeline]?.[index] ?? text;
   const link = findLink(run.text);
   if (pipeline === "find" && index === 0 && link) return `Opening ${link}`;
   if (isExample(pipeline, run)) return text;
-  if (pipeline === "find" && index === 4) return "Finding who to write to at each one";
   if (pipeline === "map" && index === 0) {
     const industry = run.facts[0] ?? saidFacts("map", run.text)[0];
     return `Splitting ${industry ? lower(industry) : "the market"} into parts`;

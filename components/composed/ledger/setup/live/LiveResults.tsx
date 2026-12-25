@@ -91,7 +91,7 @@ export function LiveResults({ pipeline: asked, state }: SetupPageProps) {
         {sample || run.earlier ? (
           <p className="fn lvq">
             {sample
-              ? `${run.text ? `You asked “${run.text}”. ` : ""}This preview does not search yet, so ${asks ? "you will get example results. " : "the steps and results below are an example. "}`
+              ? `${run.text ? `You asked “${run.text.replace(/[.\s]+$/, "")}”. ` : ""}This preview does not search yet, so ${asks ? "you will get example results. " : "the steps and results below are an example. "}`
               : ""}
             {run.earlier ? (
               <button type="button" className="lk" onClick={() => swapRequests(pipeline)}>

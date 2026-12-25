@@ -7,8 +7,9 @@ import { chatSchema } from "./chat-types";
 import { createStore } from "./create-store";
 import { DATA } from "./data";
 import { perPipeline } from "./per-pipeline";
+import { workNow } from "./rules-order";
 import type { PipelineKey } from "./types";
-import { changeWork, historyEntry, workStore } from "./work";
+import { changeWork, historyEntry } from "./work";
 
 /** A question asked from anywhere in the product, waiting for the chat page to answer it. */
 export const pendingQuestion = createStore<{ question: string; about: string } | null>(null);
@@ -28,7 +29,7 @@ function exchange(
   about: string,
   earlier: Exchange[] = [],
 ): Exchange {
-  const work = workStore(pipeline).get();
+  const work = workNow(pipeline);
   const answer = answerQuestion(pipeline, work, question, about, earlier.at(-1)?.answer);
   const asked = [...earlier.map((entry) => entry.question), question].map((text) =>
     text.toLowerCase(),

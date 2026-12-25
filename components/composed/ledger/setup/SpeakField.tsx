@@ -1,6 +1,5 @@
 "use client";
 
-import { useId } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "../ui/Button";
@@ -26,7 +25,6 @@ interface SpeakFieldProps {
 /** One line that can be typed or spoken. */
 export function SpeakField(props: SpeakFieldProps) {
   const { label, placeholder, value, onChange, onSubmit, example, action, voice: first } = props;
-  const id = useId();
   const { voice, open, start, cancel, take } = useDictation(example, first);
   return (
     <>
@@ -52,11 +50,8 @@ export function SpeakField(props: SpeakFieldProps) {
           </>
         ) : (
           <>
-            <label className="sr" htmlFor={id}>
-              {label}
-            </label>
             <input
-              id={id}
+              aria-label={label}
               placeholder={placeholder}
               value={value}
               data-autofocus={props.autoFocus ? "" : undefined}

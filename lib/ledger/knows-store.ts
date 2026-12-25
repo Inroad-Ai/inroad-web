@@ -49,7 +49,7 @@ const newId = (knows: Knows) => {
   return `told-${Math.max(0, ...numbers) + 1}`;
 };
 
-const told = (knows: Knows, text: string, from: string): Knows => ({
+export const addTold = (knows: Knows, text: string, from: string): Knows => ({
   ...knows,
   told: [{ id: newId(knows), text, from, wrong: false }, ...knows.told],
 });
@@ -69,7 +69,7 @@ function change(
 }
 
 export const addFact = (pipeline: PipelineKey, text: string) =>
-  change(pipeline, "You told us something new", text, (knows) => told(knows, text, "Today"));
+  change(pipeline, "You told us something new", text, (knows) => addTold(knows, text, "Today"));
 
 /** New words from the person count as told, whoever found the fact first. */
 export function rewriteFact(pipeline: PipelineKey, group: FactGroup, fact: Fact, text: string) {
@@ -81,7 +81,7 @@ export function rewriteFact(pipeline: PipelineKey, group: FactGroup, fact: Fact,
             entry.id === fact.id ? { ...entry, text, from: "Today", wrong: false } : entry,
           ),
         }
-      : told(
+      : addTold(
           { ...knows, [group]: knows[group].filter((entry) => entry.id !== fact.id) },
           text,
           "Today, you changed it",
@@ -97,7 +97,7 @@ export const forgetFact = (pipeline: PipelineKey, group: FactGroup, fact: Fact) 
 
 export const confirmGuess = (pipeline: PipelineKey, fact: Fact) =>
   change(pipeline, "You said our guess is true", fact.text, (knows) =>
-    told(
+    addTold(
       { ...knows, guess: knows.guess.filter((entry) => entry.id !== fact.id) },
       fact.text,
       "Today, you said it is true",

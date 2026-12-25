@@ -1,7 +1,9 @@
 "use client";
 
-import type { PipelineKey } from "@/lib/ledger/types";
+import { changeWordsAndFacts, reasonFor } from "@/lib/ledger/facts-link";
+import { knowsStores } from "@/lib/ledger/knows-store";
 import { showToast } from "@/lib/ledger/ui-store";
+import { useStore } from "@/lib/ledger/use-store";
 import { changeWords } from "@/lib/ledger/words-store";
 import type { Words } from "@/lib/ledger/words-store";
 
@@ -13,12 +15,11 @@ import { Section } from "../ui/Section";
 
 type SwitchKey = "short" | "theirWords" | "freeTime" | "warm" | "noFriday";
 
-const TOLD: Record<PipelineKey, string> = {
-  find: "You told us on 27 December",
-  job: "You told us on 27 December",
-  meet: "You told us on 28 December",
-  map: "You told us on 28 December",
-};
+/** "On 27 Dec" becomes "You told us on 27 December". */
+const toldOn = (from: string) =>
+  `You told us ${from.charAt(0).toLowerCase()}${from.slice(1)}`
+    .replace(/Dec$/, "December")
+    .replace(/Jan$/, "January");
 
 const ROWS: { key: SwitchKey; title: string; why: string }[] = [
   {
@@ -33,13 +34,14 @@ const ROWS: { key: SwitchKey; title: string; why: string }[] = [
   },
   { key: "freeTime", title: "Say when I am free", why: "Taken from your calendar" },
   { key: "warm", title: "Add a warm first line", why: "For people you met before" },
-  { key: "noFriday", title: "Never write on Friday", why: "" },
+  { key: "noFriday", title: "Never write on Friday", why: "Few people answer on a Friday" },
 ];
 
 export function WordSwitches({ words, thing }: { words: Words; thing: string }) {
   const { pipeline } = usePipeline();
+  const friday = reasonFor(useStore(knowsStores.of(pipeline)), "noFriday");
   const flip = (key: SwitchKey, title: string, on: boolean) =>
-    changeWords(pipeline, { [key]: on }, `${title}: ${on ? "on" : "off"}`);
+    changeWordsAndFacts(pipeline, { [key]: on }, `${title}: ${on ? "on" : "off"}`);
   const drop = (rule: string) =>
     showToast(
       `Removed: ${rule}`,
@@ -59,7 +61,7 @@ export function WordSwitches({ words, thing }: { words: Words; thing: string }) 
           <li key={row.key}>
             <div>
               <b>{row.title}</b>
-              <small>{row.why || TOLD[pipeline]}</small>
+              <small>{row.key === "noFriday" && friday ? toldOn(friday.from) : row.why}</small>
             </div>
             <Switch
               on={words[row.key]}

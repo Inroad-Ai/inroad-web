@@ -46,6 +46,10 @@ export function sayTimes(slots: Slot[]): string {
     .join(", or ");
 }
 
+/** The times we offer first, in words. Every text that offers a call uses these. */
+export const firstTimes = (pipeline: PipelineKey) =>
+  sayTimes(SLOTS[pipeline].filter((entry) => FIRST[pipeline].includes(entry.id)));
+
 /** The sentence that offers the picked times. */
 export function timeLine(pipeline: PipelineKey, picked: string[]): DraftLine {
   const slots = SLOTS[pipeline].filter((entry) => picked.includes(entry.id));

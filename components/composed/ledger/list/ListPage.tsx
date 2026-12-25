@@ -11,6 +11,8 @@ import { finishSearch, forgetNothing, listSearch, stopSearch } from "@/lib/ledge
 import { listViews } from "@/lib/ledger/list-view";
 import { PIPELINE_MENU } from "@/lib/ledger/menu";
 import { downloadText } from "@/lib/ledger/own-files";
+import { byRules } from "@/lib/ledger/rules-order";
+import { rulesStores } from "@/lib/ledger/rules-store";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -50,6 +52,7 @@ export function ListPage({ state }: LedgerPageProps) {
   const { view, retry, leave } = usePageState(state);
   const list = useStore(listViews.of(pipeline));
   const search = useStore(listSearch);
+  const { saved } = useStore(rulesStores.of(pipeline));
   const asked = query.get("find") ?? "";
   const [word, setWord] = useState(asked);
   const [followed, setFollowed] = useState(asked);
@@ -60,7 +63,8 @@ export function ListPage({ state }: LedgerPageProps) {
   const [picked, setPicked] = useState<number[]>(state === "sel" ? SAMPLE_PICK : []);
 
   const columns = shownColumns(pipeline, list.columns);
-  const rows = listRows(pipeline, items, { ...list, word });
+  const best = byRules(pipeline, items, saved);
+  const rows = listRows(pipeline, items, { ...list, word, best });
   const chosen = items.filter((item) => picked.includes(item.index));
   const searching = search.running?.pipeline === pipeline;
   const loading = searching || view === "load";

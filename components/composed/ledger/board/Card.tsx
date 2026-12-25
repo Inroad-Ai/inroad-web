@@ -3,10 +3,7 @@
 import { personAt } from "@/lib/ledger/draft-plain";
 import type { BoardCard } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
-import { letterSent } from "@/lib/ledger/work-board";
-import { threadOfCard } from "@/lib/ledger/work-keep";
-import { REMINDER } from "@/lib/ledger/work-letters";
-import { MAIN } from "@/lib/ledger/work-threads";
+import { cardNow } from "@/lib/ledger/work-truth";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { useWork } from "../shell/use-work";
@@ -30,17 +27,7 @@ export function Card({ card: saved, columnId, dragged, onDrag, onDragEnd, onMove
   const { pipeline } = usePipeline();
   const work = useWork();
   const step = useCardStep(saved, columnId);
-  const reminded = columnId === work.board[1]?.id && letterSent(work, `${REMINDER}${saved.id}`);
-  const answered =
-    columnId === "answered" && Boolean(work.replySent) && threadOfCard(pipeline, saved) === MAIN;
-  const kept = saved.id === "hana-yousaf" && letterSent(work, "notes-hana-yousaf");
-  const card = reminded
-    ? { ...saved, sub: "Reminder sent today", tone: "" }
-    : kept
-      ? { ...saved, sub: "You sent the notes", tone: "gr" }
-      : answered
-        ? { ...saved, tone: "" }
-        : saved;
+  const card = cardNow(pipeline, work, columnId, saved);
   const item = work.items.find((entry) =>
     pipeline === "map" ? personAt(entry.name) === card.name : entry.name === card.name,
   );

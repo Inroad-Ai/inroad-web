@@ -55,7 +55,7 @@ export function SendStopNote({ stop, to, thing, onSend }: SendStopNoteProps) {
     <Notice
       tone="am"
       icon="clock"
-      title={`${stop.most} messages ${when} is the most you allow`}
+      title={`${stop.most} ${stop.most === 1 ? "message" : "messages"} ${when} is the most you allow`}
       actions={
         stop.next ? (
           <Button small look="primary" icon="clock" onClick={() => onSend(stop.next)}>

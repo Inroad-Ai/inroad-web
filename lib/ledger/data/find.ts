@@ -351,7 +351,7 @@ export const data: PipelineData = {
       checks: [true, true, true, true, true],
       person: "Priya Raman",
       emailState: "Verified",
-      stage: "Replied",
+      stage: "Answered",
       newest: "Today",
     },
     {
@@ -442,7 +442,7 @@ export const data: PipelineData = {
       checks: [true, true, true, false, true],
       person: "Lena Fox",
       emailState: "Verified",
-      stage: "Replied",
+      stage: "Answered",
       newest: "30 Dec",
     },
     {
@@ -1512,7 +1512,7 @@ export const data: PipelineData = {
     {
       id: "copperline-foods-changed-its-form",
       title: "Copperline Foods changed its form",
-      text: "We could not send. You can copy the text",
+      text: "Your reminder could not go. You can copy it",
       time: "Sat",
       icon: "alert",
       label: "Copy and open their form",
@@ -1569,13 +1569,13 @@ export const data: PipelineData = {
       },
     },
     {
-      id: "you-approved-the-email-to-hugo-lind",
+      id: "you-kept-the-email-to-hugo-lind-for-later",
       time: "Yesterday 18:20",
-      title: "You approved the email to Hugo Lind",
-      detail: "It goes today at 09:00",
+      title: "You kept the email to Hugo Lind for later",
+      detail: "It waits for you in Emails",
       by: "You",
       action: {
-        kind: "undo",
+        kind: "none",
       },
     },
     {
@@ -1791,7 +1791,7 @@ export const extras: Extras = {
     {
       when: "Today, 14:00",
       title: "Tomas gets a reminder",
-      detail: "You approved it on Friday",
+      detail: "It goes if nothing comes before",
       label: "Stop it",
       action: {
         kind: "say",

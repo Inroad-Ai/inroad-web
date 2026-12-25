@@ -5,6 +5,7 @@ import { decisionId, decisionOpen, decisionPlace } from "./first-tasks";
 import type { Approval, PipelineKey } from "./types";
 import type { Message, Work } from "./work";
 import { changeWork, log, waitingMessages } from "./work";
+import { goesAt } from "./work-links";
 
 /** What the button of an approval opens. The last three are decided in place. */
 export type ApprovalTarget =
@@ -122,13 +123,12 @@ export function onTheWay(work: Work): OnTheWay[] {
   return work.messages.flatMap(({ id, about, status, sendAt, draft }) => {
     if (further.has(id) || (status !== "sent" && status !== "scheduled")) return [];
     const sent = status === "sent";
-    const time = `${sendAt.charAt(0).toLowerCase()}${sendAt.slice(1)}`;
     return [
       {
         id,
         about,
         sent,
-        title: sent ? `Sent to ${draft.to}` : `Goes to ${draft.to} ${time}`,
+        title: sent ? `Sent to ${draft.to}` : `Goes to ${draft.to} ${goesAt(sendAt)}`,
         detail: sent ? "We watch for a reply" : "You can still change or stop it",
       },
     ];
@@ -136,8 +136,16 @@ export function onTheWay(work: Work): OnTheWay[] {
 }
 
 /** What waits for a yes. When a shipped one is done, the next unread message takes its place. */
-export function approvalsFor(pipeline: PipelineKey, work: Work, draftWord: string): HomeApproval[] {
-  if (isNewAccount(work)) return newApprovals(pipeline, work);
+export function approvalsFor(
+  pipeline: PipelineKey,
+  work: Work,
+  draftWord: string,
+  /** What the big card on Home shows already, as the id of a message or the name of a page. */
+  shown = "",
+): HomeApproval[] {
+  const isShown = ({ target }: HomeApproval) =>
+    target.kind === "message" ? target.id === shown : target.kind === shown;
+  if (isNewAccount(work)) return newApprovals(pipeline, work).filter((entry) => !isShown(entry));
   const shipped = DATA[pipeline].approvals.flatMap((approval: Approval, index) => {
     const target = TARGETS[pipeline][index];
     if (!target) return [];
@@ -151,7 +159,7 @@ export function approvalsFor(pipeline: PipelineKey, work: Work, draftWord: strin
   const more = waitingMessages(work)
     .filter((message) => !listed.has(message.id))
     .map((message) => messageApproval(draftWord, message));
-  return [...open, ...more].slice(0, SHOWN);
+  return [...open, ...more].filter((entry) => !isShown(entry)).slice(0, SHOWN);
 }
 
 /** A message that setup already wrote keeps its own id, with the edits made there. */

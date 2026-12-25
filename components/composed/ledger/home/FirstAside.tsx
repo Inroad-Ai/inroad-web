@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { INFO } from "@/lib/ledger/data";
 import { pageHref, setupHref } from "@/lib/ledger/routes";
+import { setupStore } from "@/lib/ledger/setup-store";
 import { PIPELINE_KEYS } from "@/lib/ledger/types";
 import type { PageKey, PipelineKey } from "@/lib/ledger/types";
 import { useStore } from "@/lib/ledger/use-store";
@@ -16,6 +17,8 @@ import { Icon } from "../ui/Icon";
 interface Step {
   title: string;
   why: string;
+  /** What to say once it is really done. */
+  done?: string;
   page: PageKey;
 }
 
@@ -34,8 +37,14 @@ export function FirstAside() {
   const { pipeline } = usePipeline();
   const router = useRouter();
   const done = useStore(homeStores.of(pipeline)).seen;
+  const mail = useStore(setupStore).mail;
   const steps: Step[] = [
-    { title: "Connect your email", why: "So you can send from here", page: "conn" },
+    {
+      title: "Connect your email",
+      why: "So you can send from here",
+      done: mail && `${mail} is connected`,
+      page: "conn",
+    },
     SECOND[pipeline],
     { title: "Choose when we look again", why: "Every morning, unless you change it", page: "set" },
   ];
@@ -59,7 +68,7 @@ export function FirstAside() {
                   </i>
                   <span>
                     <b>{step.title}</b>
-                    <small>{opened ? "You opened this" : step.why}</small>
+                    <small>{opened ? step.done || "You opened this" : step.why}</small>
                   </span>
                   <Icon name="right" size={16} />
                 </button>

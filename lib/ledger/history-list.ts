@@ -9,7 +9,7 @@ export type Kind = (typeof KINDS)[number];
 const KIND_WORDS: [Kind, RegExp][] = [
   [
     "Rules and facts",
-    /rule|how we|said no|reason|what we know|told us|forget|guess|wrong|right after|top$/i,
+    /rule|turned (on|off|reminders)|how we|said no|reason|what we know|told us|forget|guess|wrong|right after|top$/i,
   ],
   ["Calls", /call|interview|you met|calendar/i],
   ["Messages", /answered|email|message|note to|question|wrote|sent|reply/i],

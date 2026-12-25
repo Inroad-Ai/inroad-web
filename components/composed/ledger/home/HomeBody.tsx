@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 
 import { isNewAccount } from "@/lib/ledger/account";
 import { pageHref } from "@/lib/ledger/routes";
+import { useStore } from "@/lib/ledger/use-store";
 import { approvalsFor } from "@/lib/ledger/work-approvals";
-import { greetingFor } from "@/lib/ledger/work-next";
+import { homeStores } from "@/lib/ledger/work-home";
+import { greetingFor, nextStep } from "@/lib/ledger/work-next";
 import { riverSteps } from "@/lib/ledger/work-river";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -32,7 +34,9 @@ export function HomeBody({ loading = false }: { loading?: boolean }) {
   const { pipeline, info } = usePipeline();
   const router = useRouter();
   const work = useWork();
-  const approvals = approvalsFor(pipeline, work, info.draftWord);
+  const step = nextStep(pipeline, work, useStore(homeStores.of(pipeline)));
+  const shown = step ? (step.target.kind === "message" ? step.target.id : step.target.page) : "";
+  const approvals = approvalsFor(pipeline, work, info.draftWord, shown);
   return (
     <>
       <div className="hh">
@@ -62,7 +66,11 @@ export function HomeBody({ loading = false }: { loading?: boolean }) {
               }
               side={<Info text="Nothing leaves InRoad before you say yes" />}
             >
-              {loading ? <BoneRows rows={3} widths={[58, 22]} /> : <Approvals list={approvals} />}
+              {loading ? (
+                <BoneRows rows={3} widths={[58, 22]} />
+              ) : (
+                <Approvals list={approvals} more={Boolean(shown)} />
+              )}
             </Section>
             <Section
               title={isNewAccount(work) && pipeline !== "job" ? "New today" : NEW_TITLE[pipeline]}

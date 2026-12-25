@@ -389,3 +389,16 @@
     display: none;
   }
 }
+/* The row of messages scrolls. A box never gets narrower than its name. */
+.ledger .que {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line2) transparent;
+}
+.ledger .que button {
+  flex: 0 0 auto;
+}
+.ledger .que b {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

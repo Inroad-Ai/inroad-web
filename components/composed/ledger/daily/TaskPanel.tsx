@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 
 import { dateValue, labelFromValue, readTask } from "@/lib/ledger/task-days";
 import { deleteTask, saveTask, taskPlans } from "@/lib/ledger/task-plans";
+import { NOTHING_TO_PREPARE, canPrepare, isPreparable } from "@/lib/ledger/task-prepare";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { closePanel, showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -28,7 +29,8 @@ const DAYS = ["Today", "Tomorrow", "Friday", "Next week"];
 /** Adds a task, or changes the one named by `arg`. */
 export function TaskPanel({ arg }: LayerProps) {
   const { pipeline } = usePipeline();
-  const task = useWork().tasks.find((entry) => entry.id === arg);
+  const work = useWork();
+  const task = work.tasks.find((entry) => entry.id === arg);
   const plan = useStore(taskPlans.of(pipeline));
   const [text, setText] = useState(task?.title ?? "");
   const [picked, setPicked] = useState(task?.due ?? "");
@@ -38,9 +40,13 @@ export function TaskPanel({ arg }: LayerProps) {
   const days = DAYS.includes(due) ? DAYS : [...DAYS, due];
   const hear = useCallback((heard: string) => setText(heard), []);
 
+  const possible = task
+    ? isPreparable(pipeline, work, { ...task, title: read.title })
+    : canPrepare(pipeline, work, read.title);
   const save = () => {
     if (!read.title) return;
-    const undo = saveTask(pipeline, { title: read.title, due, byInRoad }, task?.id);
+    const fields = { title: read.title, due, byInRoad: byInRoad && possible };
+    const undo = saveTask(pipeline, fields, task?.id);
     closePanel();
     showToast(task ? "Saved" : `Added for ${due}`, undo);
   };
@@ -135,7 +141,13 @@ export function TaskPanel({ arg }: LayerProps) {
             </button>
           ))}
         </div>
-        {byInRoad ? <p className="fn">You read it first. Nothing goes out by itself.</p> : null}
+        {byInRoad ? (
+          <p className="fn" aria-live="polite">
+            {possible || !read.title
+              ? "You read it first. Nothing goes out by itself."
+              : NOTHING_TO_PREPARE}
+          </p>
+        ) : null}
       </form>
     </SidePanel>
   );

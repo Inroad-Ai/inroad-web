@@ -7,9 +7,9 @@ import { pageHref } from "@/lib/ledger/routes";
 import { saveTask } from "@/lib/ledger/task-plans";
 import type { BoardCard, PageKey, Task } from "@/lib/ledger/types";
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
-import { letterSent } from "@/lib/ledger/work-board";
 import { moveTo, threadOfCard } from "@/lib/ledger/work-keep";
 import { ANSWER, REMINDER, THANKS } from "@/lib/ledger/work-letters";
+import { letterState } from "@/lib/ledger/work-links";
 import { MAIN_CALL, callFor } from "@/lib/ledger/work-prep";
 import { MAIN } from "@/lib/ledger/work-threads";
 
@@ -34,8 +34,11 @@ export function useCardStep(card: BoardCard, columnId: string): CardStep | null 
   const go = (page: PageKey, about = "") =>
     router.push(`${pageHref(pipeline, page)}${about ? `?about=${encodeURIComponent(about)}` : ""}`);
   const item = work.items.find((entry) => entry.name === card.name);
-  const letter = (label: string, id: string): CardStep | null =>
-    letterSent(work, id) ? null : { label, run: () => openMessage(id) };
+  const letter = (label: string, id: string): CardStep | null => {
+    const state = letterState(work, id);
+    if (state === "sent") return null;
+    return { label: state === "planned" ? "Open the message" : label, run: () => openMessage(id) };
+  };
 
   if (card.action.kind === "say") {
     const task = work.tasks.find((entry) => !entry.done && isAbout(entry, card.name));

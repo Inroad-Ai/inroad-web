@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { matchNever } from "./facts-link";
 import { knowsStores } from "./knows-store";
 import { resumeStore } from "./own-resume";
 import { perPipeline } from "./per-pipeline";
@@ -25,6 +26,7 @@ const setNever =
       const never = state.saved.never.filter((entry) => entry !== name);
       return { ...state, saved: { ...state.saved, never: back ? never : [...never, name] } };
     });
+    matchNever(pipeline);
   };
 
 const setMessage =
@@ -46,12 +48,6 @@ const setMessage =
 
 /** What taking back each step really changes, in both directions. */
 const STEPS: Record<string, { step: Step; done: string }> = {
-  "you-approved-the-email-to-hugo-lind": {
-    step: setMessage(
-      (_, work) => work.messages.find((entry) => entry.draft.to === "Hugo Lind")?.id,
-    ),
-    done: "Taken back. The email waits for you again",
-  },
   "you-changed-a-rule": {
     step: (pipeline, back) => {
       wordsStores.change(pipeline, (words) => ({ ...words, noFriday: !back }));

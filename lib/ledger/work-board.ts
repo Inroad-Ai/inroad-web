@@ -3,6 +3,9 @@ import { DATA, INFO } from "./data";
 import { draftFor } from "./drafts";
 import { placeItem, stageForColumn } from "./list-actions";
 import type { BoardCard, PageKey, PipelineKey } from "./types";
+import { REMINDER } from "./work-ids";
+import { goesAt, letterState } from "./work-links";
+import { firstPicked } from "./work-reply-times";
 import { changeWork, log, moveCard, waitingMessages } from "./work";
 import type { Work } from "./work";
 
@@ -114,7 +117,12 @@ const NEEDS: Record<PipelineKey, Need[]> = {
   ],
   job: [
     { name: "Mara", card: "quayside-tools", column: "answered", letters: [] },
-    { name: "Clover Studio", card: "clover-studio", column: "ready-to-send", letters: [] },
+    {
+      name: "Clover Studio",
+      card: "clover-studio",
+      column: "ready-to-send",
+      letters: ["clover-studio"],
+    },
   ],
   meet: [
     { name: "Daniel", card: "daniel-osei", column: "answered", letters: [] },
@@ -132,9 +140,17 @@ function peopleWaiting(pipeline: PipelineKey, work: Work): string[] {
       (need, index) =>
         cardsIn(work, need.column).some((card) => card.id === need.card) &&
         !(index === 0 && work.replySent) &&
-        !need.letters.some((id) => letterSent(work, id)),
+        !need.letters.some((id) => letterState(work, id) !== "open"),
     )
     .map((need) => need.name);
+}
+
+/** The next message with a time, so the board names what happens next. */
+function nextToGo(pipeline: PipelineKey, work: Work): string {
+  const next = work.messages.find((message) => message.status === "scheduled");
+  if (!next) return "";
+  const word = next.id.startsWith(REMINDER) ? "reminder" : INFO[pipeline].draftWord;
+  return `. The ${word} to ${next.draft.to.split(" ")[0]} goes ${goesAt(next.sendAt)}`;
 }
 
 function newLead(pipeline: PipelineKey, work: Work): string {
@@ -160,7 +176,7 @@ export function boardLead(pipeline: PipelineKey, work: Work): string {
           : `${waiting} questions wait for your yes`;
     return people.length ? `Farah answered. ${questions}` : questions;
   }
-  if (people.length === 0) return "Nobody waits for you today";
+  if (people.length === 0) return `Nobody waits for you today${nextToGo(pipeline, work)}`;
   return `${people.join(" and ")} ${people.length === 1 ? "needs" : "need"} you today`;
 }
 
@@ -171,6 +187,8 @@ export interface Hint {
   letter?: string;
   page?: PageKey;
   search?: string;
+  /** The detail lists the free times that the answer offers too. */
+  times?: boolean;
   /** Only true while the open conversation waits for an answer. */
   unanswered?: boolean;
 }
@@ -184,9 +202,11 @@ const HINTS: Record<PipelineKey, Record<string, Hint>> = {
     },
     "call-booked": {
       title: "Free this week",
-      detail: "Thu 11:00, Thu 15:00",
-      label: "Offer to Juniper Bank",
-      letter: "answer-juniper-bank",
+      detail: "",
+      times: true,
+      label: "Offer to Harbor Health",
+      page: "reply",
+      unanswered: true,
     },
     customer: {
       title: "Closest to yes",
@@ -219,7 +239,8 @@ const HINTS: Record<PipelineKey, Record<string, Hint>> = {
     answered: { title: "Everyone who answered", detail: "said yes within two days" },
     "call-booked": {
       title: "Free this week",
-      detail: "Fri 10:00, Fri 16:00",
+      detail: "",
+      times: true,
       label: "Offer to Mei",
       letter: "mei-tanaka",
     },
@@ -252,7 +273,11 @@ export function hintFor(pipeline: PipelineKey, work: Work, columnId: string): Hi
   const hint = HINTS[pipeline][columnId];
   if (isNewAccount(work) && (columnId !== "met" || !cardsIn(work, columnId).length)) return null;
   if (!hint || (hint.unanswered && work.replySent)) return null;
-  if (hint.letter && letterSent(work, hint.letter)) return null;
+  if (hint.letter && letterState(work, hint.letter) !== "open") return null;
+  if (hint.times) {
+    const times = firstPicked(pipeline).map((slot) => slot.replace(/ \d+ /, " "));
+    return { ...hint, detail: times.join(", ") };
+  }
   if (columnId === "met") {
     const left = DATA.meet.goal.total - progressOf("meet", work).done;
     return left > 0 ? { ...hint, title: `${COUNT_WORDS[left] ?? left} to go` } : null;

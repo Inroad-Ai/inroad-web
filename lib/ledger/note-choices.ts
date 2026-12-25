@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { perPipeline } from "./per-pipeline";
 import type { PipelineKey } from "./types";
+import { changeWork, log } from "./work";
 
 export const NOTE_KINDS = ["answers", "fits", "rest", "weekend"] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
@@ -46,6 +47,23 @@ export const noteKinds = (
     off: "Nothing until Monday",
   },
 ];
+
+/** Turns one kind of notification on or off and writes it down in History. */
+export function setNoteChoice(pipeline: PipelineKey, kind: NoteKind, on: boolean): () => void {
+  const entry = noteKinds(pipeline).find((option) => option.kind === kind);
+  const undoChoice = noteChoices.change(pipeline, (current) => ({ ...current, [kind]: on }));
+  const undoLog = changeWork(pipeline, (work) =>
+    log(
+      work,
+      `You turned ${on ? "on" : "off"} the notice: ${entry?.title ?? kind}`,
+      (on ? entry?.on : entry?.off) ?? "",
+    ),
+  );
+  return () => {
+    undoLog();
+    undoChoice();
+  };
+}
 
 const LAST_WEEK: Record<NoteKind, { emails: number; notices: number }> = {
   answers: { emails: 2, notices: 3 },

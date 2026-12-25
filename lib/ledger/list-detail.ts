@@ -59,7 +59,6 @@ const LAST: Record<string, string> = {
   Written: "The message is ready for you",
   Ready: "The note is ready for you",
   Sent: "You sent it",
-  Replied: "They wrote back",
   Answered: "They wrote back",
   "Call booked": "A call is booked",
   Interview: "An interview is booked",

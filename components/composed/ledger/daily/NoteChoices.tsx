@@ -1,6 +1,7 @@
 "use client";
 
-import { lastWeek, noteChoices, noteKinds } from "@/lib/ledger/note-choices";
+import { lastWeek, noteChoices, noteKinds, setNoteChoice } from "@/lib/ledger/note-choices";
+import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -26,7 +27,10 @@ export function NoteChoices() {
                 on={choices[entry.kind]}
                 label={entry.title}
                 onChange={(on) =>
-                  noteChoices.change(pipeline, (current) => ({ ...current, [entry.kind]: on }))
+                  showToast(
+                    `${entry.title}: ${on ? "on" : "off"}`,
+                    setNoteChoice(pipeline, entry.kind, on),
+                  )
                 }
               />
             </li>

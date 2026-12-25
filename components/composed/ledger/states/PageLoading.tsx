@@ -13,6 +13,8 @@ interface PageLoadingProps {
   shape: LoadingShape;
   /** What is being read right now. Known pages have their own line. */
   text?: string;
+  /** Only the grey shapes, without a line about what is being read. */
+  quiet?: boolean;
 }
 
 const isPage = (shape: LoadingShape): shape is PageKey => shape in PAGE_COPY;
@@ -66,15 +68,17 @@ const DRAWN: Partial<Record<LoadingShape, ReactNode>> = {
   ),
 };
 
-export function PageLoading({ shape, text }: PageLoadingProps) {
+export function PageLoading({ shape, text, quiet = false }: PageLoadingProps) {
   const line = text ?? (isPage(shape) ? PAGE_COPY[shape].loading : "Opening this page");
   return (
     <>
-      <div className="ldl" role="status">
-        <span className="sn" />
-        <b>{line}</b>
-        <span className="mu">You can already use the menu</span>
-      </div>
+      {quiet ? null : (
+        <div className="ldl" role="status">
+          <span className="sn" />
+          <b>{line}</b>
+          <span className="mu">You can already use the menu</span>
+        </div>
+      )}
       {DRAWN[shape] ?? (
         <section className="bxs" aria-hidden="true">
           <BoneRows rows={7} />

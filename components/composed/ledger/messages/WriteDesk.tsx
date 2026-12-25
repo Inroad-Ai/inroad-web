@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
+import { waitingMessages } from "@/lib/ledger/work";
 import type { Message } from "@/lib/ledger/work";
+import { REMINDER } from "@/lib/ledger/work-ids";
 import { firstToRead, nextToRead, queueOf, sayTime, sendMessage } from "@/lib/ledger/work-write";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -25,8 +27,8 @@ interface WriteDeskProps {
 export function WriteDesk({ asked, justSent }: WriteDeskProps) {
   const { pipeline, info } = usePipeline();
   const work = useWork();
-  const queue = queueOf(work);
   const [chosen, setChosen] = useState(asked);
+  const queue = queueOf(work, [asked, chosen]);
   const [sent, setSent] = useState(justSent ? (firstToRead(queue)?.draft.to ?? "") : "");
   const [sentAt, setSentAt] = useState("");
   const current =
@@ -37,7 +39,7 @@ export function WriteDesk({ asked, justSent }: WriteDeskProps) {
     firstToRead(queue);
   if (!current) return <AllRead />;
 
-  const waiting = queue.filter((message) => message.status === "waiting");
+  const waiting = waitingMessages(work);
   const next = nextToRead(queue, current.id);
   const other = next && next.id !== current.id ? next : null;
   const open = (id: string) => {
@@ -45,7 +47,7 @@ export function WriteDesk({ asked, justSent }: WriteDeskProps) {
     setSent("");
   };
   const send = (message: Message, sendAt = "") => {
-    const undo = sendMessage(pipeline, message.id, sendAt);
+    const undo = sendMessage(pipeline, message.id, sendAt, message.draft);
     setChosen(other?.id ?? message.id);
     setSent(message.draft.to);
     setSentAt(sendAt);
@@ -62,6 +64,10 @@ export function WriteDesk({ asked, justSent }: WriteDeskProps) {
   const title = () => {
     if (sent) return `${sentAt ? "Planned" : "Sent"}. The next one is open`;
     if (current.status === "scheduled") return `Goes to ${current.draft.to}: ${current.sendAt}`;
+    if (!place) {
+      const word = current.id.startsWith(REMINDER) ? "reminder" : info.draftWord;
+      return `Ready to read: the ${word} to ${current.draft.to}`;
+    }
     return `Ready to read: ${info.draftWord} ${place} of ${waiting.length}`;
   };
   const text = () => {

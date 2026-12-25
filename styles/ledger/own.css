@@ -28,7 +28,7 @@
   border-color: var(--green-10);
   color: var(--bg);
 }
-.ledger .off {
+.ledger .hidden-file {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -877,4 +877,11 @@
   .ledger .wk0:has(.nop) .akg {
     display: none;
   }
+}
+.ledger .nvi .mnw {
+  margin-left: auto;
+  flex: none;
+}
+.ledger .tb0 h1 .sk {
+  margin: 5px 0;
 }

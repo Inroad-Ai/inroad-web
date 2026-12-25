@@ -77,7 +77,7 @@ export function PrepHead({ call, notes, onPractise, onNotes }: PrepHeadProps) {
         Practise out loud
       </Button>
       <Button look="primary" icon="edit" onClick={onNotes}>
-        {notes.notes ? "Open my notes" : "Take notes for me"}
+        {notes.notes ? "Open my notes" : "Write notes"}
       </Button>
     </section>
   );

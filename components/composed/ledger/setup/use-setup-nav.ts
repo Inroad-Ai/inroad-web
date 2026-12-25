@@ -11,6 +11,7 @@ import type { SetupStep } from "@/lib/ledger/routes";
 import { startPipeline } from "@/lib/ledger/session";
 import { finishLater } from "@/lib/ledger/setup-finish";
 import { isRunning, runs } from "@/lib/ledger/setup-run";
+import { nameFromSignUp } from "@/lib/ledger/setup-sign";
 import type { PipelineKey } from "@/lib/ledger/types";
 
 export const stepHref = (step: "start" | SetupStep, pipeline: PipelineKey | null, state = "") => {
@@ -35,6 +36,7 @@ export function useSetupNav(pipeline: PipelineKey) {
   );
   const goHome = useCallback(() => {
     const running = isRunning(runs.of(pipeline).get(), Date.now());
+    nameFromSignUp();
     startPipeline(pipeline, true);
     startFirstDay(pipeline);
     finishLater(pipeline);

@@ -1,10 +1,13 @@
 "use client";
 
 import { copyText } from "@/lib/ledger/own-files";
+import { itemBehind, namesBehind } from "@/lib/ledger/note-names";
 import type { Notification } from "@/lib/ledger/types";
-import { showToast } from "@/lib/ledger/ui-store";
+import { openPanel, showToast } from "@/lib/ledger/ui-store";
 import { changeWork } from "@/lib/ledger/work";
+import { messageBehind } from "@/lib/ledger/work-links";
 
+import { useOpenMessage } from "../home/use-open-message";
 import { usePipeline } from "../shell/PipelineContext";
 import { useLedgerAction } from "../shell/use-ledger-action";
 import { useWork } from "../shell/use-work";
@@ -16,6 +19,9 @@ export function NoteRow({ note, first }: { note: Notification; first: boolean })
   const { pipeline, data } = usePipeline();
   const work = useWork();
   const act = useLedgerAction();
+  const openMessage = useOpenMessage();
+  const message = messageBehind(pipeline, note.id);
+  const item = work.items.find((entry) => entry.name === itemBehind(pipeline, note.id));
   const copies = note.action.kind === "say";
 
   const setFresh = (fresh: boolean) =>
@@ -35,6 +41,9 @@ export function NoteRow({ note, first }: { note: Notification; first: boolean })
   const open = () => {
     if (note.fresh) setFresh(false);
     if (copies) void copyMessage();
+    else if (message) openMessage(message);
+    else if (namesBehind(pipeline, note.id)) openPanel("names", note.id);
+    else if (item) openPanel("item", String(item.index));
     else act(note.action);
   };
   const remove = () =>

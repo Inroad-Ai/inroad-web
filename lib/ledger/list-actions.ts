@@ -8,7 +8,7 @@ import type { Work } from "./work";
 
 /** The stage words of the list, in the order of the board columns. The map has no stages. */
 const STAGES: Record<PipelineKey, string[]> = {
-  find: ["Written", "Sent", "Replied", "Call booked", "Customer"],
+  find: ["Written", "Sent", "Answered", "Call booked", "Customer"],
   job: ["Ready", "Sent", "Answered", "Interview", "Offer"],
   meet: ["Written", "Sent", "Answered", "Call booked", "Met"],
   map: [],

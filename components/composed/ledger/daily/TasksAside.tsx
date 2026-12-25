@@ -3,12 +3,14 @@
 import { isNewAccount } from "@/lib/ledger/account";
 import { nextRun, settingsStores } from "@/lib/ledger/settings-store";
 import { weekLoad } from "@/lib/ledger/task-days";
-import { autoFor, handOver } from "@/lib/ledger/task-plans";
+import { handOver } from "@/lib/ledger/task-plans";
 import type { TaskPlan } from "@/lib/ledger/task-plans";
 import { autoIsOn, isReminder, switchAuto } from "@/lib/ledger/task-reminders";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { openTasks } from "@/lib/ledger/work";
+import { autosNow } from "@/lib/ledger/work-truth";
+import { takeBack } from "@/lib/ledger/work-write";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { useWork } from "../shell/use-work";
@@ -32,8 +34,8 @@ export function TasksAside({ plan }: { plan: TaskPlan }) {
     <aside>
       <Section title="We do these for you">
         <ul className="wn">
-          {autoFor(pipeline, work).map((task) => {
-            const on = autoIsOn(task.title, plan, settings);
+          {autosNow(pipeline, work).map((task) => {
+            const on = Boolean(task.planned) || autoIsOn(task.title, plan, settings);
             const when = LOOKS.test(task.title)
               ? nextRun(settings).replace(" at ", ", ")
               : task.when;
@@ -54,7 +56,12 @@ export function TasksAside({ plan }: { plan: TaskPlan }) {
                   on={on}
                   label={task.title}
                   onChange={(next) => {
-                    const undo = switchAuto(pipeline, task.title, next);
+                    const undoPlan = task.planned ? takeBack(pipeline, task.planned) : null;
+                    const undoAuto = switchAuto(pipeline, task.title, next);
+                    const undo = () => {
+                      undoAuto();
+                      undoPlan?.();
+                    };
                     if (!next) showToast("Off. We do not do this any more", undo);
                   }}
                 />

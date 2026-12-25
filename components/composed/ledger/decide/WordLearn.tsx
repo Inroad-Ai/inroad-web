@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
+import { changeWordsAndFacts } from "@/lib/ledger/facts-link";
 import { showToast } from "@/lib/ledger/ui-store";
 import { learnFrom, rulesFromLessons } from "@/lib/ledger/words-example";
-import { changeWords } from "@/lib/ledger/words-store";
 import type { Words } from "@/lib/ledger/words-store";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -19,7 +19,7 @@ export function WordLearn({ words }: { words: Words }) {
   const [read, setRead] = useState(false);
   const lessons = read ? learnFrom(email) : [];
   const use = () => {
-    const undo = changeWords(
+    const undo = changeWordsAndFacts(
       pipeline,
       { ...rulesFromLessons(lessons), pasted: words.pasted + 1 },
       "Learnt from an email you pasted",

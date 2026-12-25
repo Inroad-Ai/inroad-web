@@ -1,4 +1,5 @@
-import { readWish } from "./setup-rewrite";
+import { readWish, readWishes } from "./setup-rewrite";
+import type { Rewrite } from "./setup-rewrite";
 import type { Draft, DraftLine } from "./types";
 
 export const TONES = ["As written", "Shorter", "Warmer"] as const;
@@ -29,40 +30,72 @@ export function applyWishes(base: Draft, { tone, added, removed }: Wishes): Draf
 export type WishAnswer =
   { ok: true; wishes: Wishes; subject?: string; said: string } | { ok: false; why: string };
 
-/** Reads what the person typed or said and turns it into one change. */
-export function readRefine(text: string, wishes: Wishes, body: DraftLine[]): WishAnswer {
-  const asked = readWish(text, body);
-  switch (asked.kind) {
-    case "tone":
-      return {
-        ok: true,
-        wishes: { ...wishes, tone: asked.tone || "As written" },
-        said: `It is ${asked.tone ? asked.tone.toLowerCase() : "as we wrote it"} now.`,
+/** One wish after another, each on top of the one before. */
+function fold(found: Rewrite[], start: Wishes, body: DraftLine[]) {
+  const said: string[] = [];
+  const missed: string[] = [];
+  let wishes = start;
+  let subject: string | undefined;
+  let toned = false;
+  for (const asked of found) {
+    if (asked.kind === "tone" && !toned) {
+      toned = true;
+      wishes = { ...wishes, tone: asked.tone || "As written" };
+      said.push(`It is ${asked.tone ? asked.tone.toLowerCase() : "as we wrote it"} now.`);
+    } else if (asked.kind === "add") {
+      if ([...body.map((line) => line.text), ...wishes.added].includes(asked.line)) {
+        missed.push("That line is in the text already.");
+      } else {
+        wishes = { ...wishes, added: [...wishes.added, asked.line] };
+        said.push("Added one line.");
+      }
+    } else if (asked.kind === "remove") {
+      const { lines } = asked;
+      wishes = {
+        ...wishes,
+        added: wishes.added.filter((line) => !lines.includes(line)),
+        removed: [...wishes.removed, ...lines],
       };
-    case "add":
-      if (body.some((line) => line.text === asked.line))
-        return { ok: false, why: "That line is in the text already." };
-      return {
-        ok: true,
-        wishes: { ...wishes, added: [...wishes.added, asked.line] },
-        said: "Added one line.",
-      };
-    case "remove":
-      return {
-        ok: true,
-        wishes: {
-          ...wishes,
-          added: wishes.added.filter((line) => !asked.lines.includes(line)),
-          removed: [...wishes.removed, ...asked.lines],
-        },
-        said:
-          asked.lines.length === 1 ? "Took one line out." : `Took ${asked.lines.length} lines out.`,
-      };
-    case "subject":
-      return { ok: true, wishes, subject: asked.subject, said: "The subject is new." };
-    default:
-      return { ok: false, why: asked.why };
+      said.push(lines.length === 1 ? "Took one line out." : `Took ${lines.length} lines out.`);
+    } else if (asked.kind === "subject") {
+      subject = asked.subject;
+      said.push("The subject is new.");
+    } else if (asked.kind === "unknown") {
+      missed.push(
+        found.length > 1
+          ? "One part of it we did not understand, so that part is not done."
+          : asked.why,
+      );
+    }
   }
+  return { wishes, subject, said, missed };
+}
+
+/** "shorter and bolder" reads as one wish. The words after the first one must not get lost. */
+function leftOver(text: string, found: Rewrite[], body: DraftLine[]): string[] {
+  const [first] = found;
+  if (found.length !== 1 || first?.kind !== "tone") return [];
+  return text
+    .split(/\s*(?:[,;.]|\band\b|\bbut\b|\bthen\b)\s*/i)
+    .slice(1)
+    .filter((part) => {
+      const read = part && readWish(part, body);
+      return read && !(read.kind === "tone" && read.tone === first.tone);
+    });
+}
+
+/** Reads what the person typed or said. Every part is done, or we say which one is not. */
+export function readRefine(text: string, wishes: Wishes, body: DraftLine[]): WishAnswer {
+  const found = readWishes(text, body);
+  const read = fold(found, wishes, body);
+  if (!read.said.length) return { ok: false, why: read.missed[0] ?? "Nothing changed." };
+  const rest = leftOver(text, found, body).map((part) => `Not done: “${part}”.`);
+  return {
+    ok: true,
+    wishes: read.wishes,
+    subject: read.subject,
+    said: [...read.said, ...read.missed, ...rest].join(" "),
+  };
 }
 
 const wordsOf = (text: string) =>

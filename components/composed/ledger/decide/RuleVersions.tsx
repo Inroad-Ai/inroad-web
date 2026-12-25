@@ -1,5 +1,6 @@
 "use client";
 
+import { matchNever } from "@/lib/ledger/facts-link";
 import { applyRules, rulesStores } from "@/lib/ledger/rules-store";
 import type { RulesVersion } from "@/lib/ledger/rules-store";
 import { showToast } from "@/lib/ledger/ui-store";
@@ -17,11 +18,14 @@ export function RuleVersions() {
   const { pipeline } = usePipeline();
   const { items } = useWork();
   const { versions } = useStore(rulesStores.of(pipeline));
-  const again = (version: RulesVersion) =>
-    showToast(
-      `Rules from ${version.when} are back in use`,
-      applyRules(pipeline, version.rules, items, clockNow()),
-    );
+  const again = (version: RulesVersion) => {
+    const undoRules = applyRules(pipeline, version.rules, items, clockNow());
+    const undoFacts = matchNever(pipeline);
+    showToast(`Rules from ${version.when} are back in use`, () => {
+      undoFacts();
+      undoRules();
+    });
+  };
   return (
     <Section title="Your rules over time">
       <ul className="ny2 pl0">
