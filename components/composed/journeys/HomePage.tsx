@@ -67,7 +67,7 @@ function AddGoalCard() {
   const router = useRouter();
   return (
     <GoalForm
-      title="Add your goal"
+      title="Add a pipeline"
       intro="One sentence is enough. You can change it later."
       // Drops ?goal=new so the card closes. The person stays on Home.
       onAdded={() => router.replace("/overview")}
@@ -225,7 +225,7 @@ function HomeBody() {
   if (goalsLoaded && !active && params.get("goal") !== "new") {
     return (
       <div>
-        <PageTitle title="What next?" sub="Add a goal and we set up a workspace for it." />
+        <PageTitle title="What next?" sub="Add a pipeline and we set up a workspace for it." />
         <AddGoalCard />
       </div>
     );
@@ -261,7 +261,7 @@ function HomeBody() {
 
       <PageTitle
         title={founder ? cfg.homeTitle : "Today"}
-        sub={active ? cfg.homeSub(active.text) : "Add a goal to get started."}
+        sub={active ? cfg.homeSub(active.text) : "Add a pipeline to get started."}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

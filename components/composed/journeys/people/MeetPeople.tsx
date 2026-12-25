@@ -225,7 +225,7 @@ export function MeetPersonDetail({ id }: { id: string }) {
           </Button>
         }
       >
-        They may have been removed from this goal.
+        They may have been removed from this pipeline.
       </EmptyBlock>
     );
   }

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { hasProductNav, navFor, type NavItem } from "@/lib/journeys/config";
+import { hasProductNav, navFor } from "@/lib/journeys/config";
 import { rememberJourney, useLastJourney } from "@/lib/journeys/last-journey";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import { useSignOut } from "@/hooks/useSignOut";
@@ -20,40 +20,43 @@ import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
 import { ProductMenu } from "./ProductMenu";
-import { Av, Ic } from "@/components/ui/kit";
+import { SideNav } from "./SideNav";
+import { Avatar } from "@/components/ui/Avatar";
+import { Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
+import { PageHeaderSlot } from "@/components/ui/PageHeader";
 
+/** Longer prefixes first: the first match names the page when no menu item does. */
 const TITLES: [string, string][] = [
-  ["/overview", "Home"],
-  ["/research", "Discover"],
-  ["/opportunities", "Discover"],
-  ["/explore", "Discover"],
-  ["/saved", "Saved"],
   ["/product/new", "Add a product"],
   ["/product", "Your product"],
-  ["/contacts", "People"],
-  ["/people", "People"],
-  ["/companies/pipeline", "Stages"],
+  ["/companies/pipeline", "Applications"],
   ["/companies", "Companies"],
+  ["/overview", "Home"],
+  ["/research", "Discover"],
+  ["/explore", "Discover"],
+  ["/goal", "Discover"],
+  ["/saved", "Saved"],
+  ["/contacts", "People"],
   ["/messages", "Messages"],
+  ["/applications", "Applications"],
+  ["/resume", "Your resume"],
+  ["/skills", "What jobs ask for"],
+  ["/live", "Live work"],
+  ["/reports", "Reports"],
+  ["/rules", "How we choose"],
   ["/projects", "Projects"],
-  ["/profile", "Profile"],
-  ["/coach", "Coach"],
+  ["/profile", "What InRoad knows"],
   ["/settings", "Settings"],
   ["/integrations", "Connections"],
   ["/notifications", "Notifications"],
 ];
 
-/** Founders name the header after their own areas, so Companies reads as Customers. */
-function titleFor(path: string, founderNav: NavItem[] | null): string {
-  const fromNav = path.startsWith("/product")
-    ? undefined
-    : founderNav?.find((item) => item.match(path))?.label;
-  return fromNav ?? TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "";
-}
 export function DashboardShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const query = useSearchParams();
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const palette = useCommandPalette();
   const { signOut, signingOut } = useSignOut();
   const [navOpen, setNavOpen] = useState(false);
@@ -68,20 +71,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     if (goalsLoaded && activeJourney) rememberJourney(activeJourney);
   }, [goalsLoaded, activeJourney]);
   const unread = useUnreadNotifications();
-  const initials = fullName
-    ? fullName
-        .split(" ")
-        .map((part) => part[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase()
-    : "";
+  const current = nav
+    ?.flatMap((group) => group.items)
+    .find((item) => !item.action && item.match(path, query));
+  const title =
+    path === "/product/new"
+      ? "Add a product"
+      : (current?.label ?? TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "");
+  const closeNav = () => setNavOpen(false);
 
   return (
     <ResearchRunsProvider>
       <WriteProvider>
         <AskProvider>
-          <div className="dash ui-quiet">
+          <div className="dash">
             <div className="shell">
               {navOpen ? (
                 <button
@@ -92,57 +95,47 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 />
               ) : null}
               <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
-                <Link href="/overview" className="brand" aria-label="Inroad home">
+                <Link href="/overview" className="brand" aria-label="InRoad home">
                   <Logo />
                 </Link>
-                <GoalSwitcher onNavigate={() => setNavOpen(false)} />
                 <button
                   type="button"
-                  className="ni"
-                  style={{ marginBottom: 6, color: "rgb(var(--color-ink-faint))" }}
+                  className="quick"
                   onClick={() => {
-                    setNavOpen(false);
+                    closeNav();
                     palette.openPalette();
                   }}
                 >
-                  <Ic n="search" size="s" />
-                  Search
-                  <span className="kbd" style={{ marginLeft: "auto" }}>
-                    Ctrl K
-                  </span>
+                  <Ic n="zap" size="s" />
+                  Quick actions
+                  <span className="kbd">Ctrl K</span>
                 </button>
+                <GoalSwitcher onNavigate={closeNav} />
                 <nav>
-                  {!nav ? (
+                  {nav ? (
+                    <SideNav
+                      groups={nav}
+                      path={path}
+                      query={query}
+                      unread={unread}
+                      onNavigate={closeNav}
+                    />
+                  ) : (
                     <div className="ni-wait" aria-hidden>
                       {[0, 1, 2, 3].map((row) => (
                         <span key={row} />
                       ))}
                     </div>
-                  ) : null}
-                  {(nav ? [nav.main, nav.you] : []).map((items, group) => (
-                    <div key={group}>
-                      <div style={{ height: 6 }} />
-                      {items.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          className={`ni ${item.match(path) ? "on" : ""}`}
-                          aria-current={item.match(path) ? "page" : undefined}
-                          onClick={() => setNavOpen(false)}
-                        >
-                          <Ic n={item.icon} size="s" />
-                          {item.label}
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
+                  )}
                 </nav>
                 <div className="me">
-                  <Av i={initials} c={2} size="xs" />
-                  <Link href="/profile" className="sm m">
+                  <Avatar name={fullName || "You"} size="sm" />
+                  <Link href="/profile" className="sm m" onClick={closeNav}>
                     {fullName || "Your profile"}
                   </Link>
-                  <span className="sp" />
+                  <Link href="/settings" aria-label="Settings" className="iconb" onClick={closeNav}>
+                    <Ic n="sliders" />
+                  </Link>
                   <button
                     type="button"
                     className="xs faint"
@@ -166,23 +159,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     <MenuIcon className="h-[18px] w-[18px]" />
                   </button>
                   <div className="crumb">
-                    <b>{titleFor(path, productNav && nav ? nav.main : null)}</b>
+                    {current ? <Ic n={current.icon} size="s" /> : null}
+                    <b>{title}</b>
                   </div>
+                  <div ref={setSlot} className="page-slot" />
                   <span className="sp" />
                   {productNav ? <ProductMenu /> : null}
                   {FEATURES.askInroad ? <AskButton /> : null}
-                  <Link
-                    href="/notifications"
-                    className="iconb"
-                    aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-                  >
-                    <Ic n="bell" />
-                    {unread > 0 ? <span className="bd">{unread > 99 ? "99+" : unread}</span> : null}
-                  </Link>
                 </header>
                 <main id="main-content" className="content">
                   <ReadinessNotice />
-                  {children}
+                  <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
                 </main>
               </div>
             </div>

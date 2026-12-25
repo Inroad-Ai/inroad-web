@@ -28,7 +28,7 @@ const SKELETON_SECTIONS = 3;
 
 const TABS = [
   { id: "general", label: "General" },
-  { id: "goals", label: "Goals" },
+  { id: "goals", label: "Pipelines" },
   { id: "notifications", label: "Notifications" },
   { id: "connections", label: "Connections" },
   { id: "outreach", label: "Outreach" },
@@ -117,7 +117,7 @@ export function SettingsPanel() {
         {tab === "goals" ? (
           <DashboardPanel
             id="goals"
-            title="Your goals"
+            title="Your pipelines"
             description="Up to three at a time. Switch between them from the top of the sidebar."
           >
             <GoalsSection />
@@ -143,7 +143,7 @@ export function SettingsPanel() {
             <DashboardPanel
               id="daily-review"
               title="Daily review"
-              description="Once a day, Inroad works through your goals: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Drafts appear in Ask Inroad and Review. Follow-ups wait for you; first messages follow your sending mode, under Outreach."
+              description="Once a day, Inroad works through your pipelines: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Drafts appear in Ask InRoad and Review. Follow-ups wait for you; first messages follow your sending mode, under Outreach."
             >
               <DailyReviewToggle />
             </DashboardPanel>

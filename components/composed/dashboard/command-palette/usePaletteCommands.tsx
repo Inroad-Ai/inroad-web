@@ -7,7 +7,7 @@ import { Ic } from "@/components/ui/kit";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { FEATURES } from "@/lib/features";
-import { navFor } from "@/lib/journeys/config";
+import { navFor, SETTINGS_ITEM } from "@/lib/journeys/config";
 import { useGoals } from "@/lib/workspace/goals";
 
 import type { PaletteCommand } from "./palette.types";
@@ -20,8 +20,10 @@ export function usePaletteCommands(): PaletteCommand[] {
   const { show } = useAsk();
 
   return useMemo(() => {
-    const { main, you } = navFor(journey);
-    const pages: PaletteCommand[] = [...main, ...you].map(({ href, label, icon }) => ({
+    const areas = navFor(journey)
+      .flatMap((group) => group.items)
+      .filter((item) => !item.action);
+    const pages: PaletteCommand[] = [...areas, SETTINGS_ITEM].map(({ href, label, icon }) => ({
       id: `go:${href}`,
       group: "Go to",
       label,
@@ -34,7 +36,7 @@ export function usePaletteCommands(): PaletteCommand[] {
           {
             id: "action:ask",
             group: "Actions" as const,
-            label: "Ask Inroad",
+            label: "Ask InRoad",
             hint: "Ctrl J",
             icon: <Ic n="spark" size="s" />,
             run: () => show(),

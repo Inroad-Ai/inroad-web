@@ -187,7 +187,7 @@ describe("the name of a goal's path", () => {
   });
 
   it("is the journey's own name otherwise", () => {
-    expect(pathName(goal("g", "Backend roles"))).toBe("Job seeker");
+    expect(pathName(goal("g", "Backend roles"))).toBe("Find a job");
     expect(pathName(goal("g", "x", { journey: "general", intent: { what: "x" } }))).toBe(
       "Something else",
     );

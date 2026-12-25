@@ -2,7 +2,7 @@ import type { ProvenanceKind } from "@/components/ui/Provenance";
 
 import type { AskAnswer, AskBlock, AskItem, AskToolStep } from "./types";
 
-/** One live event from Ask Inroad's stream (inroad-agents via /api/ask). */
+/** One live event from Ask InRoad's stream (inroad-agents via /api/ask). */
 export type AskEvent = { type: string; seq?: number } & Record<string, unknown>;
 
 export interface LiveAnswer {
@@ -191,7 +191,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   llm_rate_limited: "The AI model is at its usage limit right now. Try again in a little while.",
   llm_user_key_rejected:
     "Your own AI key was rejected. Update it in Settings, under Integrations, then ask again.",
-  llm_not_configured: "No AI model is set up for Ask Inroad yet.",
+  llm_not_configured: "No AI model is set up for Ask InRoad yet.",
   thread_busy: "Still finishing your last message. Send this again in a moment.",
 };
 

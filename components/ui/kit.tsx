@@ -29,15 +29,3 @@ export function Status({
     </span>
   );
 }
-
-export function Av({
-  i,
-  c = 1,
-  size = "",
-}: {
-  i: string;
-  c?: number;
-  size?: "" | "lg" | "xl" | "xs";
-}) {
-  return <span className={`av ${size} c${c}`}>{i}</span>;
-}

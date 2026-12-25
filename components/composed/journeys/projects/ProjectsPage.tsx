@@ -125,7 +125,7 @@ function ProjectsBody() {
       {rows.length === 0 ? (
         <EmptyBlock title={projects.length === 0 ? "No projects yet" : "No projects match"}>
           {projects.length === 0
-            ? "Describe an outcome above, or ask in Ask Inroad. Larger requests become projects."
+            ? "Describe an outcome above, or ask in Ask InRoad. Larger requests become projects."
             : "Clear the search or pick another filter."}
         </EmptyBlock>
       ) : (

@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+
+import { useAsk } from "@/components/composed/ask/AskProvider";
+import { Ic } from "@/components/ui/kit";
+import type { NavGroup } from "@/lib/journeys/config";
+
+/** The grouped menu in the side rail. */
+export function SideNav({
+  groups,
+  path,
+  query,
+  unread,
+  onNavigate,
+}: {
+  groups: NavGroup[];
+  path: string;
+  query: URLSearchParams;
+  unread: number;
+  onNavigate: () => void;
+}) {
+  const { show } = useAsk();
+
+  return (
+    <>
+      {groups.map((group, index) => (
+        <div key={group.title ?? index}>
+          {group.title ? <p className="gl">{group.title}</p> : null}
+          {group.items.map((item) => {
+            if (item.action === "ask") {
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="ni"
+                  onClick={() => {
+                    onNavigate();
+                    show();
+                  }}
+                >
+                  <Ic n={item.icon} size="s" />
+                  {item.label}
+                </button>
+              );
+            }
+            const on = item.match(path, query);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={on ? "ni on" : "ni"}
+                aria-current={on ? "page" : undefined}
+                onClick={onNavigate}
+              >
+                <Ic n={item.icon} size="s" />
+                {item.label}
+                {item.href === "/notifications" && unread > 0 ? (
+                  <span className="n red">
+                    {unread > 99 ? "99+" : unread}
+                    <span className="sr-only"> unread</span>
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+}

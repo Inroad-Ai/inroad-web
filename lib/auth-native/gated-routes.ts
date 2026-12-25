@@ -15,4 +15,8 @@ export const GATED_PREFIXES = [
   "/settings",
   "/integrations",
   "/notifications",
+  "/applications",
+  "/resume",
+  "/skills",
+  "/goal",
 ] as const;

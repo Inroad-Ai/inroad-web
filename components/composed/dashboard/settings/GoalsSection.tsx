@@ -76,7 +76,7 @@ function GoalRow({
         <div className="min-w-0 flex-1">
           {editing ? (
             <Input
-              aria-label="Goal"
+              aria-label="Pipeline"
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -113,8 +113,8 @@ function GoalRow({
       {confirming ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink">
-            Delete this goal for good? The people, companies and messages it found go with it. Mark
-            it done instead to keep them.
+            Delete this pipeline for good? The people, companies and messages it found go with it.
+            Mark it done instead to keep them.
           </span>
           <Button
             size="xs"
@@ -223,12 +223,14 @@ export function GoalsSection() {
   return (
     <div>
       <p className="text-sm text-ink-muted">
-        {activeGoals(goals).length} of {MAX_ACTIVE_GOALS} active. Pausing or finishing a goal frees
-        a slot. Your profile and everything you saved are shared by all goals. Drag to reorder: the
-        top goal gets the most of the daily work.
+        {activeGoals(goals).length} of {MAX_ACTIVE_GOALS} active. Pausing or finishing a pipeline
+        frees a slot. Your profile and everything you saved are shared by all pipelines. Drag to
+        reorder: the top goal gets the most of the daily work.
       </p>
       {goals.length === 0 ? (
-        <p className="mt-4 text-sm text-ink">No goals yet. Add one to get a workspace for it.</p>
+        <p className="mt-4 text-sm text-ink">
+          No pipelines yet. Add one to get a workspace for it.
+        </p>
       ) : (
         <ul className="mt-4 divide-y divide-line rounded-md border border-line bg-surface">
           {goals.map((g, i) => (
@@ -250,8 +252,8 @@ export function GoalsSection() {
       <div className="mt-4">
         {adding ? (
           <GoalForm
-            title="New goal"
-            intro="One sentence. We suggest a path, and you stay on this page."
+            title="New pipeline"
+            intro="One sentence. We suggest a pipeline, and you stay on this page."
             onAdded={() => setAdding(false)}
             onCancel={() => setAdding(false)}
           />
@@ -259,7 +261,7 @@ export function GoalsSection() {
           <div className="flex flex-wrap items-center gap-3">
             {full ? null : (
               <Button size="sm" onClick={() => setAdding(true)}>
-                New goal
+                New pipeline
               </Button>
             )}
             {full ? <span className="text-xs text-ink-muted">{LIMIT_MESSAGE}</span> : null}

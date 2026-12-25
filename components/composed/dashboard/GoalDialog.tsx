@@ -45,10 +45,10 @@ export function GoalDialog({
 
   const where = next
     ? `You will go to \u201c${next.text}\u201d.`
-    : "You will have no active goal, and can add a new one right after.";
+    : "You will have no active pipeline, and can add a new one right after.";
 
   return (
-    <Modal open onClose={onClose} title="This goal">
+    <Modal open onClose={onClose} title="This pipeline">
       <p className="text-sm text-ink-muted">{pathName(goal)}</p>
 
       <form
@@ -93,8 +93,8 @@ export function GoalDialog({
         {confirming === "delete" ? (
           <div className="grid gap-3">
             <p className="text-sm text-ink">
-              Delete this goal for good? The people, messages and searches it found are deleted with
-              it. This cannot be undone. {where}
+              Delete this pipeline for good? The people, messages and searches it found are deleted
+              with it. This cannot be undone. {where}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -112,7 +112,7 @@ export function GoalDialog({
         ) : (
           <div className="grid gap-3">
             {onlyOne ? (
-              <p className="text-sm text-ink-muted">This is your only active goal. {where}</p>
+              <p className="text-sm text-ink-muted">This is your only active pipeline. {where}</p>
             ) : null}
             <div className="flex flex-wrap gap-2">
               {statusOf(goal) === "active" ? (
@@ -135,7 +135,7 @@ export function GoalDialog({
               </Button>
             </div>
             <p className="text-xs text-ink-muted">
-              Mark done keeps everything the goal found. Delete removes it.
+              Mark done keeps everything the pipeline found. Delete removes it.
             </p>
           </div>
         )}

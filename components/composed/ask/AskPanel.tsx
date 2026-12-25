@@ -556,7 +556,7 @@ export function AskPanel({
   const starters = ASK_STARTERS[journey];
 
   return (
-    <Drawer open={open} onClose={onClose} label="Ask Inroad" side="right" wide>
+    <Drawer open={open} onClose={onClose} label="Ask InRoad" side="right" wide>
       <div className="flex h-full min-h-0">
         <aside
           className={`${railOpen ? "flex" : "hidden"} w-56 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex`}
@@ -609,7 +609,7 @@ export function AskPanel({
             >
               <Ic n="history" />
             </button>
-            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask Inroad</h2>
+            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask InRoad</h2>
             <span className="hidden truncate text-xs text-ink-muted sm:inline">
               Answers use what is in your workspace.
             </span>
@@ -628,7 +628,9 @@ export function AskPanel({
               <div className="mx-auto flex h-full max-w-xl flex-col justify-center pb-10">
                 <h3 className="font-display text-title text-ink">How can I help today?</h3>
                 <p className="mt-2 text-sm text-ink-muted">
-                  {goal ? `Your goal: ${goal}` : "Add a goal on Home and answers get sharper."}
+                  {goal
+                    ? `Your pipeline: ${goal}`
+                    : "Add a pipeline on Home and answers get sharper."}
                 </p>
                 <div className="mt-6">
                   <Chips items={starters} onPick={(q) => ask(q)} />
@@ -726,7 +728,7 @@ export function AskPanel({
                   aria-label="Your question"
                   rows={1}
                   value={draft}
-                  placeholder="Ask about your goal"
+                  placeholder="Ask about your pipeline"
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {

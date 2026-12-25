@@ -85,30 +85,54 @@ svg.i.l {
   vertical-align: baseline;
 }
 .dash .side {
-  padding: 18px 12px 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgb(var(--color-line) / 0.7);
+  border-right: 1px solid rgb(var(--color-line));
 }
 .dash .brand {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 4px 10px 18px;
+  padding: 2px 4px 12px;
   color: rgb(var(--color-ink));
 }
+.dash .quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 36px;
+  width: 100%;
+  padding: 0 12px;
+  margin-bottom: 10px;
+  border: 1px solid rgb(var(--color-line-strong));
+  border-radius: 10px;
+  background: rgb(var(--color-surface));
+}
+.dash .quick:hover {
+  border-color: rgb(var(--color-accent-line));
+}
+.dash .quick .kbd {
+  margin-left: auto;
+}
 .dash .ni {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   height: 32px;
+  width: 100%;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 9px;
   color: rgb(var(--color-ink-muted));
   font: 500 14px/1 var(--font-body);
 }
+.dash .ni:hover {
+  background: rgb(var(--color-selected));
+}
 .dash .ni svg {
-  opacity: 0.85;
+  color: rgb(var(--color-ink-faint));
 }
 .dash .ni-wait {
   display: flex;
@@ -123,8 +147,40 @@ svg.i.l {
   background: rgb(var(--color-ink) / 0.05);
 }
 .dash .ni.on {
-  background: rgb(var(--color-ink) / 0.07);
+  background: rgb(var(--color-surface));
+  box-shadow:
+    0 0 0 1px rgb(var(--color-line-strong)),
+    var(--shadow-sm);
   color: rgb(var(--color-ink));
+  font-weight: 600;
+}
+.dash .ni.on svg {
+  color: rgb(var(--color-accent));
+}
+.dash .ni.on::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: rgb(var(--color-accent));
+}
+.dash .gl {
+  margin: 12px 10px 4px;
+  font-size: 12.5px;
+  color: rgb(var(--color-ink-faint));
+}
+.dash .ni .n.red {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--color-muted-rose));
+  color: rgb(var(--color-on-ink));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
 }
 .dash .me {
   margin-top: auto;
@@ -146,20 +202,35 @@ svg.i.l {
   white-space: nowrap;
 }
 .dash .top {
-  height: 52px;
-  flex: none;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 28px 0 40px;
+  gap: 8px;
+  height: var(--size-topbar);
+  flex: none;
+  padding: 0 24px 0 28px;
+  border-bottom: 1px solid rgb(var(--color-line));
+  background: rgb(var(--color-surface));
   position: sticky;
   top: 0;
-  z-index: 10;
-  background: rgb(var(--color-paper));
+  z-index: 20;
 }
 .dash .crumb {
-  font-size: 13.5px;
-  color: rgb(var(--color-ink-faint));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: rgb(var(--color-accent));
+}
+.dash .page-slot {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.dash .page-slot:empty {
+  display: none;
+}
+.dash .top:has(.page-slot:not(:empty)) :is(.crumb, .sp) {
+  display: none;
 }
 .dash .crumb b {
   color: rgb(var(--color-ink));
@@ -173,19 +244,6 @@ svg.i.l {
   place-items: center;
   color: rgb(var(--color-ink-muted));
   position: relative;
-}
-.dash .iconb .bd {
-  position: absolute;
-  top: 3px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  background: rgb(var(--color-accent));
-  color: rgb(var(--color-on-ink));
-  font: 700 10px/16px var(--font-body);
-  text-align: center;
-  padding: 0 4px;
 }
 .dash .tag {
   display: inline-flex;
@@ -245,49 +303,6 @@ svg.i.l {
   background: rgb(var(--color-surface-raised));
   color: rgb(var(--color-ink-muted));
 }
-.dash .av {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font: 700 11px/1 var(--font-body);
-  color: rgb(var(--color-chalk));
-  flex: none;
-}
-.dash .av.lg {
-  width: 44px;
-  height: 44px;
-  font-size: 15px;
-}
-.dash .av.xl {
-  width: 64px;
-  height: 64px;
-  font-size: 21px;
-}
-.dash .av.xs {
-  width: 20px;
-  height: 20px;
-  font-size: 9px;
-}
-.dash .c1 {
-  background: rgb(var(--color-monogram-1));
-}
-.dash .c2 {
-  background: rgb(var(--color-monogram-2));
-}
-.dash .c3 {
-  background: rgb(var(--color-monogram-3));
-}
-.dash .c4 {
-  background: rgb(var(--color-monogram-4));
-}
-.dash .c5 {
-  background: rgb(var(--color-monogram-5));
-}
-.dash .c6 {
-  background: rgb(var(--color-monogram-6));
-}
 .dash .list > * {
   display: flex;
   align-items: center;
@@ -327,10 +342,15 @@ svg.i.l {
   position: sticky;
   top: 0;
   align-self: flex-start;
-  width: 236px;
+  width: var(--size-rail);
   height: 100vh;
   flex: none;
   overflow-y: auto;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--color-accent-subtle) / 0.6) 0,
+    rgb(var(--color-side)) 240px
+  );
 }
 .dash .main {
   display: flex;
@@ -340,7 +360,7 @@ svg.i.l {
 }
 .dash .content {
   flex: 1;
-  padding: 28px 56px 72px;
+  padding: 26px max(32px, calc((100% - var(--size-page)) / 2)) 40px;
 }
 
 :where(.dash) a {
@@ -358,7 +378,7 @@ svg.i.l {
     z-index: 50;
     transform: translateX(-100%);
     transition: transform 0.2s;
-    background: rgb(var(--color-paper));
+    background-color: rgb(var(--color-side));
   }
   .dash .side.open {
     transform: none;

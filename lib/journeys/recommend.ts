@@ -62,7 +62,7 @@ export function useJourneyRecommendation(
           );
           if (stop) return;
           setState(
-            found.clear && found.journey
+            found.clear && found.journey && found.journey !== "general"
               ? {
                   status: "ready",
                   journey: found.journey,
@@ -70,7 +70,13 @@ export function useJourneyRecommendation(
                   label: found.label,
                   details: found.details,
                 }
-              : { status: "unclear", reason: found.reason },
+              : {
+                  status: "unclear",
+                  reason:
+                    found.journey === "general"
+                      ? "That does not match one of the four pipelines."
+                      : found.reason,
+                },
           );
         } catch {
           if (!stop) setState({ status: "unavailable" });

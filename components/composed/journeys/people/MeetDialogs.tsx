@@ -79,7 +79,7 @@ export function RefineDialog({
     <Modal open onClose={onClose} title="Refine your search">
       <p className="text-sm text-ink-muted">
         {options.length
-          ? "Each idea keeps your goal and changes one thing about it."
+          ? "Each idea keeps your pipeline and changes one thing about it."
           : "Ideas appear after a search finishes."}
       </p>
       {options.length ? (

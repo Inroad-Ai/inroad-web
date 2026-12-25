@@ -5,182 +5,124 @@ export interface NavItem {
   label: string;
   href: string;
   icon: string;
-  match: (path: string) => boolean;
+  match: (path: string, query?: URLSearchParams) => boolean;
+  action?: "ask";
+}
+
+export interface NavGroup {
+  title?: string;
+  items: NavItem[];
 }
 
 export interface JourneyConfig {
   key: JourneyKey;
   label: string;
-  discoverHref: string;
-  peopleHref: string;
+  icon: string;
   homeTitle: string;
   homeSub: (goal: string) => string;
-  /** Labels for the Companies and People areas. */
-  companiesLabel: string;
-  peopleLabel: string;
 }
+
+const config = (
+  key: JourneyKey,
+  label: string,
+  icon: string,
+  homeTitle: string,
+): JourneyConfig => ({ key, label, icon, homeTitle, homeSub: (goal) => goal });
 
 export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
-  job_seeker: {
-    key: "job_seeker",
-    label: "Find a job",
-    discoverHref: "/research",
-    peopleHref: "/contacts",
-    homeTitle: "Three things for your goal",
-    homeSub: (g) => g,
-    companiesLabel: "Companies",
-    peopleLabel: "People",
-  },
-  founder: {
-    key: "founder",
-    label: "Find customers",
-    discoverHref: "/research?view=market",
-    peopleHref: "/contacts?tab=founders",
-    homeTitle: "Your customer discovery this week",
-    homeSub: (g) => g,
-    companiesLabel: "Companies",
-    peopleLabel: "People",
-  },
-  explore: {
-    key: "explore",
-    label: "Explore",
-    discoverHref: "/explore",
-    peopleHref: "/explore/people",
-    homeTitle: "What is new in your industries",
-    homeSub: (g) => g,
-    companiesLabel: "Companies",
-    peopleLabel: "People",
-  },
-  meet_people: {
-    key: "meet_people",
-    label: "Meet people",
-    discoverHref: "/contacts",
-    peopleHref: "/contacts",
-    homeTitle: "People worth meeting",
-    homeSub: (g) => g,
-    companiesLabel: "Companies",
-    peopleLabel: "People",
-  },
-  general: {
-    key: "general",
-    label: "Something else",
-    discoverHref: "/goal",
-    peopleHref: "/goal",
-    homeTitle: "What we are finding for you",
-    homeSub: (g) => g,
-    companiesLabel: "Companies",
-    peopleLabel: "People",
-  },
+  founder: config("founder", "Find customers", "building", "Your customer discovery this week"),
+  job_seeker: config("job_seeker", "Find a job", "briefcase", "Three things for today"),
+  meet_people: config("meet_people", "Meet people", "users", "People worth meeting"),
+  explore: config("explore", "Explore the market", "compass", "What is new in your industries"),
+  general: config("general", "Something else", "spark", "What we are finding for you"),
 };
 
-/** Competitors and investors live under /companies but belong to Discover. */
-const isCompetitors = (p: string) =>
-  p.startsWith("/companies/competitors") || p.startsWith("/companies/investors");
+const under =
+  (...prefixes: string[]) =>
+  (path: string) =>
+    prefixes.some((prefix) => path.startsWith(prefix));
 
-/** Founders work per product: Discover holds the research, Leads the list. */
-function founderMain(): NavItem[] {
-  return [
-    { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
-    {
-      label: "Discover",
-      href: "/research",
-      icon: "compass",
-      match: (p) => p.startsWith("/research") || isCompetitors(p),
-    },
-    {
-      label: "Leads",
-      href: "/companies",
-      icon: "target",
-      match: (p) => p.startsWith("/companies") && !isCompetitors(p),
-    },
-    {
-      label: "People",
-      href: "/contacts",
-      icon: "users",
-      match: (p) => p.startsWith("/contacts") || p.startsWith("/people"),
-    },
-    { label: "Messages", href: "/messages", icon: "mail", match: (p) => p.startsWith("/messages") },
-    {
-      label: "Your product",
-      href: "/product",
-      icon: "layers",
-      match: (p) => p.startsWith("/product"),
-    },
-  ];
-}
+const item = (
+  label: string,
+  href: string,
+  icon: string,
+  match: NavItem["match"] = under(href),
+): NavItem => ({ label, href, icon, match });
 
-/** The founder journey has its own areas; every other journey shares one layout. */
+/** Competitors and investors live under /companies but have their own menu entries. */
+const isMarket = under("/companies/competitors", "/companies/investors");
+const isInTouch = (path: string, query?: URLSearchParams) =>
+  path.startsWith("/contacts") && query?.get("status") === "in_touch";
+
+const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
+  founder: [
+    item("Companies", "/companies", "building", (p) => p.startsWith("/companies") && !isMarket(p)),
+    item("Emails", "/messages", "mail"),
+    item("People", "/contacts", "users"),
+    item("Your product", "/product", "layers"),
+    item("Competitors", "/companies/competitors", "target"),
+    item("Investors", "/companies/investors", "dollar"),
+  ],
+  job_seeker: [
+    item(
+      "Jobs",
+      "/companies",
+      "briefcase",
+      (p) => p.startsWith("/companies") && !p.startsWith("/companies/pipeline"),
+    ),
+    item("Notes", "/messages", "mail"),
+    item("Applications", "/applications", "kanban", under("/applications", "/companies/pipeline")),
+    item("Your resume", "/resume", "file"),
+    item("What jobs ask for", "/skills", "trend"),
+    item("People", "/contacts", "users"),
+  ],
+  meet_people: [
+    item("People", "/contacts", "users", (p, q) => p.startsWith("/contacts") && !isInTouch(p, q)),
+    item("Messages", "/messages", "mail"),
+    item("Conversations", "/contacts?status=in_touch", "kanban", isInTouch),
+  ],
+  explore: [
+    item("Discover", "/explore", "compass", under("/explore", "/research", "/saved")),
+    item("Companies", "/companies", "building"),
+    item("Messages", "/messages", "mail"),
+  ],
+  general: [item("Discover", "/goal", "compass"), item("Messages", "/messages", "mail")],
+};
+
+export const SETTINGS_ITEM: NavItem = item("Settings", "/settings", "sliders");
+
+/** The founder journey works per product. */
 export function hasProductNav(journey: JourneyKey): boolean {
   return journey === "founder";
 }
 
-/** The same areas in the same order for every journey. */
-export function navFor(journey: JourneyKey): { main: NavItem[]; you: NavItem[] } {
-  if (hasProductNav(journey)) return { main: founderMain(), you: youItems() };
-  const cfg = JOURNEY_CONFIG[journey];
-  const main: NavItem[] = [
-    { label: "Home", href: "/overview", icon: "home", match: (p) => p.startsWith("/overview") },
-    {
-      label: "Discover",
-      href: cfg.discoverHref,
-      icon: "compass",
-      match: (p) =>
-        p.startsWith("/research") ||
-        p.startsWith("/opportunities") ||
-        p.startsWith("/explore") ||
-        p.startsWith("/goal") ||
-        p.startsWith("/saved") ||
-        p.startsWith("/product"),
-    },
-    {
-      label: "People",
-      href: cfg.peopleHref,
-      icon: "users",
-      match: (p) => p.startsWith("/contacts") || p.startsWith("/people"),
-    },
-    {
-      label: "Companies",
-      href: "/companies",
-      icon: "building",
-      match: (p) => p.startsWith("/companies"),
-    },
-    { label: "Messages", href: "/messages", icon: "mail", match: (p) => p.startsWith("/messages") },
-  ];
-  if (FEATURES.projects) {
-    main.push({
-      label: "Projects",
-      href: "/projects",
-      icon: "kanban",
-      match: (p) => p.startsWith("/projects"),
-    });
-  }
-  // Areas that do not apply or are not open yet. Meet people: Home is what needs doing
-  // now and People is everyone found. Explore: following people is not open, and
-  // projects are for job searches.
-  const hidden: Partial<Record<JourneyKey, string[]>> = {
-    meet_people: ["Discover", "Companies", "Projects"],
-    explore: ["People", "Projects"],
-    general: ["People", "Companies", "Projects"],
-  };
-  return {
-    main: main.filter((item) => !hidden[journey]?.includes(item.label)),
-    you: youItems(),
-  };
-}
+export function navFor(journey: JourneyKey): NavGroup[] {
+  const jobSeeker = journey === "job_seeker";
 
-function youItems(): NavItem[] {
+  const top: NavItem[] = [item("Home", "/overview", "home")];
+  if (FEATURES.askInroad) {
+    top.push({ label: "Ask InRoad", href: "", icon: "spark", match: () => false, action: "ask" });
+  }
+  if (jobSeeker) top.push(item("Notifications", "/notifications", "bell"));
+
+  const work: NavItem[] = [item("Live work", "/live", "wave")];
+  if (jobSeeker) {
+    if (FEATURES.projects) work.push(item("Projects", "/projects", "rocket"));
+    work.push(item("Reports", "/reports", "pie"));
+  }
+
+  const decide: NavItem[] = [];
+  if (journey !== "general") decide.push(item("How we choose", "/rules", "filter"));
+  decide.push(item("What InRoad knows", "/profile", "db"));
+  decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
+
   return [
+    { items: top },
     {
-      label: "Profile",
-      href: "/profile",
-      icon: "user",
-      match: (p) => p.startsWith("/profile") || p.startsWith("/coach"),
+      title: journey === "general" ? "Your pipeline" : JOURNEY_CONFIG[journey].label,
+      items: PIPELINE_ITEMS[journey],
     },
-    {
-      label: "Settings",
-      href: "/settings",
-      icon: "sliders",
-      match: (p) => p.startsWith("/settings") || p.startsWith("/integrations"),
-    },
+    { title: "What we do for you", items: work },
+    { title: "You decide", items: decide },
   ];
 }

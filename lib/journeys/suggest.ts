@@ -78,25 +78,25 @@ export function suggestJourney(goal: string | null | undefined, about?: string |
 }
 
 export const JOURNEY_ORDER: readonly JourneyId[] = [
-  "job_seeker",
   "founder",
-  "explore",
+  "job_seeker",
   "meet_people",
+  "explore",
 ];
 
 export const JOURNEYS: Record<JourneyId, { name: string; blurb: string; contains: string }> = {
   job_seeker: {
-    name: "Job seeker",
+    name: "Find a job",
     blurb: "Find companies hiring for your kind of role, see who to reach, get introductions.",
     contains: "Companies, job posts, people, drafts",
   },
   founder: {
-    name: "Founder",
+    name: "Find customers",
     blurb: "Find customers, investors or partners for your product.",
     contains: "Target companies, buyers, competitors, drafts",
   },
   explore: {
-    name: "Explore an industry",
+    name: "Explore the market",
     blurb: "Understand a space before making a decision.",
     contains: "Industries, companies, people, movement",
   },
