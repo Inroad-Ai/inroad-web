@@ -20,6 +20,8 @@ const nextConfig = {
       to("/auth/magic", "/login"),
       to("/check-email", "/signup"),
       to("/onboarding/connect", "/onboarding"),
+      to("/companies/pipeline", "/applications"),
+      to("/companies/:id/tailor", "/resume?company=:id"),
     ];
   },
 };

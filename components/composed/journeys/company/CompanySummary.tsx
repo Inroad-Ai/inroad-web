@@ -1,0 +1,128 @@
+import type { ReactNode } from "react";
+
+import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
+import { Claim } from "@/components/composed/workspace/Claim";
+import { Badge } from "@/components/ui/Badge";
+import { TextLink } from "@/components/ui/TextLink";
+import { safeHref } from "@/lib/safe-href";
+import type { CompanyDetail } from "@/lib/types";
+import type { Company } from "@/lib/workspace/types";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-sans-semibold text-ink">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Link({ url, children }: { url: string | null | undefined; children: ReactNode }) {
+  const href = url ? safeHref(url) : null;
+  return href ? (
+    <TextLink href={href} external>
+      {children}
+    </TextLink>
+  ) : null;
+}
+
+/** What we read about the company, block by block; a block with no data is left out. */
+export function CompanySummary({ detail, company }: { detail: CompanyDetail; company: Company }) {
+  const roles = detail.fitting_roles ?? [];
+  const matched = detail.skill_match?.matched ?? [];
+  const missing = detail.skill_match?.missing ?? [];
+  const people = (detail.people ?? []).slice(0, 3);
+
+  return (
+    <div className="grid gap-5 text-sm">
+      {detail.matched_posted_text ? (
+        <Section title="What they said">
+          <blockquote className="break-words border-l-2 border-accent-line pl-3 text-ink">
+            {detail.matched_posted_text}
+          </blockquote>
+          <p className="mt-1">
+            <Link url={detail.matched_role_url}>Open the posting</Link>
+          </p>
+        </Section>
+      ) : null}
+      {roles.length > 0 ? (
+        <Section title="Openings that fit">
+          <ul className="grid gap-2">
+            {roles.map((role) => (
+              <li key={role.key} className="rounded-card border border-line p-3">
+                <p className="font-sans-semibold text-ink">
+                  {role.title} <span className="text-ink-muted">{role.match.score}</span>
+                </p>
+                <p className="text-ink-muted">{role.reason}</p>
+                <Link url={role.url}>Open the posting</Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {company.mentions.length > 0 ? (
+        <Section title="Things worth mentioning">
+          <ul className="grid gap-1 text-ink">
+            {company.mentions.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {matched.length + missing.length > 0 ? (
+        <Section title="Skills">
+          {matched.length > 0 ? (
+            <p className="flex flex-wrap gap-2">
+              {matched.map((skill) => (
+                <Badge key={skill} tone="success">
+                  {skill}
+                </Badge>
+              ))}
+            </p>
+          ) : null}
+          {missing.length > 0 ? (
+            <p className="mt-2 text-ink-muted">Not on your profile: {missing.join(", ")}</p>
+          ) : null}
+        </Section>
+      ) : null}
+      {company.facts.length > 0 || detail.funding_round ? (
+        <Section title="Facts">
+          <dl className="divide-y divide-line">
+            {company.facts.map((fact, index) => (
+              <div key={index} className="grid grid-cols-[8rem_1fr] gap-3 py-2">
+                <dt className="text-ink-muted">{fact.label}</dt>
+                <dd className="min-w-0 break-words text-ink">
+                  <Claim claim={fact} />
+                </dd>
+              </div>
+            ))}
+            {detail.funding_round ? (
+              <div className="grid grid-cols-[8rem_1fr] gap-3 py-2">
+                <dt className="text-ink-muted">Funding</dt>
+                <dd className="text-ink">{detail.funding_round.label}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </Section>
+      ) : null}
+      <Section title="People">
+        {people.length === 0 ? (
+          <p className="text-ink-muted">Nobody found yet</p>
+        ) : (
+          <ul className="grid gap-2">
+            {people.map((person) => (
+              <li key={person.id} className="flex flex-wrap items-center gap-2">
+                <span className="font-sans-semibold text-ink">{person.name}</span>
+                <span className="text-ink-muted">{person.title}</span>
+                {person.email ? <EmailStatusBadge status={person.email_status} /> : null}
+                <span className="ml-auto">
+                  <TextLink href={`/messages/new?person=${person.id}`}>Write</TextLink>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
+  );
+}

@@ -64,14 +64,9 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("Investors", "/companies/investors", "dollar"),
   ],
   job_seeker: [
-    item(
-      "Jobs",
-      "/companies",
-      "briefcase",
-      (p) => p.startsWith("/companies") && !p.startsWith("/companies/pipeline"),
-    ),
+    item("Jobs", "/companies", "briefcase"),
     item("Notes", "/messages", "mail"),
-    item("Applications", "/applications", "kanban", under("/applications", "/companies/pipeline")),
+    item("Applications", "/applications", "kanban", under("/applications")),
     item("Your resume", "/resume", "file"),
     item("What jobs ask for", "/skills", "trend"),
     item("People", "/contacts", "users"),

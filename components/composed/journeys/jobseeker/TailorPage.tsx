@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Block } from "@/components/composed/journeys/company/parts";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
@@ -86,18 +85,20 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
 
   return (
     <div>
-      <PageTitle
-        title={`Tailor for ${name}`}
-        sub={`${data.role}. Your main resume never changes. Edits live only in this copy.`}
-        actions={
-          <Button href={`/companies/${id}`} variant="quiet" size="sm">
-            Back to company
-          </Button>
-        }
-      />
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-sans-semibold text-ink">Your version for {name}</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {data.role}. Your main resume never changes. Edits live only in this copy.
+          </p>
+        </div>
+        <Button href={`/companies/${id}`} variant="quiet" size="sm">
+          Open job
+        </Button>
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
-          <h2 className="font-display text-lg text-ink">What they ask for</h2>
+          <h2 className="text-base font-sans-semibold text-ink">What {name} asks for</h2>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[24rem] text-left text-sm">
               <thead className="text-xs text-ink-muted">
@@ -170,7 +171,7 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
         </section>
 
         <section>
-          <h2 className="font-display text-lg text-ink">Resume changes</h2>
+          <h2 className="text-base font-sans-semibold text-ink">Suggested changes</h2>
           <ul className="mt-2 space-y-3">
             {changes.map((c) => {
               const done = state.accepted[c.id];
@@ -311,10 +312,10 @@ function LiveTailor({ id }: { id: string }) {
   if (found?.status === "failed") {
     return found.error === "no_resume" ? (
       <EmptyBlock
-        title="Upload your resume first"
+        title="Add your resume first"
         action={
-          <Button href="/profile" variant="quiet" size="sm">
-            Open your profile
+          <Button href="/resume" variant="quiet" size="sm">
+            Add your resume
           </Button>
         }
       >
@@ -342,10 +343,6 @@ function LiveTailor({ id }: { id: string }) {
   return <Body id={id} name={name} data={data} />;
 }
 
-export function TailorPage({ id }: { id: string }) {
-  return (
-    <Screen>
-      <LiveTailor id={id} />
-    </Screen>
-  );
+export function TailorPanel({ id }: { id: string }) {
+  return <LiveTailor id={id} />;
 }

@@ -145,8 +145,7 @@ export function NotificationItem({
         </div>
         {notification.researched_at ? (
           <p className="mt-3 text-xs text-ink-muted" role="status">
-            Research requested. Follow it on <TextLink href="/research">Research</TextLink>; the
-            brief lands in Companies.
+            Research requested. The brief lands in <TextLink href="/companies">Jobs</TextLink>.
           </p>
         ) : null}
       </div>

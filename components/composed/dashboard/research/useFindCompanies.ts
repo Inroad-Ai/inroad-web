@@ -6,6 +6,8 @@ import { useState } from "react";
 import { ApiError, startMatchRun } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 
+import { invalidate } from "@/lib/data/use-live";
+
 import { isMissingProfile } from "./match-run";
 
 /** Starts a profile match and moves to the page that follows it. The API
@@ -27,7 +29,8 @@ export function useFindCompanies() {
         return;
       }
       await startMatchRun(token);
-      router.push("/research");
+      invalidate("match");
+      router.push("/companies");
     } catch (err) {
       if (isMissingProfile(err)) {
         setMissingProfile(true);

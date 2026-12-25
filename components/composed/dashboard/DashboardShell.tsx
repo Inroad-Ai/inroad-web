@@ -31,7 +31,6 @@ import { PageHeaderSlot } from "@/components/ui/PageHeader";
 const TITLES: [string, string][] = [
   ["/product/new", "Add a product"],
   ["/product", "Your product"],
-  ["/companies/pipeline", "Applications"],
   ["/companies", "Companies"],
   ["/overview", "Home"],
   ["/research", "Discover"],

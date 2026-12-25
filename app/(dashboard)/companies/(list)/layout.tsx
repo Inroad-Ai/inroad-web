@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { ByJourney } from "@/components/composed/journeys/hosts/ByJourney";
 import { LiveCustomersPage } from "@/components/composed/journeys/founder/live/LiveCustomersPage";
 import { CompaniesList } from "@/components/composed/journeys/jobseeker/CompaniesList";
+import { JobsList } from "@/components/composed/journeys/jobseeker/JobsList";
 
 /** Keeps the list mounted, with its filters, while a company opens over it. */
 export default function CompaniesLayout({ children }: { children: ReactNode }) {
@@ -12,7 +13,7 @@ export default function CompaniesLayout({ children }: { children: ReactNode }) {
         <ByJourney
           views={{
             founder: <LiveCustomersPage />,
-            job_seeker: <CompaniesList context="job" />,
+            job_seeker: <JobsList />,
             explore: <CompaniesList context="explore" />,
             meet_people: <CompaniesList />,
           }}
