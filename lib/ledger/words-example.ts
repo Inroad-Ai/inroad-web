@@ -1,3 +1,4 @@
+import { onDays } from "./day-words";
 import type { Settings } from "./settings-store";
 import type { Draft, DraftLine, PipelineKey } from "./types";
 import { firstTimes } from "./work-reply-times";
@@ -202,6 +203,15 @@ export function withRules(
   if (rules.tone === "Friendly") last(LIKE_IT);
   if (read.some((rule) => rule.thanks)) last(THANKS);
 
+  // A line that a rule asks for takes the place of one of ours, so that four stays four.
+  while (rules.short && !own && lines.length > FOUR) {
+    const spare = lines.findLastIndex(
+      (entry, at) => at > 0 && !entry.fresh && !/\?$/.test(entry.text),
+    );
+    if (spare < 0) break;
+    lines.splice(spare, 1);
+  }
+
   const first = draft.to.split(" ")[0] ?? draft.to;
   const greetings: Record<Tone, string> = {
     "Like me": rules.hello
@@ -250,7 +260,7 @@ const GOODBYE =
 const WARM = /\b(hope (you|this|the)|how are you|how have you been|happy new year)\b/i;
 
 /** Reads how a pasted email is written: how it opens, how it ends, how long it is. */
-export function learnFrom(email: string): Lesson[] {
+export function learnFrom(email: string, thing = "email"): Lesson[] {
   const rows = email
     .split(/\r?\n/)
     .map((row) => row.trim())
@@ -260,7 +270,7 @@ export function learnFrom(email: string): Lesson[] {
   if (words < 12) return [];
   const lessons: Lesson[] = [
     words <= 60
-      ? { id: "short", text: "You write short emails", proof: `This one has ${words} words` }
+      ? { id: "short", text: `You write short ${thing}s`, proof: `This one has ${words} words` }
       : { id: "long", text: "You take your time to explain", proof: `This one has ${words} words` },
   ];
   const hello = HELLO.exec(body[0] ?? "")?.[1];
@@ -297,8 +307,6 @@ export function rulesFromLessons(lessons: Lesson[]): Partial<WordRules> {
   };
 }
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
 /** "Goes out Monday to Thursday, between 08:00 and 17:00." */
 export function sendWindow(
   days: boolean[],
@@ -307,11 +315,7 @@ export function sendWindow(
   until: number,
 ): string {
   const open = days.map((on, index) => on && !(noFriday && index === 4));
-  const names = DAYS.filter((_, index) => open[index]);
-  const start = open.indexOf(true);
-  const inRow = names.length > 2 && names.every((_, step) => open[start + step]);
   const hour = (value: number) => `${String(value).padStart(2, "0")}:00`;
-  if (!names.length) return "Nothing goes out. Every day is off in your settings.";
-  const when = inRow ? `${names[0]} to ${names.at(-1)}` : `on ${names.join(" and ")}`;
-  return `Goes out ${when}, between ${hour(from)} and ${hour(until)}.`;
+  if (!open.some(Boolean)) return "Nothing goes out. Every day is off in your settings.";
+  return `Goes out ${onDays(open)}, between ${hour(from)} and ${hour(until)}.`;
 }

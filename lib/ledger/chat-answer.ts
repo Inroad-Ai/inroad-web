@@ -6,6 +6,8 @@ import { SAY_ANSWERS } from "./chat-answers-say";
 import { TOPIC_ANSWERS } from "./chat-answers-topic";
 import { explainPage, WORD_ANSWERS } from "./chat-answers-words";
 import { shownQuestion, WORK_ANSWERS, writeSome } from "./chat-answers-work";
+import { linkIn } from "./context-link";
+import { firstDayAnswer, isStrange, notYet } from "./chat-first-day";
 import {
   answer,
   askFacts,
@@ -20,6 +22,7 @@ import {
 } from "./chat-facts";
 import type { AskFacts } from "./chat-facts";
 import type { Answer } from "./chat-types";
+import { FACT_GROUPS, knowsStores } from "./knows-store";
 import type { PipelineKey } from "./types";
 import type { Work } from "./work";
 
@@ -35,6 +38,11 @@ function rules(facts: AskFacts): Answer | null {
   const { rules: chosen } = facts.data;
   const top = [...chosen.sliders].sort((a, b) => b.value - a.value);
   const change = button("Change how we choose", "filter", { kind: "page", page: "rules" });
+  if (/better|suggest/.test(facts.q) && facts.fresh)
+    return answer(
+      "I would change nothing on the first day. Look at your list first. If something on it does not fit, tell me what it is and move that rule.",
+      { steps: ["Read how we choose"], buttons: [change] },
+    );
   if (/better|suggest/.test(facts.q)) {
     const best = facts.data.report.reasons.bars[0];
     const low = top.at(-1);
@@ -63,12 +71,15 @@ function rules(facts: AskFacts): Answer | null {
 
 function knows(facts: AskFacts): Answer | null {
   if (!/know about me|do you know|what inroad knows|about me\b/.test(facts.q)) return null;
+  const known = knowsStores.of(facts.pipeline).get();
   return answer(`Here is what I know about you. Our guesses can be wrong, so correct them.`, {
     steps: ["Read what InRoad knows about you"],
     table: {
       title: "What InRoad knows",
       head: ["What", "From"],
-      rows: facts.data.knows.flatMap((group) => group.facts.map((fact) => [fact.text, fact.from])),
+      rows: FACT_GROUPS.flatMap(({ key }) =>
+        known[key].filter((fact) => !fact.wrong).map((fact) => [fact.text, fact.from]),
+      ),
     },
     buttons: [button("Correct something", "brain", { kind: "page", page: "knows" })],
   });
@@ -88,7 +99,7 @@ function sources(facts: AskFacts): Answer | null {
 function hello(facts: AskFacts): Answer | null {
   if (/^(hi|hello|hey|good (morning|evening|afternoon))\b/.test(facts.q))
     return answer(
-      `Hello ${facts.info.firstName}. Ask me about your ${facts.info.unit}, your messages or your rules.`,
+      `${facts.fresh ? "Hello" : `Hello ${facts.info.firstName}`}. Ask me about your ${facts.info.unit}, your messages or your rules.`,
       {
         followUps: ["What should I do first?", "Who answered?"],
       },
@@ -156,7 +167,8 @@ export function answerQuestion(
   const order = [
     hello,
     writeSome,
-    shownQuestion,
+    firstDayAnswer,
+    facts.fresh ? null : shownQuestion,
     aboutThing,
     ...SAY_ANSWERS,
     ...ITEM_ANSWERS,
@@ -173,11 +185,26 @@ export function answerQuestion(
     wordSearch,
   ];
   let found: Answer | null = null;
+  let strange = false;
   for (const entry of order) {
-    found = entry?.(facts) ?? null;
-    if (found) break;
+    const next = entry?.(facts) ?? null;
+    if (!next) continue;
+    if (!isStrange(facts, next)) {
+      found = next;
+      break;
+    }
+    strange = true;
   }
-  const result = found ?? unknown(facts);
+  const said = found ?? (strange ? notYet(facts) : unknown(facts));
+  const result = facts.fresh
+    ? { ...said, steps: said.steps.filter((step) => !/^Read what .* (said|asked)$/.test(step)) }
+    : said;
+  const link = linkIn(about);
+  if (link)
+    return {
+      ...result,
+      text: `I keep the link “${link}”, but I cannot open pages in this preview. Paste the words and I can use them.\n${result.text}`,
+    };
   const file = FILE.exec(about)?.[0];
   if (!file) return result;
   return {

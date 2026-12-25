@@ -32,8 +32,8 @@ export const LOST: Record<PipelineKey, { rows: LostRow[]; learnt: string }> = {
   },
   map: {
     rows: [
-      { name: "Dr Lin Wei", reason: "No answer for 4 days", next: "Reminder on Thursday" },
-      { name: "Paulo Reis", reason: "No answer for 3 days", next: "Reminder on Thursday" },
+      { name: "Dr Lin Wei", reason: "No answer for 4 days", next: "Reminder today, 18:00" },
+      { name: "Paulo Reis", reason: "No answer for 3 days", next: "Reminder today, 18:00" },
     ],
     learnt: "Doctors answer in the evening. We now send at 18:00.",
   },

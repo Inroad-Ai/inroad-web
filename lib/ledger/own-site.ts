@@ -56,6 +56,37 @@ export const SITE_FIXES: SiteFix[] = [
   },
 ];
 
+/** The same four things for a website that is not our example, without words we did not read. */
+export const OWN_FIXES: SiteFix[] = [
+  {
+    id: "customer",
+    title: "Name one customer",
+    where: "First thing buyers look for",
+    why: "Buyers look for somebody like them. One real sentence is enough.",
+    text: "What one customer said, in their own words, with their name.",
+    button: "Copy this line",
+    pin: 1,
+  },
+  {
+    id: "who",
+    title: "Say who it is for",
+    where: "In the first line",
+    why: "A buyer should see in one line that it is for them.",
+    text: "For people who need this. Here is what you get.",
+    button: "Copy this line",
+    pin: 2,
+  },
+  {
+    id: "price",
+    title: "Show a price",
+    where: "On the pricing page",
+    why: "People leave when they have to ask what it costs.",
+    text: "You pay this much for each month. You can stop any time.",
+    button: "Copy this line",
+    pin: 3,
+  },
+];
+
 export const SITE_PAGES = [
   "home",
   "product",

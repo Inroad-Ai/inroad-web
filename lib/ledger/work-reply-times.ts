@@ -26,11 +26,19 @@ const FIRST: Record<PipelineKey, string[]> = {
   meet: ["Fri 8 10:00"],
   map: [],
 };
+/** Free, and not promised to anybody in the ready answer. In Meet that answer says yes to Friday at 10:00. */
+const OPEN: Record<PipelineKey, Slot[]> = {
+  find: SLOTS.find.filter((entry) => FIRST.find.includes(entry.id)),
+  job: SLOTS.job.filter((entry) => FIRST.job.includes(entry.id)),
+  meet: [slot("Fri 8", "16:00")],
+  map: [],
+};
 const DAYS: Record<string, string> = { Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" };
 const dayName = (day: string) => DAYS[day.slice(0, 3)] ?? day;
 
 export const slotsFor = (pipeline: PipelineKey) => SLOTS[pipeline];
 export const firstPicked = (pipeline: PipelineKey) => FIRST[pipeline];
+export const openSlots = (pipeline: PipelineKey) => OPEN[pipeline];
 
 /** The line that stands on the calendar always has this proof. */
 export const CALENDAR = "C1";
@@ -46,9 +54,8 @@ export function sayTimes(slots: Slot[]): string {
     .join(", or ");
 }
 
-/** The times we offer first, in words. Every text that offers a call uses these. */
-export const firstTimes = (pipeline: PipelineKey) =>
-  sayTimes(SLOTS[pipeline].filter((entry) => FIRST[pipeline].includes(entry.id)));
+/** The times we offer to somebody new, in words. Every text that offers a call uses these. */
+export const firstTimes = (pipeline: PipelineKey) => sayTimes(OPEN[pipeline]);
 
 /** The sentence that offers the picked times. */
 export function timeLine(pipeline: PipelineKey, picked: string[]): DraftLine {

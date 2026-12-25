@@ -209,3 +209,12 @@ export function stopAnswer(pipeline: PipelineKey, id: string, answer: Answer): (
     undoAnswer();
   };
 }
+
+/** True once an answer went out that asks if we may use the name. A planned one did not ask yet. */
+export const askedForName = (book: Record<string, Answer>, id: string): boolean => {
+  const answer = book[id];
+  return (
+    answer?.status === "sent" &&
+    /\b(?:quote|name) you\b|\byour name\b|\bby name\b/i.test(answerText(answer))
+  );
+};

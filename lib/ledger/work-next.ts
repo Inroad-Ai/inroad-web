@@ -5,6 +5,8 @@ import type { Work } from "./work";
 import { waitingMessages } from "./work";
 import { onTheWay } from "./work-approvals";
 import type { HomeNotes } from "./work-home";
+import { AFTER } from "./work-ids";
+import { mainCallOver } from "./work-settled";
 
 export type StepTarget =
   { kind: "page"; page: "reply" | "prep" | "changes" } | { kind: "message"; id: string };
@@ -16,6 +18,8 @@ export interface NextStep {
   tag: string;
   title: string;
   quote: string;
+  /** Where the quote was read, when the person did not write it to us. */
+  from?: string;
   person: string;
   who: string;
   note: string;
@@ -81,33 +85,45 @@ function prepStep(pipeline: PipelineKey): NextStep[] {
   ];
 }
 
+/** Pages and notes of the person themselves. Nobody else said these words. */
+const OWN_SOURCE = /^(Your|Our)\b/;
+
 /** Everything that waits for the person, most urgent first. */
 function allSteps(pipeline: PipelineKey, work: Work): NextStep[] {
   const word = INFO[pipeline].draftWord;
   const waiting = waitingMessages(work);
-  const messages = waiting.map(({ id, about, draft }): NextStep => ({
-    id,
-    name: `The ${word} to ${draft.to}`,
-    tag:
-      waiting.length === 1
-        ? `One ${word} is ready to read`
-        : `The first of ${waiting.length} ${word}s`,
-    title: `Your ${word} to ${draft.to}${about === draft.to ? "" : ` at ${about}`}`,
-    quote: draft.groups[0]?.proofs[0]?.quote ?? "",
-    person: draft.to,
-    who: draft.role,
-    note: "Every line shows what it is based on.",
-    preview: draft.body.slice(0, 2),
-    button: `Read the ${word}`,
-    target: { kind: "message", id },
-  }));
+  const messages = waiting.map(({ id, about, draft }): NextStep => {
+    const isAfter = id.startsWith(AFTER);
+    const said = draft.groups
+      .flatMap((group) => group.proofs)
+      .find(({ source }) => !OWN_SOURCE.test(source));
+    return {
+      id,
+      name: `The ${word} to ${draft.to}`,
+      tag:
+        waiting.length === 1
+          ? `One ${word} is ready to read`
+          : `The first of ${waiting.length} ${word}s`,
+      title: isAfter
+        ? "You talked. A thank you is ready"
+        : `Your ${word} to ${draft.to}${about === draft.to ? "" : ` at ${about}`}`,
+      quote: isAfter ? "" : (said?.quote ?? ""),
+      from: said?.source,
+      person: draft.to,
+      who: draft.role,
+      note: "Every line shows what it is based on.",
+      preview: draft.body.slice(0, 2),
+      button: `Read the ${word}`,
+      target: { kind: "message", id },
+    };
+  });
   if (isNewAccount(work)) return messages;
   const answer = pipeline === "map" ? farahStep() : firstStep(pipeline);
   return [
     ...(pipeline === "map" ? [firstStep(pipeline)] : []),
     ...(work.replySent ? [] : [answer]),
     ...messages,
-    ...prepStep(pipeline),
+    ...(mainCallOver(pipeline, work) ? [] : prepStep(pipeline)),
   ];
 }
 

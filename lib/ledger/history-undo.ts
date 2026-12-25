@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 import { matchNever } from "./facts-link";
+import { briefSteps, turnBrief } from "./history-brief";
 import { knowsStores } from "./knows-store";
+import { briefStore, withBriefTask } from "./own-brief";
 import { resumeStore } from "./own-resume";
 import { perPipeline } from "./per-pipeline";
 import { rulesStores } from "./rules-store";
@@ -101,11 +103,21 @@ const STEPS: Record<string, { step: Step; done: string }> = {
   },
 };
 
+const turnBriefStep: Step = (pipeline, back, { id }) => {
+  const step = briefSteps.get()[id];
+  if (!step) return;
+  const [from, to] = back ? [step.after, step.before] : [step.before, step.after];
+  briefStore.set((brief) => turnBrief(brief, from, to));
+  changeWork(pipeline, (work) => withBriefTask(work, briefStore.get()));
+};
+
 const PLANNED = "You planned the message to ";
 
 function stepFor(entry: HistoryEntry) {
   const known = STEPS[entry.id];
   if (known) return known;
+  if (briefSteps.get()[entry.id])
+    return { step: turnBriefStep, done: "Taken back. Your brief is as it was before that" };
   if (entry.title.startsWith(PLANNED)) {
     const to = entry.title.slice(PLANNED.length);
     return {

@@ -1,6 +1,7 @@
 import { DATA, INFO } from "./data";
 import { address, line, proof } from "./draft-parts";
 import { honestDraft } from "./setup-facts";
+import { withOwnFacts } from "./setup-own-facts";
 import { NEW_LETTER } from "./setup-run";
 import type { Letter, Run } from "./setup-run";
 import type { Draft, DraftLine, PipelineKey } from "./types";
@@ -47,6 +48,7 @@ export function rowFacts(pipeline: PipelineKey, row: number) {
       person: one,
       why: three,
       state: five === "Email" ? "Published" : "Not public",
+      profile: five === "LinkedIn" ? five : "",
     };
   return { about: one, person: "", why: three, state: "Not public" };
 }
@@ -71,15 +73,15 @@ export function rowDraft(pipeline: PipelineKey, row: number, reason = "", why = 
   return { ...draft, body: close(draft.body), short: close(draft.short) };
 }
 
-/** The message for a row of this run, with an example marked as one. */
+/** The message for a row of this run, with the changed facts in it and an example marked as one. */
 export function draftOf(pipeline: PipelineKey, run: Run, row: number): Draft | null {
   const { reason } = run.letters[row] ?? NEW_LETTER;
   const draft = rowDraft(pipeline, row, reason, run.why);
-  return draft && honestDraft(pipeline, run, draft);
+  return draft && withOwnFacts(pipeline, run, honestDraft(pipeline, run, draft));
 }
 
 function writeDraft(pipeline: PipelineKey, row: number, reason: string): Draft | null {
-  const { about, person, why, state } = rowFacts(pipeline, row);
+  const { about, person, why, state, profile } = rowFacts(pipeline, row);
   const info = INFO[pipeline];
   const written = [info.draft, DATA[pipeline].draft].find((draft) =>
     writtenFor(draft, about, person),
@@ -114,7 +116,11 @@ function writeDraft(pipeline: PipelineKey, row: number, reason: string): Draft |
         : "No name found",
       email: person && state !== "Not public" ? `${slug(person.split(" ")[0] ?? "")}@${site}` : "",
       state: state === "Verified" || state === "Published" ? state : "Not public",
-      note: state === "Not public" || !person ? `Use the contact form on ${site}` : undefined,
+      note: profile
+        ? `No email is public. Send it on ${profile}`
+        : state === "Not public" || !person
+          ? `Use the contact form on ${site}`
+          : undefined,
     }),
     greeting: person ? `Hi ${person.split(" ")[0]},` : "Hello,",
     subject,
@@ -191,15 +197,16 @@ export function finishLetter(draft: Draft, letter: Letter, sign: string): Finish
   return { subject, greeting: draft.greeting, lines: withAdded(kept, letter.added), sign };
 }
 
-/** New lines go before the closing question. A new question takes its place. */
+/** New lines go before the closing question. A new question takes its place, but not that of a line with a proof. */
 function withAdded(lines: LetterLine[], added: string[]): LetterLine[] {
   const asks = added.filter((text) => text.endsWith("?"));
   const fresh = (text: string): LetterLine => ({ text, proofId: "", fresh: true });
   const last = lines.slice(-1);
+  const closing = last[0]?.text.endsWith("?") && !last[0].proofId;
   return [
     ...lines.slice(0, -1),
     ...added.filter((text) => !asks.includes(text)).map(fresh),
-    ...(asks.length && last[0]?.text.endsWith("?") ? [] : last),
+    ...(asks.length && closing ? [] : last),
     ...asks.map(fresh),
   ];
 }

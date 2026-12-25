@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-import { FOUND_AT, LIVE_SCRIPT, RUN_LENGTH } from "./live-script";
+import { FOUND_AT, LIVE_SCRIPT, RUN_LENGTH, SECOND_PART_AT } from "./live-script";
 import { perPipeline } from "./per-pipeline";
+import { myClock } from "./rules-clock";
 import type { Helper, PipelineData, PipelineKey } from "./types";
 import { changeWork, log } from "./work";
 
@@ -43,7 +44,7 @@ export const goOn = (pipeline: PipelineKey, now: number) =>
   liveRuns.change(pipeline, (run) => ({ ...run, status: "running", since: now }));
 
 export function startRun(pipeline: PipelineKey, now: Date): void {
-  const startedAt = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const startedAt = myClock(now);
   liveRuns.change(pipeline, (run) => ({
     ...run,
     status: "running",
@@ -99,7 +100,7 @@ export function helpersAt(pipeline: PipelineKey, helpers: Helper[], seconds: num
       text: active
         ? active.now
         : coming
-          ? waits || seconds < 60
+          ? waits || seconds < SECOND_PART_AT
             ? helper.now
             : "Waits for the next page"
           : (script.finished[index] ?? "Done"),

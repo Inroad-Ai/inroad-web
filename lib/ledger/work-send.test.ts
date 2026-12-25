@@ -86,7 +86,11 @@ describe("the left out list", () => {
 describe("the email account", () => {
   it("stops messages and answers while Gmail is off", () => {
     const undo = disconnect("find", gmail());
-    expect(sendStop(stateOf("find"), receiver())).toEqual({ kind: "email", connected: false });
+    expect(sendStop(stateOf("find"), receiver())).toEqual({
+      kind: "email",
+      connected: false,
+      app: "Gmail",
+    });
     const { who, role } = threadFor("find", MAIN);
     expect(sendStop(stateOf("find"), threadReceiver(MAIN, who, role))?.kind).toBe("email");
     undo();
@@ -95,7 +99,11 @@ describe("the email account", () => {
 
   it("says so when Gmail is connected but may not send", () => {
     saveUses("find", gmail(), ["read"]);
-    expect(sendStop(stateOf("find"), receiver())).toEqual({ kind: "email", connected: true });
+    expect(sendStop(stateOf("find"), receiver())).toEqual({
+      kind: "email",
+      connected: true,
+      app: "Gmail",
+    });
   });
 
   it("does not matter for a message the person sends by hand", () => {

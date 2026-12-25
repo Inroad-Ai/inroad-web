@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { createStore } from "./create-store";
+import { aboutMeLine, reasonLine } from "./setup-own-lines";
 
 export interface IntroLength {
   name: string;
@@ -45,6 +46,51 @@ export const introStore = createStore<Intro>(
   { length: 1, tone: 0, own: {}, give: "Two hours a month on sensor data" },
   { key: "own-intro", schema: introSchema },
 );
+
+interface Self {
+  name: string;
+  who: string;
+  me: string;
+  why: string;
+}
+
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** An introduction from the person's own words in setup, in every length and tone. */
+export function firstIntro(intro: Intro, { name, who, me, why }: Self): Intro {
+  const hello = name ? `I am ${name}.` : "";
+  const about = me ? aboutMeLine(me) : "";
+  const reason = why
+    ? reasonLine(why)
+    : `I want to learn from ${who ? lower(who) : "people who do this"}.`;
+  const ask = "Could I ask you three short questions?";
+  const warm = name ? `Hello, I am ${name}.` : "Hello.";
+  const line = (parts: string[]) => parts.filter(Boolean).join(" ");
+  const texts = [
+    [
+      line([hello, about || reason]),
+      line([warm, about || reason]),
+      line([hello, reason]),
+      line([about || reason]),
+    ],
+    [
+      line([hello, about, reason]),
+      line([warm, about, reason]),
+      line([hello, reason, ask]),
+      line([about, reason]),
+    ],
+    [
+      line([hello, about, reason, ask]),
+      line([warm, about, reason, "I would love to hear how you started.", ask]),
+      line([hello, reason, "I would like to hear how you started.", ask]),
+      line([about, reason, ask]),
+    ],
+  ];
+  const own = Object.fromEntries(
+    texts.flatMap((tones, length) => tones.map((text, tone) => [`${length}-${tone}`, text])),
+  );
+  return { ...intro, own, give: "" };
+}
 
 export const introKey = (intro: Pick<Intro, "length" | "tone">) => `${intro.length}-${intro.tone}`;
 export const introText = (intro: Intro): string =>
@@ -156,7 +202,25 @@ export function introFrom(said: string): () => void {
   return () => introStore.set(before);
 }
 
-export const INTRO_QUESTIONS = [
+interface IntroQuestion {
+  ask: string;
+  answer: string;
+  /** Where the answer comes from. Empty for advice. */
+  source: string;
+}
+
+/** For somebody who told us nothing about this yet: what a good answer has in it. */
+export const FIRST_INTRO_QUESTIONS: IntroQuestion[] = [
+  { ask: "Why this, and why now?", answer: "Name the one thing that made you start", source: "" },
+  { ask: "What can you do for us?", answer: "Say one thing you can finish in a week", source: "" },
+  {
+    ask: "Are you looking for a job?",
+    answer: "Say yes, no or not yet. All three are fine",
+    source: "",
+  },
+];
+
+export const INTRO_QUESTIONS: IntroQuestion[] = [
   {
     ask: "Why climate, and why now?",
     answer: "Last summer Karachi had 11 days above 40 degrees",

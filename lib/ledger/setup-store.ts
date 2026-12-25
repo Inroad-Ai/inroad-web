@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { createStore } from "./create-store";
 import { INFO } from "./data";
+import { SETUP_STEPS } from "./routes";
 import { siteOfEmail } from "./setup-checks";
 import { PIPELINE_KEYS } from "./types";
 import type { PipelineKey } from "./types";
@@ -19,6 +20,8 @@ const setupSchema = z.object({
   current: z.enum(PIPELINE_KEYS).nullable(),
   /** The second wish, when two were typed at once. */
   alsoAsked: z.enum(PIPELINE_KEYS).nullable(),
+  /** The screen where the person pressed Leave setup. */
+  leftFrom: z.enum(["", ...SETUP_STEPS]).default(""),
   linkTo: z.string(),
   linkAt: z.number(),
   name: z.string(),
@@ -38,6 +41,7 @@ export const setupStore = createStore<Setup>(
     file: null,
     current: null,
     alsoAsked: null,
+    leftFrom: "",
     linkTo: "",
     linkAt: 0,
     name: "",
@@ -60,10 +64,18 @@ export const EXAMPLE_ACCOUNT: Record<PipelineKey, string> = {
   map: "bilal@mail.example",
 };
 
-/** The name to sign with. Empty when a person signed in with an email we do not know. */
-export function signature(pipeline: PipelineKey, email: string, name: string): string {
+/**
+ * The name to sign with. Empty when a person signed in with an email we do not know, or skipped
+ * the sign-in and asked for something of their own.
+ */
+export function signature(
+  pipeline: PipelineKey,
+  email: string,
+  name: string,
+  own: boolean,
+): string {
   if (name) return name;
-  const known = !email || Object.values(EXAMPLE_ACCOUNT).includes(email);
+  const known = email ? Object.values(EXAMPLE_ACCOUNT).includes(email) : !own;
   return known ? INFO[pipeline].person : "";
 }
 

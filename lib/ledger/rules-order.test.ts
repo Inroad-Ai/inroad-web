@@ -60,11 +60,23 @@ describe("fit words for companies", () => {
   const words = (rules: Rules) =>
     Object.fromEntries(followRules("find", items, rules).map((item) => [item.name, item.fit]));
 
-  it("keeps the words of the example, but for the one that the rules put second", () => {
+  it("keeps the words of the example", () => {
     const now = words(firstRules("find"));
-    expect(items.filter((item) => now[item.name] !== item.fit).map((item) => item.name)).toEqual([
-      "Stonegate Rail",
-    ]);
+    expect(items.filter((item) => now[item.name] !== item.fit).map((item) => item.name)).toEqual(
+      [],
+    );
+    expect(Object.values(now).filter((fit) => fit === "Strong")).toHaveLength(7);
+  });
+
+  it.each([
+    ["the first rules", firstRules("find")],
+    ["other rules", turned("find")],
+  ])("agrees with the crosses with %s", (_, rules) => {
+    for (const { fit, checks = [] } of followRules("find", items, rules)) {
+      const crosses = checks.filter((check) => !check).length;
+      if (crosses > 1) expect(fit).not.toBe("Strong");
+      if (crosses > 2) expect(fit).toBe("Partial");
+    }
   });
 
   it("never puts a weaker word above a stronger one", () => {

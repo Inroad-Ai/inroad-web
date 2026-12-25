@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { createStore } from "./create-store";
 import type { PdfBlock } from "./own-pdf";
+import type { Item } from "./types";
 
 const lineSchema = z.object({
   id: z.string(),
@@ -70,6 +71,24 @@ export const RESUME_JOBS: ResumeJob[] = [
     ],
   },
 ];
+
+/** The jobs a new account can put its resume in order for: only the ones on its own list. */
+export const resumeJobs = (items: Item[], fresh: boolean): ResumeJob[] =>
+  fresh
+    ? items.map(
+        ({ name, missing }) =>
+          RESUME_JOBS.find((job) => job.name === name) ?? {
+            name,
+            why: "Same order as your file",
+            first: "",
+            asks: [
+              { ask: "Figma", shown: "tools" },
+              { ask: "English", shown: "Your note" },
+              ...(missing ? [{ ask: missing, shown: "" }] : []),
+            ],
+          },
+      )
+    : RESUME_JOBS;
 
 const TEST_TEXT = "Wrote the questions, ran both rounds, changed three screens after.";
 
@@ -158,16 +177,24 @@ export const RESUME_PERSON = {
   line: "Final year design student, Lahore. Free from 1 June.",
 };
 
-export function resumeBlocks(resume: Resume, job: ResumeJob): PdfBlock[] {
+export function resumeBlocks(
+  resume: Resume,
+  job: ResumeJob,
+  person: typeof RESUME_PERSON = RESUME_PERSON,
+): PdfBlock[] {
   return [
-    { kind: "title", text: RESUME_PERSON.name },
-    { kind: "small", text: RESUME_PERSON.line },
+    { kind: "title", text: person.name },
+    ...(person.line ? [{ kind: "small" as const, text: person.line }] : []),
     ...linesFor(resume, job).flatMap((line): PdfBlock[] => [
       { kind: "heading", text: line.title },
       ...(line.sub ? [{ kind: "small" as const, text: line.sub }] : []),
       { kind: "text", text: line.text },
     ]),
-    { kind: "heading", text: "Tools" },
-    { kind: "text", text: resume.tools },
+    ...(resume.tools
+      ? [
+          { kind: "heading" as const, text: "Tools" },
+          { kind: "text" as const, text: resume.tools },
+        ]
+      : []),
   ];
 }

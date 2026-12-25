@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { APPS } from "./connections-data";
+import { APPS, MAIL_APPS } from "./connections-data";
 import type { AppInfo } from "./connections-data";
 import { clockNow } from "./rules-clock";
 import { perPipeline } from "./per-pipeline";
@@ -46,6 +46,22 @@ export function stateOf(connections: Connections, app: AppInfo): LinkState {
   return needed.every((use) => link.allowed.includes(use.id)) ? "on" : "broken";
 }
 
+const isMail = (name: string) => MAIL_APPS.some((app) => app.name === name);
+
+/** The mailbox in use, or the first one we offer while none is connected. */
+export const mailApp = ({ links }: Connections): AppInfo =>
+  MAIL_APPS.find((app) => links[app.name]) ?? MAIL_APPS[0];
+
+/** The apps to show. The other mailbox is left out while one is connected. */
+export const shownApps = (connections: Connections): AppInfo[] => {
+  const mail = mailApp(connections);
+  return APPS.filter((app) => !isMail(app.name) || app === mail || !connections.links[mail.name]);
+};
+
+/** A new mailbox takes the place of the old one. */
+const linksBeside = ({ links }: Connections, name: string) =>
+  isMail(name) ? Object.fromEntries(Object.entries(links).filter(([key]) => !isMail(key))) : links;
+
 function change(
   pipeline: PipelineKey,
   title: string,
@@ -68,7 +84,7 @@ export const connect = (pipeline: PipelineKey, app: AppInfo, allowed: string[], 
     (connections) => ({
       ...connections,
       links: {
-        ...connections.links,
+        ...linksBeside(connections, app.name),
         [app.name]: { allowed, waitingSince: app.waitsFor ? now : 0, checked: clockNow() },
       },
     }),

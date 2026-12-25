@@ -8,7 +8,7 @@ import { approvalsFor } from "./work-approvals";
 import { boardLead, hintFor } from "./work-board";
 import { ANSWER, REMINDER, ensureLetter } from "./work-letters";
 import { nextStep } from "./work-next";
-import { MAIN } from "./work-threads";
+import { MAIN, threadFor } from "./work-threads";
 import { offerTimes, writingStores } from "./work-write";
 import { firstAnswer, sendAnswer } from "./work-reply";
 import { autosNow, cardNow, weekNow } from "./work-truth";
@@ -89,18 +89,23 @@ describe("one truth", () => {
     expect(step.tag).toBe(`The first of ${waitingMessages(work()).length} emails`);
   });
 
-  it("puts the free time that Deals shows in the message to Mei, once", () => {
+  it("offers Mei a free time that is not promised to Daniel, once", () => {
     const mei = () =>
       workStore("meet")
         .get()
         .messages.find(({ id }) => id === "mei-tanaka")
         ?.draft.body.map((line) => line.text) ?? [];
     const before = mei().length;
-    expect(hintFor("meet", workStore("meet").get(), "call-booked")?.detail).toBe("Fri 10:00");
+    expect(hintFor("meet", workStore("meet").get(), "call-booked")?.detail).toBe("Fri 16:00");
+    expect(
+      threadFor("meet", MAIN)
+        .reply.map((line) => line.text)
+        .join(" "),
+    ).toContain("10:00");
     offerTimes("meet", "mei-tanaka");
     offerTimes("meet", "mei-tanaka");
     expect(mei()).toHaveLength(before + 1);
-    expect(mei().at(-2)).toContain("Friday at 10:00");
+    expect(mei().at(-2)).toContain("Friday at 16:00");
   });
 
   it("offers the same free times everywhere, and none to somebody who said March", () => {

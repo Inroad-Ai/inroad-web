@@ -1,9 +1,10 @@
 import { sessionStore } from "./session";
-import { draftOf, rowDraft } from "./setup-letters";
-import { END, progressAt, resultRows, runs } from "./setup-run";
+import { DATA } from "./data";
+import { draftOf, finishLetter, rowDraft } from "./setup-letters";
+import { END, NEW_LETTER, progressAt, resultRows, runs } from "./setup-run";
 import type { Run } from "./setup-run";
-import { announceReady, keepMessage, messageId, messageOf } from "./setup-send";
-import type { PipelineKey } from "./types";
+import { announceReady, keepMessage, messageId, messageOf, saveWords } from "./setup-send";
+import type { Draft, PipelineKey } from "./types";
 import { workStore } from "./work";
 
 /**
@@ -16,6 +17,23 @@ export function openRow(pipeline: PipelineKey, run: Run): number {
   return rows.includes(run.at) ? run.at : (rows[0] ?? run.at);
 }
 
+/** What we wrote ourselves, so not what the person changed by hand. */
+const written = ({ groups, short }: Draft) => JSON.stringify([groups, short]);
+
+/** A fact that changed after a message was kept also changes that message, until it goes out. */
+function keepInStep(pipeline: PipelineKey, run: Run, open: number): void {
+  const shipped = new Set((DATA[pipeline].board[0]?.cards ?? []).map((card) => card.id));
+  for (const row of resultRows(pipeline, run)) {
+    const draft = draftOf(pipeline, run, row);
+    const id = messageId(pipeline, row, draft);
+    const message = messageOf(workStore(pipeline).get(), id);
+    const opened = row === open || run.letters[row] !== undefined || !shipped.has(id);
+    if (!draft || !opened || message?.status !== "waiting") continue;
+    if (written(message.draft) !== written(draft))
+      saveWords(pipeline, id, draft, finishLetter(draft, run.letters[row] ?? NEW_LETTER, ""));
+  }
+}
+
 /** Once the work is done, the first message waits in the pipeline like any other. */
 export function finishRun(pipeline: PipelineKey, now: number): boolean {
   const run = runs.of(pipeline).get();
@@ -25,6 +43,7 @@ export function finishRun(pipeline: PipelineKey, now: number): boolean {
   const draft = draftOf(pipeline, run, row);
   if (!draft) return true;
   keepMessage(pipeline, row, draft);
+  keepInStep(pipeline, run, row);
   if (run.emailMe) announceReady(pipeline, draft.to, sessionStore.get().email);
   return true;
 }

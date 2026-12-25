@@ -10,12 +10,12 @@ import {
   join,
   quoted,
   small,
+  skillsOf,
 } from "./chat-facts";
 import type { AskFacts } from "./chat-facts";
 import type { Answer, ChatButton } from "./chat-types";
 import { COMPARE_STORIES } from "./list-compare-stories";
 import { MARKET } from "./own-market";
-import { SKILLS } from "./own-skills";
 import { openTasks } from "./work";
 
 /** One thing on a page, with an answer to each of the three questions every Ask button has. */
@@ -108,11 +108,16 @@ function reportThings({ data, pipeline }: AskFacts): Thing[] {
   ];
 }
 
-function pageThings({ data, pipeline, work }: AskFacts): Thing[] {
+const shownAny = (skills: { shown: boolean }[]) => skills.some((skill) => skill.shown);
+
+function pageThings({ data, pipeline, work, fresh }: AskFacts): Thing[] {
+  const skills = skillsOf({ work, fresh });
+  const links = skills.find((skill) => skill.name === "Portfolio link" && !skill.shown)?.jobs ?? 0;
+  const noResume = !shownAny(skills);
   const story = COMPARE_STORIES[pipeline];
   const winner = data.items[story.items[story.winner] ?? 0]?.name ?? "";
-  const shown = SKILLS.filter((skill) => skill.shown);
-  const open = SKILLS.filter((skill) => !skill.shown);
+  const shown = skills.filter((skill) => skill.shown);
+  const open = skills.filter((skill) => !skill.shown);
   return [
     ...work.history.map((entry) => ({
       names: [entry.title],
@@ -145,8 +150,12 @@ function pageThings({ data, pipeline, work }: AskFacts): Thing[] {
       ? [
           {
             names: ["Your resume", "What jobs ask for"],
-            simple: `Your jobs ask for ${count(SKILLS.length, "thing")} again and again. Your resume shows ${bold(String(shown.length))} of them. Missing: ${join(open.map((skill) => small(skill.name)))}.`,
-            next: `Do the ${bold("portfolio link")} first. ${SKILLS.find((skill) => skill.name === "Portfolio link")?.jobs ?? 0} jobs ask for it and it takes one evening.`,
+            simple: `Your jobs ask for ${count(skills.length, "thing")} again and again. Your resume shows ${bold(String(shown.length))} of them. Missing: ${join(open.map((skill) => small(skill.name)))}.`,
+            next: noResume
+              ? `Write down ${bold("one project")} first. Then we can tell you what your resume still misses.`
+              : links
+                ? `Do the ${bold("portfolio link")} first. ${count(links, "job asks", "jobs ask")} for it and it takes one evening.`
+                : "Nothing big is missing. Look at the top skill and say where you did it.",
             from: `We read ${count(work.items.length, "job post")} and compared them with your resume.`,
             button: button("Write the page with me", "edit", {
               kind: "ask" as const,

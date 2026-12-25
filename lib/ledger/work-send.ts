@@ -1,5 +1,5 @@
-import { APPS } from "./connections-data";
-import { stateOf } from "./connections-store";
+import type { AppName } from "./connections-data";
+import { mailApp, stateOf } from "./connections-store";
 import type { Connections } from "./connections-store";
 import type { Settings } from "./settings-store";
 import type { Draft } from "./types";
@@ -91,7 +91,7 @@ export function countOn(state: SendState, day: string, except?: Receiver): numbe
 
 export type SendStop =
   | { kind: "left"; entry: string }
-  | { kind: "email"; connected: boolean }
+  | { kind: "email"; connected: boolean; app: AppName }
   | { kind: "limit"; most: number; day: string; next: string };
 
 /** Why a message may not leave now or at the asked time. Null means it may. */
@@ -100,9 +100,9 @@ export function sendStop(state: SendState, receiver: Receiver, sendAt = ""): Sen
   if (entry) return { kind: "left", entry };
   if (receiver.byHand) return null;
 
-  const gmail = APPS.find((app) => app.name === "Gmail");
-  const link = gmail ? stateOf(state.connections, gmail) : "off";
-  if (link !== "on") return { kind: "email", connected: link === "broken" };
+  const mail = mailApp(state.connections);
+  const link = stateOf(state.connections, mail);
+  if (link !== "on") return { kind: "email", connected: link === "broken", app: mail.name };
 
   const most = state.settings.dayMost;
   const full = (day: string) => countOn(state, day, receiver) >= most;

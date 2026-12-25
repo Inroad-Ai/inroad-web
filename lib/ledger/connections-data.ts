@@ -1,5 +1,5 @@
 export type AppName =
-  "Gmail" | "Google Calendar" | "LinkedIn" | "Google Sheets" | "Slack" | "Notion";
+  "Gmail" | "Outlook" | "Google Calendar" | "LinkedIn" | "Google Sheets" | "Slack" | "Notion";
 
 export interface AppUse {
   id: string;
@@ -21,19 +21,25 @@ export interface AppInfo {
   broken: string;
 }
 
+const MAIL: Omit<AppInfo, "name" | "tone"> = {
+  does: "Send from your address, see answers",
+  icon: "mail",
+  uses: [
+    { id: "send", label: "Send what you approved", needed: true },
+    { id: "read", label: "Read answers to those messages" },
+  ],
+  never: ["Anything else in your inbox"],
+  broken: "We cannot send. Your messages wait here, nothing is lost",
+};
+const GMAIL: AppInfo = { ...MAIL, name: "Gmail", tone: "red" };
+/** The mailboxes we can send from. A person uses one of them at a time. */
+export const MAIL_APPS: [AppInfo, ...AppInfo[]] = [
+  GMAIL,
+  { ...MAIL, name: "Outlook", tone: "blue" },
+];
+
 export const APPS: AppInfo[] = [
-  {
-    name: "Gmail",
-    does: "Send from your address, see answers",
-    icon: "mail",
-    tone: "red",
-    uses: [
-      { id: "send", label: "Send what you approved", needed: true },
-      { id: "read", label: "Read answers to those messages" },
-    ],
-    never: ["Anything else in your inbox"],
-    broken: "We cannot send. Your messages wait here, nothing is lost",
-  },
+  ...MAIL_APPS,
   {
     name: "Google Calendar",
     does: "Offer free times, prepare calls",

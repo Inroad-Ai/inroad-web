@@ -4,6 +4,7 @@ import { perPipeline } from "./per-pipeline";
 import { factAt, whereAsked } from "./setup-facts";
 import { fittingRows, rankRows, WHERE_FACT } from "./setup-rows";
 import type { RowChoice } from "./setup-rows";
+import { reasonIndex, saidFacts } from "./setup-said";
 import { dayOf, setupStore } from "./setup-store";
 import type { PipelineKey } from "./types";
 
@@ -133,7 +134,11 @@ export const continueFrom = (run: Run, seconds: number, now: number): Run => ({
 
 export function startRun(pipeline: PipelineKey, request: Parameters<typeof beginRun>[1]): void {
   const now = Date.now();
-  runs.of(pipeline).set((run) => beginRun(run, request, now));
+  const reason = pipeline === "meet" ? (saidFacts("meet", request.text)[2] ?? "") : "";
+  runs.of(pipeline).set((run) => ({
+    ...beginRun(run, request, now),
+    why: Math.max(0, reasonIndex(reason)),
+  }));
   setupStore.set((setup) => {
     const today = dayOf(now);
     const count = setup.starts.day === today ? setup.starts.count + 1 : 1;

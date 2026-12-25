@@ -49,6 +49,16 @@ describe.each(PIPELINE_KEYS)("%s", (pipeline) => {
   });
 });
 
+describe.each(PIPELINE_KEYS)("helpers for %s", (pipeline) => {
+  it("always has somebody at work until the run ends", () => {
+    const idle = Array.from({ length: RUN_LENGTH }, (_, second) => second).filter(
+      (second) =>
+        !helpersAt(pipeline, DATA[pipeline].live.helpers, second).some((helper) => helper.working),
+    );
+    expect(idle).toEqual([]);
+  });
+});
+
 describe("orders", () => {
   it("reads what to leave out", () => {
     expect(wordsToSkip("Skip hotels")).toEqual(["hotel"]);

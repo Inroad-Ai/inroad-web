@@ -1,8 +1,9 @@
 import { INFO, STATES } from "./data";
 import { couldRead, isExample } from "./setup-facts";
 import { findLink } from "./setup-guess";
-import { rowDraft, rowFacts } from "./setup-letters";
+import { draftOf, rowFacts } from "./setup-letters";
 import { mapParts } from "./setup-map";
+import { WHERE_FACT } from "./setup-rows";
 import { resultRows } from "./setup-run";
 import type { Run } from "./setup-run";
 import { saidFacts } from "./setup-said";
@@ -58,7 +59,7 @@ function counted(pipeline: PipelineKey, run: Run, index: number): string {
   const people = facts.filter(({ person }) => person).length;
   const last = index === INFO[pipeline].logs.length - 1;
   if (last) {
-    const draft = rows[0] === undefined ? null : rowDraft(pipeline, rows[0]);
+    const draft = rows[0] === undefined ? null : draftOf(pipeline, run, rows[0]);
     const proofs = draft?.groups.flatMap((group) => group.proofs).length ?? 0;
     return `Uses ${proofs} ${proofs === 1 ? "fact, with its" : "facts, each with its"} source`;
   }
@@ -94,6 +95,8 @@ export function stepNote(pipeline: PipelineKey, run: Run, index: number): string
   const changed = fact === undefined ? undefined : run.facts[fact];
   if (changed !== undefined) return `You said: ${changed}`;
   const example = isExample(pipeline, run);
+  if (pipeline === "map" && index === 0 && example && run.facts[WHERE_FACT.map] !== undefined)
+    return `${mapParts(run).length} parts`;
   if (index < COUNTS_FROM[pipeline])
     return example ? (INFO[pipeline].logs[index]?.detail ?? "") : "";
   const whole = resultRows(pipeline, run).length === INFO[pipeline].rows.length;

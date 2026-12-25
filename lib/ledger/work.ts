@@ -4,6 +4,7 @@ import { createStore } from "./create-store";
 import type { LedgerStore } from "./create-store";
 import { DATA } from "./data";
 import { draftFor } from "./drafts";
+import { myClock } from "./rules-clock";
 import {
   boardSchema,
   draftSchema,
@@ -108,10 +109,9 @@ let entryCount = 0;
 export function historyEntry(title: string, detail: string, by = "You"): HistoryEntry {
   entryCount += 1;
   const now = new Date();
-  const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   return {
     id: `you-${now.getTime()}-${entryCount}`,
-    time,
+    time: myClock(now),
     title,
     detail,
     by,

@@ -20,7 +20,7 @@ const offered = (pipeline: PipelineKey) => [
   ...DATA[pipeline].answer.followUps.filter((question) => !/both now/.test(question)),
   ...EARLIER[pipeline],
   ...FIRST_QUESTIONS[pipeline].map((entry) => entry.question),
-  ...PAGES.flatMap(pageQuestions),
+  ...PAGES.flatMap((page) => pageQuestions(page)),
   ...(pipeline === "map" ? pageQuestions("mmap") : []),
 ];
 

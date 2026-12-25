@@ -1,6 +1,6 @@
 import { STATES } from "./data";
 import type { Run } from "./setup-run";
-import { saidFacts } from "./setup-said";
+import { reasonIndex, saidFacts } from "./setup-said";
 import type { PipelineKey } from "./types";
 
 /** The facts that the two answers fill in. */
@@ -57,14 +57,13 @@ export function answersOf(
   second: string,
 ): Partial<Run> {
   const [one, two] = FACTS[pipeline];
-  const { choices } = STATES[pipeline].noSite;
   const industry = pipeline === "map" ? saidFacts("map", run.text)[0] : undefined;
   const all = second === "All of it";
   const answer = industry ? (all ? industry : `${industry}, ${second.toLowerCase()}`) : second;
   return {
     told: true,
     facts: { ...run.facts, [one]: first, [two]: answer },
-    why: pipeline === "meet" ? Math.max(0, choices.indexOf(second)) : run.why,
+    why: pipeline === "meet" ? Math.max(0, reasonIndex(second)) : run.why,
     off: pipeline === "find" ? (BUYERS[second] ?? []) : run.off,
   };
 }

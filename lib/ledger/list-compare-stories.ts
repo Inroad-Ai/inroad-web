@@ -94,8 +94,8 @@ export const COMPARE_STORIES: Record<PipelineKey, Comparison> = {
       row("When must you act?", ["Friday", "Saturday", "Thursday"], 2),
     ],
     winner: 0,
-    why: "It is the only sure one. Ask for time until Monday, so you can hear from Saffron Health.",
-    button: "Ask for time until Monday",
+    why: "It is the only sure one. Ask for a week more, so you can hear from Saffron Health.",
+    button: "Ask for a week more",
     message: "offer-week",
   },
   meet: {

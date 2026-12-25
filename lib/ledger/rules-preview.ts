@@ -20,6 +20,8 @@ export interface Candidate {
   safe: boolean;
   /** Puts the score under the first rules where the first fit word says it is. */
   lift?: number;
+  /** The highest score that still agrees with the crosses in the list. */
+  cap?: number;
 }
 
 export interface Ranked extends Candidate {
@@ -98,7 +100,7 @@ const SMALL = new Set([
 ]);
 const single = (word: string) =>
   word === "news" ? word : word.replace(/ies$/, "y").replace(/([^s])s$/, "$1");
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -155,6 +157,13 @@ function liftFor(pipeline: PipelineKey, item: Omit<Item, "index">, marks: number
   return Math.min(band.to, Math.max(band.from, score)) - score;
 }
 
+/** Two crosses are never the best word, and three or more only the weakest. */
+function capFor(pipeline: PipelineKey, checks: boolean[] = []): number {
+  if (pipeline !== "find") return 5;
+  const crosses = checks.filter((check) => !check).length;
+  return BANDS[Math.max(0, Math.min(crosses, BANDS.length) - 1)]?.to ?? 5;
+}
+
 /** Nothing has gone out yet at these steps, so a rule may still take the item away. */
 const NOT_SENT = ["", "New", "Written", "Ready"];
 
@@ -170,6 +179,7 @@ export function fromItem(pipeline: PipelineKey, item: Omit<Item, "index">): Cand
     marks,
     safe: !NOT_SENT.includes(item.stage ?? ""),
     lift: liftFor(pipeline, item, marks),
+    cap: capFor(pipeline, item.checks),
   };
 }
 
@@ -207,9 +217,9 @@ export function scoreOf(marks: number[], values: number[]): number {
 }
 
 /** How well it matches these rules, from 0 to 5. Every page that ranks uses this one. */
-export function fitScore({ marks, lift = 0 }: Candidate, rules: Rules): number {
+export function fitScore({ marks, lift = 0, cap = 5 }: Candidate, rules: Rules): number {
   const score = scoreOf(marks, rules.values);
-  return score === 0 ? 0 : Math.min(5, Math.max(0, score + lift));
+  return score === 0 ? 0 : Math.min(cap, Math.max(0, score + lift));
 }
 
 export function inList(candidate: Candidate, rules: Rules): boolean {
@@ -257,50 +267,16 @@ export function previewRules(candidates: Candidate[], saved: Rules, next: Rules)
   };
 }
 
-/** How many would not be here without the first two rules. */
+/** How many are here only because of what the first two rules find in them. */
 export function thanksToFirstTwo(
   candidates: Candidate[],
   rules: Rules,
 ): { count: number; all: number } {
-  const without = { ...rules, values: rules.values.map((value, index) => (index < 2 ? 1 : value)) };
+  const without = ({ marks }: Candidate) => marks.map((mark, index) => (index < 2 ? 0 : mark));
   const here = candidates.filter((entry) => inList(entry, rules));
-  return { count: here.filter((entry) => !inList(entry, without)).length, all: here.length };
-}
-
-const NEGATIVE = /\b(not|no|never|skip|without|leave out|less|ignore|do not|don't|hate|avoid)\b/i;
-const ONLY = /\b(only|most|very|always|must)\b/i;
-
-export type Said =
-  | { kind: "slider"; index: number; value: number }
-  | { kind: "never"; text: string }
-  | { kind: "none" };
-
-/** Reads one sentence: "small teams matter most" moves a slider, "skip hotels" leaves hotels out. */
-export function readRule(pipeline: PipelineKey, said: string, values: number[]): Said {
-  const words = plain(said).filter((word) => word.length > 2 && !SMALL.has(word));
-  const names = DATA[pipeline].rules.sliders.map((slider) => slider.name);
-  const against = NEGATIVE.test(said);
-  const hits = names.map(
-    (name) => plain(name).filter((word) => word.length > 2 && words.includes(word)).length,
+  const thanks = here.filter(
+    (entry) =>
+      rules.values.some((value) => value > 1) && scoreOf(without(entry), rules.values) < LINE,
   );
-  const best = Math.max(...hits);
-  if (best > 0) {
-    const index = hits.indexOf(best);
-    const now = values[index] ?? 3;
-    if (against)
-      return { kind: "slider", index, value: /\b(less)\b/i.test(said) ? Math.max(1, now - 1) : 1 };
-    return { kind: "slider", index, value: ONLY.test(said) ? 5 : Math.min(5, now + 1) };
-  }
-  if (!against) return { kind: "none" };
-  const subject = said
-    .replace(
-      /\b(please|skip|leave out|avoid|ignore|no|never|without|i|we|do not|don't|want|hate|show|me|any|all)\b/gi,
-      " ",
-    )
-    .replace(/\b(is|are|was|were)\b.*$/i, " ")
-    .replace(/[^\p{L}\p{N} ]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!subject) return { kind: "none" };
-  return { kind: "never", text: subject.charAt(0).toUpperCase() + subject.slice(1) };
+  return { count: thanks.length, all: here.length };
 }

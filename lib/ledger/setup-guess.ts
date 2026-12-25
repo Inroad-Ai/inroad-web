@@ -1,4 +1,5 @@
 import { INFO } from "./data";
+import { saidFacts } from "./setup-said";
 import type { PipelineKey } from "./types";
 
 const RULES: [PipelineKey, RegExp][] = [
@@ -81,8 +82,10 @@ export function gateFor(pipeline: PipelineKey, text: string, hasFile: boolean): 
   if (hasFile) return "";
   if (CLOSED[pipeline].test(text)) return "blocked";
   const words = text.trim().split(/\s+/).filter(Boolean).length;
-  if (pipeline === "find") return findLink(text) || /fernlight/i.test(text) ? "" : "nosite";
-  if (pipeline === "meet") return /\b(i am|i'm|i’m|as an?|my)\b/i.test(text) ? "" : "nosite";
+  const said = saidFacts(pipeline, text);
+  if (pipeline === "find")
+    return findLink(text) || /fernlight/i.test(text) || (said[0] && said[1]) ? "" : "nosite";
+  if (pipeline === "meet") return said[1] ? "" : "nosite";
   return words < (pipeline === "job" ? 4 : 3) ? "nosite" : "";
 }
 

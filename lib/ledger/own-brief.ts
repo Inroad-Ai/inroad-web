@@ -1,30 +1,18 @@
-import { z } from "zod";
-
+import { briefSchema } from "./brief-shape";
+import type { Brief, BriefNote } from "./brief-shape";
 import { createStore } from "./create-store";
+import { briefSteps, partSaid } from "./history-brief";
 import { MARKET, PER_PATIENT, PER_PATIENT_MONTHS } from "./own-market";
 import type { PdfBlock } from "./own-pdf";
-
-const noteSchema = z.object({ id: z.string(), text: z.string(), source: z.string() });
-export type BriefNote = z.infer<typeof noteSchema>;
-
-const briefSchema = z.object({
-  title: z.string(),
-  text: z.string(),
-  quote: z.string(),
-  risk: z.string(),
-  next: z.string(),
-  notes: z.array(noteSchema),
-  shorter: z.boolean(),
-  forManager: z.boolean(),
-  chart: z.boolean(),
-  shared: z.boolean(),
-});
-export type Brief = z.infer<typeof briefSchema>;
+import { changeWork, log } from "./work";
+import type { Work } from "./work";
 
 const LONG =
-  "41 companies started this year. 14 of them watch patients at home [1]. Nine of those now charge clinics for each patient, up from two in September [2].";
+  "41 companies started this year. The largest group watches patients at home [1]. Nine of the 14 companies on our list now charge clinics for each patient, up from two in September [2].";
 const SHORT =
-  "14 of 41 new companies watch patients at home [1]. Nine charge clinics for each patient [2].";
+  "Of 41 new companies, the largest group watches patients at home [1]. Nine of the 14 on our list charge clinics for each patient [2].";
+
+export type { Brief, BriefNote };
 
 export const briefStore = createStore<Brief>(
   {
@@ -44,7 +32,6 @@ export const briefStore = createStore<Brief>(
 
 export const BRIEF_META = {
   small: "Health tech, January 2027",
-  quoteFrom: "Farah Nadeem, Clearwell Clinics. Said yes to being named",
   barsNote: "New companies this year. Counted from company registers on 4 January.",
   link: "https://inroad.example/b/health-tech-2027",
 };
@@ -57,11 +44,60 @@ export const RISK_TEXT =
 export const NEXT_TEXT =
   "Ask Dr Lin Wei what could go wrong. Read the new register figures. Decide on Thursday 7 January.";
 
-/** Changes the brief and returns undo. */
+export const CHARGE_TITLE = "Companies that charge for each patient, of the 14 on our list";
+
+/** Who said the quote, and whether we may use the name. Nobody said yes so far. */
+export const quoteFrom = (asked: boolean): string =>
+  `Farah Nadeem, Clearwell Clinics. ${asked ? "We asked if we may name Farah" : "Ask before you use the name"}`;
+
+const bare = (text: string) => text.replace(/[“”"]/g, "").trim();
+/** What stands under "Also found". A quote that already stands on the page is not said twice. */
+export const alsoFound = (brief: Pick<Brief, "notes" | "quote">): BriefNote[] =>
+  brief.notes.filter((note) => !brief.quote || bare(note.text) !== bare(brief.quote));
+
+export const gapsIn = (brief: Brief): number =>
+  [brief.quote, brief.risk, brief.next].filter((text) => !text).length;
+
+const TASK = "finish-your-brief";
+/** The task about the brief says how much is still missing. */
+export const withBriefTask = (work: Work, brief: Brief): Work => {
+  const gaps = gapsIn(brief);
+  const about = gaps ? `${gaps} ${gaps === 1 ? "gap" : "gaps"} left` : "Every part is written";
+  return {
+    ...work,
+    tasks: work.tasks.map((task) => (task.id === TASK ? { ...task, about } : task)),
+  };
+};
+
+/** Changes the brief, writes it in History with a way back, and returns undo. */
 export function changeBrief(part: Partial<Brief>): () => void {
   const before = briefStore.get();
-  briefStore.set({ ...before, ...part });
-  return () => briefStore.set(before);
+  const next = { ...before, ...part };
+  briefStore.set(next);
+  const steps = briefSteps.get();
+  const undoWork = changeWork("map", (work) => {
+    const logged = log(withBriefTask(work, next), "You changed your brief", partSaid(before, next));
+    const [entry] = logged.history;
+    if (entry) briefSteps.set({ ...steps, [entry.id]: { before, after: next } });
+    return logged;
+  });
+  return () => {
+    undoWork();
+    briefSteps.set(steps);
+    briefStore.set(before);
+  };
+}
+
+/** Changes the brief together with something that History already names, such as a card that moved. */
+export function changeBriefQuietly(part: Partial<Brief>): () => void {
+  const before = briefStore.get();
+  const next = { ...before, ...part };
+  briefStore.set(next);
+  const undoWork = changeWork("map", (work) => withBriefTask(work, next));
+  return () => {
+    undoWork();
+    briefStore.set(before);
+  };
 }
 
 export function setShorter(shorter: boolean): () => void {
@@ -70,7 +106,8 @@ export function setShorter(shorter: boolean): () => void {
   return changeBrief({ shorter, text: own ? text : shorter ? SHORT : LONG });
 }
 
-export const inBrief = (brief: Brief, id: string) => brief.notes.some((note) => note.id === id);
+export const inBrief = (brief: Pick<Brief, "notes">, id: string) =>
+  brief.notes.some((note) => note.id === id);
 export function addNote(note: BriefNote): () => void {
   const { notes } = briefStore.get();
   return changeBrief({ notes: [...notes.filter((entry) => entry.id !== note.id), note] });
@@ -141,10 +178,13 @@ export function readBriefRequest(brief: Brief, request: string): BriefRequest {
       said: "Added at the end of the page",
     };
   }
-  return { said: "Try “shorter”, “add a chart”, or “replace Nine with Ten”" };
+  return {
+    said: "We cannot do that here yet, so nothing changed. You can press the pencil next to a line and change it, or try “shorter”.",
+  };
 }
 
-export function briefBlocks(brief: Brief): PdfBlock[] {
+export function briefBlocks(brief: Brief, asked = false): PdfBlock[] {
+  const found = alsoFound(brief);
   const heading = (text: string): PdfBlock => ({ kind: "heading", text });
   const text = (value: string): PdfBlock => ({ kind: "text", text: value });
   return [
@@ -156,7 +196,7 @@ export function briefBlocks(brief: Brief): PdfBlock[] {
     ...(brief.shorter ? [] : [{ kind: "small" as const, text: BRIEF_META.barsNote }]),
     ...(brief.chart
       ? [
-          heading("Companies that charge for each patient, of 14"),
+          heading(CHARGE_TITLE),
           {
             kind: "bars" as const,
             bars: PER_PATIENT.map((value, index) => ({
@@ -166,14 +206,18 @@ export function briefBlocks(brief: Brief): PdfBlock[] {
           },
         ]
       : []),
-    { kind: "quote", text: `“${brief.quote}”` },
-    { kind: "small", text: BRIEF_META.quoteFrom },
+    ...(brief.quote
+      ? [
+          { kind: "quote" as const, text: `“${brief.quote}”` },
+          { kind: "small" as const, text: quoteFrom(asked) },
+        ]
+      : []),
     ...(brief.risk ? [heading("What could go wrong"), text(brief.risk)] : []),
     ...(brief.next ? [heading("What we do next"), text(brief.next)] : []),
-    ...(brief.notes.length ? [heading("Also found")] : []),
-    ...brief.notes.map((note) => text(`${note.text} (${note.source})`)),
+    ...(found.length ? [heading("Also found")] : []),
+    ...found.map((note) => text(`${note.text} (${note.source})`)),
     heading("Where the numbers come from"),
-    { kind: "small", text: "1. Company registers, 14 links, read on 4 January 2027" },
+    { kind: "small", text: "1. Company registers, 41 links, read on 4 January 2027" },
     { kind: "small", text: "2. 14 price pages, 9 now and 2 in September" },
   ];
 }

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { createStore } from "./create-store";
 import { changeWork, log } from "./work";
-import { finishTask } from "./own-work";
+import { TWO_SOURCES } from "./work-settled";
 
 export interface MarketChange {
   id: string;
@@ -122,11 +122,11 @@ export const PEOPLE_SOURCES = [
 export function pickPeople(value: string): () => void {
   const before = changesStore.get();
   changesStore.set({ ...before, people: value });
-  const undoTask = finishTask("map", "pick-the-right-number");
   const undoItem = changeWork("map", (work) =>
     log(
       {
         ...work,
+        approved: [...work.approved, TWO_SOURCES],
         items: work.items.map((item) =>
           item.name === "Stillwater Mind" ? { ...item, people: value } : item,
         ),
@@ -137,9 +137,17 @@ export function pickPeople(value: string): () => void {
   );
   return () => {
     undoItem();
-    undoTask();
     changesStore.set(before);
   };
+}
+
+/** Asks the question again, here, on Home and on the task list. */
+export function askPeopleAgain(): void {
+  changesStore.set((current) => ({ ...current, people: "" }));
+  changeWork("map", (work) => ({
+    ...work,
+    approved: work.approved.filter((id) => id !== TWO_SOURCES),
+  }));
 }
 
 export const changeAsFact = (change: MarketChange) =>

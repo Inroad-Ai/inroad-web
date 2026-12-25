@@ -1,22 +1,9 @@
 import { DATA } from "./data";
+import { clockIn } from "./rules-clock";
 import type { PipelineKey } from "./types";
 import type { Settings, TeamPerson } from "./settings-store";
 
-/** The preview always runs at 08:12 in Karachi. These are hours to add to that. */
-const CITIES: Record<string, number> = {
-  Karachi: 0,
-  Lahore: 0,
-  Dubai: -1,
-  Berlin: -4,
-  London: -5,
-  "New York": -10,
-};
-export const CITY_NAMES = Object.keys(CITIES);
-
-export function timeIn(city: string): string {
-  const hour = (8 + (CITIES[city] ?? 0) + 24) % 24;
-  return `${city}, ${String(hour).padStart(2, "0")}:12`;
-}
+export const timeIn = (city: string, now: Date): string => `${city}, ${clockIn(city, now)}`;
 
 export const LANGUAGES = ["English", "Urdu", "German", "Spanish", "French"];
 export const UNDO_TIMES = ["10 seconds", "30 seconds", "1 minute"];
@@ -65,10 +52,19 @@ export interface PlanUse {
 }
 
 /** What this month used so far, from the same numbers as Home and Reports. */
-export function planUse(pipeline: PipelineKey): PlanUse {
-  const { river } = DATA[pipeline];
+export function planUse(
+  pipeline: PipelineKey,
+  river: { count: number }[] = DATA[pipeline].river,
+): PlanUse {
   return { read: river[0]?.count ?? 0, written: river[2]?.count ?? 0 };
 }
+
+/** "You and Omar Siddiqui": who can open the lists. An invite that waits does not count. */
+export const whoReads = (people: TeamPerson[]): string => {
+  const names = people.filter((person) => !person.waiting).map((person) => person.name);
+  const last = names.at(-1);
+  return last ? `${["You", ...names.slice(0, -1)].join(", ")} and ${last}` : "Only you";
+};
 
 export function planAdvice(use: PlanUse, plan: Plan): string {
   const share = Math.max(use.read / plan.read, use.written / plan.write);
@@ -77,7 +73,11 @@ export function planAdvice(use: PlanUse, plan: Plan): string {
   if (share > 0.7)
     return "You are close to the end of your plan. A larger one gives you more room.";
   if (share > 0.2) return "You use about half of your plan. No need to change it.";
-  return "You use a small part of your plan. A smaller one may be enough.";
+  const smaller = PLANS[PLANS.findIndex((entry) => entry.name === plan.name) - 1];
+  if (!smaller) return "You use a small part of your plan. There is a lot left.";
+  return use.read <= smaller.read && use.written <= smaller.write
+    ? "You use a small part of your plan. A smaller one may be enough."
+    : `You use a small part of your plan, but more than ${smaller.name} gives you. No need to change it.`;
 }
 
 export const ROLES: { key: TeamPerson["role"]; label: string; can: string }[] = [

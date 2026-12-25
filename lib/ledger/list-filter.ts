@@ -1,5 +1,7 @@
+import { isNewAccount } from "./account";
 import { industryOf, jobPlace, payOf, placeOf, teamSize } from "./list-facts";
 import type { Item, PipelineKey } from "./types";
+import { workStore } from "./work";
 
 export interface FilterGroup {
   id: string;
@@ -132,7 +134,13 @@ export interface FilterOption {
   count: number;
 }
 
-export const filterGroups = (pipeline: PipelineKey) => GROUPS[pipeline].groups;
+/** A new account has its own place, so the place of our example is not on the button. */
+export const filterGroups = (pipeline: PipelineKey): FilterGroup[] =>
+  pipeline === "job" && isNewAccount(workStore(pipeline).get())
+    ? GROUPS.job.groups.map((group) =>
+        group.id === "place" ? { ...group, any: "Any place" } : group,
+      )
+    : GROUPS[pipeline].groups;
 
 /** Every value in the list, the usual ones first, so nothing can be hidden without a tick for it. */
 export function optionsOf(group: FilterGroup, items: Item[]): FilterOption[] {

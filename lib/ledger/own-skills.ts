@@ -20,9 +20,10 @@ export const SKILLS: Skill[] = [
   { name: "User tests", jobs: 11, shown: true },
   { name: "Working in a team", jobs: 9, shown: true },
   { name: "English, written", jobs: 8, shown: true },
+  { name: "Basic HTML", jobs: 4, shown: true },
   {
     name: "Portfolio link",
-    jobs: 6,
+    jobs: 3,
     shown: false,
     missing: "Portfolio link",
     time: "One evening",
@@ -31,7 +32,7 @@ export const SKILLS: Skill[] = [
   },
   {
     name: "Design system work",
-    jobs: 5,
+    jobs: 1,
     shown: false,
     missing: "Design system work",
     time: "One weekend",
@@ -44,17 +45,57 @@ export const SKILLS: Skill[] = [
       "Put them on one page and add it to your resume",
     ],
   },
-  { name: "Basic HTML", jobs: 4, shown: true },
   {
     name: "Motion design",
-    jobs: 3,
+    jobs: 1,
     shown: false,
     missing: "Motion design",
     time: "Two weeks",
-    advice: "Only three jobs ask. Leave it for later.",
+    advice: "Only one job asks. Leave it for later.",
     button: "Remind me in March",
   },
 ];
+
+const LATER: Partial<Skill> = {
+  time: "Ten minutes",
+  advice: "Say where you did it, in one line on your resume.",
+  button: "Open your resume",
+};
+const FIRST_ADVICE: Record<string, Partial<Skill>> = {
+  "Portfolio link": { advice: "One page with your best work is enough." },
+  "Design system work": {
+    steps: [
+      "Pick ten buttons and fields from your own work",
+      "Give them one size, one corner and one color",
+      "Draw each one resting, pressed and switched off",
+      "Put them on one page and add it to your resume",
+    ],
+  },
+  "Motion design": { advice: "Few jobs ask. Leave it for later." },
+};
+
+/**
+ * What the jobs of a new account ask for, counted in its own list. The busy example keeps its own
+ * counts. Without a resume nothing is shown yet.
+ */
+export function skillsIn(items: Item[], fresh: boolean, hasResume = true): Skill[] {
+  if (!fresh) return SKILLS;
+  const known = SKILLS.filter((skill) => skill.shown);
+  const asks = items.map((item) => {
+    const [shown = 0, asked = 0] = (item.skills ?? "").split("/").map(Number);
+    const gap = SKILLS.some((skill) => skill.name === item.missing) ? 1 : 0;
+    const has = hasResume ? shown : asked - gap;
+    return [...known.slice(0, has).map((skill) => skill.name), item.missing ?? ""];
+  });
+  return SKILLS.map((skill) => ({
+    ...skill,
+    ...FIRST_ADVICE[skill.name],
+    ...(skill.shown && !hasResume ? { ...LATER, shown: false } : {}),
+    jobs: asks.filter((names) => names.includes(skill.name)).length,
+  }))
+    .filter((skill) => skill.jobs > 0)
+    .sort((a, b) => b.jobs - a.jobs);
+}
 
 const skillsSchema = z.object({ added: z.array(z.string()), counted: z.string() });
 export const skillsStore = createStore(

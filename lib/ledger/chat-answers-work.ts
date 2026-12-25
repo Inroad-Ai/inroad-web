@@ -16,6 +16,7 @@ import type { AskFacts } from "./chat-facts";
 import type { Answer } from "./chat-types";
 import { openTasks, waitingMessages } from "./work";
 import { REMINDER } from "./work-letters";
+import { mainCallOver } from "./work-settled";
 
 const taskPage = button("Open your tasks", "task", { kind: "page", page: "tasks" });
 const TODAY_FIRST = ["Today", "Tomorrow"];
@@ -146,13 +147,14 @@ function planTime(facts: AskFacts): Answer | null {
   const tasks = openTasks(facts.work).filter(
     (task) => !day || TODAY_FIRST.includes(task.due) || task.now,
   );
-  const meeting = facts.data.prep;
+  const meeting =
+    facts.fresh || mainCallOver(facts.pipeline, facts.work) ? undefined : facts.data.prep;
   return answer(
     tasks.length
-      ? `You have ${bold(count(tasks.length, "thing"))} ${day ? "to do" : "this week"}. Do the short answers first, then read what we wrote.${meeting ? ` Keep ${meeting.when.split(",")[0]} free for ${meeting.who}.` : ""}`
+      ? `You have ${bold(count(tasks.length, "thing"))} ${day ? "to do" : "this week"}. ${facts.fresh ? "Read what we wrote first, then do the rest." : "Do the short answers first, then read what we wrote."}${meeting ? ` Keep ${meeting.when.split(",")[0]} free for ${meeting.who}.` : ""}`
       : "Your list is empty. Nothing waits for you.",
     {
-      steps: ["Read your tasks", "Looked at your calendar"],
+      steps: facts.fresh ? ["Read your tasks"] : ["Read your tasks", "Looked at your calendar"],
       ...(tasks.length
         ? {
             table: {

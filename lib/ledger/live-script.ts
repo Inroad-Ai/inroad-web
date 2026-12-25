@@ -23,6 +23,8 @@ export interface LiveScript {
 
 export const RUN_LENGTH = 120;
 export const SECOND_PAGE_AT = 74;
+/** The first spans end here, and the first helper goes on at once, so somebody always works. */
+export const SECOND_PART_AT = 56;
 /** When each find shows up: name, then the reason, then how well it fits. */
 export const FOUND_AT = [
   { name: 18, why: 26, fit: 32 },
@@ -33,7 +35,7 @@ export const FOUND_AT = [
 export const LIVE_SCRIPT: Record<PipelineKey, LiveScript> = {
   find: {
     later: [
-      [{ start: 60, length: 24, now: "Reading Cedar Mobile" }],
+      [{ start: 56, length: 28, now: "Reading Cedar Mobile" }],
       [{ start: 60, length: 34, now: "Reading the help page of Cedar Mobile" }],
       [{ start: 66, length: 26, now: "Looking for the head of support" }],
       [{ start: 88, length: 14, now: "Checking ruth@cedar.example" }],
@@ -59,7 +61,7 @@ export const LIVE_SCRIPT: Record<PipelineKey, LiveScript> = {
   },
   job: {
     later: [
-      [{ start: 60, length: 24, now: "Reading a post from Maple Street Bank" }],
+      [{ start: 56, length: 28, now: "Reading a post from Maple Street Bank" }],
       [{ start: 58, length: 36, now: "Comparing Maple Street Bank with your resume" }],
       [{ start: 70, length: 22, now: "Looking for the head of design" }],
       [{ start: 82, length: 20, now: "Resume for Bluebird Hotels" }],
@@ -85,7 +87,7 @@ export const LIVE_SCRIPT: Record<PipelineKey, LiveScript> = {
   },
   meet: {
     later: [
-      [{ start: 60, length: 24, now: "Reading a post by Ola Berg" }],
+      [{ start: 56, length: 28, now: "Reading a post by Ola Berg" }],
       [{ start: 60, length: 32, now: "Podcast, minute 27 of 32" }],
       [{ start: 66, length: 26, now: "Ola Berg: heat pumps and sensors" }],
       [{ start: 90, length: 10, now: "Checking who wants no messages" }],
@@ -111,7 +113,7 @@ export const LIVE_SCRIPT: Record<PipelineKey, LiveScript> = {
   },
   map: {
     later: [
-      [{ start: 58, length: 28, now: "Reading the news about Lumen Sleep" }],
+      [{ start: 56, length: 30, now: "Reading the news about Lumen Sleep" }],
       [{ start: 60, length: 34, now: "9 of 12 pages read" }],
       [{ start: 66, length: 24, now: "Remote monitoring: 14" }],
       [{ start: 84, length: 16, now: "Comparing two sources" }],

@@ -28,6 +28,36 @@ export const FIRST_QUESTIONS: Record<PipelineKey, { icon: string; question: stri
   ],
 };
 
+/** The first day has no answers, calls or charts yet, so these ask about what is there. */
+const NEW_QUESTIONS: Record<PipelineKey, { icon: string; question: string }[]> = {
+  find: [
+    { icon: "search", question: "Who should I write to first?" },
+    { icon: "q", question: "Why were some companies left out?" },
+    { icon: "filter", question: "How do we choose?" },
+    { icon: "brain", question: "What do you know about me?" },
+  ],
+  job: [
+    { icon: "search", question: "Which job should I send first?" },
+    { icon: "q", question: "Why were some jobs left out?" },
+    { icon: "filter", question: "How do we choose?" },
+    { icon: "brain", question: "What do you know about me?" },
+  ],
+  meet: [
+    { icon: "search", question: "Who should I meet first?" },
+    { icon: "q", question: "Why were some people left out?" },
+    { icon: "filter", question: "How do we choose?" },
+    { icon: "brain", question: "What do you know about me?" },
+  ],
+  map: [
+    { icon: "search", question: "What is growing fastest?" },
+    { icon: "q", question: "Who pays for it?" },
+    { icon: "filter", question: "How do we choose?" },
+    { icon: "brain", question: "What do you know about me?" },
+  ],
+};
+export const firstQuestions = (pipeline: PipelineKey, fresh: boolean) =>
+  (fresh ? NEW_QUESTIONS : FIRST_QUESTIONS)[pipeline];
+
 export const EARLIER: Record<PipelineKey, string[]> = {
   find: ["Why did Saltbox say yes?", "Companies like Kestrel", "What to charge a big team"],
   job: ["Is Juniper Pay a good place?", "Questions for Saffron", "Rewrite my first line"],
@@ -36,6 +66,7 @@ export const EARLIER: Record<PipelineKey, string[]> = {
 };
 
 const HOME = ["What should I do first?", "What changed since Friday?", "Plan my day"];
+const NEW_HOME = ["What should I do first?", "What did you find today?", "Plan my day"];
 const BY_PAGE: Partial<Record<PageKey, string[]>> = {
   list: ["Why is the first one first?", "Show only the best five", "What is missing in this list?"],
   write: ["Make it shorter", "Is every line true?", "Who else could I write to?"],
@@ -64,5 +95,5 @@ export const PLACE_QUESTIONS: Record<string, string[]> = {
   rules: ["Which rule helps most?", "Why is the first one first?", "Suggest better settings"],
 };
 
-export const pageQuestions = (page: string): string[] =>
-  Object.entries(BY_PAGE).find(([name]) => name === page)?.[1] ?? HOME;
+export const pageQuestions = (page: string, fresh = false): string[] =>
+  Object.entries(BY_PAGE).find(([name]) => name === page)?.[1] ?? (fresh ? NEW_HOME : HOME);

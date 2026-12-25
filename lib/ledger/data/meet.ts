@@ -258,7 +258,7 @@ export const data: PipelineData = {
   greeting: "Daniel said yes, and you owe Hana a link",
   hero: {
     tag: "Daniel Osei answered at 06:55",
-    title: "Daniel is happy to talk on Wednesday",
+    title: "Daniel offers two times",
     quote:
       "Yes, gladly. We rebuilt that pipeline twice, so I have opinions. Wednesday 17:00 or Friday 10:00?",
     who: "Founder, Brightgrid",
@@ -281,13 +281,13 @@ export const data: PipelineData = {
   week: [
     {
       day: "Mon 4",
-      text: "Answer Daniel",
+      text: "Answer Daniel. Send Hana the link",
       tone: "now",
     },
     {
       day: "Tue 5",
-      text: "Send Hana the link",
-      tone: "am",
+      text: "",
+      tone: "",
     },
     {
       day: "Wed 6",
@@ -603,15 +603,15 @@ export const data: PipelineData = {
     ],
     body: [
       {
-        text: "On the December podcast you said you do not know what to ask your first data person.",
+        text: "You wondered on a podcast what to ask your first data person.",
         proofId: "P1",
       },
       {
-        text: "I am a data engineer and have hired two. I can send the five questions that told me most.",
+        text: "I have hired two data engineers and can send my five best questions.",
         proofId: "Y1",
       },
       {
-        text: "You write that you read everything, so I kept this short.",
+        text: "Your site says to write to you, so I do.",
         proofId: "P2",
       },
       {
@@ -910,7 +910,7 @@ export const data: PipelineData = {
   },
   done: {
     title: "You met Hana Yousaf",
-    text: "30 December, 40 minutes. You are two of five.",
+    text: "30 December, 40 minutes. You have met two of the five people you want to meet.",
     who: "Hana Yousaf",
     steps: [
       {
@@ -926,7 +926,7 @@ export const data: PipelineData = {
       {
         when: "27 Dec",
         title: "Answered",
-        detail: "Same day",
+        detail: "One day later",
       },
       {
         when: "30 Dec",
@@ -1611,7 +1611,7 @@ export const extras: Extras = {
       },
     },
     {
-      when: "Tomorrow, 10:30",
+      when: "Wednesday, 10:30",
       title: "Your call with Rafael starts soon",
       detail: "With your three questions",
       label: "See the questions",

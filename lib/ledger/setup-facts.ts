@@ -43,7 +43,11 @@ export function factAt(pipeline: PipelineKey, run: Run, index: number): Fact {
   const mine = run.facts[index];
   if (mine !== undefined) {
     const told = run.told || (fix.index === index && fix.value === mine);
-    return { value: mine, source: told ? TOLD : "You changed this" };
+    if (told) return { value: mine, source: TOLD };
+    return {
+      value: mine,
+      source: mine === value ? "You told us this is right" : "You changed this",
+    };
   }
   const said = saidFacts(pipeline, run.text)[index];
   const where = index === WHERE_FACT[pipeline];
@@ -61,6 +65,22 @@ export function factAt(pipeline: PipelineKey, run: Run, index: number): Fact {
   const read = /page( \d)?$/i.test(source);
   if (!read || couldRead(pipeline, run)) return { value, source };
   return said ? { value: said, source: TOLD } : { value, source: GUESS };
+}
+
+/** The facts that are about the person. An example of these would claim to know them. */
+const ABOUT_YOU: Record<PipelineKey, number[]> = {
+  find: [0, 1, 2, 3],
+  job: [2, 3, 4],
+  meet: [1, 2],
+  map: [2],
+};
+
+/** One fact as the page shows it: what we do not know about the person is not filled in. */
+export function shownFact(pipeline: PipelineKey, run: Run, index: number): Fact {
+  const fact = factAt(pipeline, run, index);
+  return fact.source === NOT_YOURS && ABOUT_YOU[pipeline].includes(index)
+    ? { value: "", source: "Tell us, so your messages fit you" }
+    : fact;
 }
 
 /** The place that decides which results show. A place we have no examples for hides nothing. */

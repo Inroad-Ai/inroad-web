@@ -23,7 +23,7 @@ const CASES: [PipelineKey, string, Record<number, string>][] = [
   [
     "meet",
     "I am a baker. I want to meet chefs in Lahore to learn how they started",
-    { 0: "Chefs in Lahore", 1: "A baker", 2: "To learn how they started", 3: "Lahore" },
+    { 0: "Chefs", 1: "A baker", 2: "To learn how they started", 3: "Lahore" },
   ],
   ["meet", "I want to meet founders", { 0: "Founders" }],
   [
@@ -35,7 +35,7 @@ const CASES: [PipelineKey, string, Record<number, string>][] = [
   [
     "map",
     "I work in marketing. What is growing in retail in Pakistan?",
-    { 0: "Retail", 1: "What is growing in retail in Pakistan", 2: "In marketing", 3: "Pakistan" },
+    { 0: "Retail", 1: "What is growing in retail in Pakistan?", 2: "In marketing", 3: "Pakistan" },
   ],
 ];
 

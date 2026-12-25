@@ -1,5 +1,6 @@
 import { DATA } from "./data";
 import { nobodyFound, personAt } from "./draft-plain";
+import { reasonFor } from "./list-why";
 import type { Item, PipelineData, PipelineKey } from "./types";
 
 type Detail = PipelineData["detail"];
@@ -20,8 +21,15 @@ const WHY: Record<PipelineKey, (item: Item) => string> = {
   map: (item) => `${item.why}.`,
 };
 
+const UNKNOWN = new Set(["We do not know yet", "Nobody found yet", "Not known", "Not public"]);
+
 function facts(pipeline: PipelineKey, item: Item): Detail["facts"] {
-  const fact = (label: string, value: string, source: string) => ({ label, value, source });
+  // What we do not know has no source.
+  const fact = (label: string, value: string, source: string) => ({
+    label,
+    value,
+    source: UNKNOWN.has(value) ? "" : source,
+  });
   switch (pipeline) {
     case "find":
       return [
@@ -79,11 +87,12 @@ export function detailOf(pipeline: PipelineKey, item: Item, fresh = false): Deta
     const { detail } = DATA[pipeline];
     return fresh ? { ...detail, activity: today } : detail;
   }
+  const reason = pipeline === "job" || pipeline === "map" ? reasonFor(pipeline, item, fresh) : null;
   return {
     line: item.role ? `${item.name}. ${item.why}` : item.sub,
-    why: WHY[pipeline](item),
+    why: reason?.why ?? WHY[pipeline](item),
     facts: facts(pipeline, item),
-    quotes: [],
+    quotes: reason?.quotes ?? [],
     people: [],
     activity: fresh
       ? today

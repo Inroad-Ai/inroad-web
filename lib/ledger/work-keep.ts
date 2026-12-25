@@ -1,5 +1,5 @@
 import { isNewAccount } from "./account";
-import { addNote, briefStore, inBrief, removeNote } from "./own-brief";
+import { briefStore, changeBriefQuietly, inBrief } from "./own-brief";
 import type { BoardCard, PipelineKey } from "./types";
 import { workStore } from "./work";
 import { moveOnBoard } from "./work-board";
@@ -32,17 +32,27 @@ export function moveTo(
   const undoMove = moveOnBoard(pipeline, card.id, columnId, at, bySelf);
   const thread = pipeline === "map" ? threadOfCard(pipeline, card) : null;
   if (!thread) return undoMove;
-  const { who, ...rest } = threadFor(pipeline, thread);
+  const said = threadFor(pipeline, thread);
   const id = noteId(thread);
-  const kept = inBrief(briefStore.get(), id);
+  const { notes, quote } = briefStore.get();
+  const kept = inBrief({ notes }, id);
   if (kept === (columnId === KEPT)) return undoMove;
-  const undoNote = kept
-    ? removeNote(id)
-    : addNote({
-        id,
-        text: `“${threadQuote({ who, ...rest })}”`,
-        source: `${who}, ${threadCompany({ who, ...rest })}`,
-      });
+  const words = threadQuote(said);
+  // The main quote stands at the top of the brief, so it leaves and comes back there.
+  const undoNote = changeBriefQuietly(
+    kept
+      ? {
+          notes: notes.filter((note) => note.id !== id),
+          quote: quote === words ? "" : quote,
+        }
+      : {
+          notes: [
+            ...notes,
+            { id, text: `“${words}”`, source: `${said.who}, ${threadCompany(said)}` },
+          ],
+          quote: quote || (thread === MAIN ? words : ""),
+        },
+  );
   return () => {
     undoNote();
     undoMove();

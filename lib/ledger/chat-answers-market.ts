@@ -105,7 +105,7 @@ function asMap({ q }: AskFacts): Answer | null {
   );
 }
 
-function growth({ q, about, talk, work }: AskFacts): Answer | null {
+function growth({ q, about, talk, work, fresh }: AskFacts): Answer | null {
   if (/full/.test(q)) {
     const say = `${bold("Remote monitoring")} is the fullest: 14 of ${TOTAL} new companies are there. ${bold("Clinic software")} still has room for small teams.`;
     return answer(say, {
@@ -124,7 +124,7 @@ function growth({ q, about, talk, work }: AskFacts): Answer | null {
     const why = !/\bwhy\b/.test(q)
       ? ""
       : monitoring
-        ? `Because ${bold("clinics pay only when a patient is watched")}, so small clinics say yes in days. Farah Nadeem told you this. `
+        ? `Because ${bold("clinics pay only when a patient is watched")}, so small clinics say yes in days. ${fresh ? "" : "Farah Nadeem told you this. "}`
         : "I have no reason from a person there yet. What the numbers say: ";
     return answer(`${why}${say}`, {
       steps: [`Read ${part.name}`, "Compared your 5 parts"],

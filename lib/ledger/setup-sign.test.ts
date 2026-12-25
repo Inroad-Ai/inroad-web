@@ -22,14 +22,19 @@ it("reads a name from an email", () => {
 
 it("uses the sign-up name everywhere until the person signs", () => {
   signIn("ravi@shoes.example");
-  nameFromSignUp();
+  nameFromSignUp(true);
   expect(new Set(names())).toEqual(new Set(["Ravi"]));
   signAs("Ravi Menon");
-  nameFromSignUp();
+  nameFromSignUp(true);
   expect(new Set(names())).toEqual(new Set(["Ravi Menon"]));
 });
 
 it("leaves the example people alone", () => {
-  nameFromSignUp();
+  nameFromSignUp(false);
   expect(names()).toEqual(PIPELINE_KEYS.map((key) => INFO[key].person));
+});
+
+it("gives nobody the name of an example person when they skip the sign-in", () => {
+  nameFromSignUp(true);
+  expect(new Set(names())).toEqual(new Set([""]));
 });

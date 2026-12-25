@@ -5,7 +5,8 @@ import { placeItem, stageForColumn } from "./list-actions";
 import type { BoardCard, PageKey, PipelineKey } from "./types";
 import { REMINDER } from "./work-ids";
 import { goesAt, letterState } from "./work-links";
-import { firstPicked } from "./work-reply-times";
+import { openSlots } from "./work-reply-times";
+import { offerSettled } from "./work-settled";
 import { changeWork, log, moveCard, waitingMessages } from "./work";
 import type { Work } from "./work";
 
@@ -254,7 +255,7 @@ const HINTS: Record<PipelineKey, Record<string, Hint>> = {
   map: {
     asked: {
       title: "Still no answer?",
-      detail: "We remind both on Thursday",
+      detail: "We remind both today at 18:00",
       label: "Read the reminder",
       letter: "reminder-dr-lin-wei",
     },
@@ -275,7 +276,7 @@ export function hintFor(pipeline: PipelineKey, work: Work, columnId: string): Hi
   if (!hint || (hint.unanswered && work.replySent)) return null;
   if (hint.letter && letterState(work, hint.letter) !== "open") return null;
   if (hint.times) {
-    const times = firstPicked(pipeline).map((slot) => slot.replace(/ \d+ /, " "));
+    const times = openSlots(pipeline).map((slot) => slot.id.replace(/ \d+ /, " "));
     return { ...hint, detail: times.join(", ") };
   }
   if (columnId === "met") {
@@ -287,6 +288,8 @@ export function hintFor(pipeline: PipelineKey, work: Work, columnId: string): Hi
     return null;
   if (columnId === "interview" && !cardsIn(work, columnId).some((c) => c.name === "Saffron Health"))
     return null;
+  if (columnId === "offer" && offerSettled(work)) return null;
+  if (columnId === "asked" && letterState(work, `${REMINDER}paulo-reis`) !== "open") return null;
   if (columnId === "asked" && cardsIn(work, "asked").length !== 2) return null;
   return hint;
 }

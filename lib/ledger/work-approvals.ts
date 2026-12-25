@@ -1,11 +1,20 @@
 import { isNewAccount } from "./account";
 import { DATA, INFO } from "./data";
-import { nobodyFound } from "./draft-plain";
 import { decisionId, decisionOpen, decisionPlace } from "./first-tasks";
 import type { Approval, PipelineKey } from "./types";
 import type { Message, Work } from "./work";
 import { changeWork, log, waitingMessages } from "./work";
-import { goesAt } from "./work-links";
+import {
+  HAS_LINK,
+  PORTFOLIO,
+  goesAt,
+  itemDecided,
+  linkAsked,
+  linkSettled,
+  numberPicked,
+  offerSaid,
+  offerSettled,
+} from "./work-settled";
 
 /** What the button of an approval opens. The last three are decided in place. */
 export type ApprovalTarget =
@@ -73,10 +82,10 @@ function isOpen(work: Work, id: string, target: ApprovalTarget): boolean {
     const message = work.messages.find((entry) => entry.id === target.id);
     return !message || message.status === "waiting";
   }
-  if (target.kind === "item") {
-    const item = work.items.find((entry) => entry.name === target.name);
-    return Boolean(item && nobodyFound(item));
-  }
+  if (target.kind === "item") return !itemDecided(target.name)(work);
+  if (target.kind === "offer") return !offerSettled(work);
+  if (target.kind === "portfolio") return !linkSettled(work);
+  if (target.kind === "sources") return !numberPicked(work);
   if (target.kind === "reply") return !work.replySent;
   return true;
 }
@@ -135,6 +144,13 @@ export function onTheWay(work: Work): OnTheWay[] {
   });
 }
 
+/** The line under an approval, counted or told as it is now. */
+function whyNow(work: Work, target: ApprovalTarget, why: string): string {
+  if (target.kind === "portfolio") return linkAsked(work.items);
+  const said = target.kind === "offer" ? offerSaid(work) : null;
+  return said ? `${said.text}. ${why}` : why;
+}
+
 /** What waits for a yes. When a shipped one is done, the next unread message takes its place. */
 export function approvalsFor(
   pipeline: PipelineKey,
@@ -150,7 +166,7 @@ export function approvalsFor(
     const target = TARGETS[pipeline][index];
     if (!target) return [];
     const { title, why, label } = approval;
-    return [{ id: title, title, why, label, target }];
+    return [{ id: title, title, why: whyNow(work, target, why), label, target }];
   });
   const open = shipped.filter((approval) => isOpen(work, approval.id, approval.target));
   const listed = new Set(
@@ -187,42 +203,28 @@ export function approve(pipeline: PipelineKey, id: string, title: string, detail
   );
 }
 
-const PORTFOLIO = "Portfolio link";
+const LOOKS_LIKE_LINK = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i;
+export const looksLikeLink = (text: string) => LOOKS_LIKE_LINK.test(text.trim());
 
 /** A portfolio link closes one gap in every job that asks for it. */
-export function addPortfolio(pipeline: PipelineKey, id: string, link: string): () => void {
+export function addPortfolio(pipeline: PipelineKey, link: string): () => void {
   return changeWork(pipeline, (work) =>
     log(
       {
         ...work,
-        approved: [...work.approved, id],
+        approved: [...work.approved, HAS_LINK],
         items: work.items.map((item) => {
           if (item.missing !== PORTFOLIO) return item;
           const [shown = "0", asked = "0"] = (item.skills ?? "").split("/");
           return {
             ...item,
-            missing: "Nothing",
+            missing: Number(shown) + 1 < Number(asked) ? "Your resume" : "Nothing",
             skills: `${Math.min(Number(shown) + 1, Number(asked))}/${asked}`,
           };
         }),
       },
       "You added a portfolio link",
       link,
-    ),
-  );
-}
-
-/** Settles how many people work at a company when two sources disagree. */
-export function pickPeople(pipeline: PipelineKey, id: string, name: string, people: string) {
-  return changeWork(pipeline, (work) =>
-    log(
-      {
-        ...work,
-        approved: [...work.approved, id],
-        items: work.items.map((item) => (item.name === name ? { ...item, people } : item)),
-      },
-      `You chose ${people} people for ${name}`,
-      "Two sources disagreed",
     ),
   );
 }

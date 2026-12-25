@@ -41,7 +41,8 @@ export const AUTO: Record<PipelineKey, { title: string; when: string }[]> = {
   map: [
     { title: "Compare 14 price pages", when: "Tomorrow, 08:00" },
     { title: "Read the new register", when: "Wednesday" },
-    { title: "Remind Dr Lin Wei", when: "Thursday" },
+    { title: "Remind Dr Lin Wei", when: "Today, 18:00" },
+    { title: "Remind Paulo Reis", when: "Today, 18:00" },
   ],
 };
 

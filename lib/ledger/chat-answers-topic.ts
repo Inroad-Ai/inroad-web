@@ -1,8 +1,19 @@
-import { answer, bold, button, itemRow, join, readList, small } from "./chat-facts";
+import { answer, bold, button, itemRow, join, readList, small, skillsOf } from "./chat-facts";
 import type { AskFacts } from "./chat-facts";
 import type { Answer } from "./chat-types";
+import { FACT_GROUPS, knowsStores } from "./knows-store";
 import { NEXT_TEXT } from "./own-brief";
-import { SKILLS } from "./own-skills";
+
+const OUTLINE = `Your name
+What you do, and where you are.
+
+One project
+The problem: who needed help, and with what.
+What I did: two or three things you did yourself.
+What went wrong: one thing that did not work.
+What changed: what you did about it.
+
+Tools: the ones you really use.`;
 
 const PORTFOLIO = `Hamza Raza
 Final year design student, Lahore. Free from 1 June.
@@ -19,7 +30,21 @@ Test the date picker on paper first.
 Tools: Figma, paper, basic HTML.`;
 
 function findTopics(facts: AskFacts): Answer | null {
-  const { q } = facts;
+  const { q, fresh } = facts;
+  const knows = knowsStores.of("find").get();
+  const price = FACT_GROUPS.flatMap(({ key }) => knows[key]).find((fact) =>
+    /\$\d|^price/i.test(fact.text),
+  );
+  if (/charge|price|cost|big team/.test(q) && (fresh || !price || price.wrong))
+    return answer(
+      price && !price.wrong
+        ? `What I know about your price: ${bold(price.text.replace(/^Price: /, ""))}. If that is not right, change it and I use the new one.`
+        : "I do not know your price for sure. Tell me what it is, then I can use it in what we write.",
+      {
+        steps: ["Read what InRoad knows about you"],
+        buttons: [button("Open what we know", "brain", { kind: "page", page: "knows" })],
+      },
+    );
   if (/charge|price|cost|big team/.test(q))
     return answer(
       `You charge ${bold("$49 a month for each AI agent")}, not for each person. So a team of 90 with one agent still pays $49. Say that first, because big teams expect to pay for each person.`,
@@ -34,6 +59,18 @@ function findTopics(facts: AskFacts): Answer | null {
         },
         buttons: [button("Open the answer to Priya", "edit", { kind: "page", page: "reply" })],
         followUps: ["Is my answer too long?"],
+      },
+    );
+  if (fresh && /for my site|good example|why does this matter/.test(q))
+    return answer(
+      /example/.test(q)
+        ? "A good example names a person, a company and one real thing. Like this: “We found a wrong answer in five minutes.” Then the name of the person who said it."
+        : /write/.test(q)
+          ? "Write one line that says who it is for and what they get. Then add one real sentence from a customer, with their name."
+          : "People who get your email look at your website next. If it names no customer, they have only your word for it.",
+      {
+        steps: ["Read how good websites do it"],
+        buttons: [button("Open the website report", "globe", { kind: "page", page: "site" })],
       },
     );
   if (/for my site|good example|why does this matter|my website/.test(q))
@@ -52,25 +89,29 @@ function findTopics(facts: AskFacts): Answer | null {
 }
 
 function jobTopics(facts: AskFacts): Answer | null {
-  const { q, work } = facts;
+  const { q, work, fresh } = facts;
+  const skills = skillsOf(facts);
+  const PAGE = fresh ? OUTLINE : PORTFOLIO;
   if (/(write|help).*(portfolio|page)|portfolio page/.test(q))
     return answer(
-      `Here is a first page, made only from your resume and your project notes:\n${PORTFOLIO}`,
+      `${fresh ? "Here is an outline. Fill in one project you did yourself" : "Here is a first page, made only from your resume and your project notes"}:\n${PAGE}`,
       {
-        steps: ["Read your resume", "Read your project notes"],
+        steps: fresh
+          ? ["Read what your jobs ask for"]
+          : ["Read your resume", "Read your project notes"],
         buttons: [
           button("Download the page", "dl", {
             kind: "file",
             name: "My portfolio page.txt",
-            text: PORTFOLIO,
+            text: PAGE,
           }),
-          button("Copy this text", "copy", { kind: "copy", text: PORTFOLIO }),
+          button("Copy this text", "copy", { kind: "copy", text: PAGE }),
           button("Remind me to put it online", "plus", {
             kind: "tasks",
             tasks: [
               {
                 title: "Put my portfolio page online",
-                about: "The text is ready",
+                about: fresh ? "Start with one project" : "The text is ready",
                 due: "Tomorrow",
               },
             ],
@@ -79,7 +120,7 @@ function jobTopics(facts: AskFacts): Answer | null {
         followUps: ["Which job should I send first?"],
       },
     );
-  const skill = SKILLS.find((entry) =>
+  const skill = skills.find((entry) =>
     q.includes(
       { "Design system work": "design system" }[entry.name] ??
         entry.name.toLowerCase().split(" ")[0] ??
@@ -90,7 +131,7 @@ function jobTopics(facts: AskFacts): Answer | null {
     const missing = work.items.filter((item) => item.missing === (skill.missing ?? skill.name));
     const later = skill.jobs <= 3;
     return answer(
-      `${later && /worth/.test(q) ? `${bold("Not now.")} Only ` : ""}${bold(`${skill.jobs} of your ${work.items.length} jobs`)} ask for ${skill.name === "Portfolio link" ? "a portfolio link" : small(skill.name)}. ${missing.length ? `It is the one thing you miss at ${join(missing.map((item) => item.name))}.` : "You already show it."} ${later ? "Learn it later, other things open more jobs." : (skill.advice ?? "")}`.trim(),
+      `${later && /worth/.test(q) ? `${bold("Not now.")} Only ` : ""}${bold(`${skill.jobs} of your ${work.items.length} jobs`)} ${skill.jobs === 1 ? "asks" : "ask"} for ${skill.name === "Portfolio link" ? "a portfolio link" : small(skill.name)}. ${missing.length ? `It is the one thing you miss at ${join(missing.map((item) => item.name))}.` : skill.shown ? "You already show it." : ""} ${later ? "Learn it later, other things open more jobs." : (skill.advice ?? "")}`.trim(),
       {
         steps: [readList(facts), "Compared them with your resume"],
         ...(missing.length
@@ -108,12 +149,16 @@ function jobTopics(facts: AskFacts): Answer | null {
   }
   if (/skill|\bmiss|learn/.test(q) && !/missing in/.test(q))
     return answer(
-      `Three things come up that your resume does not show: ${join(SKILLS.filter((entry) => !entry.shown).map((entry) => bold(small(entry.name))))}.`,
+      `${fresh ? "Your jobs ask for these, and your resume does not show them yet" : "Three things come up that your resume does not show"}: ${join(skills.filter((entry) => !entry.shown).map((entry) => bold(small(entry.name))))}.`,
       {
         steps: [readList(facts), "Compared them with your resume"],
         chart: {
           title: "Asked for in your jobs",
-          bars: SKILLS.map((entry) => ({ name: entry.name, value: entry.jobs, total: 14 })),
+          bars: skills.map((entry) => ({
+            name: entry.name,
+            value: entry.jobs,
+            total: fresh ? work.items.length : 14,
+          })),
         },
         buttons: [button("See what jobs ask for", "bars", { kind: "page", page: "asks" })],
         followUps: ["Help me write the page", "Is motion design worth it?"],
@@ -167,7 +212,7 @@ function meetTopics(facts: AskFacts): Answer | null {
 function reportSlides(): Answer {
   const slides = [
     "1. The growth is in watching patients between visits. 14 of 41 new companies do it.",
-    "2. Clinics pay for each patient. Nine of 14 charge this way, up from two in September.",
+    "2. Clinics pay for each patient. Nine of the 14 companies on our list charge this way, up from two in September.",
     `3. What we do next. ${NEXT_TEXT}`,
   ];
   const text = slides.join("\n");

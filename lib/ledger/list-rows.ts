@@ -60,6 +60,10 @@ const inStage =
   (...stages: string[]) =>
   (item: Item) =>
     stages.includes(item.stage ?? "");
+const NEW_SINCE = 2025;
+/** A company that is really new, and not only new to the person. */
+export const startedLately = (item: Item) => Number(item.started) >= NEW_SINCE;
+
 /** In the order of the tabs. The last tab always shows everything. */
 const VIEWS: Record<PipelineKey, ((item: Item) => boolean)[]> = {
   find: [inStage("Written"), inStage("Sent"), inStage("Answered", "Call booked")],
@@ -67,7 +71,7 @@ const VIEWS: Record<PipelineKey, ((item: Item) => boolean)[]> = {
   meet: [inStage("Written"), inStage("Sent"), inStage("Answered", "Call booked")],
   map: [
     (item) => Boolean(item.watching),
-    (item) => item.started === "2025",
+    startedLately,
     (item) => item.change !== "Not public" && !item.change?.includes("in 20"),
   ],
 };

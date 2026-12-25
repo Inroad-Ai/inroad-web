@@ -2,15 +2,19 @@ import { dataFor, isNewAccount } from "./account";
 import { chatStore } from "./chat";
 import { connectionStores } from "./connections-store";
 import { DATA, INFO } from "./data";
-import { firstTasks } from "./first-tasks";
+import { clearStores, ownItem, ownWhy } from "./first-stores";
+import { decisionId, firstTasks } from "./first-tasks";
+import { briefSteps } from "./history-brief";
 import { historyMarks } from "./history-undo";
 import { listViews } from "./list-view";
 import { liveRuns } from "./live-run";
 import { briefStore } from "./own-brief";
 import { allChanges, changesStore } from "./own-changes";
 import { recentSearches } from "./search-recent";
+import { factAt } from "./setup-facts";
 import { finishRun, openRow } from "./setup-finish";
 import { rowDraft, rowFacts } from "./setup-letters";
+import { asksOwn } from "./setup-own-facts";
 import { NEW_LETTER, resultRows, runs } from "./setup-run";
 import type { Run } from "./setup-run";
 import { messageId, messageOf } from "./setup-send";
@@ -53,11 +57,12 @@ function writtenHere(pipeline: PipelineKey, run: Run, rows: number[]): Written[]
   });
 }
 
-function cardFor(pipeline: PipelineKey, { row, message }: Written): BoardCard {
+function cardFor(pipeline: PipelineKey, run: Run, { row, message }: Written): BoardCard {
+  const { why } = rowFacts(pipeline, row);
   return {
     id: message.id,
     name: message.about,
-    sub: pipeline === "map" ? message.draft.subject : rowFacts(pipeline, row).why,
+    sub: pipeline === "map" ? message.draft.subject : ownWhy(pipeline, run, why),
     label: `Read the ${INFO[pipeline].draftWord}`,
     action: { kind: "page", page: "write" },
     when: "Today",
@@ -82,7 +87,11 @@ function doneInSetup(pipeline: PipelineKey, written: Written[]): HistoryEntry[] 
     );
 }
 
-function firstWork(pipeline: PipelineKey, found: number[], written: Written[]): Work {
+/** Meet people asks if we guessed the reason right. Nobody is asked about a reason they gave. */
+const saidWhy = (pipeline: PipelineKey, run: Run) =>
+  pipeline === "meet" && /^You /.test(factAt("meet", run, 2).source);
+
+function firstWork(pipeline: PipelineKey, run: Run, found: number[], written: Written[]): Work {
   const info = INFO[pipeline];
   const before = workStore(pipeline).get();
   // Somebody you wrote to stays in the list. The question about a market is not about its company.
@@ -98,13 +107,15 @@ function firstWork(pipeline: PipelineKey, found: number[], written: Written[]): 
   const cards = (sent: boolean) =>
     written
       .filter(({ message }) => (message.status === "sent") === sent)
-      .map((entry) => cardFor(pipeline, entry));
+      .map((entry) => cardFor(pipeline, run, entry));
   const work: Work = {
     ...before,
     setupRows: rows,
-    items: data.items.map((item) =>
-      item.stage && stages.has(item.name) ? { ...item, stage: stages.get(item.name) } : item,
-    ),
+    items: data.items
+      .map((item) => ownItem(pipeline, run, item))
+      .map((item) =>
+        item.stage && stages.has(item.name) ? { ...item, stage: stages.get(item.name) } : item,
+      ),
     board: data.board.map((column, index) => ({
       ...column,
       cards:
@@ -131,8 +142,13 @@ function firstWork(pipeline: PipelineKey, found: number[], written: Written[]): 
           ]
         : []),
       historyEntry("You started this pipeline", info.name),
+      ...before.history.filter((entry) => entry.id.startsWith("all-")),
     ],
-    approved: [],
+    // "Watch remote monitoring?" is only a question to somebody who asked about health tech.
+    approved:
+      saidWhy(pipeline, run) || (pipeline === "map" && asksOwn(pipeline, run))
+        ? [decisionId(pipeline)]
+        : [],
     replySent: "",
     heroLater: "",
   };
@@ -154,6 +170,7 @@ function clearTheRest(pipeline: PipelineKey): void {
   if (pipeline !== "map") return;
   const read = allChanges({ read: [], checked: false, people: "" }).map((change) => change.id);
   changesStore.set({ read, checked: false, people: "" });
+  briefSteps.reset();
   briefStore.reset();
   briefStore.set((brief) => ({ ...brief, quote: "" }));
 }
@@ -163,15 +180,13 @@ function keepLinks(pipeline: PipelineKey): void {
   const { mail } = setupStore.get();
   connectionStores.of(pipeline).set((connections) => ({
     ...connections,
-    links: Object.fromEntries(
-      Object.entries(connections.links).filter(([name]) => mail !== "" && name === "Gmail"),
-    ),
+    links: Object.fromEntries(Object.entries(connections.links).filter(([name]) => name === mail)),
   }));
   if (mail) markSeen(pipeline, "Connect your email");
 }
 
 /** An undo from setup would bring the busy example back, so it only takes back the sending. */
-function keepUndo(pipeline: PipelineKey, rows: number[], written: Written[]): void {
+function keepUndo(pipeline: PipelineKey, run: Run, rows: number[], written: Written[]): void {
   const { toast } = uiStore.get();
   if (!toast?.undo) return;
   const last = written.find(
@@ -183,7 +198,7 @@ function keepUndo(pipeline: PipelineKey, rows: number[], written: Written[]): vo
       ? { ...entry, message: { ...entry.message, status: "waiting" as const, sendAt: "" } }
       : entry,
   );
-  const before = firstWork(pipeline, rows, back);
+  const before = firstWork(pipeline, run, rows, back);
   const history = before.history.filter(
     ({ title }) => !/^You (sent|planned)/.test(title) || !title.includes(last.message.draft.to),
   );
@@ -201,9 +216,10 @@ export function startFirstDay(pipeline: PipelineKey): void {
   const run = runs.of(pipeline).get();
   const rows = resultRows(pipeline, run);
   const written = writtenHere(pipeline, run, rows);
-  const next = firstWork(pipeline, rows, written);
+  const next = firstWork(pipeline, run, rows, written);
   clearTheRest(pipeline);
+  clearStores(pipeline, run, rows);
   keepLinks(pipeline);
   store.set(next);
-  keepUndo(pipeline, rows, written);
+  keepUndo(pipeline, run, rows, written);
 }

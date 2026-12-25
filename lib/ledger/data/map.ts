@@ -549,7 +549,7 @@ export const data: PipelineData = {
       count: 7,
     },
     {
-      name: "New this year",
+      name: "New since 2025",
       count: 3,
     },
     {
@@ -669,11 +669,11 @@ export const data: PipelineData = {
         proofId: "M1",
       },
       {
-        text: "I counted 14 companies like yours, and 9 now charge clinics for each patient.",
+        text: "Of 14 companies like yours, 9 now charge clinics for each patient.",
         proofId: "M2",
       },
       {
-        text: "I work in marketing and want to understand why the money sits with clinics.",
+        text: "I work in marketing and want to know why.",
         proofId: "Y1",
       },
       {
@@ -840,7 +840,7 @@ export const data: PipelineData = {
       more: 0,
     },
   ],
-  boardNote: "Nobody said no. Two people wait for your reminder on Thursday.",
+  boardNote: "Nobody said no. Two people get a reminder today at 18:00.",
   thread: {
     who: "Farah Nadeem",
     role: "Head of Growth, Clearwell Clinics",
@@ -1249,15 +1249,27 @@ export const data: PipelineData = {
     },
     {
       id: "remind-dr-lin-wei",
-      title: "Remind Dr Lin Wei",
+      title: "Read the reminder to Dr Lin Wei",
       about: "One reminder only",
-      due: "Thursday",
+      due: "Today",
       label: "Read the reminder",
       action: {
         kind: "page",
         page: "write",
       },
-      now: false,
+      now: true,
+    },
+    {
+      id: "remind-paulo-reis",
+      title: "Read the reminder to Paulo Reis",
+      about: "One reminder only",
+      due: "Today",
+      label: "Read the reminder",
+      action: {
+        kind: "page",
+        page: "write",
+      },
+      now: true,
     },
     {
       id: "look-at-the-new-register-figures",
@@ -1363,16 +1375,6 @@ export const data: PipelineData = {
       },
     },
     {
-      id: "counted-new-companies",
-      time: "Yesterday 08:10",
-      title: "Counted new companies",
-      detail: "41, two more than before",
-      by: "Counter",
-      action: {
-        kind: "none",
-      },
-    },
-    {
       id: "you-watched-beacon-heart",
       time: "Yesterday 17:40",
       title: "You watched Beacon Heart",
@@ -1380,6 +1382,16 @@ export const data: PipelineData = {
       by: "You",
       action: {
         kind: "undo",
+      },
+    },
+    {
+      id: "counted-new-companies",
+      time: "Yesterday 08:10",
+      title: "Counted new companies",
+      detail: "41, two more than before",
+      by: "Counter",
+      action: {
+        kind: "none",
       },
     },
     {
@@ -1437,7 +1449,7 @@ export const data: PipelineData = {
           },
           {
             start: 30,
-            length: 20,
+            length: 26,
           },
         ],
         now: "Reading the company register",
@@ -1448,7 +1460,7 @@ export const data: PipelineData = {
         spans: [
           {
             start: 4,
-            length: 48,
+            length: 52,
           },
         ],
         now: "7 of 12 pages read",
@@ -1577,16 +1589,16 @@ export const states: SetupStates = {
   ],
   near: [
     {
-      name: "Clearwell Clinics",
+      name: "Copper Pharmacy",
       why: "In Dubai, not Pakistan",
     },
     {
       name: "Saffron Health",
-      why: "In Lahore, no source for the start date",
+      why: "In Riyadh, not Pakistan",
     },
     {
-      name: "Pulsebridge",
-      why: "In Riyadh, not Pakistan",
+      name: "Stillwater Mind",
+      why: "In London, not Pakistan",
     },
   ],
 };
@@ -1594,7 +1606,7 @@ export const states: SetupStates = {
 export const extras: Extras = {
   next: [
     {
-      when: "Thursday, 18:00",
+      when: "Today, 18:00",
       title: "Dr Lin Wei gets a reminder",
       detail: "Doctors answer in the evening",
       label: "Stop it",
@@ -1670,7 +1682,7 @@ export const extras: Extras = {
     {
       name: "Vet clinics",
       why: "Animals, not people",
-      button: "Leave out",
+      button: "Count them",
     },
   ],
   beforeAfter: [

@@ -1,11 +1,12 @@
 import { z } from "zod";
 
+import { dataFor } from "./account";
 import { DATA, EXTRAS } from "./data";
 import { perPipeline } from "./per-pipeline";
 import { LEVELS, fromItem, inList, marketParts, missedOnes, previewRules } from "./rules-preview";
 import type { Candidate, Preview, Rules } from "./rules-preview";
 import type { Item, PipelineKey } from "./types";
-import { changeWork, log } from "./work";
+import { changeWork, log, workStore } from "./work";
 import type { Work } from "./work";
 
 const rulesSchema = z.object({
@@ -81,7 +82,8 @@ export function candidatesFor(pipeline: PipelineKey, items: Item[]): Candidate[]
 
 /** One line that says what is different: "Paid is now very important". */
 export function describeChange(pipeline: PipelineKey, from: Rules, to: Rules): string {
-  const parts = DATA[pipeline].rules.sliders.flatMap((slider, index) => {
+  const data = dataFor(pipeline, workStore(pipeline).get());
+  const parts = data.rules.sliders.flatMap((slider, index) => {
     const value = to.values[index] ?? 1;
     return value === from.values[index]
       ? []

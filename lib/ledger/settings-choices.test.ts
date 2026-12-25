@@ -13,9 +13,10 @@ const [free, starter] = PLANS;
 
 describe("settings choices", () => {
   it("turns the clock for each city", () => {
-    expect(timeIn("Karachi")).toBe("Karachi, 08:12");
-    expect(timeIn("London")).toBe("London, 03:12");
-    expect(timeIn("New York")).toBe("New York, 22:12");
+    const now = new Date("2027-01-12T06:23:00Z");
+    expect(timeIn("Karachi", now)).toBe("Karachi, 11:23");
+    expect(timeIn("London", now)).toBe("London, 06:23");
+    expect(timeIn("New York", now)).toBe("New York, 01:23");
   });
 
   it("keeps a sent message open as long as chosen, and nothing else", () => {
@@ -27,6 +28,12 @@ describe("settings choices", () => {
   it("says when a plan is used up", () => {
     expect(starter && planAdvice({ read: 212, written: 15 }, starter)).toContain("about half");
     expect(free && planAdvice({ read: 212, written: 15 }, free)).toContain("used all");
+  });
+
+  it("only names a smaller plan that the use fits in", () => {
+    expect(starter && planAdvice({ read: 10, written: 1 }, starter)).toContain("may be enough");
+    expect(starter && planAdvice({ read: 64, written: 11 }, starter)).toContain("No need");
+    expect(free && planAdvice({ read: 1, written: 0 }, free)).not.toContain("smaller");
   });
 
   it("checks an invite", () => {

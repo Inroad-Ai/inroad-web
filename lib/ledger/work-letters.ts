@@ -1,6 +1,7 @@
 import { DATA } from "./data";
 import { afterDraft, answerDraft, thanksDraft } from "./draft-answers";
 import { LETTERS } from "./draft-letters";
+import { ownWords } from "./draft-own";
 import { itemNamed, plainDraft, reminderDraft } from "./draft-plain";
 import { draftFor } from "./drafts";
 import { addDraft } from "./own-work";
@@ -77,7 +78,7 @@ export function writeFirst(pipeline: PipelineKey, item: Item): string {
     id: item.id,
     about: item.name,
     why: item.why,
-    draft: plainDraft(pipeline, item),
+    draft: ownWords(pipeline, plainDraft(pipeline, item)),
   });
   if (pipeline !== "map") {
     changeWork(pipeline, (work) =>
@@ -102,5 +103,5 @@ export function firstDraft(pipeline: PipelineKey, id: string, about: string): Dr
     workStore(pipeline)
       .get()
       .items.find((entry) => entry.name === about);
-  return item ? plainDraft(pipeline, item) : null;
+  return item ? ownWords(pipeline, plainDraft(pipeline, item)) : null;
 }

@@ -3,7 +3,7 @@ import type { LiveRun } from "./live-run";
 import type { Brief } from "./own-brief";
 import type { PageKey, PipelineKey } from "./types";
 import type { Work } from "./work";
-import { MAIN_CALL, callFor } from "./work-prep";
+import { callFor } from "./work-prep";
 
 interface Account {
   work: Work;
@@ -31,7 +31,7 @@ export function nothingYet(
       return live.startedAt === "";
     case "prep": {
       const call = about ? callFor(pipeline, work.items, about) : undefined;
-      return !call || call.id === MAIN_CALL;
+      return !call;
     }
     default:
       return false;

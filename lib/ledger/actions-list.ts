@@ -8,6 +8,7 @@ import { PIPELINE_KEYS } from "./types";
 import type { PageKey, PipelineKey } from "./types";
 import { waitingMessages } from "./work";
 import type { Work } from "./work";
+import { handled, mainCallOver, offerSaid } from "./work-settled";
 
 export interface QuickAction {
   name: string;
@@ -26,7 +27,7 @@ const page = (key: PageKey): RunAction => ({ kind: "page", page: key });
 const plural = (value: number, one: string, many = `${one}s`) =>
   `${value} ${value === 1 ? one : many}`;
 
-function doNow(pipeline: PipelineKey, work: Work, changes: Changes): QuickAction[] {
+export function doNow(pipeline: PipelineKey, work: Work, changes: Changes): QuickAction[] {
   const waiting = waitingMessages(work);
   const read: QuickAction[] = waiting.length
     ? [
@@ -50,43 +51,44 @@ function doNow(pipeline: PipelineKey, work: Work, changes: Changes): QuickAction
       }));
   const answer = (name: string, why: string): QuickAction[] =>
     work.replySent ? [] : [{ name, why, icon: "edit", action: page("reply") }];
-  const call = (name: string, why: string): QuickAction => ({
-    name,
-    why,
-    icon: "cal",
-    action: page("prep"),
-    also: "meeting interview",
-  });
+  const call = (name: string, why: string): QuickAction[] =>
+    mainCallOver(pipeline, work)
+      ? []
+      : [{ name, why, icon: "cal", action: page("prep"), also: "meeting interview" }];
   switch (pipeline) {
     case "find":
       return [
         ...answer("Answer Priya Raman", "They ask for a price"),
         ...read,
-        call("Prepare the call with Ada Moreno", "Wednesday, 15:00"),
+        ...call("Prepare the call with Ada Moreno", "Wednesday, 15:00"),
       ];
     case "job":
       return [
         {
           name: "Look at the offer from Beacon Maps",
-          why: "They wait until Friday",
+          why: offerSaid(work)?.text ?? "They wait until Friday",
           icon: "file",
           action: page("done"),
         },
         ...(written("Clover Studio", "Closes on Wednesday").length
           ? written("Clover Studio", "Closes on Wednesday")
           : read),
-        call("Prepare for Saffron Health", "Thursday, 14:00"),
+        ...call("Prepare for Saffron Health", "Thursday, 14:00"),
       ];
     case "meet":
       return [
         ...answer("Answer Daniel Osei", "Pick one of two times"),
-        {
-          name: "Send Hana the notes you promised",
-          why: "Five days late",
-          icon: "file",
-          action: page("done"),
-        },
-        call("Prepare the call with Rafael Lima", "Wednesday, 11:00"),
+        ...(handled("notes-hana-yousaf")(work)
+          ? []
+          : [
+              {
+                name: "Send Hana the notes you promised",
+                why: "Five days late",
+                icon: "file",
+                action: page("done"),
+              },
+            ]),
+        ...call("Prepare the call with Rafael Lima", "Wednesday, 11:00"),
       ];
     case "map": {
       const fresh = unreadChanges(changes);

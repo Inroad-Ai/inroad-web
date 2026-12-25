@@ -62,7 +62,7 @@ const NARROW: Record<"few" | "none", Partial<Record<PipelineKey, Partial<Run>>>>
   none: {
     find: { first: "50 to 500 people" },
     job: { off: [1], out: [0] },
-    map: { first: "Money raised" },
+    map: { first: "Open jobs" },
   },
   few: { meet: { facts: { 3: "Pakistan or Africa" } } },
 };
@@ -107,15 +107,25 @@ const MARKET = [
   { name: "Look anywhere", where: "Anywhere", relax: true, text: "41 companies in all" },
 ];
 
+const JUST_A_LIST = {
+  name: "Show me what you found as a list",
+  where: STATES.map.fix.value,
+  relax: true,
+  enough: true,
+  text: "No comparison, just the list",
+};
+
 export function changesFor(pipeline: PipelineKey, run: Run) {
   const { fix } = STATES.map;
-  if (pipeline === "map" && run.facts[fix.index] === fix.value)
-    return MARKET.map((change) => ({
+  if (pipeline === "map" && run.facts[fix.index] === fix.value) {
+    const nothing = resultRows("map", run).length === 0;
+    return (nothing ? [...MARKET, JUST_A_LIST] : MARKET).map((change) => ({
       ...change,
       adds:
         resultRows("map", { ...run, ...applyChange("map", run, change) }).length -
         resultRows("map", run).length,
     }));
+  }
   return helpfulChanges(pipeline, rowChoice(pipeline, run)).map((change) => ({
     ...change,
     text: `Adds ${count(pipeline, change.adds)}`,
@@ -127,10 +137,11 @@ export type HelpfulChange = ReturnType<typeof changesFor>[number];
 export const applyChange = (
   pipeline: PipelineKey,
   run: Run,
-  change: { where: string; relax: boolean },
+  change: { where: string; relax: boolean; enough?: boolean },
 ): Partial<Run> => ({
   facts: { ...run.facts, [WHERE_FACT[pipeline]]: change.where },
   ...(change.relax ? { first: "", words: "", off: [] } : {}),
+  ...(change.enough ? { enough: true } : {}),
 });
 
 const whereOf = (pipeline: PipelineKey, run: Run) =>

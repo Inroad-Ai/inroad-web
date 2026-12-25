@@ -7,9 +7,10 @@ export const KINDS = ["Everything", "Messages", "Lists", "Rules and facts", "Cal
 export type Kind = (typeof KINDS)[number];
 
 const KIND_WORDS: [Kind, RegExp][] = [
+  ["Lists", /^You changed your brief$/],
   [
     "Rules and facts",
-    /rule|turned (on|off|reminders)|how we|said no|reason|what we know|told us|forget|guess|wrong|right after|top$/i,
+    /rule|turned (on|off|reminders)|how we|said no|reason|what we know|told us|forget|guess|wrong|right after|top$|^you changed (your|when we|who|how m)|^you turned|your account|the delete$/i,
   ],
   ["Calls", /call|interview|you met|calendar/i],
   ["Messages", /answered|email|message|note to|question|wrote|sent|reply/i],

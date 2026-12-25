@@ -26,6 +26,9 @@ const MAP_PEOPLE: Record<string, string> = {
 };
 /** Who answers questions at a company on the market map. */
 export const personAt = (company: string) => MAP_PEOPLE[company] ?? "";
+/** The company of somebody we ask on the market map. */
+export const companyOf = (person: string) =>
+  Object.keys(MAP_PEOPLE).find((company) => MAP_PEOPLE[company] === person) ?? "";
 
 function findDraft(item: Item): Draft {
   const known = !nobodyFound(item);

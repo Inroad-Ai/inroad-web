@@ -3,10 +3,11 @@ import { settingsStores } from "./settings-store";
 import { openRow } from "./setup-finish";
 import { draftOf, finishLetter } from "./setup-letters";
 import type { FinishedLetter } from "./setup-letters";
+import { asksOwn } from "./setup-own-facts";
 import { NEW_LETTER, runs } from "./setup-run";
 import type { Letter, Run } from "./setup-run";
 import { keepMessage, messageId, saveWords } from "./setup-send";
-import { endFor } from "./setup-sign";
+import { ownEnd } from "./setup-sign";
 import { mayGo } from "./setup-stop";
 import { setupStore, signature } from "./setup-store";
 import type { Draft, PipelineKey } from "./types";
@@ -40,15 +41,16 @@ export function openLetter(
   };
 }
 
-const openNow = (pipeline: PipelineKey) =>
-  openLetter(
+function openNow(pipeline: PipelineKey): OpenLetter {
+  const run = runs.of(pipeline).get();
+  const name = signature(
     pipeline,
-    runs.of(pipeline).get(),
-    endFor(
-      signature(pipeline, sessionStore.get().email, setupStore.get().name),
-      settingsStores.of(pipeline).get(),
-    ),
+    sessionStore.get().email,
+    setupStore.get().name,
+    asksOwn(pipeline, run),
   );
+  return openLetter(pipeline, run, ownEnd(pipeline, run, name, settingsStores.of(pipeline).get()));
+}
 
 /** Records the open message in the pipeline with the words it has now. */
 export function saveOpenLetter(pipeline: PipelineKey): OpenLetter {

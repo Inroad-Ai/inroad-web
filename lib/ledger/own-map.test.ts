@@ -38,11 +38,15 @@ describe("readBriefRequest", () => {
     expect(readBriefRequest(brief, "add a chart").part?.chart).toBe(true);
     expect(readBriefRequest(brief, "remove the chart").part?.chart).toBe(false);
     expect(readBriefRequest(brief, "for my manager").part?.forManager).toBe(true);
-    expect(readBriefRequest(brief, "replace Nine with Ten").part?.text).toContain("Ten of those");
+    expect(readBriefRequest(brief, "replace Nine with Ten").part?.text).toContain("Ten of the 14");
     expect(readBriefRequest(brief, "add clinics like short contracts").part?.notes).toHaveLength(1);
   });
   it("says so when it does not understand", () => {
     expect(readBriefRequest(brief, "purple").part).toBeUndefined();
+    const both = "take out the insurance row and say that small clinics decide in days";
+    expect(readBriefRequest(brief, both)).toEqual({
+      said: expect.stringContaining("We cannot do that here yet, so nothing changed"),
+    });
     expect(readBriefRequest(brief, "replace Paris with Rome").part).toBeUndefined();
   });
   it("puts only written parts in the file", () => {

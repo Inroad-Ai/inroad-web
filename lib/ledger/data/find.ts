@@ -713,7 +713,7 @@ export const data: PipelineData = {
     ],
     body: [
       {
-        text: "I read that you joined Marlow to change how customers are answered.",
+        text: "You joined Marlow to change how customers are answered.",
         proofId: "M1",
       },
       {
@@ -721,11 +721,11 @@ export const data: PipelineData = {
         proofId: "M2",
       },
       {
-        text: "Fernlight shows every step it took, so you can see in a day where it goes wrong.",
+        text: "Fernlight shows every step it took, so you see where it goes wrong.",
         proofId: "F1",
       },
       {
-        text: "Would a list of its ten weakest answers help in your first month?",
+        text: "Would a list of its ten weakest answers help?",
         proofId: "",
       },
     ],

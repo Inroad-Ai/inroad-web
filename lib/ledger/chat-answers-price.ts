@@ -12,7 +12,7 @@ const openChanges = button("See what changed", "clock", { kind: "page", page: "c
 /** Who pays, for the parts of the market where a page or a person told us. */
 const PAYERS: Record<string, { say: string; steps: string[] }> = {
   "Remote monitoring": {
-    say: `${bold("Clinics")} pay for remote monitoring, not patients. 9 of 14 companies charge the clinic for each patient.`,
+    say: `${bold("Clinics")} pay for remote monitoring, not patients. 9 of the 14 companies on your list charge the clinic for each patient.`,
     steps: ["Read 14 price pages", "Read what Farah Nadeem said"],
   },
   "Clinic software": {
@@ -60,21 +60,29 @@ export function priceAnswer(facts: AskFacts): Answer | null {
   if (payer) return payer;
   if (!/price|charge|per patient|two ways|models/.test(q)) return null;
   if (/chart|month|over time/.test(q))
-    return answer(`${bold("9 of 14")} charge for each patient now. In August it was two.`, {
-      steps: ["Read 14 price pages", "Compared them with older copies"],
-      chart: {
-        title: "Companies that charge for each patient",
-        bars: PER_PATIENT.map((value, index) => ({
-          name: PER_PATIENT_MONTHS[index] ?? "",
-          value,
-          total: 14,
-        })),
+    return answer(
+      `${bold("9 of the 14")} companies on your list charge for each patient now. In August it was two.`,
+      {
+        steps: ["Read 14 price pages", "Compared them with older copies"],
+        chart: {
+          title: "Companies that charge for each patient",
+          bars: PER_PATIENT.map((value, index) => ({
+            name: PER_PATIENT_MONTHS[index] ?? "",
+            value,
+            total: 14,
+          })),
+        },
+        buttons: [
+          toBrief(
+            "9 of the 14 companies on our list charge for each patient now. In August it was two.",
+          ),
+          openChanges,
+        ],
       },
-      buttons: [toBrief("9 of 14 charge for each patient now. In August it was two."), openChanges],
-    });
+    );
   if (/compare|models|two/.test(q))
     return answer(
-      `${bold("For each patient")} is winning: 9 of 14 companies. Clinics like it because they pay only for what they use.`,
+      `${bold("For each patient")} is winning: 9 of the 14 companies on your list. Clinics like it because they pay only for what they use.`,
       {
         steps: ["Read 14 price pages", "Read what Farah Nadeem said"],
         table: {
@@ -86,7 +94,11 @@ export function priceAnswer(facts: AskFacts): Answer | null {
             ["Example", "Clearwell Clinics", "Northbay Records"],
           ],
         },
-        buttons: [toBrief("9 of 14 companies charge for each patient, 3 of 14 by the month.")],
+        buttons: [
+          toBrief(
+            "9 of the 14 companies on our list charge for each patient, 3 of 14 by the month.",
+          ),
+        ],
       },
     );
   const changed = sinceFriday(allChanges(changesStore.get())).filter(

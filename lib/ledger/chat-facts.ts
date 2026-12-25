@@ -1,7 +1,12 @@
 import type { Answer, ChatAction, ChatButton } from "./chat-types";
-import { DATA, INFO } from "./data";
+import { dataFor, isNewAccount } from "./account";
+import { INFO } from "./data";
 import type { Item, PipelineData, PipelineInfo, PipelineKey } from "./types";
+import { resumeStore } from "./own-resume";
+import { skillsIn } from "./own-skills";
 import type { Message, Work } from "./work";
+import { PORTFOLIO, linkAdded } from "./work-settled";
+import { cardNow } from "./work-truth";
 
 /** Everything an answer may use. The answers read this and nothing else. */
 export interface AskFacts {
@@ -9,6 +14,8 @@ export interface AskFacts {
   data: PipelineData;
   info: PipelineInfo;
   work: Work;
+  /** A new account: nobody answered and nothing happened before today. */
+  fresh: boolean;
   question: string;
   /** The question in small letters, without the mark at the end. */
   q: string;
@@ -42,13 +49,40 @@ const namedMessages = (messages: Message[], text: string) =>
       .some((name) => says(text, name)),
   );
 
+/** Nobody wrote to a new account and nobody said yes, so the example conversation is not there. */
+function ownData(pipeline: PipelineKey, work: Work): PipelineData {
+  const data = dataFor(pipeline, work);
+  if (!isNewAccount(work)) return data;
+  return {
+    ...data,
+    thread: { ...data.thread, who: "", role: "" },
+    done: { ...data.done, title: "" },
+  };
+}
+
+/** The cards say in the chat what they say in the pipeline. */
+const withCards = (pipeline: PipelineKey, work: Work): Work => ({
+  ...work,
+  board: work.board.map((column) => ({
+    ...column,
+    cards: column.cards.map((card) => cardNow(pipeline, work, column.id, card)),
+  })),
+});
+
+/** What the jobs ask for: counted in the list of a new account, fixed for the busy example. */
+export const skillsOf = ({ work, fresh }: Pick<AskFacts, "work" | "fresh">) =>
+  skillsIn(work.items, fresh, resumeStore.get().lines.length > 0).map((skill) =>
+    skill.name === PORTFOLIO && linkAdded(work) ? { ...skill, shown: true } : skill,
+  );
+
 export function askFacts(
   pipeline: PipelineKey,
-  work: Work,
+  saved: Work,
   question: string,
   about = "",
   before?: Answer,
 ): AskFacts {
+  const work = withCards(pipeline, saved);
   const places = [question, about, before?.list?.rows.map((row) => row.name).join(", ") ?? ""];
   const points = /\b(this|it|they|them|their|both|these|that)\b/i.test(question);
   const from = points || about ? places : places.slice(0, 1);
@@ -57,7 +91,8 @@ export function askFacts(
   );
   return {
     pipeline,
-    data: DATA[pipeline],
+    data: ownData(pipeline, work),
+    fresh: isNewAccount(work),
     info: INFO[pipeline],
     work,
     question,

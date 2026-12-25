@@ -126,9 +126,18 @@ export const answerDraft = (pipeline: PipelineKey, item: Item, day = "") =>
 export const thanksDraft = (pipeline: PipelineKey, item: Item) =>
   follow(pipeline, item, THANKS, "They said yes");
 
+const PROMISED = /\b(promis|send|sent|share|introduce|will)/i;
+
 /** The thank you right after a call. It stands on what the person told us. */
 export function afterDraft(pipeline: PipelineKey, item: Item, told: string): Draft {
-  const draft = follow(pipeline, item, AFTER, "You talked");
+  const words = PROMISED.test(told)
+    ? AFTER
+    : {
+        ...AFTER,
+        body: AFTER.body.filter((text) => !/promised/.test(text)),
+        short: AFTER.short.slice(0, 1),
+      };
+  const draft = follow(pipeline, item, words, "You talked");
   const second = draft.groups[0]?.proofs[1];
   return {
     ...draft,
@@ -139,7 +148,7 @@ export function afterDraft(pipeline: PipelineKey, item: Item, told: string): Dra
           proof(
             "S1",
             "You talked",
-            "The call is over, and nobody has written yet.",
+            `You had a call with ${draft.to || item.name}.`,
             "Your calendar",
           ),
           told ? proof("S2", "You told us", told, "Your words after the call") : second,

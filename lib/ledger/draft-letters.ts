@@ -300,10 +300,7 @@ const JOB: Letter[] = [
       subject: "Yes, and thank you",
       body: [
         line("Yes. I would love to join Beacon Maps as a junior designer from 1 June.", "B1"),
-        line(
-          "What you wrote about my test notes made my week. I will bring that habit with me.",
-          "B2",
-        ),
+        line("Thank you for what you wrote about my test notes.", "B2"),
         line("Please send me what I need to sign, and tell me who I should say hello to first."),
       ],
       short: [
@@ -323,15 +320,12 @@ const JOB: Letter[] = [
       ...OFFER,
       subject: "One question before Friday",
       body: [
-        line(
-          "Thank you for the offer. I am very happy about it, and you will have my answer by Friday.",
-          "B3",
-        ),
+        line("Thank you for the offer. You will have my answer by Friday.", "B3"),
         line(
           "One thing is not in it yet: which part of the app would I work on in the three months?",
           "B1",
         ),
-        line("I ask because I learn most when real people use what I make."),
+        line("I would like to know this before I answer."),
       ],
       short: [
         line("Thank you for the offer. You will have my answer by Friday.", "B3"),
@@ -349,18 +343,30 @@ const JOB: Letter[] = [
     draft: {
       ...OFFER,
       subject: "Could I answer a week later?",
+      groups: [
+        ...OFFER.groups,
+        {
+          title: "What is in your week",
+          proofs: [
+            proof(
+              "C1",
+              "One more interview",
+              "Interview, Thursday 7 January, 14:00.",
+              "Your calendar",
+            ),
+          ],
+        },
+      ],
       body: [
+        line("Thank you for the offer, and for what you wrote about my test notes.", "B2"),
         line(
-          "Thank you for the offer. Beacon Maps is my first choice today, and I want to answer you properly.",
-          "B1",
-        ),
-        line(
-          "I promised another team a talk on Thursday, before your offer came, and I would like to keep that promise.",
+          "I have one more interview on Thursday, and I would like to have it before I answer.",
+          "C1",
         ),
         line("Could I give you my answer on Friday 15 January instead of this Friday?", "B3"),
       ],
       short: [
-        line("Thank you for the offer. I want to answer you properly.", "B1"),
+        line("Thank you for the offer. I have one more interview on Thursday.", "C1"),
         line("Could I tell you on Friday 15 January?", "B3"),
       ],
       leftOut: {

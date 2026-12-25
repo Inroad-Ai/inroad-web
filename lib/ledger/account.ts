@@ -1,4 +1,5 @@
 import { DATA, EXTRAS, INFO } from "./data";
+import { firstExtras } from "./first-extras";
 import { rowFacts } from "./setup-letters";
 import type { Extras, Item, PipelineData, PipelineKey } from "./types";
 import type { Work } from "./work";
@@ -34,6 +35,13 @@ export function setupItems(pipeline: PipelineKey, rows: number[]): Item[] {
   });
 }
 
+/** Rules that say something about our example person, in words that are true for everybody. */
+const PLAIN_RULE: Record<string, string> = {
+  "Remote or in Lahore": "Remote or in your place",
+  "Works with data": "Works on what you asked for",
+  "Spoke this year": "Talks about their work in public",
+};
+
 function firstData(pipeline: PipelineKey, rows: number[]): PipelineData {
   const data = DATA[pipeline];
   return {
@@ -44,7 +52,17 @@ function firstData(pipeline: PipelineKey, rows: number[]): PipelineData {
       count: index === 0 || (pipeline === "map" && index === 1) ? READ[pipeline] : 0,
     })),
     goal: { ...data.goal, done: 0 },
+    verbs: {
+      ...data.verbs,
+      updated: data.verbs.updated.replace(" again today at 08:10", " today"),
+    },
     working: [],
+    rules: {
+      ...data.rules,
+      sliders: data.rules.sliders.map((slider) =>
+        PLAIN_RULE[slider.name] ? { ...slider, name: PLAIN_RULE[slider.name] ?? "" } : slider,
+      ),
+    },
     week: data.week.map((entry, index) => ({
       day: entry.day,
       text: index === 0 ? "You started today" : index === 4 ? "Your weekly report" : "",
@@ -72,24 +90,12 @@ export function dataFor(pipeline: PipelineKey, { setupRows }: Account): Pipeline
   return data;
 }
 
-const firstNext = (pipeline: PipelineKey): Extras["next"] => [
-  {
-    when: "Tomorrow, 08:00",
-    title:
-      pipeline === "map"
-        ? "What changed, if anything did"
-        : `New ${INFO[pipeline].unit}, if any fit`,
-    detail: "We look every morning",
-    label: "Change the time",
-    action: { kind: "setting", index: 1 },
-  },
-];
-const FIRST_EXTRAS: Record<PipelineKey, Extras> = {
-  find: { ...EXTRAS.find, next: firstNext("find") },
-  job: { ...EXTRAS.job, next: firstNext("job") },
-  meet: { ...EXTRAS.meet, next: firstNext("meet") },
-  map: { ...EXTRAS.map, next: firstNext("map") },
-};
+const extras = new Map<string, Extras>();
 
-export const extrasFor = (pipeline: PipelineKey, work: Account): Extras =>
-  isNewAccount(work) ? FIRST_EXTRAS[pipeline] : EXTRAS[pipeline];
+export function extrasFor(pipeline: PipelineKey, work: Account): Extras {
+  if (!work.setupRows) return EXTRAS[pipeline];
+  const key = `${pipeline}-${work.setupRows.join()}`;
+  const mine = extras.get(key) ?? firstExtras(pipeline, dataFor(pipeline, work).items);
+  extras.set(key, mine);
+  return mine;
+}

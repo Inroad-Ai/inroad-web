@@ -1,6 +1,6 @@
 import { workStore } from "./work";
 import type { Work } from "./work";
-import { draftFor } from "./drafts";
+import { firstMessage } from "./draft-own";
 import { addDraft } from "./own-work";
 import type { Item } from "./types";
 
@@ -20,6 +20,8 @@ export const LINK_TOPICS: LinkTopic[] = [
   { name: "Same problem", x: 65, y: 26 },
   { name: "You can help", x: 52, y: 70 },
   { name: "Karachi", x: 34, y: 61 },
+  // Takes the place of a city, school or event that only the example person shares.
+  { name: "Climate", x: 34, y: 61 },
   { name: "Same event", x: 37, y: 37 },
   { name: "Same school", x: 24, y: 27 },
   { name: "Data quality", x: 47, y: 19 },
@@ -46,7 +48,10 @@ const FREE = [
 
 /** Puts the people on the picture. Whoever has no room is named in the list only. */
 export function placePeople(items: Item[]): { shown: LinkPerson[]; more: Item[] } {
-  const known = PLACES.filter((place) => items.some((item) => item.name === place.name));
+  const known = PLACES.flatMap((place) => {
+    const item = items.find((entry) => entry.name === place.name);
+    return item ? [item.fit === "Climate" ? { ...place, topic: item.fit } : place] : [];
+  });
   const rest = items.filter((item) => !PLACES.some((place) => place.name === item.name));
   const free = [...FREE];
   const more: Item[] = [];
@@ -61,6 +66,10 @@ export function placePeople(items: Item[]): { shown: LinkPerson[]; more: Item[] 
   });
   return { shown: [...known, ...added], more };
 }
+
+/** What a person can share with somebody they add. */
+export const topicsToShare = (own: boolean) =>
+  LINK_TOPICS.filter(({ name }) => name !== (own ? "Karachi" : "Climate"));
 
 export const topicOf = (item: Item, shown: LinkPerson[]) =>
   shown.find((person) => person.name === item.name)?.topic ?? item.fit;
@@ -91,7 +100,7 @@ export function writeTo(item: Item): string {
     .messages.find((entry) => entry.about === item.name);
   if (waiting) return waiting.id;
   const id = `to-${item.id}`;
-  const draft = draftFor("meet", { name: item.name, sub: item.why });
+  const draft = firstMessage("meet", { name: item.name, sub: item.why });
   addDraft("meet", { id, about: item.name, why: item.why, draft });
   return id;
 }

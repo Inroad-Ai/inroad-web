@@ -6,10 +6,14 @@ import type { Message, Work } from "./work";
 import { threadOfCard } from "./work-keep";
 import { ANSWER, REMINDER } from "./work-letters";
 import { goesAt, laterDay, letterState } from "./work-links";
+import { MAIN_CALL_WITH, callOver, callTold, offerSaid, offerSettled } from "./work-settled";
 import { MAIN } from "./work-threads";
 
 const timeOf = (work: Work, id: string) =>
   goesAt(work.messages.find((message) => message.id === id)?.sendAt ?? "");
+
+const CALLS = ["call-booked", "interview"];
+const OFFER_CARD = "beacon-maps";
 
 /** What a card says at this moment, read from the messages and answers that belong to it. */
 export function cardNow(
@@ -30,6 +34,10 @@ export function cardNow(
     return says(`${REMINDER}${card.id}`, "Reminder sent today", "Reminder goes") ?? card;
   if (card.id === "hana-yousaf")
     return says("notes-hana-yousaf", "You sent the notes", "Your notes go", "gr") ?? card;
+  if (CALLS.includes(columnId) && callTold(work, card.name))
+    return { ...card, sub: "You talked today", when: "Today", tone: "" };
+  const offer = card.id === OFFER_CARD ? offerSaid(work) : null;
+  if (offer) return { ...card, sub: offer.text, when: offer.settles ? "Today" : card.when };
   if (columnId !== "answered") return card;
   if (threadOfCard(pipeline, card) !== MAIN)
     return says(`${ANSWER}${card.id}`, "You answered today", "Your answer goes") ?? card;
@@ -48,6 +56,7 @@ const AUTO_LINKS: Record<string, AutoLink> = {
   "Remind Tomas if nothing comes": { card: "larkspur-hotels" },
   "Remind Ivy at Marlow": { card: "marlow-energy" },
   "Remind Dr Lin Wei": { card: "dr-lin-wei" },
+  "Remind Paulo Reis": { card: "paulo-reis" },
   "Remind you about Jonas": { item: "Jonas Weber" },
   "Watch Clover Studio for a new date": { item: "Clover Studio" },
 };
@@ -59,10 +68,12 @@ export interface AutoTask {
   planned?: Message;
 }
 
-const DAILY = /^(Look for|Compare) /;
+const DAILY = /^Look for /;
+const FIRST_MAP: AutoTask[] = [{ title: "Look for new companies", when: "Tomorrow, 08:00" }];
 
 /** What we do by ourselves, as long as it still has a point. */
 export function autosNow(pipeline: PipelineKey, work: Work): AutoTask[] {
+  if (isNewAccount(work) && pipeline === "map") return FIRST_MAP;
   if (isNewAccount(work)) return AUTO[pipeline].filter(({ title }) => DAILY.test(title));
   return AUTO[pipeline].flatMap((auto): AutoTask[] => {
     const { card, item } = AUTO_LINKS[auto.title] ?? {};
@@ -83,8 +94,24 @@ export function autosNow(pipeline: PipelineKey, work: Work): AutoTask[] {
   });
 }
 
+/** The line under the board, for what is settled and which reminders still go out. */
+export function boardNoteNow(pipeline: PipelineKey, work: Work, shipped: string): string {
+  if (isNewAccount(work)) return shipped;
+  if (pipeline === "job" && offerSaid(work)?.id === "offer-yes") return "Next: get ready to start.";
+  if (pipeline === "job" && offerSettled(work)) return "Next: give your answer by 15 January.";
+  if (pipeline !== "map") return shipped;
+  const reminders = autosNow(pipeline, work).filter(({ title }) => title.startsWith("Remind "));
+  if (reminders.length === 2 && reminders.every(({ planned }) => !planned)) return shipped;
+  const each = reminders.map(
+    ({ title, when }) => ` ${title.replace("Remind ", "")} gets a reminder ${goesAt(when)}.`,
+  );
+  return `Nobody said no.${each.join("")}`;
+}
+
 interface DayLink {
   item?: string;
+  /** Its words, when the day holds more than one thing. */
+  text?: string;
   /** What stands there once it is done. */
   done?: (work: Work) => string;
 }
@@ -101,24 +128,40 @@ const sent =
   (work) =>
     letterState(work, id) === "sent" ? text : "";
 
-const DAYS: Record<PipelineKey, Record<string, DayLink>> = {
+const talked =
+  (name: string, who: string): DayLink["done"] =>
+  (work) =>
+    callOver(name)(work) ? `You talked to ${who}` : "";
+const offerDay = (work: Work): string => {
+  const said = offerSaid(work);
+  if (!said?.settles) return "";
+  return letterState(work, "offer-yes") === "sent" ? "You said yes to Beacon Maps" : said.text;
+};
+
+const DAYS: Record<PipelineKey, Record<string, DayLink[]>> = {
   find: {
-    Mon: { item: "Harbor Health", done: replied("Priya") },
-    Wed: { item: "Kestrel Travel" },
+    Mon: [{ item: "Harbor Health", done: replied("Priya") }],
+    Wed: [{ item: "Kestrel Travel", done: talked(MAIN_CALL_WITH.find, "Ada") }],
   },
   job: {
-    Mon: { item: "Quayside Tools", done: replied("Mara") },
-    Wed: { item: "Clover Studio" },
-    Thu: { item: "Saffron Health" },
-    Fri: { item: "Beacon Maps", done: sent("offer-yes", "You said yes to Beacon Maps") },
+    Mon: [{ item: "Quayside Tools", done: replied("Mara") }],
+    Wed: [{ item: "Clover Studio" }],
+    Thu: [{ item: "Saffron Health", done: talked(MAIN_CALL_WITH.job, "Saffron Health") }],
+    Fri: [{ item: "Beacon Maps", done: offerDay }],
   },
   meet: {
-    Mon: { item: "Daniel Osei", done: replied("Daniel") },
-    Tue: { item: "Hana Yousaf", done: sent("notes-hana-yousaf", "You sent Hana the link") },
-    Wed: { item: "Rafael Lima" },
-    Fri: { item: "Daniel Osei" },
+    Mon: [
+      { item: "Daniel Osei", text: "Answer Daniel", done: replied("Daniel") },
+      {
+        item: "Hana Yousaf",
+        text: "Send Hana the link",
+        done: sent("notes-hana-yousaf", "You sent Hana the link"),
+      },
+    ],
+    Wed: [{ item: "Rafael Lima", done: talked(MAIN_CALL_WITH.meet, "Rafael") }],
+    Fri: [{ item: "Daniel Osei" }],
   },
-  map: { Mon: { done: replied("Farah") } },
+  map: { Mon: [{ done: replied("Farah") }] },
 };
 
 const dayOf = (sendAt: string) =>
@@ -133,16 +176,20 @@ export function weekNow(pipeline: PipelineKey, work: Work, week = DATA[pipeline]
   const fresh = isNewAccount(work);
   return week.map((entry) => {
     const day = entry.day.slice(0, 3);
-    const link = fresh ? undefined : DAYS[pipeline][day];
-    const left = link?.item && !work.items.some((item) => item.name === link.item);
-    const done = left ? "" : (link?.done?.(work) ?? "");
+    const links = (fresh ? undefined : DAYS[pipeline][day]) ?? [{}];
+    const parts = links
+      .filter(({ item }) => !item || work.items.some(({ name }) => name === item))
+      .map((link) => ({ done: link.done?.(work) ?? "", text: link.text ?? entry.text }));
+    const open = parts.some(({ done }) => !done);
     const planned = work.messages
       .filter((message) => message.status === "scheduled" && dayOf(message.sendAt) === day)
       .map(({ id, draft, sendAt }) => {
         const word = id.startsWith(REMINDER) ? "Reminder" : "Message";
         return `${word} to ${draft.to}, ${sendAt.split(" ").at(-1) ?? ""}`;
       });
-    const text = [left ? "" : done || entry.text, ...planned].filter(Boolean).join(". ");
-    return { ...entry, text, tone: done || left ? "" : entry.tone, done: Boolean(done) };
+    const text = [...parts.map(({ done, text }) => done || text), ...planned]
+      .filter(Boolean)
+      .join(". ");
+    return { ...entry, text, tone: open ? entry.tone : "", done: parts.length > 0 && !open };
   });
 }

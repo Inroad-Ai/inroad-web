@@ -57,7 +57,7 @@ describe("sending the first message", () => {
     const gmail = APPS.find((app) => app.name === "Gmail");
     if (!gmail) throw new Error("Gmail is gone");
     disconnect("find", gmail);
-    expect(reason()).toEqual({ kind: "email", connected: false });
+    expect(reason()).toEqual({ kind: "email", connected: false, app: "Gmail" });
     deliver("find");
     expect(saved()?.status).toBe("scheduled");
   });

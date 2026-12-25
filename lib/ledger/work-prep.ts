@@ -1,12 +1,14 @@
 import { z } from "zod";
 
+import { isNewAccount } from "./account";
 import { DATA } from "./data";
 import { nobodyFound, personAt } from "./draft-plain";
 import { addTask } from "./own-work";
 import { perPipeline } from "./per-pipeline";
 import { TODAY } from "./task-days";
 import type { Item, PipelineData, PipelineKey } from "./types";
-import { changeWork, log } from "./work";
+import { changeWork, log, workStore } from "./work";
+import { callMarks } from "./work-settled";
 
 type Prep = NonNullable<PipelineData["prep"]>;
 
@@ -88,7 +90,7 @@ function planFor(pipeline: PipelineKey, item: Item): Prep {
         ? (item.person ?? item.name)
         : item.name;
   const first = who.split(" ")[0] ?? who;
-  const main = DATA[pipeline].prep;
+  const main = isNewAccount(workStore(pipeline).get()) ? undefined : DATA[pipeline].prep;
   return {
     who,
     role: who === item.name ? (item.role ?? "") : [item.role, item.name].filter(Boolean).join(", "),
@@ -111,7 +113,7 @@ function planFor(pipeline: PipelineKey, item: Item): Prep {
 
 /** The call for one item. No item, or the one with the full plan, gives the main call. */
 export function callFor(pipeline: PipelineKey, items: Item[], about: string): Call | null {
-  const main = DATA[pipeline].prep;
+  const main = isNewAccount(workStore(pipeline).get()) ? undefined : DATA[pipeline].prep;
   const item = items.find((entry) => entry.id === about);
   const isMain =
     main && (!item || (item.person ?? item.name) === main.who || item.name === main.who);
@@ -187,11 +189,18 @@ export function calendarFile(call: Call, notes: CallNotes = NO_NOTES): string {
   ].join("\r\n");
 }
 
-/** Saves what happened in the call and puts the next step on the task list. */
+/** Saves what happened in the call, closes everything that got ready for it, and puts the next step on the task list. */
 export function tellHowItWent(pipeline: PipelineKey, call: Call, told: string): () => void {
   const first = call.prep.who.split(" ")[0] ?? call.prep.who;
   const undoNotes = changeNotes(pipeline, call.id, { told });
-  const undoLog = changeWork(pipeline, (work) => log(work, `You talked to ${call.prep.who}`, told));
+  const marks = callMarks([call.company, call.prep.who]);
+  const undoLog = changeWork(pipeline, (work) =>
+    log(
+      { ...work, approved: [...new Set([...work.approved, ...marks])] },
+      `You talked to ${call.prep.who}`,
+      told,
+    ),
+  );
   const undoTask = addTask(pipeline, {
     title: `Keep what you promised ${first}`,
     about: call.company || call.prep.who,

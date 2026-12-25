@@ -362,7 +362,7 @@ export const data: PipelineData = {
     },
     {
       title: "Add a portfolio link?",
-      why: "6 of your 14 jobs ask for it",
+      why: "3 of your 14 jobs ask for it",
       label: "Add the link",
       action: {
         kind: "page",
@@ -713,7 +713,7 @@ export const data: PipelineData = {
         proofId: "Y1",
       },
       {
-        text: "You ask for one thing I changed after a test: older patients missed the date button, so we made it the whole row.",
+        text: "Older patients missed the date button, so we made it the whole row.",
         proofId: "J2",
       },
       {
@@ -1277,7 +1277,7 @@ export const data: PipelineData = {
   answer: {
     question: "What should I learn before June?",
     steps: ["Read your 14 jobs", "Compared them with your resume"],
-    html: "Two things come up most and are not in your resume: a <b>portfolio link</b> and <b>design system</b> work. The link takes an evening. You already have the project.",
+    html: "Two things are asked for and not in your resume: a <b>portfolio link</b> and <b>design system</b> work. The link takes an evening. You already have the project.",
     chart: {
       title: "Asked for in your 14 jobs",
       bars: [
@@ -1293,12 +1293,12 @@ export const data: PipelineData = {
         },
         {
           name: "Portfolio link",
-          value: 6,
+          value: 3,
           total: 14,
         },
         {
           name: "Design system work",
-          value: 5,
+          value: 1,
           total: 14,
         },
       ],
@@ -1354,7 +1354,7 @@ export const data: PipelineData = {
     {
       id: "add-a-portfolio-link",
       title: "Add a portfolio link",
-      about: "6 jobs ask for it",
+      about: "3 jobs ask for it",
       due: "Today",
       label: "Add the link",
       action: {
@@ -1521,7 +1521,7 @@ export const data: PipelineData = {
     },
     {
       id: "beacon-maps-made-an-offer",
-      time: "3 Jan",
+      time: "Yesterday 11:20",
       title: "Beacon Maps made an offer",
       detail: "Moved to Offer",
       by: "Inbox watcher",
@@ -1775,7 +1775,7 @@ export const extras: Extras = {
     {
       icon: "link",
       title: "Add a portfolio link",
-      why: "6 of your 14 jobs ask for one",
+      why: "3 of your 14 jobs ask for one",
       label: "Add the link",
       action: {
         kind: "page",
@@ -1825,7 +1825,7 @@ export const extras: Extras = {
     },
     {
       ask: "Do you have a portfolio link?",
-      why: "6 jobs ask for one",
+      why: "3 jobs ask for one",
       choices: ["Add the link", "Not yet"],
     },
   ],

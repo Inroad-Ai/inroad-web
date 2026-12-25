@@ -47,11 +47,11 @@ export const TRAITS: Record<PipelineKey, RowTraits[]> = {
     row("Berlin", "Europe", "Large company", 0),
   ],
   map: [
-    row("Dubai", "Gulf", "Money raised", 0),
+    row("Lahore", "Pakistan", "Money raised", 0),
+    row("Karachi", "Pakistan", "New companies", 0),
     row("Riyadh", "Gulf", "New companies", 0),
-    row("Lahore", "Pakistan", "New companies", 0),
     row("London", "US and UK", "Money raised", 0),
-    row("Karachi", "Pakistan", "Open jobs", 0),
+    row("Dubai", "Gulf", "Open jobs", 0),
     row("Austin", "US and UK", "Open jobs", 0),
   ],
 };
