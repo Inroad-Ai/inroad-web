@@ -1,7 +1,9 @@
+import { isNewAccount } from "./account";
 import { DATA, INFO } from "./data";
 import type { DraftLine, PipelineKey } from "./types";
 import type { Work } from "./work";
 import { waitingMessages } from "./work";
+import { onTheWay } from "./work-approvals";
 import type { HomeNotes } from "./work-home";
 
 export type StepTarget =
@@ -95,6 +97,7 @@ function allSteps(pipeline: PipelineKey, work: Work): NextStep[] {
     button: `Read the ${word}`,
     target: { kind: "message", id },
   }));
+  if (isNewAccount(work)) return messages;
   const answer = pipeline === "map" ? farahStep() : firstStep(pipeline);
   return [
     ...(pipeline === "map" ? [firstStep(pipeline)] : []),
@@ -118,10 +121,16 @@ export function greetingFor(pipeline: PipelineKey, work: Work): string {
   const data = DATA[pipeline];
   const { draftWord } = INFO[pipeline];
   const waiting = waitingMessages(work).length;
+  if (isNewAccount(work) && !waiting) {
+    const [last] = onTheWay(work);
+    if (!last) return "Nothing waits for you";
+    return last.sent ? `${last.title}, we watch for a reply` : last.title;
+  }
   const before = data.board[0]?.cards.length ?? 0;
-  if (!work.replySent && waiting === before && !work.approved.length) return data.greeting;
+  if (!isNewAccount(work) && !work.replySent && waiting === before && !work.approved.length)
+    return data.greeting;
   const parts = [
-    ...(work.replySent ? [] : ["one reply"]),
+    ...(work.replySent || isNewAccount(work) ? [] : ["one reply"]),
     ...(waiting ? [count(waiting, draftWord, `${draftWord}s`)] : []),
   ];
   if (!parts.length) return "Everything is answered, and nothing waits for you";

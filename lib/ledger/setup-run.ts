@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { INFO } from "./data";
 import { perPipeline } from "./per-pipeline";
+import { factAt, whereAsked } from "./setup-facts";
 import { fittingRows, rankRows, WHERE_FACT } from "./setup-rows";
 import type { RowChoice } from "./setup-rows";
 import { dayOf, setupStore } from "./setup-store";
@@ -181,10 +181,10 @@ export function swapRequests(pipeline: PipelineKey): void {
 }
 
 export const factValue = (pipeline: PipelineKey, run: Run, index: number): string =>
-  run.facts[index] ?? INFO[pipeline].facts[index]?.value ?? "";
+  factAt(pipeline, run, index).value;
 
 export const rowChoice = (pipeline: PipelineKey, run: Run): RowChoice => ({
-  where: factValue(pipeline, run, WHERE_FACT[pipeline]),
+  where: whereAsked(pipeline, run),
   first: run.first,
   words: run.words,
   off: run.off,

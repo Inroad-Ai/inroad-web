@@ -58,7 +58,7 @@ describe("before the call", () => {
   it("writes a calendar file with the day, the hour and the notes", () => {
     const file = calendarFile(main(), { ...NO_NOTES, notes: "Ask about visas" });
     expect(file).toContain("BEGIN:VCALENDAR");
-    expect(file).toMatch(/DTSTART[^\r\n]*0106T150000/);
+    expect(file).toMatch(/DTSTART:20270106T150000/);
     expect(file).toContain("Ask about visas");
   });
 });

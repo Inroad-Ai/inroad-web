@@ -112,3 +112,12 @@
   padding: 4px 0;
   color: var(--acc);
 }
+.ledger .scl h1 + * {
+  margin-top: 14px;
+}
+.ledger .sclr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

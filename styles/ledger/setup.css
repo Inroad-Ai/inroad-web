@@ -165,7 +165,7 @@
 .ledger .fs .edb textarea {
   display: block;
   width: 100%;
-  min-height: 220px;
+  min-height: 120px;
   padding: 7px 8px;
   border: 0;
   outline: none;
@@ -222,5 +222,54 @@
 @media (max-width: 900px) {
   .ledger:has(> .tp) {
     overflow: visible;
+  }
+}
+
+/* The page scrolls at the window edge, the content keeps its widest size */
+@media (min-width: 1181px) {
+  .ledger main.say {
+    max-width: none;
+    padding-inline: max(64px, calc((100% - 1330px) / 2 + 64px));
+  }
+  .ledger main.lv {
+    max-width: none;
+    padding-inline: max(32px, calc((100% - 1440px) / 2 + 32px));
+  }
+  .ledger main.fs {
+    max-width: none;
+    padding-inline: max(32px, calc((100% - 1300px) / 2 + 32px));
+  }
+}
+.ledger .ex .exh {
+  margin: 0;
+}
+.ledger .bx.er {
+  color: var(--ink);
+}
+.ledger .bx .fl {
+  max-width: calc(100% - 36px);
+}
+.ledger .bx .fl b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger .bx .fl small {
+  flex: none;
+}
+.ledger .fs .exn {
+  margin-top: 6px;
+}
+.ledger .rfa {
+  scroll-margin: 24px;
+}
+@media (max-width: 720px) {
+  .ledger .lv .br > div {
+    height: auto;
+    min-height: 22px;
+  }
+  .ledger .lv .br span {
+    line-height: 1.25;
   }
 }

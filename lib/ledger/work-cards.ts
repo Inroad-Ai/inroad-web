@@ -25,11 +25,16 @@ const shipped = PIPELINE_KEYS.flatMap((key) =>
   DATA[key].board.flatMap((column) => column.cards.map((card) => ({ column: column.id, card }))),
 );
 
-/** What a card says and does once it sits in a column. Back in its first place it is itself again. */
-export function cardIn(card: BoardCard, columnId: string): BoardCard {
-  const first = shipped.find(
-    (entry) =>
-      entry.column === columnId && entry.card.id === card.id && entry.card.sub === card.sub,
-  );
+/**
+ * What a card says and does once it sits in a column. Back in its first place it is itself again.
+ * A new account has no first places.
+ */
+export function cardIn(card: BoardCard, columnId: string, fresh = false): BoardCard {
+  const first = fresh
+    ? undefined
+    : shipped.find(
+        (entry) =>
+          entry.column === columnId && entry.card.id === card.id && entry.card.sub === card.sub,
+      );
   return first?.card ?? { ...card, ...(FACES[columnId] ?? NOTHING), when: "Today" };
 }

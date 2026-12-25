@@ -1190,7 +1190,7 @@ export const data: PipelineData = {
       },
     ],
     action: "Add this to my brief",
-    followUps: ["Who already failed there?", "What does it cost to start?", "Show it as a map"],
+    followUps: ["Which part stands still?", "What does it cost to start?", "Show it as a map"],
   },
   spoken: [
     "What changed in health tech since Friday?",

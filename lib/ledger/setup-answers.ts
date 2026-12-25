@@ -1,5 +1,6 @@
 import { INFO } from "./data";
 import type { SetupStep } from "./routes";
+import { isExample } from "./setup-facts";
 import { guessPipeline } from "./setup-guess";
 import { rowFacts } from "./setup-letters";
 import { FILTERS, keywords, wordsUnknown } from "./setup-rows";
@@ -60,6 +61,8 @@ function aboutResults({ pipeline, run }: About): string {
   const known = `“${first}” and “${second}”`;
   if (top === undefined) return `Nothing fits ${known} yet, so the list is empty.`;
   const { about, why } = rowFacts(pipeline, top);
+  if (!isExample(pipeline, run))
+    return `These are example results. This preview does not search for “${first}” yet. In the example, ${about} is first because of this: ${why.toLowerCase()}.`;
   return `We compared public pages with what we know: ${facts[0]?.label.toLowerCase()} and ${facts[1]?.label.toLowerCase()}, ${known}. ${rows.length} ${unit} fit. ${about} is first because of this: ${why.toLowerCase()}.`;
 }
 

@@ -135,6 +135,27 @@ export function changeIntro(intro: Intro, request: string): IntroChange {
   };
 }
 
+/** A sentence to try when there is no microphone. */
+export const ABOUT_YOU =
+  "I am Nadia, a data engineer from Karachi. For five years I made messy sensor data easy to trust. Now I want to do that for a climate company";
+
+/** Turns what someone says about themselves into the three lengths. Returns a way back. */
+export function introFrom(said: string): () => void {
+  const before = introStore.get();
+  const sentences = (said.match(/[^.?]+[.?]?/g) ?? [said])
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const upTo = (count: number) =>
+    tidy(`${sentences.slice(0, count).join(" ")}.`.replace(/([.?])\.$/, "$1"));
+  introStore.set({
+    ...before,
+    length: 1,
+    tone: 0,
+    own: { ...before.own, "0-0": upTo(1), "1-0": upTo(2), "2-0": upTo(sentences.length) },
+  });
+  return () => introStore.set(before);
+}
+
 export const INTRO_QUESTIONS = [
   {
     ask: "Why climate, and why now?",

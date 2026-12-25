@@ -4,25 +4,28 @@ import {
   button,
   count,
   fitOf,
+  fitText,
   itemRow,
   join,
   listLink,
+  quoted,
   readList,
   small,
 } from "./chat-facts";
 import type { AskFacts } from "./chat-facts";
 import type { Answer } from "./chat-types";
-import { freshNotifications, waitingMessages } from "./work";
+import { freshNotifications, openTasks, waitingMessages } from "./work";
 
 function whoAnswered(facts: AskFacts): Answer | null {
   const { q, data, work, pipeline } = facts;
-  if (!/answer|repl|chances|by week/.test(q) || /my answer|another way/.test(q)) return null;
+  if (!/answer|repl|chances|by week|works best/.test(q) || /my answer|another way/.test(q))
+    return null;
   const { report, pageNames } = data;
-  if (/why|reason|makes|chart|chances|which start|week/.test(q)) {
+  if (!/^who/.test(q) && /why|reason|makes|chart|chances|which start|week/.test(q)) {
     const weekly = /week|chart/.test(q) && !/reason|chances/.test(q);
     const { trend, reasons } = report;
     return answer(
-      `${bold(report.title)}. ${pipeline === "map" ? "" : `${reasons.bars[0]?.name ?? ""} works best: ${reasons.bars[0]?.label ?? ""} got an answer.`}`.trim(),
+      `${bold(report.title)}. ${pipeline === "map" ? "We count every three months, not each week." : `${quoted(reasons.bars[0]?.name ?? "")} works best: ${reasons.bars[0]?.label ?? ""} got an answer.`}`.trim(),
       {
         steps: ["Read what we sent", "Counted the answers"],
         chart: weekly
@@ -42,7 +45,7 @@ function whoAnswered(facts: AskFacts): Answer | null {
               }),
             },
         buttons: [button("Open reports", "bars", { kind: "page", page: "reports" })],
-        followUps: ["Who should I remind?", "What should I change?"],
+        followUps: pipeline === "map" ? [] : ["What should I change?"],
       },
     );
   }
@@ -61,7 +64,7 @@ function whoAnswered(facts: AskFacts): Answer | null {
       buttons: [
         button(`Open ${pageNames.board.toLowerCase()}`, "cols", { kind: "page", page: "board" }),
       ],
-      followUps: ["What makes people answer?", "Who should I remind?"],
+      followUps: pipeline === "map" ? [] : ["What makes people answer?"],
     },
   );
 }
@@ -85,10 +88,89 @@ function whatChanged(facts: AskFacts): Answer | null {
   );
 }
 
+/** Counts the thing the question asks for, not everything. */
+function howManyOf(facts: AskFacts): Answer | null {
+  const { q, work, data, info } = facts;
+  const cards = (from: number) =>
+    work.board
+      .slice(from)
+      .flatMap((column) =>
+        column.cards.map((card) => ({ name: card.name, why: `${column.name}. ${card.sub}` })),
+      );
+  const board = button(`Open ${data.pageNames.board.toLowerCase()}`, "cols", {
+    kind: "page",
+    page: "board",
+  });
+  const steps = [`Read your ${data.pageNames.board.toLowerCase()}`];
+  if (/repl|answer/.test(q)) {
+    const rows = cards(2);
+    const quiet = work.board[1]?.cards.length ?? 0;
+    const names = rows.slice(0, 5).map((row) => row.name);
+    return answer(
+      `${bold(count(rows.length, "reply", "replies"))}${rows.length ? `: ${join(names)}` : ""}. ${quiet} more ${quiet === 1 ? "has" : "have"} not answered yet.`,
+      {
+        steps,
+        list: { title: "They answered", rows },
+        buttons: [board],
+        followUps: facts.pipeline === "map" ? [] : ["What makes people answer?"],
+      },
+    );
+  }
+  if (/call|meeting|interview/.test(q)) {
+    const column = work.board[3];
+    const rows = (column?.cards ?? []).map((card) => ({ name: card.name, why: card.sub }));
+    if (facts.pipeline === "map") return null;
+    return answer(
+      rows.length
+        ? `${bold(String(rows.length))}: ${join(rows.map((row) => `${row.name}, ${small(row.why)}`))}.`
+        : "None is booked right now.",
+      { steps, list: { title: column?.name ?? "", rows }, buttons: [board] },
+    );
+  }
+  if (/task|to do/.test(q)) {
+    const tasks = openTasks(work);
+    return answer(
+      `${bold(count(tasks.length, "task"))} ${tasks.length === 1 ? "is" : "are"} open.`,
+      {
+        steps: ["Read your tasks"],
+        list: {
+          title: "Open tasks",
+          rows: tasks.slice(0, 6).map((task) => ({ name: task.title, why: task.due })),
+        },
+        buttons: [button("Open your tasks", "task", { kind: "page", page: "tasks" })],
+      },
+    );
+  }
+  if (/sent|email|note|message|wr(ote|itten)|question/.test(q)) {
+    const out = cards(1).length;
+    const waiting = waitingMessages(work);
+    return answer(
+      `${bold(String(out))} went out, and ${bold(String(waiting.length))} ${waiting.length === 1 ? "waits" : "wait"} for your yes.`,
+      {
+        steps: [`Counted your ${info.draftWord}s`],
+        list: {
+          title: "Waiting for your yes",
+          rows: waiting.slice(0, 5).map((message) => ({
+            name: message.draft.to,
+            why: message.about,
+            action: { kind: "message" as const, id: message.id },
+          })),
+        },
+        buttons: [board],
+      },
+    );
+  }
+  return null;
+}
+
 function howMany(facts: AskFacts): Answer | null {
   const { q, work, info, data } = facts;
-  if (!/how many|count|numbers|how (is it|are we|am i) (going|doing)|summary|how far/.test(q))
+  if (
+    !/how many|how much|count|numbers|how (is it|are we|am i) (going|doing)|summary|how far/.test(q)
+  )
     return null;
+  const exact = howManyOf(facts);
+  if (exact) return exact;
   const sent = work.board.slice(1).reduce((sum, column) => sum + column.cards.length, 0);
   return answer(
     `You have ${bold(count(work.items.length, info.unitOne, info.unit))} on your list. ${bold(count(waitingMessages(work).length, info.draftWord))} waiting for your yes, ${sent} already out.`,
@@ -103,7 +185,7 @@ function howMany(facts: AskFacts): Answer | null {
         })),
       },
       buttons: [listLink(facts)],
-      followUps: ["Where do I lose most?", "Who answered?"],
+      followUps: ["Where do I lose most?"],
     },
   );
 }
@@ -137,7 +219,7 @@ function loseMost(facts: AskFacts): Answer | null {
       },
     );
   return answer(
-    `Most stop at ${bold(sent?.name ?? "Sent")}: ${count(sent?.cards.length ?? 0, "is", "are")} still quiet. ${report.reasons.bars[0]?.name ?? ""} gets the most answers, so start with that.`,
+    `Most stop at ${bold(sent?.name ?? "Sent")}: ${count(sent?.cards.length ?? 0, "is", "are")} still quiet.${facts.pipeline === "map" ? "" : ` ${quoted(report.reasons.bars[0]?.name ?? "")} gets the most answers, so start with that.`}`,
     {
       steps: [`Read your ${facts.data.pageNames.board.toLowerCase()}`, "Counted each step"],
       chart: {
@@ -165,7 +247,9 @@ function bestOnes(facts: AskFacts): Answer | null {
   const first = rows[0];
   if (!first) return null;
   return answer(
-    `${bold(first.name)} is first. ${first.why}. ${first.fit}. We put the ones that meet most of your rules on top.`,
+    /only|best five|top/.test(facts.q)
+      ? `Your best five: ${join(rows.map((item) => bold(item.name)))}. They meet most of your rules.`
+      : `${bold(first.name)} is first. ${first.why}. ${fitText(first)}. We put the ones that meet most of your rules on top.`,
     {
       steps: [readList(facts), "Checked them against your rules"],
       list: { title: "The best five", rows: rows.map(itemRow) },

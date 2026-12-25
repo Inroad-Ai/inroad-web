@@ -15,3 +15,14 @@ export function writeStorage(key: string, value: string): void {
     // Same reasoning as readStorage: the preference just won't persist.
   }
 }
+
+/** Removes every saved value whose key starts with this prefix. */
+export function clearStorage(prefix: string): void {
+  try {
+    Object.keys(window.localStorage)
+      .filter((key) => key.startsWith(prefix))
+      .forEach((key) => window.localStorage.removeItem(key));
+  } catch {
+    // Same reasoning as readStorage: there is nothing saved to clear.
+  }
+}

@@ -1853,12 +1853,12 @@ export const extras: Extras = {
   ],
   closeCalls: [
     {
-      name: "Pinegrove Schools",
+      name: "Elmhurst Schools",
       why: "You leave out schools",
       button: "Let it in",
     },
     {
-      name: "Fairmont Foods",
+      name: "Ferndale Foods",
       why: "Only 12 people in support",
       button: "Let it in",
     },

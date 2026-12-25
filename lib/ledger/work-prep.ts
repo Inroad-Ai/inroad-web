@@ -4,6 +4,7 @@ import { DATA } from "./data";
 import { nobodyFound, personAt } from "./draft-plain";
 import { addTask } from "./own-work";
 import { perPipeline } from "./per-pipeline";
+import { TODAY } from "./task-days";
 import type { Item, PipelineData, PipelineKey } from "./types";
 import { changeWork, log } from "./work";
 
@@ -160,7 +161,8 @@ const two = (value: number) => String(value).padStart(2, "0");
 export function calendarFile(call: Call, notes: CallNotes = NO_NOTES): string {
   const when = readWhen(notes.when || call.prep.when);
   const [hour = 9, minute = 0] = (when?.time ?? "09:00").split(":").map(Number);
-  const day = `202601${two(Number(when?.day ?? 6))}`;
+  const month = `${TODAY.getFullYear()}${two(TODAY.getMonth() + 1)}`;
+  const day = `${month}${two(Number(when?.day ?? 6))}`;
   const end = hour * 60 + minute + Number.parseInt(call.prep.length, 10);
   const text = [
     `Your aim: ${notes.aim || call.prep.goal}`,
@@ -175,7 +177,7 @@ export function calendarFile(call: Call, notes: CallNotes = NO_NOTES): string {
     "PRODID:-//InRoad//Call notes//EN",
     "BEGIN:VEVENT",
     `UID:${call.id}-${day}@inroad.example`,
-    `DTSTAMP:20260105T080000Z`,
+    `DTSTAMP:${month}${two(TODAY.getDate())}T080000Z`,
     `DTSTART:${day}T${two(hour)}${two(minute)}00`,
     `DTEND:${day}T${two(Math.floor(end / 60))}${two(end % 60)}00`,
     `SUMMARY:${safe(`Call with ${call.prep.who}`)}`,

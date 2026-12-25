@@ -1,3 +1,4 @@
+import { isNewAccount } from "./account";
 import { checkFinds } from "./list-pool";
 import type { Item, PipelineKey } from "./types";
 import { changeWork, log, workStore } from "./work";
@@ -35,6 +36,8 @@ export function finishCheck(pipeline: PipelineKey): void {
   }
   changeWork(pipeline, (work) => {
     if (work.items.some((item) => item.name === PRICE_CHANGE.name && item.why === PRICE_CHANGE.why))
+      return work;
+    if (isNewAccount(work) && !work.items.some((item) => item.name === PRICE_CHANGE.name))
       return work;
     return log(
       {

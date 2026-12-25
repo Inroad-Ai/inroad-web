@@ -86,6 +86,11 @@ export const allChanges = (state: Changes): MarketChange[] =>
 export const unreadChanges = (state: Changes): number =>
   allChanges(state).filter((change) => !state.read.includes(change.id)).length;
 
+const SINCE_FRIDAY = ["Just now", "Today", "2 Jan", "1 Jan"];
+/** Changes from Friday 1 January until now. */
+export const sinceFriday = (changes: MarketChange[]): MarketChange[] =>
+  changes.filter((change) => SINCE_FRIDAY.includes(change.when));
+
 export function markRead(ids: string[]): () => void {
   const before = changesStore.get();
   changesStore.set({ ...before, read: [...new Set([...before.read, ...ids])] });

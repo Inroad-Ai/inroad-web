@@ -41,6 +41,25 @@ function writeButton({ work, info }: AskFacts, item: Item): ChatButton {
   });
 }
 
+/** What to do with an item now, in words and as a button. */
+export function nextStep(facts: AskFacts, item: Item): { text: string; button: ChatButton } {
+  const { board } = facts.work;
+  const column = board.findIndex((entry) => entry.cards.some((card) => card.name === item.name));
+  const card = board[column]?.cards.find((entry) => entry.name === item.name);
+  const text = waitingFor(facts.work, item.name)
+    ? `The ${facts.info.draftWord} to ${bold(item.name)} is written. Read it, then send it or change it.`
+    : column === 1
+      ? `${bold(item.name)} has not answered yet. Send one short reminder.`
+      : column === 2
+        ? `${bold(item.name)} answered you. Write back while they still remember you.`
+        : column > 2 && column === board.length - 1
+          ? `Send ${bold(item.name)} a short thank you. It keeps the talk open.`
+          : column > 2
+            ? `${bold(item.name)} is next: ${card?.sub ?? ""}. Get ready for it.`
+            : `Nobody has written to ${bold(item.name)} yet. Start with this: ${small(item.why)}.`;
+  return { text, button: writeButton(facts, item) };
+}
+
 export function missingChecks({ data }: AskFacts, item: Item): string[] {
   if (item.checks) return data.checks.filter((_, index) => !item.checks?.[index]);
   return item.missing && item.missing !== "Nothing" ? [item.missing] : [];
@@ -92,7 +111,8 @@ function compare(facts: AskFacts): Answer | null {
 function saidYes(facts: AskFacts): Answer | null {
   const { done } = facts.data;
   const item = facts.items.find((entry) => done.title.includes(entry.name));
-  if (!item || !/say yes|said yes|yes|offer|work|happen/.test(facts.q)) return null;
+  if (!item || !/say yes|said yes|\byes\b|the offer|work out|happen(ed)?\b/.test(facts.q))
+    return null;
   return answer(
     `${bold(item.name)}: ${small(item.why)}. In their own words: “${done.quote.text}”`,
     {
@@ -139,7 +159,10 @@ function noAnswer(facts: AskFacts): Answer | null {
 
 function whyNot(facts: AskFacts): Answer | null {
   const item = facts.items[0];
-  if (!item || !/why not|go wrong|risk|weak|good (place|fit|idea)|careful/.test(facts.q))
+  if (
+    !item ||
+    !/why not|go wrong|risk|weak (spot|side)|good (place|fit|idea)|careful/.test(facts.q)
+  )
     return null;
   const missing = missingChecks(facts, item);
   const worries = [
@@ -153,21 +176,23 @@ function whyNot(facts: AskFacts): Answer | null {
     ...(item.sure === "Not known" ? ["we do not know if they are open to talk"] : []),
   ];
   const good = `${item.why}. ${fitText(item)}.`;
+  const asksGood = /good (place|fit|idea)/.test(facts.q);
   return answer(
     worries.length
-      ? `${bold(item.name)} is still on your list: ${small(good)} Be careful with ${count(worries.length, "thing")}: ${join(worries)}.`
-      : `I found nothing against ${bold(item.name)}. ${good}`,
+      ? `${asksGood && !missing.length ? `Yes, ${bold(item.name)} is a good one` : `${bold(item.name)} is still on your list`}: ${small(good)} Be careful with ${count(worries.length, "thing")}: ${join(worries)}.`
+      : `${asksGood ? "Yes. " : ""}I found nothing against ${bold(item.name)}. ${good}`,
     {
       steps: [`Read ${item.name}`, "Checked it against your rules"],
       buttons: [open(item), writeButton(facts, item)],
-      followUps: [`Find more like ${item.name}`, "How do we choose?"],
+      followUps: ["How do we choose?"],
     },
   );
 }
 
 function similar(facts: AskFacts): Answer | null {
   const item = facts.items[0];
-  if (!item || !/\blike\b|similar|same kind/.test(facts.q)) return null;
+  if (!item || /(sound|look|would|write) (it )?like/.test(facts.q)) return null;
+  if (!/\blike\b|similar|same kind/.test(facts.q)) return null;
   const words = new Set(
     `${item.sub.split(",")[0]} ${item.why}`.toLowerCase().match(/[a-z]{4,}/g) ?? [],
   );

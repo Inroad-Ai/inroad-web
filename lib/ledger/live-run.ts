@@ -54,10 +54,11 @@ export function startRun(pipeline: PipelineKey, now: Date): void {
 }
 
 /** Ends the run once and writes it down in History. */
-export function finishRun(pipeline: PipelineKey, found: number): void {
+export function finishRun(pipeline: PipelineKey, found: number, waiting = 0): void {
   if (liveRuns.of(pipeline).get().status !== "running") return;
   liveRuns.change(pipeline, (run) => ({ ...run, status: "done", base: RUN_LENGTH, since: 0 }));
-  changeWork(pipeline, (work) => log(work, LIVE_SCRIPT[pipeline].read, `${found} fit`, "Finder"));
+  const detail = waiting ? `${found} fit, ${waiting} for the next run` : `${found} fit`;
+  changeWork(pipeline, (work) => log(work, LIVE_SCRIPT[pipeline].read, detail, "Finder"));
 }
 
 export const setOrders = (pipeline: PipelineKey, orders: string[]) =>

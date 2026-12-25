@@ -20,8 +20,8 @@ export const PANEL_ACTIONS: Record<PipelineKey, { name: string; action: RunActio
     { name: "Add a person", action: { kind: "add" } },
   ],
   map: [
-    { name: "Ask 2 people", action: { kind: "page", page: "write" } },
+    { name: "Read my question to Omar", action: { kind: "page", page: "write" } },
     { name: "Watch Lumen Sleep", action: { kind: "watch", name: "Lumen Sleep" } },
-    { name: "Add a chart", action: { kind: "page", page: "brief" } },
+    { name: "Add a chart to my brief", action: { kind: "page", page: "brief" } },
   ],
 };

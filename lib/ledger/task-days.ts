@@ -1,7 +1,7 @@
 import type { Task } from "./types";
 
-/** The day the mock data is set on: a Monday. */
-export const TODAY = new Date(2026, 0, 5);
+/** The day the mock data is set on: Monday 4 January 2027. Every date in the app counts from here. */
+export const TODAY = new Date(2027, 0, 4);
 
 const DAY = 86_400_000;
 export const WEEKDAYS = [
@@ -28,6 +28,8 @@ const MONTHS = [
   "December",
 ];
 const NO_DAY = 1000;
+/** "4 January 2027", for files the person keeps. */
+export const TODAY_TEXT = `${TODAY.getDate()} ${MONTHS[TODAY.getMonth()] ?? ""} ${TODAY.getFullYear()}`;
 
 export const addDays = (days: number) =>
   new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + days);

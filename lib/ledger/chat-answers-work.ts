@@ -3,6 +3,8 @@ import {
   bold,
   button,
   count,
+  dueBy,
+  dueIn,
   fitOf,
   itemRow,
   messageFor,
@@ -19,16 +21,22 @@ const taskPage = button("Open your tasks", "task", { kind: "page", page: "tasks"
 const TODAY_FIRST = ["Today", "Tomorrow"];
 
 /** The question we show in the chat when it opens for the first time. */
-function shownQuestion(facts: AskFacts): Answer | null {
+export function shownQuestion(facts: AskFacts): Answer | null {
   const { q, data, pipeline, work } = facts;
   const same = data.answer.question.toLowerCase().replace(/\?$/, "");
   const asks = {
     find: /who should i write|which (companies|company) should|write to (this week|first)/,
     job: /what should i learn|learn before/,
     meet: /introduce me|who (can|could) introduce/,
-    map: /easy to enter|which part is (still )?easy/,
+    map: /easy to enter|easiest|which part is (still )?easy|room for (me|us|new)/,
   }[pipeline];
   if (q !== same && !asks.test(q)) return null;
+  if (
+    pipeline === "meet" &&
+    facts.items[0] &&
+    !facts.items.some((item) => item.name === "Mei Tanaka")
+  )
+    return null;
   const { cards, chart, html, steps, followUps, action } = data.answer;
   const names = cards.map((card) => card.name);
   const ready = names.flatMap((name) => waitingFor(work, name) ?? []);
@@ -88,31 +96,33 @@ function firstThing(facts: AskFacts): Answer | null {
           steps: [readList(facts), "Looked at who answered before"],
           list: { title: "Good first people", rows: best.map(itemRow) },
           buttons: [button(`Open ${best[0].name}`, "right", { kind: "item", name: best[0].name })],
-          followUps: ["What makes people answer?"],
+          followUps: [`What should I say to ${best[0].name}?`],
         },
       );
   }
   const list = today.length ? today : soon;
-  const first = list[0];
+  const first = soon.find((task) => task.title === facts.about) ?? list[0];
   if (!first)
     return answer("Nothing waits for you. All your tasks are done.", {
       steps: ["Read your tasks"],
       buttons: [button(data.verbs.more, "search", { kind: "panel", panel: "more" })],
     });
-  return answer(
-    `Do this first: ${bold(first.title)}. ${first.about}.${/why|best next/.test(facts.q) ? " Somebody waits for you there, and a quick answer keeps the talk going." : ""}${/wait/.test(facts.q) ? " If you wait, people forget why you wrote. Most answers we saw came within a week." : ""}`,
-    {
-      steps: ["Read your tasks", "Looked at what is due"],
-      list: {
-        title: today.length ? "For today" : "Next",
-        rows: list
-          .slice(0, 4)
-          .map((task) => ({ name: task.title, why: `${task.about}. ${task.due}` })),
-      },
-      buttons: [taskPage],
-      followUps: ["Plan my day", "What waits for me?"],
+  const text = /wait/.test(facts.q)
+    ? `If you wait, people forget why you wrote. Most answers we saw came within a week. Do it ${dueBy(first.due)}: ${bold(first.title)}.`
+    : /why|best next/.test(facts.q)
+      ? `Because it is due ${dueIn(first.due)}, and what comes after it waits for it. ${bold(first.title)}: ${first.about}.`
+      : `Do this first: ${bold(first.title)}. ${first.about}.`;
+  return answer(text, {
+    steps: ["Read your tasks", "Looked at what is due"],
+    list: {
+      title: today.length ? "For today" : "Next",
+      rows: list
+        .slice(0, 4)
+        .map((task) => ({ name: task.title, why: `${task.about}. ${task.due}` })),
     },
-  );
+    buttons: [taskPage],
+    followUps: ["What waits for me?"],
+  });
 }
 
 function planTime(facts: AskFacts): Answer | null {
@@ -192,7 +202,7 @@ function whatWaits(facts: AskFacts): Answer | null {
           : []),
         taskPage,
       ],
-      followUps: ["What should I do first?"],
+      followUps: ["Plan my day"],
     },
   );
 }
@@ -200,10 +210,25 @@ function whatWaits(facts: AskFacts): Answer | null {
 function reminders(facts: AskFacts): Answer | null {
   if (!/remind|not answered|no answer/.test(facts.q)) return null;
   const column = facts.work.board[1];
-  const cards = [...(column?.cards ?? [])].sort((a, b) => parseInt(b.when) - parseInt(a.when));
+  const again = /\belse\b/.test(facts.q)
+    ? facts.work.items.filter(
+        (item) =>
+          facts.items.includes(item) ||
+          facts.before.includes(item.name) ||
+          (item.person && facts.before.includes(item.person)),
+      )
+    : [];
+  const cards = [...(column?.cards ?? [])]
+    .filter((card) => !again.some((item) => item.name === card.name))
+    .sort((a, b) => parseInt(b.when) - parseInt(a.when));
   const first = cards[0];
   if (!first)
-    return answer("Nobody. Everyone we wrote to has answered.", { steps: ["Read what we sent"] });
+    return answer(
+      /\belse\b/.test(facts.q)
+        ? "Nobody else right now."
+        : "Nobody. Everyone we wrote to has answered.",
+      { steps: ["Read what we sent"] },
+    );
   return answer(`${bold(first.name)} waits longest: ${first.when}. ${column?.sub ?? ""}.`, {
     steps: ["Read what we sent", "Counted the days"],
     list: {
@@ -277,13 +302,13 @@ export function closesSoon(facts: AskFacts): Answer | null {
             }),
         listLink(facts),
       ],
-      followUps: ["Which jobs need a portfolio?"],
+      followUps: [`What could go wrong with ${first.name}?`],
     },
   );
 }
 
 /** "Write 3 emails": picks the ones that fit best and that nobody has written to yet. */
-function writeSome(facts: AskFacts): Answer | null {
+export function writeSome(facts: AskFacts): Answer | null {
   const many = /^write (?:me )?(\d|two|three|four|five) (?:more )?(?:emails|notes|messages)\b/.exec(
     facts.q,
   )?.[1];
@@ -318,12 +343,4 @@ function writeSome(facts: AskFacts): Answer | null {
   );
 }
 
-export const WORK_ANSWERS = [
-  writeSome,
-  shownQuestion,
-  planTime,
-  firstThing,
-  reminders,
-  closesSoon,
-  whatWaits,
-];
+export const WORK_ANSWERS = [planTime, firstThing, reminders, closesSoon, whatWaits];

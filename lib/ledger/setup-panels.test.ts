@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { answerSetup, readyQuestions } from "./setup-answers";
-import { openLetter, signed } from "./setup-deliver";
+import { openLetter } from "./setup-deliver";
 import { othersLikeIt, REASONS, takeOut } from "./setup-leave-out";
 import { patchRun, resultRows, runs } from "./setup-run";
 import { closest, liveSeed } from "./setup-view";
@@ -36,7 +36,7 @@ describe("answers about a setup screen", () => {
     for (const pipeline of PIPELINE_KEYS)
       for (const step of ["say", "live", "first"] as const) {
         const run = runs.of(pipeline).get();
-        const open = openLetter(pipeline, run, "Sara Malik");
+        const open = openLetter(pipeline, run, "");
         for (const question of readyQuestions(pipeline, step)) {
           const answer = answerSetup(question, { pipeline, step, run, open });
           expect(answer.unknown, `${pipeline} ${step} ${question}`).toBeUndefined();
@@ -46,18 +46,10 @@ describe("answers about a setup screen", () => {
   });
   it("says so when it cannot answer", () => {
     const run = runs.of("find").get();
-    const open = openLetter("find", run, "Sara Malik");
+    const open = openLetter("find", run, "");
     expect(
       answerSetup("How tall is the moon", { pipeline: "find", step: "live", run, open }).unknown,
     ).toBe(true);
-  });
-});
-
-describe("the open message", () => {
-  it("is signed with the company only for customers", () => {
-    expect(signed("find", "Sara Malik")).toBe("Sara Malik, Fernlight");
-    expect(signed("job", "Hamza Raza")).toBe("Hamza Raza");
-    expect(signed("find", "")).toBe("");
   });
 });
 

@@ -1,3 +1,4 @@
+import { isNewAccount } from "./account";
 import type { RunAction } from "./actions-run";
 import { DATA, INFO } from "./data";
 import { PIPELINE_MENU, SHARED_MENU } from "./menu";
@@ -37,6 +38,7 @@ function doNow(pipeline: PipelineKey, work: Work, changes: Changes): QuickAction
         },
       ]
     : [];
+  if (isNewAccount(work)) return read;
   const written = (name: string, why: string): QuickAction[] =>
     waiting
       .filter((message) => message.about === name)
@@ -191,8 +193,9 @@ export function quickActions(
   changes: Changes,
   phone = false,
 ): ActionGroup[] {
+  const now = doNow(pipeline, work, changes);
   const groups = [
-    { title: "Do now", actions: doNow(pipeline, work, changes) },
+    ...(now.length ? [{ title: "Do now", actions: now }] : []),
     { title: "Start something", actions: START[pipeline] },
   ];
   if (!phone)

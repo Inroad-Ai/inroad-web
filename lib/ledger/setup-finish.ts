@@ -1,14 +1,18 @@
 import { sessionStore } from "./session";
-import { rowDraft } from "./setup-letters";
-import { END, NEW_LETTER, progressAt, resultRows, runs } from "./setup-run";
+import { draftOf, rowDraft } from "./setup-letters";
+import { END, progressAt, resultRows, runs } from "./setup-run";
 import type { Run } from "./setup-run";
 import { announceReady, keepMessage, messageId, messageOf } from "./setup-send";
 import type { PipelineKey } from "./types";
 import { workStore } from "./work";
 
-/** The row whose message is open, or the next one that still fits. */
+/**
+ * The row whose message is open, or the next one that still fits. The question about a market goes
+ * to somebody who knows it, also when their company is not in the list.
+ */
 export function openRow(pipeline: PipelineKey, run: Run): number {
   const rows = resultRows(pipeline, run);
+  if (pipeline === "map" && run.at === 0 && !run.out.includes(0)) return 0;
   return rows.includes(run.at) ? run.at : (rows[0] ?? run.at);
 }
 
@@ -18,7 +22,7 @@ export function finishRun(pipeline: PipelineKey, now: number): boolean {
   if (!run.startedAt || run.halt || progressAt(run, now) < END) return false;
   if (resultRows(pipeline, run).length === 0) return true;
   const row = openRow(pipeline, run);
-  const draft = rowDraft(pipeline, row, (run.letters[row] ?? NEW_LETTER).reason, run.why);
+  const draft = draftOf(pipeline, run, row);
   if (!draft) return true;
   keepMessage(pipeline, row, draft);
   if (run.emailMe) announceReady(pipeline, draft.to, sessionStore.get().email);

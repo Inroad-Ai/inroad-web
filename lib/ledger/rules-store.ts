@@ -39,10 +39,13 @@ const START: Record<PipelineKey, { when: string; text: string }> = {
   map: { when: "24 Dec", text: "Your first rules" },
 };
 
-const firstRules = (pipeline: PipelineKey): Rules => ({
+/** One school is on the first list, so the person must have let it in. */
+const LET_IN: Partial<Record<PipelineKey, string[]>> = { find: ["Pinegrove Schools"] };
+
+export const firstRules = (pipeline: PipelineKey): Rules => ({
   values: DATA[pipeline].rules.sliders.map((slider) => slider.value),
   never: DATA[pipeline].rules.never,
-  letIn: [],
+  letIn: LET_IN[pipeline] ?? [],
   keptOut: [],
 });
 

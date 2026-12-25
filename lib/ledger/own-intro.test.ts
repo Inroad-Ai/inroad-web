@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changeIntro, introStore, secondsToSay, introText } from "./own-intro";
+import { changeIntro, introFrom, introStore, secondsToSay, introText } from "./own-intro";
 
 const intro = introStore.getInitial();
 
@@ -29,5 +29,20 @@ describe("changeIntro", () => {
   });
   it("tells how long it takes to say", () => {
     expect(secondsToSay(introText(intro))).toBe(14);
+  });
+});
+
+describe("introFrom", () => {
+  it("makes three lengths from what was said, and gives a way back", () => {
+    const before = introStore.get();
+    const undo = introFrom("I am Nadia. I clean data. I want to help the climate");
+    const said = [0, 1, 2].map((length) => introText({ ...introStore.get(), length }));
+    expect(said).toEqual([
+      "I am Nadia.",
+      "I am Nadia. I clean data.",
+      "I am Nadia. I clean data. I want to help the climate.",
+    ]);
+    undo();
+    expect(introStore.get()).toEqual(before);
   });
 });

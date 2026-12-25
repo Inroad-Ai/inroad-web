@@ -370,3 +370,22 @@
     min-width: 0;
   }
 }
+.ledger .mend span {
+  display: block;
+}
+.ledger .ml > .nt {
+  margin: 0 16px 14px;
+}
+@media (max-width: 767px) {
+  .ledger .bdx {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .ledger .bdx > .i {
+    flex: none;
+    margin-top: 3px;
+  }
+  .ledger .bdx > .gx {
+    display: none;
+  }
+}

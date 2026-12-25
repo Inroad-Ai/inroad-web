@@ -13,6 +13,9 @@ export interface AskFacts {
   /** The question in small letters, without the mark at the end. */
   q: string;
   about: string;
+  /** The answer before this one, when the question points back to it. */
+  talk: string;
+  before: string;
   /** Items the question names, or the thing on screen, or what we just talked about. */
   items: Item[];
   /** Messages for the people the question names. */
@@ -63,6 +66,8 @@ export function askFacts(
       .toLowerCase()
       .replace(/[?.!]+$/, ""),
     about,
+    before: before?.text ?? "",
+    talk: points ? (before?.text ?? "").replace(/<\/?b>/g, "") : "",
     items: first ? named(work.items, first) : [],
     messages: first ? namedMessages(work.messages, first) : [],
   };
@@ -87,6 +92,13 @@ export const bold = (text: string) => `<b>${text}</b>`;
 export const fitText = (item: Item) =>
   ["Strong", "Good", "Partial"].includes(item.fit) ? `${item.fit} fit` : item.fit;
 export const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+/** Names of reasons read badly inside a sentence, so they stand in quotes. */
+export const quoted = (text: string) => `“${text}”`;
+/** "today", "this week", "Thursday" */
+export const dueIn = (due: string) =>
+  /^(today|tomorrow|this week)$/i.test(due) ? small(due) : due;
+/** "today", "this week", "by Thursday" */
+export const dueBy = (due: string) => (dueIn(due) === due ? `by ${due}` : small(due));
 export const count = (value: number, one: string, many = `${one}s`) =>
   `${value} ${value === 1 ? one : many}`;
 export function join(words: string[]): string {

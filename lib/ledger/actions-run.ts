@@ -13,6 +13,7 @@ export type RunAction =
   | { kind: "leaveOut"; names: string[] }
   | { kind: "readAll" }
   | { kind: "tour" }
+  | { kind: "intro"; said: string }
   | { kind: "undo" }
   | { kind: "back" }
   | { kind: "close" };

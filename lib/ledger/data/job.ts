@@ -1790,7 +1790,7 @@ export const extras: Extras = {
       button: "Keep it out",
     },
     {
-      name: "UX intern, Tidal Loop",
+      name: "UX intern, Harbor Lane",
       why: "Asks for data work",
       button: "Let it in",
     },

@@ -1,4 +1,4 @@
-import { answer, bold, button, count, join, small } from "./chat-facts";
+import { answer, bold, button, count, join, quoted, small } from "./chat-facts";
 import type { AskFacts } from "./chat-facts";
 import type { Answer } from "./chat-types";
 import { waitingMessages } from "./work";
@@ -17,7 +17,7 @@ const openIt = (message: Message) =>
 function draftHelp(facts: AskFacts): Answer | null {
   const { q, info, work } = facts;
   if (
-    !/this person|line true|sound like me|shorter|warmer|make it|rewrite|first line|who else could i/.test(
+    !/this person|line true|sound like me|shorter|warmer|make it (short|sound|warm|simpl)|rewrite|first line|who else could i/.test(
       q,
     )
   )
@@ -78,7 +78,20 @@ function draftHelp(facts: AskFacts): Answer | null {
     );
   }
   const text = [draft.greeting, ...draft.short.map((line) => line.text)].join("\n");
-  const first = /first line|warmer|sound like me/.test(q);
+  if (/sound like me/.test(q)) {
+    const plain = draft.body[0]?.text ?? "";
+    return answer(
+      `Say it as you would out loud. Start with “${draft.greeting}” and then only this: “${draft.short[0]?.text ?? plain}” Then change one word that you would never use.`,
+      {
+        steps: [...steps, "Read how you write"],
+        buttons: [
+          openIt(message),
+          button("Change how we write", "edit", { kind: "page", page: "words" }),
+        ],
+      },
+    );
+  }
+  const first = /first line|warmer/.test(q);
   return answer(
     first
       ? `Try this as the first line: “${draft.short[0]?.text ?? draft.body[0]?.text ?? ""}” It is plain and starts with them, not with you.`
@@ -93,14 +106,42 @@ function draftHelp(facts: AskFacts): Answer | null {
 
 function replyHelp(facts: AskFacts): Answer | null {
   if (!/really want|my answer|ask next|not say|another way/.test(facts.q)) return null;
+  const map = facts.pipeline === "map";
   const { thread, prep } = facts.data;
   const steps = [`Read what ${thread.who} wrote`];
   const buttons = [
     button("Open the answer", "edit", { kind: "page" as const, page: "reply" as const }),
   ];
+  if (/warmer/.test(facts.q)) {
+    const [start = "", ...rest] = thread.reply.map((line) => line.text);
+    const thanks = /thank/i.test(start) ? "" : "Thank you for writing back so quickly. ";
+    const text = [`${thanks}${start}`, ...rest, "I look forward to hearing from you."].join("\n");
+    return answer(`Here is a warmer answer to ${bold(thread.who)}:\n${text}`, {
+      steps: [...steps, "Read your answer"],
+      buttons: [button("Copy this text", "copy", { kind: "copy", text }), ...buttons],
+      followUps: ["Is my answer too long?"],
+    });
+  }
+  if (/really want/.test(facts.q) && map)
+    return answer(
+      `${bold(thread.who)} asks for nothing back. They tell you two things: ${join(
+        thread.wants.map((want) =>
+          small(want.ask.startsWith("New: ") ? want.ask.slice(5) : want.answer),
+        ),
+      )}. Say thank you and ask if you may quote them.`,
+      {
+        steps,
+        list: {
+          title: "What they told you",
+          rows: thread.wants.map((want) => ({ name: want.ask, why: want.answer })),
+        },
+        buttons,
+        followUps: ["Is my answer too long?", "What could they ask next?"],
+      },
+    );
   if (/really want/.test(facts.q))
     return answer(
-      `${bold(thread.who)} wants ${count(thread.wants.length, "thing")}: ${join(thread.wants.map((want) => small(want.ask.replace(/[?.]$/, ""))))}.`,
+      `${bold(thread.who)} asks for ${count(thread.wants.length, "thing")}: ${join(thread.wants.map((want) => `“${want.ask}”`))}. Your answer covers ${thread.wants.length === 2 ? "both" : "all of them"}.`,
       {
         steps,
         list: {
@@ -174,14 +215,17 @@ function talkHelp(facts: AskFacts): Answer | null {
     button("Open your notes", "cal", { kind: "page", page: "prep" }),
   ];
   if (/questions/.test(facts.q))
-    return answer(`Ask ${bold(prep.who)} one real question, then listen. ${prep.goal}.`, {
-      steps,
-      list: {
-        title: "Good questions",
-        rows: prep.say.map((entry) => ({ name: entry.title, why: entry.why })),
+    return answer(
+      `Ask ${bold(prep.who)} one real question, then listen. Your goal: ${small(prep.goal)}.`,
+      {
+        steps,
+        list: {
+          title: "Good questions",
+          rows: prep.say.map((entry) => ({ name: entry.title, why: entry.why })),
+        },
+        buttons: buttons.slice(1),
       },
-      buttons: buttons.slice(1),
-    });
+    );
   if (/weakest/.test(facts.q)) {
     const open = prep.todo.filter((entry) => !entry.done);
     return answer(
@@ -225,9 +269,17 @@ function thisPage(facts: AskFacts): Answer | null {
     );
   }
   if (/what should i (change|do about)/.test(facts.q)) {
+    if (facts.pipeline === "map")
+      return answer(
+        `Look less at ${bold("Insurance")}, where nothing is new since June. Look more at ${bold("clinic software")}. It grows almost as fast as remote monitoring and has more room.`,
+        {
+          steps: ["Read your reports", "Compared your 5 parts"],
+          buttons: [button("Change how we choose", "filter", { kind: "page", page: "rules" })],
+        },
+      );
     const best = facts.data.report.reasons.bars[0];
     return answer(
-      `Do more of what works: ${bold(best?.name ?? "")} (${best?.label ?? ""}). Do less of ${bold(facts.data.report.reasons.bars.at(-1)?.name ?? "")}.`,
+      `Do more of what works: ${quoted(best?.name ?? "")}, ${best?.label ?? ""} answered. Do less of ${quoted(facts.data.report.reasons.bars.at(-1)?.name ?? "")}.`,
       {
         steps: ["Read your reports"],
         buttons: [button("Change how we choose", "filter", { kind: "page", page: "rules" })],
@@ -237,5 +289,5 @@ function thisPage(facts: AskFacts): Answer | null {
   return null;
 }
 
-export const WORD_ANSWERS = [draftHelp, replyHelp, talkHelp];
+export const WORD_ANSWERS = [replyHelp, draftHelp, talkHelp];
 export const explainPage = thisPage;

@@ -172,6 +172,17 @@ export function readCommand(pipeline: PipelineKey, work: Work, original: string)
     )?.[1];
   if (task) return newTask(original.slice(original.toLowerCase().lastIndexOf(task.slice(0, 6))));
 
+  if (pipeline === "meet" && /\b(?:I am|I'm|My name is|my name is) \p{Lu}/u.test(original))
+    return {
+      say: "Saved. I made three versions of it: one line, two lines and half a minute.",
+      run: [{ kind: "intro", said: original }],
+      button: {
+        label: "Read all three",
+        icon: "user",
+        action: { kind: "page", page: "intro" },
+      },
+    };
+
   const out = leaveOut(work, words);
   if (out) return out;
 

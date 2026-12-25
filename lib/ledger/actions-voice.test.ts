@@ -76,3 +76,12 @@ describe("spoken commands", () => {
     expect(say("mark all as read").run).toEqual([{ kind: "readAll" }]);
   });
 });
+
+describe("saying who you are", () => {
+  it("saves it as the introduction, only where there is one", () => {
+    const words = "I am Nadia, a data engineer from Karachi";
+    const meet = readCommand("meet", workStore("meet").get(), words);
+    expect(meet.run).toEqual([{ kind: "intro", said: words }]);
+    expect(readCommand("find", workStore("find").get(), words).run).toEqual([]);
+  });
+});

@@ -1,7 +1,9 @@
+import { isNewAccount } from "./account";
 import { DATA, INFO } from "./data";
 import { nobodyFound } from "./draft-plain";
+import { decisionId, decisionOpen, decisionPlace } from "./first-tasks";
 import type { Approval, PipelineKey } from "./types";
-import type { Work } from "./work";
+import type { Message, Work } from "./work";
 import { changeWork, log, waitingMessages } from "./work";
 
 /** What the button of an approval opens. The last three are decided in place. */
@@ -78,8 +80,64 @@ function isOpen(work: Work, id: string, target: ApprovalTarget): boolean {
   return true;
 }
 
+function messageApproval(draftWord: string, { id, about, draft }: Message): HomeApproval {
+  const word = `${draftWord.charAt(0).toUpperCase()}${draftWord.slice(1)}`;
+  return {
+    id,
+    title: `${word} to ${draft.to}`,
+    why:
+      about === draft.to
+        ? draft.subject
+        : `${about}, ${draft.subject.charAt(0).toLowerCase()}${draft.subject.slice(1)}`,
+    label: `Read the ${draftWord}`,
+    target: { kind: "message", id },
+  };
+}
+
+/** A new account asks about its own messages and one question, and nothing else. */
+function newApprovals(pipeline: PipelineKey, work: Work): HomeApproval[] {
+  const { draftWord, firstApprovals: planned } = INFO[pipeline];
+  const question = planned[decisionPlace(pipeline)];
+  const target = FIRST_TARGETS[pipeline][decisionPlace(pipeline)];
+  return [
+    ...waitingMessages(work).map((message) => messageApproval(draftWord, message)),
+    ...(question && target && decisionOpen(pipeline, work)
+      ? [{ ...question, id: decisionId(pipeline), target }]
+      : []),
+  ];
+}
+
+export interface OnTheWay {
+  id: string;
+  about: string;
+  title: string;
+  detail: string;
+  sent: boolean;
+}
+
+/** Messages of a new account that left or have a time, as long as nobody answered. */
+export function onTheWay(work: Work): OnTheWay[] {
+  if (!isNewAccount(work)) return [];
+  const further = new Set(work.board.slice(2).flatMap(({ cards }) => cards.map(({ id }) => id)));
+  return work.messages.flatMap(({ id, about, status, sendAt, draft }) => {
+    if (further.has(id) || (status !== "sent" && status !== "scheduled")) return [];
+    const sent = status === "sent";
+    const time = `${sendAt.charAt(0).toLowerCase()}${sendAt.slice(1)}`;
+    return [
+      {
+        id,
+        about,
+        sent,
+        title: sent ? `Sent to ${draft.to}` : `Goes to ${draft.to} ${time}`,
+        detail: sent ? "We watch for a reply" : "You can still change or stop it",
+      },
+    ];
+  });
+}
+
 /** What waits for a yes. When a shipped one is done, the next unread message takes its place. */
 export function approvalsFor(pipeline: PipelineKey, work: Work, draftWord: string): HomeApproval[] {
+  if (isNewAccount(work)) return newApprovals(pipeline, work);
   const shipped = DATA[pipeline].approvals.flatMap((approval: Approval, index) => {
     const target = TARGETS[pipeline][index];
     if (!target) return [];
@@ -90,19 +148,9 @@ export function approvalsFor(pipeline: PipelineKey, work: Work, draftWord: strin
   const listed = new Set(
     shipped.flatMap(({ target }) => (target.kind === "message" ? [target.id] : [])),
   );
-  const word = `${draftWord.charAt(0).toUpperCase()}${draftWord.slice(1)}`;
   const more = waitingMessages(work)
     .filter((message) => !listed.has(message.id))
-    .map((message): HomeApproval => ({
-      id: message.id,
-      title: `${word} to ${message.draft.to}`,
-      why:
-        message.about === message.draft.to
-          ? message.draft.subject
-          : `${message.about}, ${message.draft.subject.charAt(0).toLowerCase()}${message.draft.subject.slice(1)}`,
-      label: `Read the ${draftWord}`,
-      target: { kind: "message", id: message.id },
-    }));
+    .map((message) => messageApproval(draftWord, message));
   return [...open, ...more].slice(0, SHOWN);
 }
 
@@ -116,6 +164,7 @@ function writtenInSetup(work: Work, target: ApprovalTarget): ApprovalTarget {
 
 /** The three decisions of the first day. */
 export function firstApprovals(pipeline: PipelineKey, work: Work): HomeApproval[] {
+  if (isNewAccount(work)) return newApprovals(pipeline, work);
   return INFO[pipeline].firstApprovals.flatMap(({ title, why, label }, index) => {
     const planned = FIRST_TARGETS[pipeline][index];
     const target = planned && writtenInSetup(work, planned);

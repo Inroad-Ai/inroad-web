@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { createStore } from "./create-store";
 
-export const SITE = "fernlight.example";
+const SITE = "fernlight.example";
 
 export interface SiteFix {
   id: string;
@@ -72,6 +72,8 @@ const siteSchema = z.object({
   done: z.array(z.string()),
   readAt: z.string(),
   gone: z.boolean(),
+  /** The address the person typed. Empty until they change it. */
+  address: z.string().optional(),
 });
 export type SiteWork = z.infer<typeof siteSchema>;
 
@@ -79,6 +81,19 @@ export const siteStore = createStore<SiteWork>(
   { done: [], readAt: "today at 08:10", gone: false },
   { key: "own-site", schema: siteSchema },
 );
+
+export const siteAddress = (site: SiteWork) => site.address ?? SITE;
+
+/** "https://www.shop.example/home" becomes "shop.example". Returns null when it is no address. */
+export function readAddress(typed: string): string | null {
+  const host = typed
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/[/?#].*$/, "");
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(host) ? host : null;
+}
 
 export interface SiteStat {
   name: string;
@@ -122,11 +137,11 @@ Kept in the EU for 30 days.
 `;
 
 /** A note the person can hand to whoever looks after the website. */
-export function helperNote(fix: SiteFix): string {
+export function helperNote(fix: SiteFix, address: string): string {
   const what =
     fix.id === "assistants" ? `Add a file named llms.txt with:\n\n${ASSISTANT_FILE}` : fix.text;
   return [
-    `One small change for ${SITE}: ${fix.title.toLowerCase()}.`,
+    `One small change for ${address}: ${fix.title.toLowerCase()}.`,
     `Where: ${fix.where.toLowerCase()}.`,
     `Why: ${fix.why}`,
     "",

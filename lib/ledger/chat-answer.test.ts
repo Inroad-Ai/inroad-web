@@ -116,3 +116,27 @@ describe("rich text", () => {
     expect(plainText("One <b>two</b>\nthree")).toBe("One two\nthree");
   });
 });
+
+describe("who and how many", () => {
+  it("names who pays in the part we just talked about", () => {
+    const work = workStore("map").get();
+    const before = answerQuestion("map", work, "Tell me about mental health");
+    expect(answerQuestion("map", work, "Who pays for it?", "", before).text).toContain("Employers");
+  });
+
+  it("says so when no page tells who pays", () => {
+    expect(ask("map", "Who pays for pharmacy?").known).toBe(false);
+  });
+
+  it("reminds somebody else, not the same one again", () => {
+    const work = workStore("find").get();
+    const before = answerQuestion("find", work, "Why did Tomas not answer?");
+    const other = answerQuestion("find", work, "Who else should I remind?", "", before);
+    expect(other.list?.rows.map((row) => row.name)).not.toContain("Larkspur Hotels");
+  });
+
+  it("counts what the question asks for", () => {
+    expect(ask("find", "How many tasks do I have?").text).toContain("6 tasks");
+    expect(ask("find", "How many companies are there?").text).toContain("18 companies");
+  });
+});

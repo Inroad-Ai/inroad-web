@@ -19,8 +19,9 @@ describe("settings choices", () => {
   });
 
   it("keeps a sent message open as long as chosen, and nothing else", () => {
-    expect(toastTime("Sent to Elena Ruiz", "30 seconds")).toBe(30_000);
-    expect(toastTime("Saved", "30 seconds")).toBe(6000);
+    expect(toastTime("Sent to Elena Ruiz", "30 seconds", true)).toBe(30_000);
+    expect(toastTime("Saved", "30 seconds", false)).toBe(6000);
+    expect(toastTime("Moved to Sent", "30 seconds", true)).toBe(12_000);
   });
 
   it("says when a plan is used up", () => {

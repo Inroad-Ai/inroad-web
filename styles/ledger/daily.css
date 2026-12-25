@@ -353,3 +353,7 @@
 .ledger .ap.bigt ~ .pn > * {
   zoom: 1.12;
 }
+
+.ledger .rlst {
+  margin-top: 10px;
+}

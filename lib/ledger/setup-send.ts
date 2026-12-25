@@ -2,7 +2,7 @@ import { INFO } from "./data";
 import { idOf, rowFacts } from "./setup-letters";
 import type { FinishedLetter } from "./setup-letters";
 import type { BoardCard, Draft, PipelineKey } from "./types";
-import { changeWork, log, moveCard, sendMessage, setStage, workStore } from "./work";
+import { changeWork, log, moveCard, setStage, workStore } from "./work";
 import type { Message, Work } from "./work";
 
 export const SEND_AT = "Tomorrow at 09:00";
@@ -71,9 +71,6 @@ export function saveWords(
     messages: work.messages.map((entry) => (entry.id === id ? { ...entry, draft: next } : entry)),
   }));
 }
-
-export const sendNow = (pipeline: PipelineKey, id: string) => sendMessage(pipeline, id);
-export const sendLater = (pipeline: PipelineKey, id: string) => sendMessage(pipeline, id, SEND_AT);
 
 export const stopSending = (pipeline: PipelineKey, id: string, to: string) =>
   changeWork(pipeline, (work) =>

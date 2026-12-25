@@ -1,4 +1,4 @@
-import { DATA } from "./data";
+import { dataFor } from "./account";
 import type { PipelineKey } from "./types";
 import type { Work } from "./work";
 
@@ -10,7 +10,7 @@ export interface RiverStep {
 
 /** How many got this far or further. Every number after the reading comes from the live lists. */
 export function riverSteps(pipeline: PipelineKey, work: Work): RiverStep[] {
-  const data = DATA[pipeline];
+  const data = dataFor(pipeline, work);
   const from = (column: number) =>
     work.board.slice(column).reduce((sum, entry) => sum + entry.cards.length + entry.more, 0);
   const added = work.items.length - data.items.length;
@@ -27,6 +27,8 @@ export function riverSteps(pipeline: PipelineKey, work: Work): RiverStep[] {
   return data.river.map((step, index) => {
     const grows = index < 2 && !(step.name in live) ? Math.max(added, 0) : 0;
     const fits = index === 1 && pipeline !== "map" ? added : grows;
+    if (work.setupRows && index === 1 && pipeline !== "map")
+      return { name: step.name, tip: step.tip, count: work.items.length };
     return { name: step.name, tip: step.tip, count: live[step.name] ?? step.count + fits };
   });
 }

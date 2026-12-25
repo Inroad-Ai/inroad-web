@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { INFO } from "./data";
 import {
   findLink,
-  fitsExample,
   gateFor,
   guessPipeline,
   isPaidWork,
@@ -21,7 +20,6 @@ describe("guessing the pipeline", () => {
     expect(guessPipeline(text)).toBe(key);
     expect(problemWith(text, null, KNOWN)).toBe("");
     expect(gateFor(key, text, false)).toBe("");
-    expect(fitsExample(key, text)).toBe(true);
   });
   test("reads other ways to say it", () => {
     expect(guessPipeline("acme.com")).toBe("find");

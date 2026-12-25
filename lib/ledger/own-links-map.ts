@@ -17,30 +17,31 @@ export interface LinkPerson {
 }
 
 export const LINK_TOPICS: LinkTopic[] = [
-  { name: "Same problem", x: 70, y: 35 },
+  { name: "Same problem", x: 65, y: 26 },
   { name: "You can help", x: 52, y: 70 },
-  { name: "Karachi", x: 28, y: 60 },
-  { name: "Same event", x: 25, y: 38 },
-  { name: "Same school", x: 33, y: 24 },
-  { name: "Data quality", x: 49, y: 26 },
+  { name: "Karachi", x: 34, y: 61 },
+  { name: "Same event", x: 37, y: 37 },
+  { name: "Same school", x: 24, y: 27 },
+  { name: "Data quality", x: 47, y: 19 },
 ];
 
+/** Far enough apart that no name covers another one on a phone, 350 by 560. */
 const PLACES: LinkPerson[] = [
-  { name: "Daniel Osei", x: 79, y: 14, topic: "Same problem" },
-  { name: "Rafael Lima", x: 93, y: 34, topic: "Same problem" },
-  { name: "Ines Calder", x: 91, y: 58, topic: "Same problem" },
-  { name: "Mei Tanaka", x: 74, y: 84, topic: "You can help" },
-  { name: "Amara Obi", x: 50, y: 91, topic: "You can help" },
+  { name: "Daniel Osei", x: 87, y: 16, topic: "Same problem" },
+  { name: "Rafael Lima", x: 88, y: 37, topic: "Same problem" },
+  { name: "Ines Calder", x: 88, y: 55, topic: "Same problem" },
+  { name: "Mei Tanaka", x: 74, y: 87, topic: "You can help" },
+  { name: "Amara Obi", x: 50, y: 90, topic: "You can help" },
   { name: "Grace Lin", x: 27, y: 90, topic: "You can help" },
-  { name: "Hana Yousaf", x: 9, y: 68, topic: "Karachi" },
-  { name: "Leila Farouk", x: 7, y: 38, topic: "Same event" },
+  { name: "Hana Yousaf", x: 12, y: 68, topic: "Karachi" },
+  { name: "Leila Farouk", x: 12, y: 40, topic: "Same event" },
   { name: "Sofia Marin", x: 14, y: 14, topic: "Same school" },
   { name: "Yusuf Demir", x: 38, y: 8, topic: "Data quality" },
-  { name: "Jonas Weber", x: 60, y: 7, topic: "Data quality" },
+  { name: "Jonas Weber", x: 62, y: 8, topic: "Data quality" },
 ];
 const FREE = [
-  { x: 91, y: 78 },
-  { x: 8, y: 88 },
+  { x: 88, y: 73 },
+  { x: 12, y: 54 },
 ];
 
 /** Puts the people on the picture. Whoever has no room is named in the list only. */

@@ -111,12 +111,29 @@
   padding: 3px 0;
   border: 0;
 }
+.ledger .b.pae {
+  display: none;
+}
 @media (hover: none), (max-width: 760px) {
   .ledger .rib {
     position: static;
     opacity: 1;
     margin-top: 4px;
     background: none;
+  }
+  .ledger .rib .ib {
+    width: 44px;
+    height: 44px;
+  }
+  .ledger .pap .rib {
+    display: none;
+  }
+  .ledger .pap.edi .rib {
+    display: flex;
+  }
+  .ledger .b.pae {
+    display: inline-flex;
+    margin-bottom: 14px;
   }
 }
 .ledger .gph.one svg {
@@ -136,6 +153,14 @@
   border-radius: 8px;
   background: var(--bg);
   font-size: 13px;
+}
+.ledger .gph .gpl svg {
+  position: static;
+  width: 15px;
+  height: 15px;
+}
+.ledger .gph .gpl path {
+  stroke: currentColor;
 }
 .ledger .lkl button {
   display: grid;
@@ -292,9 +317,14 @@
   stroke-width: 1;
 }
 .ledger .trt {
-  margin: 2px 0 8px;
-  color: var(--mute);
-  font-size: 13px;
+  margin: 4px 0 10px;
+}
+.ledger .lgd .lgb {
+  margin-left: auto;
+  color: var(--ink);
+}
+.ledger .lgd .lgb span {
+  display: inline;
 }
 .ledger .chb {
   text-align: left;
@@ -407,12 +437,9 @@
     top: 8px;
     right: 8px;
     bottom: auto;
-    width: 40px;
-    height: 40px;
-    overflow: hidden;
-    border: 1px solid var(--line2);
-    font-size: 0;
-    justify-content: center;
+  }
+  .ledger .brd {
+    display: none;
   }
   .ledger .tm.tmf,
   .ledger .tmf .tmq {
@@ -452,7 +479,7 @@
   }
   .ledger .tb1 .vws.s {
     max-width: 100%;
-    overflow-x: auto;
+    flex-wrap: wrap;
   }
 }
 
@@ -771,8 +798,9 @@
     flex: 1;
   }
   .ledger .cmr small {
+    display: block;
     flex-basis: 100%;
-    margin: -8px 0 0 45px;
+    margin: -8px 0 6px 40px;
     text-align: left;
   }
   .ledger .vcx footer {
@@ -804,4 +832,49 @@
 .ledger:has(.vcx) .tst {
   top: 16px;
   bottom: auto;
+}
+
+/* First steps on an empty page */
+.ledger .sts {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  margin-top: 18px;
+}
+.ledger .sts label {
+  font-weight: 500;
+}
+.ledger .sts .ask {
+  margin: 0;
+}
+.ledger .sts .fn {
+  margin: 0;
+}
+.ledger .sts .stf {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.ledger .sts .stf:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.ledger .onp {
+  display: none;
+}
+@media (max-width: 720px) {
+  .ledger .onp {
+    display: inline;
+  }
+  .ledger .wdo {
+    display: none;
+  }
+  /* The button in the middle of the bottom bar is the one way to talk on a phone. */
+  .ledger .askb .talk,
+  .ledger .b.tlk,
+  .ledger .wk0:has(.nop) .akg {
+    display: none;
+  }
 }

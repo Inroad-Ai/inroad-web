@@ -1,3 +1,4 @@
+import { isNewAccount } from "./account";
 import { z } from "zod";
 
 import { perPipeline } from "./per-pipeline";
@@ -44,6 +45,11 @@ export const AUTO: Record<PipelineKey, { title: string; when: string }[]> = {
     { title: "Remind Dr Lin Wei", when: "Thursday" },
   ],
 };
+
+const DAILY = /^(Look for|Compare) /;
+/** What we do by ourselves. A new account has nobody to remind yet, only the daily look. */
+export const autoFor = (pipeline: PipelineKey, work: { setupRows: number[] | null }) =>
+  isNewAccount(work) ? AUTO[pipeline].filter(({ title }) => DAILY.test(title)) : AUTO[pipeline];
 
 const USUAL_MINUTES = 5;
 const MINUTES: Record<PipelineKey, number> = { find: 4, job: 5, meet: 3, map: 4 };

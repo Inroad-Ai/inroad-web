@@ -1,23 +1,15 @@
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { INFO } from "./data";
-import { finishLetter, letterText, rowDraft } from "./setup-letters";
+import { bodyText, finishLetter, letterText, rowDraft } from "./setup-letters";
 import { readWish } from "./setup-rewrite";
 import { NEW_LETTER } from "./setup-run";
-import {
-  keepMessage,
-  leaveOut,
-  messageId,
-  messageOf,
-  saveWords,
-  sendLater,
-  sendNow,
-} from "./setup-send";
+import { keepMessage, leaveOut, messageId, messageOf, saveWords, SEND_AT } from "./setup-send";
 import { PIPELINE_KEYS } from "./types";
-import { workStore } from "./work";
+import { sendMessage, workStore } from "./work";
 
 const draft = INFO.find.draft;
-const SIGN = "Sara Malik, Fernlight";
+const SIGN = "Thank you,\nSara Malik\nFounder, Fernlight";
 
 describe("the written message", () => {
   test.each(PIPELINE_KEYS)("%s has a message or an honest gap for every result", (key) => {
@@ -40,12 +32,12 @@ describe("the written message", () => {
     expect(less.lines).toHaveLength(draft.body.length - 1);
   });
   test("editing by hand keeps the proof only while the fact is the same", () => {
-    const text = letterText(finishLetter(draft, NEW_LETTER, SIGN));
+    const text = bodyText(finishLetter(draft, NEW_LETTER, SIGN));
     const same = finishLetter(draft, { ...NEW_LETTER, edited: text }, SIGN);
     expect(same.lines.map((entry) => entry.proofId)).toEqual(
       draft.body.map((entry) => entry.proofId),
     );
-    expect(same.sign).toBe(SIGN);
+    expect(letterText(same)).toBe(`${text}\n\n${SIGN}`);
     const wrong = finishLetter(
       draft,
       { ...NEW_LETTER, edited: text.replace("4,000", "9,000") },
@@ -89,12 +81,12 @@ describe("what is saved in the pipeline", () => {
     expect(work().board[0]?.cards[0]?.id).toBe(id);
     saveWords(key, id, text, { ...finishLetter(text, NEW_LETTER, ""), subject: "New subject" });
     expect(messageOf(work(), id)?.draft.subject).toBe("New subject");
-    const undo = sendLater(key, id);
+    const undo = sendMessage(key, id, SEND_AT);
     expect(messageOf(work(), id)?.status).toBe("scheduled");
     undo();
     expect(messageOf(work(), id)?.status).toBe("waiting");
     const before = work().history.length;
-    sendNow(key, id);
+    sendMessage(key, id);
     expect(messageOf(work(), id)?.status).toBe("sent");
     expect(work().board[1]?.cards.some((card) => card.id === id)).toBe(true);
     expect(work().history).toHaveLength(before + 1);

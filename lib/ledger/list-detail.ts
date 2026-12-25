@@ -68,19 +68,29 @@ const LAST: Record<string, string> = {
   Met: "You met",
 };
 
-/** What the side panel says about an item. Only one item was read in full, the rest say less. */
-export function detailOf(pipeline: PipelineKey, item: Item): Detail {
-  if (item.name === FULL[pipeline]) return DATA[pipeline].detail;
+/**
+ * What the side panel says about an item. Only one item was read in full, the rest say less.
+ * In a new account nothing happened before today.
+ */
+export function detailOf(pipeline: PipelineKey, item: Item, fresh = false): Detail {
   const last = LAST[item.stage ?? ""];
+  const joined = { time: "Today", text: "Joined your list" };
+  const today = last ? [{ time: "Today", text: last }, joined] : [joined];
+  if (item.name === FULL[pipeline]) {
+    const { detail } = DATA[pipeline];
+    return fresh ? { ...detail, activity: today } : detail;
+  }
   return {
     line: item.role ? `${item.name}. ${item.why}` : item.sub,
     why: WHY[pipeline](item),
     facts: facts(pipeline, item),
     quotes: [],
     people: [],
-    activity: [
-      ...(last ? [{ time: item.newest ?? "This week", text: last }] : []),
-      { time: item.newest === "Today" ? "Today" : "24 Dec", text: "Joined your list" },
-    ],
+    activity: fresh
+      ? today
+      : [
+          ...(last ? [{ time: item.newest ?? "This week", text: last }] : []),
+          { time: item.newest === "Today" ? "Today" : "24 Dec", text: "Joined your list" },
+        ],
   };
 }

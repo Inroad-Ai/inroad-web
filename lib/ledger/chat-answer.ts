@@ -1,9 +1,11 @@
+import { aboutThing } from "./chat-answers-about";
 import { COUNT_ANSWERS } from "./chat-answers-counts";
 import { explainItem, ITEM_ANSWERS } from "./chat-answers-items";
 import { marketAnswer } from "./chat-answers-market";
+import { SAY_ANSWERS } from "./chat-answers-say";
 import { TOPIC_ANSWERS } from "./chat-answers-topic";
 import { explainPage, WORD_ANSWERS } from "./chat-answers-words";
-import { WORK_ANSWERS } from "./chat-answers-work";
+import { shownQuestion, WORK_ANSWERS, writeSome } from "./chat-answers-work";
 import {
   answer,
   askFacts,
@@ -14,6 +16,7 @@ import {
   join,
   listLink,
   readList,
+  quoted,
 } from "./chat-facts";
 import type { AskFacts } from "./chat-facts";
 import type { Answer } from "./chat-types";
@@ -31,6 +34,20 @@ function rules(facts: AskFacts): Answer | null {
     return null;
   const { rules: chosen } = facts.data;
   const top = [...chosen.sliders].sort((a, b) => b.value - a.value);
+  const change = button("Change how we choose", "filter", { kind: "page", page: "rules" });
+  if (/better|suggest/.test(facts.q)) {
+    const best = facts.data.report.reasons.bars[0];
+    const low = top.at(-1);
+    return answer(
+      facts.pipeline === "map"
+        ? `I would change one thing: move ${bold(low?.name ?? "")} up. It is at ${low?.value ?? 0} of 5 now, and it shows early which part grows next.`
+        : `I would change one thing: move ${bold(low?.name ?? "")} up from ${low?.value ?? 0}, and look at the list again. Keep what works: ${quoted(best?.name ?? "")}, ${best?.label ?? ""} answered.`,
+      {
+        steps: ["Read how we choose", "Compared it with your report"],
+        buttons: [change],
+      },
+    );
+  }
   return answer(
     `${bold(top[0]?.name ?? "")} counts most. We never pick: ${join(chosen.never.map((name) => name.toLowerCase()))}. You can change this any time.`,
     {
@@ -39,7 +56,7 @@ function rules(facts: AskFacts): Answer | null {
         title: chosen.title,
         bars: top.map((slider) => ({ name: slider.name, value: slider.value, total: 5 })),
       },
-      buttons: [button("Change how we choose", "filter", { kind: "page", page: "rules" })],
+      buttons: [change],
     },
   );
 }
@@ -73,7 +90,7 @@ function hello(facts: AskFacts): Answer | null {
     return answer(
       `Hello ${facts.info.firstName}. Ask me about your ${facts.info.unit}, your messages or your rules.`,
       {
-        followUps: ["What should I do first?", "What waits for me?"],
+        followUps: ["What should I do first?", "Who answered?"],
       },
     );
   if (/^(thanks|thank you|great|ok|okay|perfect)\b/.test(facts.q))
@@ -138,14 +155,17 @@ export function answerQuestion(
   const market = (entry: AskFacts) => (pipeline === "map" ? marketAnswer(entry) : null);
   const order = [
     hello,
-    WORK_ANSWERS[0],
+    writeSome,
+    shownQuestion,
+    aboutThing,
+    ...SAY_ANSWERS,
     ...ITEM_ANSWERS,
     TOPIC_ANSWERS[pipeline],
     market,
     rules,
     knows,
     ...WORD_ANSWERS,
-    ...WORK_ANSWERS.slice(1),
+    ...WORK_ANSWERS,
     ...COUNT_ANSWERS,
     sources,
     facts.items.length ? explainItem : null,

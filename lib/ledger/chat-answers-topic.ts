@@ -76,7 +76,7 @@ function jobTopics(facts: AskFacts): Answer | null {
             ],
           }),
         ],
-        followUps: ["Which jobs need a portfolio?"],
+        followUps: ["Which job should I send first?"],
       },
     );
   const skill = SKILLS.find((entry) =>
@@ -88,19 +88,25 @@ function jobTopics(facts: AskFacts): Answer | null {
   );
   if (skill && /need|ask|worth|which|want|learn/.test(q)) {
     const missing = work.items.filter((item) => item.missing === (skill.missing ?? skill.name));
+    const later = skill.jobs <= 3;
     return answer(
-      `${bold(`${skill.jobs} of your ${work.items.length} jobs`)} ask for ${small(skill.name)}. ${missing.length ? `It is the one thing you miss at ${join(missing.map((item) => item.name))}.` : "You already show it."} ${skill.jobs <= 3 ? "Learn it later, other things open more jobs." : (skill.advice ?? "")}`.trim(),
+      `${later && /worth/.test(q) ? `${bold("Not now.")} Only ` : ""}${bold(`${skill.jobs} of your ${work.items.length} jobs`)} ask for ${skill.name === "Portfolio link" ? "a portfolio link" : small(skill.name)}. ${missing.length ? `It is the one thing you miss at ${join(missing.map((item) => item.name))}.` : "You already show it."} ${later ? "Learn it later, other things open more jobs." : (skill.advice ?? "")}`.trim(),
       {
         steps: [readList(facts), "Compared them with your resume"],
         ...(missing.length
           ? { list: { title: "Jobs that miss it", rows: missing.map(itemRow) } }
           : {}),
         buttons: [button("See what jobs ask for", "bars", { kind: "page", page: "asks" })],
-        followUps: ["Help me write the page"],
+        followUps:
+          skill.name === "Portfolio link"
+            ? ["Help me write the page"]
+            : skill.shown
+              ? []
+              : ["Which jobs need a portfolio?"],
       },
     );
   }
-  if (/skill|miss|learn/.test(q))
+  if (/skill|\bmiss|learn/.test(q) && !/missing in/.test(q))
     return answer(
       `Three things come up that your resume does not show: ${join(SKILLS.filter((entry) => !entry.shown).map((entry) => bold(small(entry.name))))}.`,
       {

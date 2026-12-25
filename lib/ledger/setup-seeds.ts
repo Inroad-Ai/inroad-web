@@ -8,7 +8,9 @@ export interface GoalDraft {
   file: AddedFile | null;
 }
 
-const RESUME: AddedFile = { name: "Hamza-Raza-resume.pdf", note: "2 pages" };
+/** The resume of our example person. Any other file is the person's own. */
+export const EXAMPLE_FILE = "Hamza-Raza-resume.pdf";
+const RESUME: AddedFile = { name: EXAMPLE_FILE, note: "2 pages" };
 const FIND = INFO.find.example;
 
 /** What the box holds in a state a reviewer opens by its address. */

@@ -1,3 +1,4 @@
+import { isNewAccount } from "./account";
 import { allPages } from "./actions-list";
 import type { RunAction } from "./actions-run";
 import { plainText } from "./chat-rich";
@@ -58,10 +59,11 @@ function ownRows(pipeline: PipelineKey, data: SearchData): { title: string; rows
       },
     ];
   if (pipeline !== "map") return [];
+  const fresh = isNewAccount(data.work);
   return [
     {
       title: "What changed",
-      rows: allChanges(data.changes).map((change) => ({
+      rows: (fresh ? [] : allChanges(data.changes)).map((change) => ({
         id: change.id,
         title: `${change.company}: ${change.what.toLowerCase()}`,
         body: [`${change.before}, now ${change.now}`, change.where, change.when],
@@ -72,13 +74,13 @@ function ownRows(pipeline: PipelineKey, data: SearchData): { title: string; rows
     {
       title: "Your brief",
       rows: [
-        {
+        ...(fresh ? [] : [data.brief]).map((brief) => ({
           id: "brief",
-          title: data.brief.title,
-          body: [data.brief.text, data.brief.quote, data.brief.risk, data.brief.next],
+          title: brief.title,
+          body: [brief.text, brief.quote, brief.risk, brief.next],
           icon: "file",
           action: page("brief"),
-        },
+        })),
         ...data.brief.notes.map((note) => ({
           id: `note-${note.id}`,
           title: note.text,
@@ -99,6 +101,7 @@ function everything(
   const info = INFO[pipeline];
   const { thread, report, done, knows, pageNames } = DATA[pipeline];
   const letter = capital(info.draftWord);
+  const fresh = isNewAccount(work);
   return [
     {
       title: pageNames.list,
@@ -139,7 +142,7 @@ function everything(
             icon: "mail",
             action: { kind: "message" as const, id },
           })),
-        ...thread.messages.map((message, index) => ({
+        ...(fresh ? [] : thread.messages).map((message, index) => ({
           id: `thread-${index}`,
           title:
             message.from === thread.who
@@ -154,14 +157,14 @@ function everything(
     {
       title: "Notes and reports",
       rows: [
-        {
+        ...(fresh ? [] : [report]).map((entry) => ({
           id: "report",
-          title: report.title,
-          body: ["Reports, last week", ...report.reasons.bars.map((bar) => bar.name)],
+          title: entry.title,
+          body: ["Reports, last week", ...entry.reasons.bars.map((bar) => bar.name)],
           icon: "bars",
           action: page("reports"),
-        },
-        ...done.steps.map((step, index) => ({
+        })),
+        ...(fresh ? [] : done.steps).map((step, index) => ({
           id: `call-${index}`,
           title: step.title,
           body: [step.detail, done.who, step.when],

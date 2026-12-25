@@ -1,4 +1,5 @@
-import { DATA } from "./data";
+import { isNewAccount } from "./account";
+import { DATA, INFO } from "./data";
 import { draftFor } from "./drafts";
 import { placeItem, stageForColumn } from "./list-actions";
 import type { BoardCard, PageKey, PipelineKey } from "./types";
@@ -50,6 +51,7 @@ export function boardAfter(
   cardId: string,
   columnId: string,
   at = 0,
+  bySelf = false,
 ): Work {
   const from = work.board.find((column) => column.cards.some((card) => card.id === cardId));
   const to = work.board.find((column) => column.id === columnId);
@@ -63,12 +65,17 @@ export function boardAfter(
   return log(
     settleMessage(pipeline, moved, card, work.board[0]?.id === columnId),
     `You moved ${card.name} to ${to.name}`,
-    `It was in ${from.name} before`,
+    bySelf ? "You sent it yourself" : `It was in ${from.name} before`,
   );
 }
 
-export const moveOnBoard = (pipeline: PipelineKey, cardId: string, columnId: string, at = 0) =>
-  changeWork(pipeline, (work) => boardAfter(pipeline, work, cardId, columnId, at));
+export const moveOnBoard = (
+  pipeline: PipelineKey,
+  cardId: string,
+  columnId: string,
+  at = 0,
+  bySelf = false,
+) => changeWork(pipeline, (work) => boardAfter(pipeline, work, cardId, columnId, at, bySelf));
 
 const cardsIn = (work: Work, columnId: string) =>
   work.board.find((column) => column.id === columnId)?.cards ?? [];
@@ -130,8 +137,18 @@ function peopleWaiting(pipeline: PipelineKey, work: Work): string[] {
     .map((need) => need.name);
 }
 
+function newLead(pipeline: PipelineKey, work: Work): string {
+  const waiting = waitingMessages(work).length;
+  const { draftWord } = INFO[pipeline];
+  if (!waiting) return "Nothing waits for you";
+  return waiting === 1
+    ? `One ${draftWord} waits for your yes`
+    : `${waiting} ${draftWord}s wait for your yes`;
+}
+
 /** The sentence above the board. */
 export function boardLead(pipeline: PipelineKey, work: Work): string {
+  if (isNewAccount(work)) return newLead(pipeline, work);
   const people = peopleWaiting(pipeline, work);
   if (pipeline === "map") {
     const waiting = waitingMessages(work).length;
@@ -233,6 +250,7 @@ const COUNT_WORDS = ["None", "One", "Two", "Three", "Four"];
 /** A small note under the cards of a column, as long as it is true. */
 export function hintFor(pipeline: PipelineKey, work: Work, columnId: string): Hint | null {
   const hint = HINTS[pipeline][columnId];
+  if (isNewAccount(work) && (columnId !== "met" || !cardsIn(work, columnId).length)) return null;
   if (!hint || (hint.unanswered && work.replySent)) return null;
   if (hint.letter && letterSent(work, hint.letter)) return null;
   if (columnId === "met") {

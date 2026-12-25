@@ -9,9 +9,9 @@ describe("daysAway", () => {
     ["Friday", 4],
     ["Monday", 7],
     ["Next week", 7],
-    ["9 January", 4],
-    ["1 March", 55],
-    ["1 January", 361],
+    ["9 January", 5],
+    ["1 March", 56],
+    ["1 January", 362],
   ])("reads %s", (label, days) => expect(daysAway(label)).toBe(days));
 
   it("puts a day it cannot read last", () => expect(daysAway("some day")).toBe(1000));
@@ -19,11 +19,11 @@ describe("daysAway", () => {
 
 describe("dates", () => {
   it("goes to a date input and back", () => {
-    expect(dateValue("Friday")).toBe("2026-01-09");
-    expect(labelFromValue("2026-01-09")).toBe("Friday");
-    expect(labelFromValue("2026-03-01")).toBe("1 March");
+    expect(dateValue("Friday")).toBe("2027-01-08");
+    expect(labelFromValue("2027-01-08")).toBe("Friday");
+    expect(labelFromValue("2027-03-01")).toBe("1 March");
   });
-  it("does not take a day that has passed", () => expect(labelFromValue("2025-12-30")).toBe(""));
+  it("does not take a day that has passed", () => expect(labelFromValue("2026-12-30")).toBe(""));
 });
 
 describe("groupTasks", () => {

@@ -23,13 +23,14 @@ export const UNDO_TIMES = ["10 seconds", "30 seconds", "1 minute"];
 export const DAY_MOST = [10, 20, 40];
 
 export const LIMITS: Record<PipelineKey, string[]> = {
-  find: ["5 companies a day", "10 companies a day", "25 companies a day"],
-  job: ["5 jobs a day", "10 jobs a day", "25 jobs a day"],
-  meet: ["3 people a day", "5 people a day", "10 people a day"],
-  map: ["The 5 biggest changes", "All changes"],
+  find: ["2 companies a day", "10 companies a day", "25 companies a day"],
+  job: ["2 jobs a day", "10 jobs a day", "25 jobs a day"],
+  meet: ["2 people a day", "5 people a day", "10 people a day"],
+  map: ["The 2 biggest changes", "All changes"],
 };
 
 const NORMAL_TOAST = 6000;
+const UNDO_TOAST = 12_000;
 const UNDO_MS: Record<string, number> = {
   "10 seconds": 10_000,
   "30 seconds": 30_000,
@@ -37,8 +38,10 @@ const UNDO_MS: Record<string, number> = {
 };
 
 /** A sent message stays open for undo as long as the person chose. Other notes leave sooner. */
-export const toastTime = (text: string, undoTime: string) =>
-  /^(Sent|Goes) to /.test(text) ? (UNDO_MS[undoTime] ?? NORMAL_TOAST) : NORMAL_TOAST;
+export function toastTime(text: string, undoTime: string, canUndo: boolean): number {
+  if (/^(Sent|Goes) to /.test(text)) return UNDO_MS[undoTime] ?? UNDO_TOAST;
+  return canUndo ? UNDO_TOAST : NORMAL_TOAST;
+}
 
 export interface Plan {
   name: Settings["plan"];

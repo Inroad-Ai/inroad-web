@@ -1,3 +1,4 @@
+import { isNewAccount } from "./account";
 import { itemsWord } from "./list-facts";
 import { addTask } from "./own-work";
 import type { BoardCard, Item, PipelineKey } from "./types";
@@ -40,7 +41,10 @@ export function placeItem(pipeline: PipelineKey, work: Work, item: Item, stage: 
     ...staged,
     board: staged.board.map((column) =>
       column.id === columnId
-        ? { ...column, cards: [cardIn(newCard(item), columnId), ...column.cards] }
+        ? {
+            ...column,
+            cards: [cardIn(newCard(item), columnId, isNewAccount(work)), ...column.cards],
+          }
         : column,
     ),
   };

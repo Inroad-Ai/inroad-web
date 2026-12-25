@@ -225,7 +225,7 @@ export interface PipelineData {
     chart?: number[];
   };
   working: { title: string; detail: string; icon: string }[];
-  week: { day: string; text: string; tone: string }[];
+  week: WeekDay[];
   approvals: Approval[];
   items: Item[];
   checks: string[];
@@ -332,4 +332,11 @@ export interface Extras {
   questions: { ask: string; why: string; choices: string[] }[];
   connections: { icon: string; name: string; why: string }[];
   talk: string[];
+}
+
+/** One day of the week shown on Home. */
+export interface WeekDay {
+  day: string;
+  text: string;
+  tone: string;
 }

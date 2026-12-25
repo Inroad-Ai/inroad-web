@@ -15,6 +15,7 @@ import {
 import { PIPELINE_KEYS } from "./types";
 import type { HistoryEntry, Item, PipelineKey } from "./types";
 import { cardIn } from "./work-cards";
+import { followUp } from "./first-tasks";
 
 const messageSchema = z.object({
   id: z.string(),
@@ -39,6 +40,8 @@ const workSchema = z.object({
   /** The answer to the open conversation, once sent. */
   replySent: z.string(),
   heroLater: z.string(),
+  /** The results the person's own account started with. Null is the busy example account. */
+  setupRows: z.array(z.number()).nullable().default(null),
 });
 export type Work = z.infer<typeof workSchema>;
 
@@ -61,6 +64,7 @@ function initialWork(pipeline: PipelineKey): Work {
     approved: [],
     replySent: "",
     heroLater: "",
+    setupRows: null,
   };
 }
 
@@ -77,7 +81,7 @@ export const workStore = (pipeline: PipelineKey): LedgerStore<Work> => stores[pi
 export function changeWork(pipeline: PipelineKey, change: (work: Work) => Work): () => void {
   const store = stores[pipeline];
   const before = store.get();
-  store.set(change);
+  store.set((work) => followUp(pipeline, work, change(work), log));
   return () => store.set(before);
 }
 
@@ -114,7 +118,8 @@ export function moveCard(work: Work, cardId: string, columnId: string, at = 0): 
   const board = work.board.map((column) => {
     const cards = column.cards.filter((entry) => entry.id !== cardId);
     if (column.id !== columnId) return { ...column, cards };
-    const placed = cards.length < column.cards.length ? card : cardIn(card, columnId);
+    const placed =
+      cards.length < column.cards.length ? card : cardIn(card, columnId, work.setupRows !== null);
     return { ...column, cards: [...cards.slice(0, at), placed, ...cards.slice(at)] };
   });
   return { ...work, board };

@@ -26,14 +26,21 @@ function exchange(
   id: string,
   question: string,
   about: string,
-  before?: Exchange,
+  earlier: Exchange[] = [],
 ): Exchange {
   const work = workStore(pipeline).get();
+  const answer = answerQuestion(pipeline, work, question, about, earlier.at(-1)?.answer);
+  const asked = [...earlier.map((entry) => entry.question), question].map((text) =>
+    text.toLowerCase(),
+  );
   return {
     id,
     question,
     about,
-    answer: answerQuestion(pipeline, work, question, about, before?.answer),
+    answer: {
+      ...answer,
+      followUps: answer.followUps.filter((next) => !asked.includes(next.toLowerCase())),
+    },
     status: "reading",
     feedback: "",
     saved: false,
@@ -68,7 +75,7 @@ export function askQuestion(pipeline: PipelineKey, question: string, about = "")
   stores.change(pipeline, (state) => {
     const chat = openChat(state);
     const id = `q-${state.next}`;
-    const added = exchange(pipeline, id, question, about, chat?.exchanges.at(-1));
+    const added = exchange(pipeline, id, question, about, chat?.exchanges);
     const next = { ...state, next: state.next + 1 };
     if (!chat)
       return {
@@ -112,7 +119,7 @@ export function askAgain(pipeline: PipelineKey, id: string, question: string): (
         when: "Now",
         exchanges: [
           ...chat.exchanges.slice(0, at),
-          exchange(pipeline, `q-${state.next}`, question, old.about, chat.exchanges[at - 1]),
+          exchange(pipeline, `q-${state.next}`, question, old.about, chat.exchanges.slice(0, at)),
         ],
       };
     }),

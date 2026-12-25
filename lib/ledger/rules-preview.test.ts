@@ -10,17 +10,8 @@ import {
   scoreOf,
   thanksToFirstTwo,
 } from "./rules-preview";
-import type { Rules } from "./rules-preview";
-import { candidatesFor, describeChange } from "./rules-store";
+import { candidatesFor, describeChange, firstRules as first } from "./rules-store";
 import { PIPELINE_KEYS } from "./types";
-import type { PipelineKey } from "./types";
-
-const first = (pipeline: PipelineKey): Rules => ({
-  values: DATA[pipeline].rules.sliders.map((slider) => slider.value),
-  never: DATA[pipeline].rules.never,
-  letIn: [],
-  keptOut: [],
-});
 
 describe.each(PIPELINE_KEYS)("the preview for %s", (pipeline) => {
   const all = candidatesFor(pipeline, DATA[pipeline].items);
@@ -45,9 +36,18 @@ describe.each(PIPELINE_KEYS)("the preview for %s", (pipeline) => {
     expect(missed.every((entry) => !inList(entry, saved))).toBe(true);
   });
 
+  it("counts the same ones as the menu, and none of them just missed", () => {
+    const { items } = DATA[pipeline];
+    const names = new Set(items.map((item) => item.name));
+    expect(all.slice(-3).filter((entry) => names.has(lastName(entry.name)))).toEqual([]);
+    if (pipeline !== "map") {
+      expect(previewRules(all, saved, saved).rows).toHaveLength(items.length);
+    }
+  });
+
   it("lets one in by hand", () => {
     const name = all.at(-1)?.name ?? "";
-    const preview = previewRules(all, saved, { ...saved, letIn: [name] });
+    const preview = previewRules(all, saved, { ...saved, letIn: [...saved.letIn, name] });
     expect(preview.enters.map((entry) => entry.name)).toEqual([name]);
   });
 });
@@ -64,7 +64,7 @@ describe("changing a rule for companies", () => {
 
   it("brings in one that just missed", () => {
     const preview = previewRules(all, saved, { ...saved, values: [5, 4, 5, 5, 2] });
-    expect(preview.enters.map((entry) => entry.name)).toContain("Fairmont Foods");
+    expect(preview.enters.map((entry) => entry.name)).toContain("Ferndale Foods");
   });
 
   it("takes out what is always left out", () => {

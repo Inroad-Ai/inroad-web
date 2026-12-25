@@ -86,17 +86,6 @@ export function gateFor(pipeline: PipelineKey, text: string, hasFile: boolean): 
   return words < (pipeline === "job" ? 4 : 3) ? "nosite" : "";
 }
 
-const significant = (text: string) => new Set(text.toLowerCase().match(/[a-z]{5,}/g) ?? []);
-
-/** True when the words are close enough to our example that the example results answer them. */
-export function fitsExample(pipeline: PipelineKey, text: string): boolean {
-  if (/fernlight/i.test(text)) return true;
-  if (!text.trim()) return true;
-  if (pipeline === "find") return findLink(text) === "";
-  const example = significant(INFO[pipeline].example);
-  return [...significant(text)].filter((word) => example.has(word)).length >= 2;
-}
-
 export type Problem = "vague" | "both" | "badlink" | "";
 
 export function problemWith(text: string, picked: PipelineKey | null, known: string[]): Problem {

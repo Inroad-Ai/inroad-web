@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { readStorage, writeStorage } from "@/lib/browser-storage";
+import { clearStorage, readStorage, writeStorage } from "@/lib/browser-storage";
 
 export interface LedgerStore<T> {
   get: () => T;
@@ -80,4 +80,5 @@ export function createStore<T>(
 /** Puts every saved part of the preview back to the way it ships. */
 export function resetLedgerPreview(): void {
   resets.forEach((reset) => reset());
+  clearStorage(PREFIX);
 }

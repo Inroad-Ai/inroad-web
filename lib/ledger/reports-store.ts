@@ -4,6 +4,7 @@ import { perPipeline } from "./per-pipeline";
 import type { RangeReport } from "./reports-range";
 import type { PipelineData } from "./types";
 import type { PdfBlock } from "./own-pdf";
+import { TODAY_TEXT } from "./task-days";
 
 const reportSchema = z.object({
   range: z.string(),
@@ -39,7 +40,7 @@ export function reportBlocks(
 ): PdfBlock[] {
   const { trend, reasons, speed, leftOut } = report;
   return [
-    { kind: "small", text: `${rangeName}. Made on 5 January 2026` },
+    { kind: "small", text: `${rangeName}. Made on ${TODAY_TEXT}` },
     { kind: "title", text: shown.title },
     { kind: "heading", text: `${trend.title}: ${trend.firstName}` },
     {

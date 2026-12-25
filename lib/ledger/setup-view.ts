@@ -1,8 +1,10 @@
 import { INFO, STATES } from "./data";
-import { findLink } from "./setup-guess";
+import { isExample } from "./setup-facts";
 import { fittingRows, helpfulChanges, TRAITS, WHERE_FACT } from "./setup-rows";
 import { factValue, resultRows, rowChoice, runs } from "./setup-run";
 import type { Run } from "./setup-run";
+import { saidFacts } from "./setup-said";
+import { EXAMPLE_FILE } from "./setup-seeds";
 import type { PipelineKey } from "./types";
 
 /** What the results page is doing, by itself or because a reviewer asked to see it. */
@@ -48,28 +50,42 @@ export interface LiveSeed {
   run: Run;
 }
 
+/** What a person without a website or a file would type. */
+const WITHOUT: Record<PipelineKey, string> = {
+  find: "I built a tool that replays what an AI agent did, step by step. I want my first ten customers.",
+  job: "Product design internship",
+  meet: "Data engineer. I want to meet founders working on climate.",
+  map: "Health tech",
+};
+/** Choices that leave few results, or none. */
+const NARROW: Record<"few" | "none", Partial<Record<PipelineKey, Partial<Run>>>> = {
+  none: {
+    find: { first: "50 to 500 people" },
+    job: { off: [1], out: [0] },
+    map: { first: "Money raised" },
+  },
+  few: { meet: { facts: { 3: "Pakistan or Africa" } } },
+};
+
 /** The run behind a state that is opened by its address. */
 export function liveSeed(pipeline: PipelineKey, state: string): LiveSeed | null {
   const found = SEED_AT[state];
   if (!found) return null;
   const [at, kind] = found;
   const { index, value } = STATES[pipeline].fix;
-  const narrow = kind === "none" || kind === "few" ? { [index]: value } : {};
-  const first = { find: "50 to 500 people", job: "", meet: "", map: "Money raised" };
+  const narrow = kind === "none" || kind === "few";
+  const alone = kind === "nosite";
   const run: Run = {
     ...runs.of(pipeline).getInitial(),
-    text: INFO[pipeline].example,
-    file: pipeline === "job" ? "Resume.pdf" : "",
+    text: alone ? WITHOUT[pipeline] : INFO[pipeline].example,
+    file: pipeline === "job" && !alone && kind !== "blocked" ? EXAMPLE_FILE : "",
     base: at,
-    facts: narrow,
-    first: kind === "none" ? first[pipeline] : "",
-    off: kind === "none" && pipeline === "job" ? [1] : [],
-    out: kind === "none" && pipeline === "job" ? [0] : [],
-    kept: kind === "few" && pipeline === "meet" ? [0, 1] : [],
+    facts: narrow ? { [index]: value } : {},
     halt:
       kind === "stopped" || kind === "offline" || kind === "blocked" || kind === "nosite"
         ? { why: kind, at }
         : null,
+    ...(narrow ? NARROW[kind][pipeline] : {}),
   };
   return { at, kind, run };
 }
@@ -82,78 +98,24 @@ export function liveKind(run: Run, pipeline: PipelineKey, at: number, end: numbe
   return count <= FEW && !run.enough ? "few" : "done";
 }
 
-export type StepLook = "ok" | "now" | "slow" | "stopped" | "bad";
-export interface Step {
-  text: string;
-  note: string;
-  look: StepLook;
-}
-
-/** True when there was a website or a file to read, and we could open it. */
-export const couldRead = (pipeline: PipelineKey, run: Run) =>
-  !run.told &&
-  (pipeline === "find" ? findLink(run.text) !== "" : pipeline !== "job" || run.file !== "");
-
-const WITHOUT_SOURCE: Partial<Record<PipelineKey, string[]>> = {
-  find: ["Reading what you wrote", "Working out who buys it", "Working out who needs it most"],
-  job: ["Reading what you wrote"],
-};
-function stepName(pipeline: PipelineKey, run: Run, index: number): string {
-  if (!couldRead(pipeline, run) && run.halt?.why !== "blocked")
-    return WITHOUT_SOURCE[pipeline]?.[index] ?? "";
-  return pipeline === "find" && index === 0 ? `Opening ${findLink(run.text)}` : "";
-}
-
-/** Where a fact came from, in the words shown under it. */
-export function sourceOf(pipeline: PipelineKey, run: Run, index: number): string {
-  const { source = "" } = INFO[pipeline].facts[index] ?? {};
-  const { fix } = STATES[pipeline];
-  const mine = run.facts[index];
-  if (mine !== undefined) {
-    if (run.told || (fix.index === index && fix.value === mine)) return "You told us";
-    return "You changed this";
-  }
-  const read = /page( \d)?$/i.test(source);
-  return read && !couldRead(pipeline, run) ? "Our guess. Change it if it is wrong" : source;
-}
-
-/** The steps to show at this moment, each with what came out of it. */
-export function stepsAt(
-  pipeline: PipelineKey,
-  kind: LiveKind,
-  at: number,
-  end: number,
-  run: Run,
-): Step[] {
-  const { logs } = INFO[pipeline];
-  const shown =
-    kind === "blocked"
-      ? logs.slice(0, 1)
-      : kind === "slow"
-        ? logs.slice(0, 3)
-        : logs.filter((log) => at >= log.at);
-  return shown.map((log, index): Step => {
-    const name = stepName(pipeline, run, index) || log.text;
-    const step = (look: StepLook, note: string): Step => ({ text: name, note, look });
-    const last = index === shown.length - 1;
-    if (kind === "blocked") return step("bad", STATES[pipeline].blocked.log);
-    if (kind === "slow" && index === 1)
-      return step("slow", "Slow to open. We went on and try it again at the end");
-    if (kind === "none" && last) return step("ok", "Nothing fits all of it");
-    const next = logs[index + 1];
-    const finished = kind !== "slow" && (at >= end || (next !== undefined && at >= next.at));
-    if (finished || !last) return step("ok", log.detail);
-    if (kind === "failed") return step("bad", "Failed. Nothing else is lost");
-    if (kind === "offline") return step("stopped", "Waits for your connection");
-    if (kind === "stopped") return step("stopped", "Stopped here");
-    return step("now", "");
-  });
-}
-
 const count = (pipeline: PipelineKey, many: number) =>
   `${many} ${many === 1 ? INFO[pipeline].unitOne : INFO[pipeline].unit}`;
 
+/** The whole market behind the map, not only the companies in the list. */
+const MARKET = [
+  { name: "Add the Gulf", where: "Pakistan or Gulf", relax: true, text: "Adds 19 companies" },
+  { name: "Look anywhere", where: "Anywhere", relax: true, text: "41 companies in all" },
+];
+
 export function changesFor(pipeline: PipelineKey, run: Run) {
+  const { fix } = STATES.map;
+  if (pipeline === "map" && run.facts[fix.index] === fix.value)
+    return MARKET.map((change) => ({
+      ...change,
+      adds:
+        resultRows("map", { ...run, ...applyChange("map", run, change) }).length -
+        resultRows("map", run).length,
+    }));
   return helpfulChanges(pipeline, rowChoice(pipeline, run)).map((change) => ({
     ...change,
     text: `Adds ${count(pipeline, change.adds)}`,
@@ -162,7 +124,11 @@ export function changesFor(pipeline: PipelineKey, run: Run) {
 export type HelpfulChange = ReturnType<typeof changesFor>[number];
 
 /** The saved choices a helpful change stands for. */
-export const applyChange = (pipeline: PipelineKey, run: Run, change: HelpfulChange) => ({
+export const applyChange = (
+  pipeline: PipelineKey,
+  run: Run,
+  change: { where: string; relax: boolean },
+): Partial<Run> => ({
   facts: { ...run.facts, [WHERE_FACT[pipeline]]: change.where },
   ...(change.relax ? { first: "", words: "", off: [] } : {}),
 });
@@ -183,17 +149,37 @@ export function fewText(pipeline: PipelineKey, run: Run) {
         .replace(/^Add /, "Adding ")
         .replace(/^Drop /, "Dropping ")} would add ${change.adds}.`
     : "";
-  return { title: `Only ${count(pipeline, rows)} fit exactly`, text: `${why}${does}`, change };
+  const fits = rows === 1 ? "fits" : "fit";
+  const title =
+    pipeline === "map" && moved && isExample(pipeline, run)
+      ? `Only ${count(pipeline, rows)} here ${rows === 1 ? "has" : "have"} recent news`
+      : `Only ${count(pipeline, rows)} ${fits} exactly`;
+  return { title, text: `${why}${does}`, change };
 }
 
 export function nothingText(pipeline: PipelineKey, run: Run) {
   const { fix, nothing } = STATES[pipeline];
-  return run.facts[fix.index] === fix.value
-    ? { title: nothing.title, text: nothing.text }
+  const size =
+    pipeline === "find" && run.first
+      ? ` You also asked for teams of ${run.first.toLowerCase()}.`
+      : "";
+  return run.facts[fix.index] === fix.value && isExample(pipeline, run)
+    ? { title: nothing.title, text: `${nothing.text}${size}` }
     : {
         title: "Nothing fits all of this yet",
         text: "Your choices leave out every result. Change one of them, or keep a close one.",
       };
+}
+
+/** What a result in the right place still misses. */
+function missing(pipeline: PipelineKey, run: Run, first: string): string {
+  if (run.first && run.first !== first) {
+    if (pipeline === "map") return `no source for ${run.first.toLowerCase()}`;
+    return `but ${first.toLowerCase()}${pipeline === "find" && !first.endsWith("people") ? " people" : ""}`;
+  }
+  return run.words
+    ? `but its pages do not say “${run.words}”`
+    : `but ${first.toLowerCase()}, which you left out`;
 }
 
 /** The three closest results that were left out, each with the reason. */
@@ -211,15 +197,34 @@ export function closest(pipeline: PipelineKey, run: Run) {
     }).includes(row);
     const about = pipeline === "job" ? `${cells[0]}, ${cells[1]}` : (cells[0] ?? "");
     const why = near
-      ? `In ${traits.city}, but ${traits.first.toLowerCase()}${pipeline === "find" && !traits.first.endsWith("people") ? " people" : ""}`
+      ? `In ${traits.city}, ${missing(pipeline, run, traits.first)}`
       : `In ${traits.city}, not ${where}`;
     return [{ row, name: about, why, near }];
   });
   return rows.sort((one, two) => Number(two.near) - Number(one.near)).slice(0, 3);
 }
 
+const PLAIN: Record<PipelineKey, string> = {
+  find: "Finding customers",
+  job: "Finding jobs",
+  meet: "Finding people to meet",
+  map: "Mapping the market",
+};
+
+/** The title while we work. Example names only show to the example person. */
+export function workTitle(pipeline: PipelineKey, run: Run, person: string): string {
+  const { title, person: known, firstName } = INFO[pipeline];
+  if (isExample(pipeline, run))
+    return person === known ? title : title.replace(` for ${firstName}`, "");
+  const industry = pipeline === "map" && (run.facts[0] ?? saidFacts("map", run.text)[0]);
+  return industry ? `Mapping ${industry.toLowerCase()}` : PLAIN[pipeline];
+}
+
 export function doneTitle(pipeline: PipelineKey, run: Run): string {
   const rows = resultRows(pipeline, run).length;
+  if (!isExample(pipeline, run)) return `${count(pipeline, rows)}, as an example`;
   if (rows === INFO[pipeline].rows.length) return INFO[pipeline].doneTitle;
+  if (pipeline === "map" && run.facts[STATES.map.fix.index] === STATES.map.fix.value)
+    return "Remote monitoring leads in Pakistan too";
   return `${count(pipeline, rows)} ${rows === 1 ? "fits" : "fit"}${rows <= FEW ? " exactly" : ""}`;
 }
