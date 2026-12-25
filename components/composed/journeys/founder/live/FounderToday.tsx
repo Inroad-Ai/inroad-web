@@ -150,7 +150,7 @@ function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) 
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="font-serif text-xl text-ink">Your best customers so far</h2>
+        <h2 className="font-display text-xl text-ink">Your best customers so far</h2>
         <div className="flex items-center gap-3">
           <TextLink href="/companies">See all {run.customers?.length ?? 0}</TextLink>
           <SearchAgain target={target} />
@@ -232,7 +232,7 @@ function RecentActivity({ run }: { run: FounderRun | null }) {
   ].filter((row): row is { when: string; what: string } => row !== null);
   return (
     <section>
-      <h2 className="font-serif text-xl text-ink">Recent activity</h2>
+      <h2 className="font-display text-xl text-ink">Recent activity</h2>
       <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full text-left text-sm">
           <thead className="text-2xs uppercase tracking-wide text-ink-muted">

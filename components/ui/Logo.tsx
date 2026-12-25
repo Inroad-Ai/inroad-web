@@ -5,18 +5,21 @@
  */
 export function Logo({
   variant = "full",
+  size = "md",
   className = "",
 }: {
   variant?: "mark" | "full";
+  size?: "md" | "sm";
   className?: string;
 }) {
+  const box = size === "sm" ? "h-[18px] w-[18px]" : "h-8 w-8";
   const mark = (
     <svg
       viewBox="0 0 32 32"
       aria-hidden
-      className={variant === "mark" ? `h-8 w-8 ${className}` : "h-8 w-8 shrink-0"}
+      className={variant === "mark" ? `${box} ${className}` : `${box} shrink-0`}
     >
-      <rect width="32" height="32" rx="9" className="fill-ink" />
+      <rect width="32" height="32" rx="9" className="fill-accent" />
       <g
         transform="translate(1.5 0)"
         fill="none"
@@ -37,8 +40,8 @@ export function Logo({
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {mark}
-      <span className="font-display text-xl font-sans-semibold leading-none tracking-heading text-ink">
-        Inroad
+      <span className="font-display text-xl font-sans-bold leading-none tracking-heading text-ink">
+        InRoad
       </span>
     </span>
   );

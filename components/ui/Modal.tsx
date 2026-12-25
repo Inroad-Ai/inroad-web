@@ -47,11 +47,11 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className="max-h-full w-full max-w-md animate-pop-in overflow-y-auto rounded-card bg-surface p-7 shadow-pop"
+        className="max-h-full w-full max-w-md animate-pop-in overflow-y-auto rounded-card bg-surface p-6 shadow-pop"
       >
         <h2
           id={titleId}
-          className="font-display text-2xl font-sans-semibold tracking-heading text-ink"
+          className="font-display text-lg font-sans-semibold tracking-heading text-ink"
         >
           {title}
         </h2>

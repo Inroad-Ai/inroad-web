@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 const COMPACT_CLASSES = {
-  on: "min-h-10 rounded-full border border-ink bg-ink px-4 py-2 text-center font-sans-semibold text-paper",
+  on: "min-h-10 rounded-full border border-accent-line bg-accent-subtle px-4 py-2 text-center font-sans-semibold text-accent-hover",
   off: "min-h-10 rounded-full border border-ink/15 bg-ink/5 px-4 py-2 text-center font-sans-semibold text-ink hover:border-ink/40",
 } as const;
 
 const CARD_CLASSES = {
-  on: "rounded-nest bg-surface px-5 py-4 text-left text-ink ring-2 ring-inset ring-ink",
+  on: "rounded-nest border border-accent-line bg-accent-subtle px-5 py-4 text-left text-accent-hover",
   off: "rounded-nest bg-surface-raised px-5 py-4 text-left text-ink hover:-translate-y-px hover:bg-surface hover:shadow-card-hover",
 } as const;
 

@@ -20,7 +20,6 @@ import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
 import { ProductMenu } from "./ProductMenu";
-import { ThemeMenu } from "./ThemeMenu";
 import { Av, Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
@@ -172,7 +171,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <span className="sp" />
                   {productNav ? <ProductMenu /> : null}
                   {FEATURES.askInroad ? <AskButton /> : null}
-                  <ThemeMenu />
                   <Link
                     href="/notifications"
                     className="iconb"

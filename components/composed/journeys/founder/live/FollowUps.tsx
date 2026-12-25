@@ -40,7 +40,7 @@ export function FollowUps({
 
   return (
     <section aria-label="Follow-up" className="space-y-3 border-t border-line pt-5">
-      <h3 className="font-serif text-lg text-ink">Follow-up {next}</h3>
+      <h3 className="font-display text-lg text-ink">Follow-up {next}</h3>
       {started || open ? (
         <LiveDraftEditor
           key={next}

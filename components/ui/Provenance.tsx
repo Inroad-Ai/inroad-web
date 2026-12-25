@@ -16,9 +16,9 @@ const MARKS: Record<ProvenanceKind, { label: string; dot: string; text: string; 
   },
   signal: {
     label: "Possible signal",
-    dot: "bg-signal-amber",
-    text: "text-amber-ink",
-    wash: "bg-signal-amber-subtle",
+    dot: "bg-warning",
+    text: "text-warning",
+    wash: "bg-warning-subtle",
   },
   inferred: {
     label: "Inferred by Inroad",

@@ -1,6 +1,5 @@
 "use client";
 
-import { ThemeControl } from "@/components/composed/ThemeControl";
 import { CareerArcStatus } from "@/components/composed/profile/CareerArcStatus";
 import { OutreachSettings } from "@/components/composed/journeys/messages/OutreachSettings";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -105,21 +104,14 @@ export function SettingsPanel() {
       <Tabs variant="underline" items={[...TABS]} activeId={tab} onChange={choose} />
       <div key={tab} className="max-w-3xl animate-fade-in space-y-6 pt-6">
         {tab === "general" ? (
-          <>
-            <DashboardPanel id="account" title="Account">
-              <SettingRow
-                label="Email"
-                hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
-              >
-                <p className="break-all font-mono text-sm text-ink">{profile.email}</p>
-              </SettingRow>
-            </DashboardPanel>
-            <DashboardPanel id="appearance" title="Appearance">
-              <SettingRow label="Theme" hint="Light by default. Night is easier in a dim room.">
-                <ThemeControl />
-              </SettingRow>
-            </DashboardPanel>
-          </>
+          <DashboardPanel id="account" title="Account">
+            <SettingRow
+              label="Email"
+              hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
+            >
+              <p className="break-all font-mono text-sm text-ink">{profile.email}</p>
+            </SettingRow>
+          </DashboardPanel>
         ) : null}
 
         {tab === "goals" ? (

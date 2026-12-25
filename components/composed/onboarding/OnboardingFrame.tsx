@@ -53,7 +53,7 @@ export function OnboardingFrame({
             <span
               key={i}
               className={`flex-1 transition-colors duration-base ease-standard ${
-                i < reached ? "bg-ink" : "bg-line"
+                i < reached ? "bg-accent" : "bg-line"
               }`}
             />
           ))}

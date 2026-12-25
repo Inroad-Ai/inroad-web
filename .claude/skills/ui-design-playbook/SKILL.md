@@ -11,12 +11,12 @@ Build modern, professional, non-generic interfaces. Prefer restraint, consistenc
 
 Read this first. The playbook is general. This repo already has a design system, and it wins where the two differ.
 
-- `styles/tokens.css` is the only source of colour, type, spacing and elevation. Add or change a design value there and in `tailwind.config.ts`, in both the light and night themes. No hex, `rgb()`, arbitrary pixel values or inline colours outside `tokens.css` and `components/ui/`.
+- `styles/tokens.css` is the only source of colour, type, spacing and elevation. Add or change a design value there and in `tailwind.config.ts`. No hex, `rgb()`, arbitrary pixel values or inline colours outside `tokens.css` and `components/ui/`.
 - Components are two-tier. Primitives live in `components/ui/`. Feature screens in `components/composed/` use them. If a primitive lacks a variant, add it to `ui/`.
-- Fonts today: Newsreader (display), Schibsted Grotesk (body), IBM Plex Mono (data). Keep them unless the team agrees to change them. Section 2 explains how to choose, it is not an instruction to swap fonts.
+- Fonts today: Inter for text, IBM Plex Mono for data. Keep them unless the team agrees to change them. Section 2 explains how to choose, it is not an instruction to swap fonts.
 - Do not add shadcn, Magic UI, Aceternity or any other library to the app on your own. Borrow ideas from them, then build with `ui/` primitives. A new dependency needs a PR that says why.
 - Follow the written guideline in `inroad-docs` `docs/design/`. If it and this file disagree, flag it instead of choosing one.
-- A theme change is a token change first: edit `tokens.css`, check every screen in both themes, then touch components only where a token cannot do the job.
+- A theme change is a token change first: edit `tokens.css`, check every screen in the white theme, then touch components only where a token cannot do the job.
 - One change per PR, small enough to review. Never delete or rewrite a teammate's component to restyle it. Add a variant or token instead.
 
 ## 1. Core foundations (non-negotiable)
@@ -180,4 +180,4 @@ Principles: Laws of UX (https://lawsofux.com), Nielsen's 10 heuristics, componen
 6. For landing pages, use the structure and copy rules in section 5.
 7. Design every state and meet the accessibility rules in section 1.
 8. When unsure, look at how Linear, Vercel, Stripe or Apple handle it instead of inventing.
-9. Before opening a PR, check both themes, keyboard focus, and reduced motion, then run the CI steps listed in `CLAUDE.md`.
+9. Before opening a PR, check keyboard focus and reduced motion, then run the CI steps listed in `CLAUDE.md`.

@@ -37,7 +37,7 @@ export function OutreachSettings() {
   return (
     <section aria-labelledby="outreach-heading" className="space-y-5">
       <div>
-        <h2 id="outreach-heading" className="font-serif text-xl text-ink">
+        <h2 id="outreach-heading" className="font-display text-xl text-ink">
           Outreach
         </h2>
         <p className="mt-1 text-sm text-ink-muted">

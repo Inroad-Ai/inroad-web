@@ -138,7 +138,7 @@ export function OverviewTab({ company }: { company: Company }) {
   return (
     <div className="space-y-6">
       <Block title="In short">
-        <p className="max-w-prose font-serif text-base leading-relaxed text-ink">
+        <p className="max-w-prose font-display text-base leading-relaxed text-ink">
           {company.inShort}
         </p>
       </Block>
@@ -431,7 +431,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
       >
         Back to people
       </button>
-      <h2 className="font-serif text-2xl text-ink">
+      <h2 className="font-display text-2xl text-ink">
         <Link href={`/contacts/${selected.id}`} className="underline-offset-4 hover:underline">
           {selected.name}
         </Link>

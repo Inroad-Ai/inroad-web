@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Footer } from "@/components/composed/landing/Footer";
-import { ThemeControl } from "@/components/composed/ThemeControl";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Logo } from "@/components/ui/Logo";
 import { LEGAL } from "@/lib/legal";
@@ -30,7 +29,6 @@ export function LegalPage({
         <Link href="/" aria-label="Inroad home" className="rounded-full">
           <Logo />
         </Link>
-        <ThemeControl compact showLabel />
       </header>
       <main id="main-content" className="mx-auto max-w-3xl px-4 pb-24 pt-10 sm:px-8 sm:pt-16">
         <Eyebrow dot="static">Legal</Eyebrow>

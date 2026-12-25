@@ -58,7 +58,7 @@ export function Drawer({
         onClick={(event) => event.stopPropagation()}
         className={
           right
-            ? `h-full w-full ${wide ? "max-w-5xl" : "max-w-panel"} animate-slide-in-right rounded-l-card bg-surface shadow-pop outline-none`
+            ? `h-full w-full ${wide ? "max-w-2xl" : "max-w-panel"} animate-slide-in-right border-l border-line bg-surface shadow-pop outline-none`
             : "h-full w-72 max-w-drawer animate-slide-in-left rounded-r-card bg-surface shadow-pop outline-none"
         }
       >

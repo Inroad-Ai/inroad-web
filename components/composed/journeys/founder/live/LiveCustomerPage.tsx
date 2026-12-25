@@ -132,7 +132,7 @@ function Contact({ customer }: { customer: FounderCustomer }) {
 function Competitors({ uses }: { uses: CompetitorUse[] }) {
   return (
     <Card>
-      <h2 className="font-serif text-xl text-ink">Competitors</h2>
+      <h2 className="font-display text-xl text-ink">Competitors</h2>
       {uses.length > 0 ? (
         <ul className="mt-3 grid gap-3">
           {uses.map((use) => (
@@ -242,7 +242,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-6">
           <Card>
-            <h2 className="font-serif text-xl text-ink">Why they could buy</h2>
+            <h2 className="font-display text-xl text-ink">Why they could buy</h2>
             {customer.why ? <p className="mt-2 text-ink">{customer.why}</p> : null}
             <h3 className="mb-3 mt-5 text-xs uppercase tracking-wide text-ink-muted">Proof</h3>
             <Proof customer={customer} />
@@ -252,13 +252,13 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
 
         <aside className="grid h-fit content-start gap-6">
           <Card>
-            <h2 className="font-serif text-xl text-ink">Who to contact</h2>
+            <h2 className="font-display text-xl text-ink">Who to contact</h2>
             <div className="mt-2">
               <Contact customer={customer} />
             </div>
           </Card>
           <Card>
-            <h2 className="font-serif text-xl text-ink">How we found it</h2>
+            <h2 className="font-display text-xl text-ink">How we found it</h2>
             {found.length > 0 ? (
               <ul className="mt-3 flex flex-wrap gap-2">
                 {found.map((source) => (

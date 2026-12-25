@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 
-import { ThemeControl } from "@/components/composed/ThemeControl";
 import { Drawer } from "@/components/ui/Drawer";
 import { IconButton } from "@/components/ui/IconButton";
 import { CloseIcon, MenuIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
 import { NAV_LINKS } from "@/lib/landing/sections";
 
-/** Section links and the theme control for screens too narrow for the header bar. */
+/** Section links for screens too narrow for the header bar. */
 export function LandingMobileMenu() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -48,12 +47,6 @@ export function LandingMobileMenu() {
               ))}
             </ul>
           </nav>
-          <div className="border-t border-line px-4 py-4">
-            <p className="mb-2 text-xs font-sans-semibold uppercase tracking-wide text-ink-muted">
-              Theme
-            </p>
-            <ThemeControl />
-          </div>
         </div>
       </Drawer>
     </>

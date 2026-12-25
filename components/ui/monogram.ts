@@ -35,4 +35,4 @@ export const TILE_RADIUS: Record<MonogramSize, string> = {
 };
 
 export const MONOGRAM_FACE =
-  "relative inline-flex shrink-0 items-center justify-center overflow-hidden font-display font-sans-semibold tracking-heading text-chalk shadow-nest before:absolute before:inset-0 before:bg-gradient-to-br before:from-chalk/20 before:to-transparent";
+  "relative inline-flex shrink-0 items-center justify-center overflow-hidden font-display font-sans-semibold tracking-heading text-chalk shadow-nest";

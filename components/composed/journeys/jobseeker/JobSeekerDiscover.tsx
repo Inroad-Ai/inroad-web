@@ -254,7 +254,7 @@ function CompaniesTab() {
       <div className="flex items-start gap-3">
         <CompanyLogo logoUrl={null} seed={selected.name} size="md" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-serif text-2xl text-ink">{selected.name}</h2>
+          <h2 className="font-display text-2xl text-ink">{selected.name}</h2>
           <p className="text-xs text-ink-muted">{selected.domain}</p>
         </div>
         <Button

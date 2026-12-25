@@ -88,7 +88,7 @@ function Market({ brief }: { brief: FounderBrief }) {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="font-serif text-xl text-ink">Segments</h2>
+        <h2 className="font-display text-xl text-ink">Segments</h2>
         <p className="mt-1 text-sm text-ink-muted">
           Your customers by type, from the latest search.
         </p>
@@ -102,7 +102,7 @@ function Market({ brief }: { brief: FounderBrief }) {
         </ul>
       </section>
       <section>
-        <h2 className="font-serif text-xl text-ink">Problems they talk about</h2>
+        <h2 className="font-display text-xl text-ink">Problems they talk about</h2>
         {m.problems.length ? (
           <ul className="mt-3 space-y-3">
             {m.problems.map((p) => (
@@ -127,7 +127,7 @@ function Market({ brief }: { brief: FounderBrief }) {
         )}
       </section>
       <section>
-        <h2 className="font-serif text-xl text-ink">Recent movement</h2>
+        <h2 className="font-display text-xl text-ink">Recent movement</h2>
         {m.movement.length ? (
           <ul className="mt-3 divide-y divide-line rounded-md border border-line">
             {m.movement.map((x) => (
@@ -210,7 +210,7 @@ function Gtm({ brief }: { brief: FounderBrief }) {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="font-serif text-xl text-ink">Where your customers were found</h2>
+        <h2 className="font-display text-xl text-ink">Where your customers were found</h2>
         <p className="mt-1 text-sm text-ink-muted">The channels that turned up the most of them.</p>
         <ul className="mt-3 divide-y divide-line rounded-md border border-line">
           {g.channels.map((c) => (
@@ -223,7 +223,7 @@ function Gtm({ brief }: { brief: FounderBrief }) {
       </section>
       {g.topics.length ? (
         <section>
-          <h2 className="flex items-center gap-2 font-serif text-xl text-ink">
+          <h2 className="flex items-center gap-2 font-display text-xl text-ink">
             Topics to write about <Provenance kind="inferred" />
           </h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">
@@ -274,7 +274,7 @@ function HubCard({
           {name}
           {soon ? <Badge tone="neutral">Soon</Badge> : null}
         </p>
-        {count ? <p className="mt-1 font-serif text-xl text-ink">{count}</p> : null}
+        {count ? <p className="mt-1 font-display text-xl text-ink">{count}</p> : null}
         <p className="mt-1 text-sm text-ink-muted">{line}</p>
       </div>
       {href ? (

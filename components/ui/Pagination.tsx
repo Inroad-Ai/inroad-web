@@ -41,7 +41,7 @@ export function Pagination({
             <button
               type="button"
               aria-current={n === page ? "page" : undefined}
-              className={`${btn} ${n === page ? "bg-ink text-on-ink hover:bg-ink" : "text-ink"}`}
+              className={`${btn} ${n === page ? "bg-accent text-on-ink hover:bg-accent" : "text-ink"}`}
               onClick={() => onChange(n)}
             >
               {n}

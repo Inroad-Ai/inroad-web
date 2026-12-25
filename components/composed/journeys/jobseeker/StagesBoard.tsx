@@ -199,7 +199,7 @@ function Body() {
 
         <aside className="space-y-6 text-sm">
           <section>
-            <h2 className="font-serif text-lg text-ink">This week</h2>
+            <h2 className="font-display text-lg text-ink">This week</h2>
             <p className="mt-1 text-ink-muted">
               {week === 0
                 ? "Nothing moved this week."
@@ -207,7 +207,7 @@ function Body() {
             </p>
           </section>
           <section>
-            <h2 className="font-serif text-lg text-ink">What is working</h2>
+            <h2 className="font-display text-lg text-ink">What is working</h2>
             <p className="mt-1 text-ink-muted">
               {sent >= MIN_MESSAGES
                 ? "Enough messages to compare. Replies are strongest where you went through a warm path."
@@ -215,7 +215,7 @@ function Body() {
             </p>
           </section>
           <section>
-            <h2 className="font-serif text-lg text-ink">Outcomes to record</h2>
+            <h2 className="font-display text-lg text-ink">Outcomes to record</h2>
             {open.length === 0 ? (
               <p className="mt-1 text-ink-muted">Nothing to record yet.</p>
             ) : (

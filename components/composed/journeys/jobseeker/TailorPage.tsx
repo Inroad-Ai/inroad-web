@@ -97,7 +97,7 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
-          <h2 className="font-serif text-lg text-ink">What they ask for</h2>
+          <h2 className="font-display text-lg text-ink">What they ask for</h2>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[24rem] text-left text-sm">
               <thead className="text-xs text-ink-muted">
@@ -170,7 +170,7 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
         </section>
 
         <section>
-          <h2 className="font-serif text-lg text-ink">Resume changes</h2>
+          <h2 className="font-display text-lg text-ink">Resume changes</h2>
           <ul className="mt-2 space-y-3">
             {changes.map((c) => {
               const done = state.accepted[c.id];

@@ -175,8 +175,7 @@ inroad-web/
 ├── lib/
 │   ├── api-client/     # typed client for inroad-api (client.ts, generated schema.d.ts)
 │   ├── auth-native/    # token cookies and JWT verification
-│   ├── types/          # shared domain types
-│   └── theme/          # light and dark theme handling
+│   └── types/          # shared domain types
 ├── styles/tokens.css   # every design token
 ├── public/logos/       # logos for the services shown on Integrations
 ├── scripts/            # malware scan scripts used by hooks and CI

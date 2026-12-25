@@ -9,7 +9,7 @@ export function Chip({
   ...props
 }: { selected?: boolean; dashed?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const look = selected
-    ? "bg-ink text-on-ink"
+    ? "border border-accent-line bg-accent-subtle text-accent-hover"
     : dashed
       ? "border border-dashed border-line-strong text-ink-muted hover:text-ink"
       : "border border-line-strong bg-surface text-ink hover:bg-surface-raised";

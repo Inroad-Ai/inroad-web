@@ -51,7 +51,7 @@ export function FilterChip({
       onClick={onClick}
       className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-sans-semibold transition-colors duration-fast ${
         active
-          ? "border-ink bg-ink text-on-ink"
+          ? "border-accent bg-accent text-on-ink"
           : "border-line-strong bg-surface text-ink-muted hover:text-ink"
       }`}
     >
@@ -71,7 +71,7 @@ export function Block({
 }) {
   return (
     <section className={className}>
-      <h2 className="font-serif text-lg text-ink">{title}</h2>
+      <h2 className="font-display text-lg text-ink">{title}</h2>
       <div className="mt-2">{children}</div>
     </section>
   );

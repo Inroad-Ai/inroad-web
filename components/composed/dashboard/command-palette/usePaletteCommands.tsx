@@ -4,9 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
 import { Ic } from "@/components/ui/kit";
-import { THEME_OPTIONS } from "@/components/ui/ThemeToggle";
 import { useSignOut } from "@/hooks/useSignOut";
-import { useTheme } from "@/hooks/useTheme";
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { FEATURES } from "@/lib/features";
 import { navFor } from "@/lib/journeys/config";
@@ -17,7 +15,6 @@ import type { PaletteCommand } from "./palette.types";
 /** Every area for the active goal, plus the actions that make sense anywhere. */
 export function usePaletteCommands(): PaletteCommand[] {
   const router = useRouter();
-  const { preference, setPreference } = useTheme();
   const { signOut } = useSignOut();
   const { journey } = useGoals();
   const { show } = useAsk();
@@ -30,15 +27,6 @@ export function usePaletteCommands(): PaletteCommand[] {
       label,
       icon: <Ic n={icon} size="s" />,
       run: () => router.push(href),
-    }));
-
-    const themes: PaletteCommand[] = THEME_OPTIONS.map(({ value, label, Icon }) => ({
-      id: `theme:${value}`,
-      group: "Actions",
-      label: `Use ${label.toLowerCase()} theme`,
-      hint: value === preference ? "Current" : undefined,
-      icon: <Icon />,
-      run: () => setPreference(value),
     }));
 
     const ask = FEATURES.askInroad
@@ -57,7 +45,6 @@ export function usePaletteCommands(): PaletteCommand[] {
     return [
       ...ask,
       ...pages,
-      ...themes,
       {
         id: "action:sign-out",
         group: "Actions",
@@ -66,5 +53,5 @@ export function usePaletteCommands(): PaletteCommand[] {
         run: () => void signOut(),
       },
     ];
-  }, [router, preference, setPreference, signOut, journey, show]);
+  }, [router, signOut, journey, show]);
 }

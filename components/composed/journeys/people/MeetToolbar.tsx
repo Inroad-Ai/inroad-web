@@ -33,7 +33,7 @@ function ToggleChip({
       onClick={onToggle}
       className={`h-9 rounded-full border px-3.5 text-sm transition duration-fast ease-standard ${
         on
-          ? "border-ink bg-ink text-on-ink"
+          ? "border-accent bg-accent text-on-ink"
           : "border-line-strong bg-surface text-ink-muted hover:text-ink"
       }`}
     >

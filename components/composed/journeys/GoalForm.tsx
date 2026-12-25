@@ -106,7 +106,7 @@ export function GoalForm({
       className={plain ? "" : "mb-8 rounded-md border border-line-strong bg-surface p-5"}
       aria-label={title}
     >
-      {plain ? null : <h2 className="font-serif text-xl text-ink">{title}</h2>}
+      {plain ? null : <h2 className="font-display text-xl text-ink">{title}</h2>}
       <p className={plain ? "text-sm text-ink-muted" : "mt-1 text-sm text-ink-muted"}>{intro}</p>
       <div className="mt-4">
         <Field label="What do you want to do?" htmlFor="goal-text">

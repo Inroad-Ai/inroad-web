@@ -118,7 +118,7 @@ export function ProfileForm() {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={name || "You"} size="xl" />
         <div className="min-w-0">
-          <h1 className="font-serif text-3xl text-ink">{name || "Your profile"}</h1>
+          <h1 className="font-display text-3xl text-ink">{name || "Your profile"}</h1>
           {subtitle ? <p className="mt-1 text-sm text-ink-muted">{subtitle}</p> : null}
         </div>
         <span className="flex-1" />

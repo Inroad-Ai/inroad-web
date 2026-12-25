@@ -52,7 +52,7 @@ export function LiveThread({ personId }: { personId: string }) {
       <LivePersonEditor personId={personId} />
       {showOutcomes ? (
         <section className="border-t border-line pt-5">
-          <h2 className="font-serif text-lg text-ink">How did it go?</h2>
+          <h2 className="font-display text-lg text-ink">How did it go?</h2>
           <div className="mt-3 flex flex-wrap gap-3">
             {OUTCOMES.map((o) => (
               <Button key={o.value} variant="quiet" size="sm" onClick={() => record(o.value)}>

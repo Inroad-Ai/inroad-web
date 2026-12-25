@@ -71,7 +71,7 @@ function Body({ company }: { company: Company }) {
       <header className="mb-5 flex flex-wrap items-start gap-4">
         <CompanyLogo logoUrl={null} seed={company.name} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="font-serif text-3xl text-ink">{company.name}</h1>
+          <h1 className="font-display text-3xl text-ink">{company.name}</h1>
           <p className="mt-1 text-sm text-ink-muted">{company.oneLiner}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <span>

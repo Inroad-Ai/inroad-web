@@ -21,26 +21,32 @@
   }
 
   ::selection {
-    background-color: rgb(var(--color-signal-amber));
-    color: rgb(var(--color-on-amber));
+    background-color: rgb(var(--color-accent-line));
+    color: rgb(var(--color-ink));
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--color-signal-teal));
+    outline: 2px solid rgb(var(--color-accent));
     outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
 }
 
 @layer components {
-  /* Eyebrows, badges, status labels, timestamps. One class so the mono
-     utility face is defined in a single place rather than on every element. */
+  /* Badges, status labels, timestamps. One class so the small label style is
+     defined in a single place rather than on every element. */
   .utility-label {
-    font-family: var(--font-mono);
+    font-family: var(--font-body);
     font-weight: var(--font-weight-sans-medium);
-    font-size: var(--text-eyebrow-size);
+    font-size: var(--text-xs-size);
     line-height: var(--text-eyebrow-line-height);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-utility);
+    letter-spacing: 0;
   }
 }
 

@@ -54,7 +54,7 @@ Layering rules:
 
 **Design tokens.** `styles/tokens.css` is the only source of colour, type, spacing and elevation. Colours are stored as `R G B` channel triplets and exposed through `tailwind.config.ts` (`bg-surface`, `text-ink`, `border-ink/15`).
 
-- No hex, `rgb()`, arbitrary pixel values (`w-[13px]`) or inline `style` colours outside `tokens.css` and `ui/`. If a token is missing, add it to `tokens.css` and `tailwind.config.ts` first, in both light and night themes.
+- No hex, `rgb()`, arbitrary pixel values (`w-[13px]`) or inline `style` colours outside `tokens.css` and `ui/`. If a token is missing, add it to `tokens.css` and `tailwind.config.ts` first.
 - Follow the guideline in inroad-docs `docs/design/` (foundations, tokens, components, patterns, motion, voice).
 
 **Typed API client.** All backend calls go through `lib/api-client/`.
@@ -88,7 +88,7 @@ Layering rules:
 
 - TypeScript is `strict`. No `any` without a one-line reason, no `@ts-ignore`, no non-null `!` on external data. Use `unknown` and narrow it.
 - Validate untrusted input at the boundary with `zod` (forms, query params, parsed JSON, `localStorage` values). Do not trust API data beyond its generated type when the value drives navigation or HTML.
-- Never use `dangerouslySetInnerHTML` with data that is not a constant in this repo. Today it appears only for the theme init script and the static icon path table. Link targets from data go through `lib/safe-href.ts`.
+- Never use `dangerouslySetInnerHTML` with data that is not a constant in this repo. Today it appears only for the static icon path table. Link targets from data go through `lib/safe-href.ts`.
 
 **Errors and logging.** Catch specific cases and show a message the user can act on. Never swallow an error without a comment saying why it is recoverable. No `console.log` left behind. Never log tokens, emails or profile content.
 
@@ -97,7 +97,7 @@ Layering rules:
 - Use semantic elements first (`button`, `a`, `nav`, `main`, headings in order). A clickable `div` is a bug.
 - Every interactive element is reachable and operable by keyboard, with a visible focus style from the tokens. Modals and drawers trap focus, close on Escape and restore focus (`Modal`, `Drawer`, `useEscapeKey` already do this).
 - Every input has a programmatic label (`Field`). Icon-only buttons need an accessible name (`IconButton`). Images have meaningful `alt` or `alt=""`.
-- Text and background pairs must clear 4.5:1 (3:1 for large text and UI borders) in light and night themes. Use the token pairs; do not invent a combination. Colour is never the only signal.
+- Text and background pairs must clear 4.5:1 (3:1 for large text and UI borders). Use the token pairs; do not invent a combination. Colour is never the only signal.
 - WCAG 2.2 specifics: pointer targets are at least 24 by 24 CSS px, a sticky header or modal never covers the focused element, and no action depends on dragging alone. Errors name the field and say how to fix it.
 - Motion respects `prefers-reduced-motion` (global rule in `app/globals.css`; use `useReducedMotion` for framer-motion animation). Motion must not carry meaning alone.
 
@@ -120,7 +120,7 @@ Layering rules:
 - No network and no real backend in unit tests. Pass data in; do not call `fetch`.
 - Fix a bug by writing a failing test that reproduces it, then the fix. Pure logic changes need tests. Pure presentation changes are verified in the browser.
 - Coverage is judged by risk, not a percentage: auth, data shaping, fit and scoring logic, and parsing must be covered.
-- **UI changes must be verified in a real browser.** Run the backend and `pnpm dev`, then drive the feature: the happy path, empty, loading and error states, keyboard only (Tab, Enter, Escape), narrow mobile width, and both light and night themes. Check the browser console for errors. `pnpm build` and type-checks passing is not proof the screen works. If you could not run it in a browser, say so in the PR.
+- **UI changes must be verified in a real browser.** Run the backend and `pnpm dev`, then drive the feature: the happy path, empty, loading and error states, keyboard only (Tab, Enter, Escape), narrow mobile width. Check the browser console for errors. `pnpm build` and type-checks passing is not proof the screen works. If you could not run it in a browser, say so in the PR.
 
 ## Security and privacy
 

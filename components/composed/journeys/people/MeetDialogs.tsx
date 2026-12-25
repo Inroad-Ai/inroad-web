@@ -92,7 +92,7 @@ export function RefineDialog({
                 onClick={() => setChosen(chosen === option ? null : option)}
                 className={`w-full rounded-md border p-3 text-left transition duration-fast ease-standard ${
                   chosen === option
-                    ? "border-ink bg-surface"
+                    ? "border-accent bg-surface"
                     : "border-line bg-surface hover:border-line-strong"
                 }`}
               >

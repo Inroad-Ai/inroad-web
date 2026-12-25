@@ -68,7 +68,7 @@ export function LanguagesEditor({
                         onClick={() => update({ proficiency: option.value })}
                         className={`min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-sans-semibold transition-colors duration-fast ${
                           selected
-                            ? "border-ink bg-ink text-paper"
+                            ? "border-accent bg-accent text-on-ink"
                             : "border-ink/15 bg-ink/5 text-ink-muted hover:border-ink/40 hover:text-ink"
                         }`}
                       >

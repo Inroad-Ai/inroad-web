@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { ThemeControl } from "@/components/composed/ThemeControl";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
@@ -47,9 +46,6 @@ export function Nav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden md:block">
-            <ThemeControl compact showLabel />
-          </div>
           {signedIn ? (
             <Button href="/overview" size="sm">
               Open Inroad

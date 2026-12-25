@@ -36,7 +36,7 @@ function stageOf(t: Thread | undefined, dismissed: boolean): (typeof STAGES)[num
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-5">
-      <h2 className="font-serif text-xl text-ink">{title}</h2>
+      <h2 className="font-display text-xl text-ink">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   );

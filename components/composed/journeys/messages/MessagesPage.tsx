@@ -73,7 +73,7 @@ function MessagesBody() {
     <div>
       <FounderMessagesList contacts={founder} />
       {founder.length > 0 ? (
-        <h2 className="mb-3 font-serif text-xl text-ink">Other messages</h2>
+        <h2 className="mb-3 font-display text-xl text-ink">Other messages</h2>
       ) : null}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs

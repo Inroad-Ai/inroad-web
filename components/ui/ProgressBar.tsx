@@ -1,5 +1,5 @@
 const TONES = {
-  ink: "bg-ink",
+  ink: "bg-accent",
   amber: "bg-signal-amber",
   teal: "bg-signal-teal",
   success: "bg-success",

@@ -67,7 +67,7 @@ export function Group({
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-2xl text-ink">{title}</h2>
+          <h2 className="font-display text-2xl text-ink">{title}</h2>
           {sub ? <p className="mt-1 text-sm text-ink-muted">{sub}</p> : null}
         </div>
         {action}
@@ -175,7 +175,7 @@ function PeopleScreen({ goal }: { goal: Goal }) {
   return (
     <div className="grid gap-5">
       <div>
-        <h1 className="font-serif text-2xl text-ink">People</h1>
+        <h1 className="font-display text-2xl text-ink">People</h1>
         <p className="text-sm text-ink-muted">
           {count ? `${count} found so far, each with the page that names them.` : "Nobody yet."}
         </p>

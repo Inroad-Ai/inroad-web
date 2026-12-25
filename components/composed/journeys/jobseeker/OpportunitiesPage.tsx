@@ -123,7 +123,7 @@ export function OpportunitiesList() {
       ) : null}
 
       <section className="mt-8">
-        <h2 className="font-serif text-lg text-ink">Why others were left out</h2>
+        <h2 className="font-display text-lg text-ink">Why others were left out</h2>
         <ul className="mt-2 space-y-2 text-sm text-ink-muted">
           {(match.status === "ready" ? match.data.leftOut : []).map((o) => (
             <li key={`${o.name}-${o.why}`}>

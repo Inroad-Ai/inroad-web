@@ -55,7 +55,7 @@ export function NotificationItem({
     <li className="flex gap-4 border-t border-line py-5 first:border-0 first:pt-0">
       <span aria-hidden className="w-2 pt-3">
         {notification.unread ? (
-          <span className="block h-[7px] w-[7px] rounded-full bg-ink" />
+          <span className="block h-[7px] w-[7px] rounded-full bg-accent" />
         ) : null}
       </span>
       <CompanyLogo logoUrl={null} seed={notification.domain} size="sm" />

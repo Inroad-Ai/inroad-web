@@ -59,7 +59,7 @@ export function PlanCard({
       <ol className="mt-3 divide-y divide-line">
         {steps.map((s, i) => (
           <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ink text-2xs text-on-ink">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-2xs text-on-ink">
               {i + 1}
             </span>
             <span className="flex-1 text-ink">{s.label}</span>

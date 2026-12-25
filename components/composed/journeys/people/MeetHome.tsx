@@ -30,7 +30,7 @@ function Section({
     <section>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="font-serif text-xl text-ink">{title}</h2>
+          <h2 className="font-display text-xl text-ink">{title}</h2>
           {sub ? <p className="text-sm text-ink-muted">{sub}</p> : null}
         </div>
         {action}

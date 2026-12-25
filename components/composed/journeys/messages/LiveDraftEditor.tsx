@@ -332,7 +332,7 @@ export function LiveDraftEditor({
       </div>
       {actions ? null : (
         <aside className="space-y-4 rounded-md border border-line p-4">
-          <h2 className="font-serif text-lg text-ink">Before you send</h2>
+          <h2 className="font-display text-lg text-ink">Before you send</h2>
           <p className="text-sm text-ink-muted">
             {person.email
               ? `${describeEmailStatus(person.email.status).hint} Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
