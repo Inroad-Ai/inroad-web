@@ -113,7 +113,7 @@ function ItemDetail({ item }: { item: Item }) {
             <dt>{fact.label}</dt>
             <dd>
               {fact.value}
-              <small>{fact.source}</small>
+              {fact.source ? <small>{fact.source}</small> : null}
             </dd>
           </div>
         ))}

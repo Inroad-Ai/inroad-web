@@ -163,11 +163,17 @@
 @media (max-width: 720px) {
   .ledger .cph.n2,
   .ledger .cpr.n2 {
-    grid-template-columns: repeat(2, minmax(132px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ledger .cph.n4,
   .ledger .cpr.n4 {
-    grid-template-columns: repeat(4, minmax(132px, 1fr));
+    grid-template-columns: repeat(4, minmax(104px, 1fr));
+  }
+  .ledger .n4 > .win1 {
+    order: -1;
+  }
+  .ledger .cpr.n4 > b {
+    order: -2;
   }
   .ledger .cpr > b {
     grid-column: 1/-1;
@@ -183,6 +189,22 @@
   }
   .ledger .lt > .b.s {
     padding: 0 10px;
+  }
+  /* without the arrows the longest filter leaves room for the last button */
+  .ledger .lt > .b.s:not(.ic) > :last-child {
+    display: none;
+  }
+  .ledger .vbr > div:nth-child(2) {
+    flex: 1 1 calc(100% - 80px);
+  }
+  .ledger .vbr > .b {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+@media (max-width: 374px) {
+  .ledger .lt > .b.s {
+    padding: 0 6px;
   }
 }
 
@@ -401,4 +423,90 @@
   max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A planned delete, said once above Home. */
+.ledger .dln {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: var(--grey-16);
+}
+/* What a question is about. A long address ends in dots. */
+.ledger .ctxt > span {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ledger .cxl {
+  padding: 8px 10px;
+}
+.ledger .cxl > label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.ledger .cxl > div {
+  display: flex;
+  gap: 8px;
+}
+.ledger .cxl input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.ledger .cxl input[aria-invalid="true"] {
+  border-color: var(--red-10);
+}
+.ledger .cxl small {
+  display: block;
+  margin-top: 6px;
+  color: var(--mute);
+}
+.ledger .cxl small.er {
+  color: var(--red-10);
+}
+/* The box to change a message stands at the foot of this page, so the note goes to the top. */
+.ledger:has(.pfs) .tst {
+  top: 16px;
+  bottom: auto;
+}
+/* On the phone it covers the name of the page, and leaves the buttons next to it free. */
+@media (max-width: 720px) {
+  .ledger:has(.pfs) .tst {
+    top: 8px;
+    left: 12px;
+    max-width: 222px;
+    transform: none;
+  }
+}
+.ledger .hqs {
+  display: block;
+  margin-top: 4px;
+  color: var(--mute);
+}
+.ledger .lkf {
+  display: grid;
+  gap: 6px;
+}
+.ledger .lkf label {
+  font-weight: 600;
+}
+.ledger .lkf input {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.ledger .lkf small.er {
+  margin: 0;
+}
+.ledger .lkf .rw {
+  margin-top: 4px;
 }

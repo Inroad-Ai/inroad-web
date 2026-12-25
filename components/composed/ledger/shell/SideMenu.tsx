@@ -7,6 +7,7 @@ import { isNewAccount } from "@/lib/ledger/account";
 import { liveRuns } from "@/lib/ledger/live-run";
 import { PIPELINE_MENU, SHARED_MENU } from "@/lib/ledger/menu";
 import { changesStore, unreadChanges } from "@/lib/ledger/own-changes";
+import { siteStore } from "@/lib/ledger/own-site";
 import { pageHref } from "@/lib/ledger/routes";
 import { sessionStore, toggleMenuSize } from "@/lib/ledger/session";
 import { openOverlay } from "@/lib/ledger/ui-store";
@@ -24,6 +25,7 @@ import { BoardBars } from "./BoardBars";
 import { MenuLink } from "./MenuLink";
 import { usePipeline } from "./PipelineContext";
 import { PipelineSwitch } from "./PipelineSwitch";
+import { useFirstDay } from "./use-first-day";
 import { useSaved } from "./use-saved";
 import { useWork } from "./use-work";
 
@@ -37,6 +39,9 @@ export function SideMenu() {
   const state = useSearchParams().get("state") ?? "";
   const small = session.menuSmall;
   const isNew = isNewAccount(work);
+  const { own } = useFirstDay();
+  const site = useStore(siteStore).address;
+  const team = pipeline !== "find" ? info.person : own ? site || info.person : info.thing;
   const { working } = useWorking();
   // The pictures of a first day show the example account without its numbers.
   const firstDay =
@@ -72,7 +77,7 @@ export function SideMenu() {
     <nav className={`nv ${small ? "nar" : ""}`} aria-label="Main">
       <div className="ws2">
         <Mark size={28} />
-        <b>{pipeline === "find" ? info.thing : saved ? info.person : <Bone width={110} />}</b>
+        <b>{saved ? team : <Bone width={110} />}</b>
         <IconButton
           icon="panel"
           size={16}

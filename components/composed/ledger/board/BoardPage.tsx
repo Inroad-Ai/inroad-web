@@ -7,6 +7,7 @@ import { pageHref } from "@/lib/ledger/routes";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { BOARD_COPY, boardLead } from "@/lib/ledger/work-board";
 import { waitingMessages } from "@/lib/ledger/work";
+import { boardNoteNow } from "@/lib/ledger/work-truth";
 
 import { Page } from "../shell/Page";
 import { usePipeline } from "../shell/PipelineContext";
@@ -59,7 +60,7 @@ export function BoardPage({ state }: LedgerPageProps) {
         </div>
         <div className="bdx">
           <Icon name="info" size={16} />
-          <span>{data.boardNote}</span>
+          <span>{boardNoteNow(pipeline, work, data.boardNote)}</span>
           <span className="gx" />
           {isNewAccount(work) ? null : (
             <Button small onClick={() => openPanel("lost")}>

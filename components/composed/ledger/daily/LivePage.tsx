@@ -16,6 +16,7 @@ import { usePipeline } from "../shell/PipelineContext";
 import { PageEmpty, PageFailed, PageLoading, usePageState } from "../states/PageStates";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
+import { Info } from "../ui/Info";
 import { Section } from "../ui/Section";
 
 import { LiveFound } from "./LiveFound";
@@ -114,7 +115,12 @@ export function LivePage({ state }: LedgerPageProps) {
               />
               <LiveOrders orders={run.orders} />
               <Section
-                title="Next run"
+                title={
+                  <>
+                    Next run
+                    <Info text={`${limitText(settings.dailyLimit)} ${awayText(settings)}`} />
+                  </>
+                }
                 side={
                   <Link className="lk" href={`${pageHref(pipeline, "set")}?part=1`}>
                     Change
@@ -122,8 +128,6 @@ export function LivePage({ state }: LedgerPageProps) {
                 }
               >
                 <p>{nextRun(settings)}</p>
-                <p className="fn">{limitText(settings.dailyLimit)}</p>
-                <p className="fn">{awayText(settings)}</p>
               </Section>
             </aside>
           </div>

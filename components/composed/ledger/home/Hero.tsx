@@ -15,6 +15,7 @@ import { AskMenu } from "../ui/AskMenu";
 import { Bone } from "../ui/Bone";
 import { Button } from "../ui/Button";
 import { Face } from "../ui/Face";
+import { WrongFactNote } from "../messages/WrongFactNote";
 import { Icon } from "../ui/Icon";
 
 import { LaterMenu } from "./LaterMenu";
@@ -70,7 +71,11 @@ function HeroStep({ step, loading }: { step: NextStep; loading: boolean }) {
           <p className="hq0">{step.who}</p>
         ) : (
           <>
-            {step.quote ? <blockquote>“{step.quote}”</blockquote> : null}
+            {step.quote ? (
+              <blockquote>
+                “{step.quote}”{step.from ? <small className="hqs">{step.from}</small> : null}
+              </blockquote>
+            ) : null}
             <p className="hw">
               <Face name={step.person} size={24} />
               <span>
@@ -104,6 +109,7 @@ function HeroStep({ step, loading }: { step: NextStep; loading: boolean }) {
               {step.preview.map((line) => (
                 <p key={line.text}>
                   {line.text} {line.proofId ? <i className="tg">{line.proofId}</i> : null}
+                  <WrongFactNote text={line.text} />
                 </p>
               ))}
             </div>

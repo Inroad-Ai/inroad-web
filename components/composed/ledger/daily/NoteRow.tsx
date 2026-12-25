@@ -13,7 +13,8 @@ import { useLedgerAction } from "../shell/use-ledger-action";
 import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
-import { IconButton } from "../ui/IconButton";
+
+import { NoteMenu } from "./NoteMenu";
 
 export function NoteRow({ note, first }: { note: Notification; first: boolean }) {
   const { pipeline, data } = usePipeline();
@@ -71,15 +72,13 @@ export function NoteRow({ note, first }: { note: Notification; first: boolean })
       <Button small look={first ? "primary" : "plain"} onClick={open}>
         {copies ? "Copy the text" : note.label}
       </Button>
-      <span className="nta">
-        <IconButton
-          icon={note.fresh ? "check" : "bell"}
-          size={16}
-          label={note.fresh ? "Mark as read" : "Mark as not read"}
-          onClick={() => setFresh(!note.fresh)}
-        />
-        <IconButton icon="x" size={16} label="Remove this" onClick={remove} />
-      </span>
+      <NoteMenu
+        id={note.id}
+        title={note.title}
+        fresh={note.fresh}
+        onFresh={setFresh}
+        onRemove={remove}
+      />
     </div>
   );
 }

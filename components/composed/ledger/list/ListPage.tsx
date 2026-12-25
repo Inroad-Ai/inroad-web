@@ -21,6 +21,7 @@ import { finishCheck } from "@/lib/ledger/work-new";
 import { CheckButton } from "../shell/CheckButton";
 import { Page } from "../shell/Page";
 import { usePipeline } from "../shell/PipelineContext";
+import { useRunText } from "../shell/use-run-text";
 import { useWork } from "../shell/use-work";
 import { usePageState } from "../states/PageStates";
 import type { LedgerPageProps } from "../states/page-props";
@@ -48,6 +49,7 @@ const SAMPLE_PICK = [4, 5, 10];
 export function ListPage({ state }: LedgerPageProps) {
   const { pipeline, info, data } = usePipeline();
   const { items } = useWork();
+  const runText = useRunText();
   const query = useSearchParams();
   const { view, retry, leave } = usePageState(state);
   const list = useStore(listViews.of(pipeline));
@@ -78,6 +80,8 @@ export function ListPage({ state }: LedgerPageProps) {
     downloadText(`${info.unit.replace(/ /g, "-")}.csv`, toCsv(columns, rows));
     showToast(`Saved ${rows.length} rows to your downloads`);
   };
+
+  const bar = chosen.length ? <PickedBar picked={chosen} onDone={() => setPicked([])} /> : null;
 
   return (
     <Page
@@ -142,7 +146,7 @@ export function ListPage({ state }: LedgerPageProps) {
                 </>
               }
             >
-              We look again tomorrow at 08:00 and put it here.
+              {runText("We look again tomorrow at 08:00.")}
             </Notice>
           ) : null}
           {loading ? (
@@ -157,19 +161,20 @@ export function ListPage({ state }: LedgerPageProps) {
           ) : rows.length ? (
             <>
               <ListTable columns={columns} rows={rows} picked={picked} onPick={setPicked} />
+              {bar}
               <ListFooter
                 pipeline={pipeline}
                 rows={rows}
                 total={items.length}
-                updated={data.verbs.updated}
+                updated={runText(data.verbs.updated)}
               />
             </>
           ) : (
-            <ListNothing word={word} onWord={setWord} />
+            <>
+              <ListNothing word={word} onWord={setWord} />
+              {bar}
+            </>
           )}
-          {chosen.length && !loading ? (
-            <PickedBar picked={chosen} onDone={() => setPicked([])} />
-          ) : null}
         </>
       )}
     </Page>

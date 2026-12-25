@@ -8,6 +8,7 @@ import type { Item, PageKey } from "@/lib/ledger/types";
 import { closeEverything } from "@/lib/ledger/ui-store";
 import { ANSWER, REMINDER, THANKS, writeFirst } from "@/lib/ledger/work-letters";
 import { letterState } from "@/lib/ledger/work-links";
+import { callTold } from "@/lib/ledger/work-settled";
 
 import { useOpenMessage } from "../home/use-open-message";
 import { usePipeline } from "../shell/PipelineContext";
@@ -82,7 +83,11 @@ export function useItemStep(item: Item): ItemStep {
     case "Call booked":
     case "Interview":
       return {
-        label: item.stage === "Interview" ? "Prepare the interview" : "Prepare the call",
+        label: callTold(work, item.name)
+          ? "See how it went"
+          : item.stage === "Interview"
+            ? "Prepare the interview"
+            : "Prepare the call",
         icon: "cal",
         run: () => go("prep", person === data.prep?.who ? "" : item.id),
       };

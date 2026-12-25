@@ -272,6 +272,12 @@
   color: var(--blue-63);
   font-size: 13px;
 }
+.ledger .tmk {
+  flex-basis: 100%;
+  width: 100%;
+  color: var(--mute);
+  font-size: 12px;
+}
 .ledger .tmm:hover {
   text-decoration: underline;
 }
@@ -884,4 +890,17 @@
 }
 .ledger .tb0 h1 .sk {
   margin: 5px 0;
+}
+.ledger .wfn {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--amber-8);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ledger .wfn svg {
+  flex: none;
+  margin-top: 2px;
 }

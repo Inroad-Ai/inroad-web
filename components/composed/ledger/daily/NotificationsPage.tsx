@@ -16,6 +16,7 @@ import { Section } from "../ui/Section";
 import { NextNotices } from "./NextNotices";
 import { NoteChoices } from "./NoteChoices";
 import { NoteRow } from "./NoteRow";
+import { NoteTabs } from "./NoteTabs";
 
 export function NotificationsPage({ state }: LedgerPageProps) {
   const { pipeline } = usePipeline();
@@ -46,20 +47,7 @@ export function NotificationsPage({ state }: LedgerPageProps) {
       actions={
         <>
           {face === "ready" && !nothing ? (
-            <span className="vws" role="tablist" aria-label="Which ones to show">
-              {["All", "Not read"].map((name, index) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="tab"
-                  aria-selected={onlyFresh === (index === 1)}
-                  onClick={() => setOnlyFresh(index === 1)}
-                >
-                  {name}
-                  {index === 1 && fresh ? <em>{fresh}</em> : null}
-                </button>
-              ))}
-            </span>
+            <NoteTabs onlyFresh={onlyFresh} fresh={fresh} onPick={setOnlyFresh} />
           ) : null}
           <Button icon="check" onClick={readAll} disabled={fresh === 0 || nothing}>
             Mark all as read
@@ -78,6 +66,9 @@ export function NotificationsPage({ state }: LedgerPageProps) {
                 <p>We tell you here when something on the right happens.</p>
               </Section>
             ) : null}
+            {nothing ? null : (
+              <NoteTabs className="ntp" onlyFresh={onlyFresh} fresh={fresh} onPick={setOnlyFresh} />
+            )}
             {!nothing && notes.length === 0 ? (
               <Section title="You read everything">
                 <p>New ones show up here by themselves.</p>

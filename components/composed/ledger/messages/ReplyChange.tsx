@@ -44,7 +44,7 @@ export function ReplyChange({ answer, onChange }: ReplyChangeProps) {
         <input
           type="text"
           aria-label="Say what to change"
-          placeholder={`Say what to change, for example: ${example}`}
+          placeholder="Or say what to change"
           value={text}
           onChange={(event) => setText(event.target.value)}
         />

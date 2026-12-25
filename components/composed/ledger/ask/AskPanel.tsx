@@ -12,6 +12,7 @@ import { closePanel, openOverlay } from "@/lib/ledger/ui-store";
 import { SidePanel } from "../overlays/SidePanel";
 import { usePipeline } from "../shell/PipelineContext";
 import { useAsk } from "../shell/use-ask";
+import { useFirstDay } from "../shell/use-first-day";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
@@ -20,6 +21,7 @@ import { useRunAction } from "./use-run-action";
 
 export function AskPanel() {
   const { pipeline } = usePipeline();
+  const { fresh } = useFirstDay();
   const page = usePathname().split("/").at(-1) ?? "home";
   const ask = useAsk();
   const run = useRunAction();
@@ -64,7 +66,7 @@ export function AskPanel() {
         </span>
       </div>
       <div className="cks cl1">
-        {pageQuestions(page).map((question) => (
+        {pageQuestions(page, fresh).map((question) => (
           <button type="button" className="ck" key={question} onClick={() => ask(question, title)}>
             <Icon name="chat" size={14} />
             {question}

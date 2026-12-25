@@ -4,6 +4,7 @@ import type { BoardCard } from "@/lib/ledger/types";
 import { useStore } from "@/lib/ledger/use-store";
 import { threadOfCard } from "@/lib/ledger/work-keep";
 import { NO_NOTES, callFor, prepStores, todosOf } from "@/lib/ledger/work-prep";
+import { callTold } from "@/lib/ledger/work-settled";
 import { MAIN } from "@/lib/ledger/work-threads";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -18,7 +19,7 @@ export function CardExtra({ card, columnId }: { card: BoardCard; columnId: strin
   const work = useWork();
   const saved = useStore(prepStores.of(pipeline));
 
-  if (CALLS.includes(columnId)) {
+  if (CALLS.includes(columnId) && !callTold(work, card.name)) {
     const item = work.items.find((entry) => entry.name === card.name);
     const call = item ? callFor(pipeline, work.items, item.id) : null;
     if (call) {

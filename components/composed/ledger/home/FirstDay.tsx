@@ -2,6 +2,7 @@
 
 import { isNewAccount } from "@/lib/ledger/account";
 import { DATA, INFO } from "@/lib/ledger/data";
+import { withName } from "@/lib/ledger/greeting";
 import { runs } from "@/lib/ledger/setup-run";
 import { doneTitle } from "@/lib/ledger/setup-view";
 import { openPanel } from "@/lib/ledger/ui-store";
@@ -26,9 +27,9 @@ export function FirstDay({ view }: { view: FirstView }) {
   const { pipeline, info } = usePipeline();
   const ask = useAsk();
   const title = {
-    first: `Your pipeline is ready, ${info.firstName}`,
-    run: `Welcome, ${info.firstName}`,
-    empty: `We are still looking, ${info.firstName}`,
+    first: withName("Your pipeline is ready", info.firstName),
+    run: withName("Welcome", info.firstName),
+    empty: withName("We are still looking", info.firstName),
   }[view];
   const isMap = pipeline === "map";
   const work = useWork();

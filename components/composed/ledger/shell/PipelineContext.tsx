@@ -34,8 +34,8 @@ export function PipelineProvider({
       pipeline,
       info: {
         ...INFO[pipeline],
-        person: name,
-        firstName: name.trim().split(" ")[0] || INFO[pipeline].firstName,
+        person: name.trim() || "You",
+        firstName: name.trim().split(" ")[0] ?? "",
       },
       data: dataFor(pipeline, { setupRows }),
       extras: extrasFor(pipeline, { setupRows }),

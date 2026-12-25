@@ -4,13 +4,14 @@ import { useRef, useState } from "react";
 
 import { usePathname } from "next/navigation";
 
-import { openOverlay, togglePopover } from "@/lib/ledger/ui-store";
+import { closePopover, openOverlay, togglePopover } from "@/lib/ledger/ui-store";
 
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 import { Popover } from "../ui/Popover";
 
+import { ContextLink } from "./ContextLink";
 import { usePipeline } from "./PipelineContext";
 import { useAsk } from "./use-ask";
 import { useWork } from "./use-work";
@@ -67,7 +68,7 @@ export function AskBar({ placeholder, className = "", onAsk }: AskBarProps) {
     >
       {context.map((entry) => (
         <span className="ctxt" key={entry}>
-          {entry}
+          <span>{entry}</span>
           <button
             type="button"
             aria-label={`Remove ${entry}`}
@@ -117,6 +118,12 @@ export function AskBar({ placeholder, className = "", onAsk }: AskBarProps) {
         <button type="button" onClick={() => file.current?.click()}>
           <Icon name="file" size={15} />A file from my computer
         </button>
+        <ContextLink
+          onAdd={(link) => {
+            if (!context.includes(link)) setContext([...context, link]);
+            closePopover();
+          }}
+        />
         <button type="button" onClick={() => openOverlay("voice")}>
           <Icon name="mic" size={15} />
           What I say

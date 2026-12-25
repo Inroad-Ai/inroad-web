@@ -1,5 +1,6 @@
 "use client";
 
+import { MAIL_APPS } from "@/lib/ledger/connections-data";
 import { openPanel } from "@/lib/ledger/ui-store";
 import type { SendStop } from "@/lib/ledger/work-send";
 import { sayTime } from "@/lib/ledger/work-write";
@@ -39,11 +40,26 @@ export function SendStopNote({ stop, to, thing, onSend }: SendStopNoteProps) {
       <Notice
         tone="am"
         icon="alert"
-        title={stop.connected ? "We may not send from your Gmail" : "Your Gmail is not connected"}
+        title={
+          stop.connected ? `We may not send from your ${stop.app}` : "Your email is not connected"
+        }
         actions={
-          <Button small look="primary" onClick={() => openPanel("app", "Gmail")}>
-            {stop.connected ? "Let us send" : "Connect Gmail"}
-          </Button>
+          stop.connected ? (
+            <Button small look="primary" onClick={() => openPanel("app", stop.app)}>
+              Let us send
+            </Button>
+          ) : (
+            MAIL_APPS.map(({ name }, index) => (
+              <Button
+                key={name}
+                small
+                look={index === 0 ? "primary" : "plain"}
+                onClick={() => openPanel("app", name)}
+              >
+                Connect {name}
+              </Button>
+            ))
+          )
         }
       >
         Nothing went to {to}. Your {thing} is safe here and goes when you press Send again.

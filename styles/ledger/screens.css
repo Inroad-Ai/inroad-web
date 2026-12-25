@@ -2780,6 +2780,10 @@
   background: var(--acct);
   color: var(--acc);
 }
+.ledger .ico.dsg .i {
+  width: 32px;
+  height: 32px;
+}
 .ledger .dl0 {
   font-size: 13px;
   color: var(--mute);
@@ -6449,7 +6453,8 @@
   .ledger .tb0 .gx {
     flex: 1;
   }
-  .ledger .tb0 > .b span:not(.mark) {
+  .ledger .tb0 > .b span:not(.mark),
+  .ledger .tb0 > span > .b:has(.i) span:not(.mark) {
     display: none;
   }
   .ledger .tb0 > .b {
@@ -6747,7 +6752,7 @@
   }
   .ledger .cph,
   .ledger .cpr {
-    grid-template-columns: repeat(3, minmax(132px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ledger .cph > span {
     display: none;
@@ -6761,7 +6766,21 @@
   }
   .ledger .cpr > p,
   .ledger .cph > button {
-    padding: 10px 12px;
+    padding: 10px 8px;
+    min-width: 0;
+    font-size: 13px;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .ledger .cph > button b {
+    font-size: 14px;
+    max-width: 100%;
+  }
+  .ledger .cph > button small {
+    max-width: 100%;
+  }
+  .ledger .cpr > p {
+    gap: 5px;
   }
   .ledger .cph .ch {
     position: static;

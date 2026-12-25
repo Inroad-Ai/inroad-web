@@ -85,11 +85,7 @@ export function LiveFound({ found, limit }: LiveFoundProps) {
                   </td>
                   <td>
                     {mine ? (
-                      <Button
-                        small
-                        look="quiet"
-                        onClick={() => openPanel("item", String(mine.index))}
-                      >
+                      <Button small onClick={() => openPanel("item", String(mine.index))}>
                         Open it
                       </Button>
                     ) : entry.fit && !entry.skippedBy ? (

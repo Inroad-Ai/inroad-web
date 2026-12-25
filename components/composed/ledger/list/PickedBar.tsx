@@ -29,8 +29,11 @@ export function PickedBar({ picked, onDone }: { picked: Item[]; onDone: () => vo
     (message) => message.status === "waiting" && picked.some((item) => item.name === message.about),
   );
   const fresh = picked.filter((item) => item.stage === "New");
-  const words = (amount: number) =>
-    amount === 1 ? `the ${info.draftWord}` : `the ${amount} ${info.draftWord}s`;
+  /** Says whose text it is when only one of the picked has one. */
+  const words = (names: string[]) => {
+    if (names.length !== 1) return `the ${names.length} ${info.draftWord}s`;
+    return `the ${info.draftWord}${count > 1 ? ` to ${names[0]}` : ""}`;
+  };
   const canCompare = count > 1 && count <= COMPARE_MOST;
   const compare = () =>
     router.push(`${pageHref(pipeline, "cmp")}?items=${picked.map((item) => item.index).join(",")}`);
@@ -41,7 +44,7 @@ export function PickedBar({ picked, onDone }: { picked: Item[]; onDone: () => vo
       <b>{count} picked</b>
       {isMap || !ready.length ? null : (
         <Button small look="primary" icon="mail" onClick={() => openMessage(ready[0]?.id ?? "")}>
-          {`Read ${words(ready.length)}`}
+          {`Read ${words(ready.map((message) => message.about))}`}
         </Button>
       )}
       {!isMap && !ready.length && fresh.length ? (
@@ -54,7 +57,7 @@ export function PickedBar({ picked, onDone }: { picked: Item[]; onDone: () => vo
             openMessage(ids[0] ?? "");
           }}
         >
-          {`Write ${words(fresh.length)}`}
+          {`Write ${words(fresh.map((item) => item.name))}`}
         </Button>
       ) : null}
       {canCompare ? (

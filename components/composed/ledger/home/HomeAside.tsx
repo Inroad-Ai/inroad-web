@@ -6,6 +6,7 @@ import { pageHref } from "@/lib/ledger/routes";
 import { weekNow } from "@/lib/ledger/work-truth";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useRunText } from "../shell/use-run-text";
 import { useWork } from "../shell/use-work";
 import { BoneRows } from "../ui/Bone";
 import { Icon } from "../ui/Icon";
@@ -18,6 +19,7 @@ export function HomeAside({ loading = false }: { loading?: boolean }) {
   const { working } = useWorking();
   const work = useWork();
   const router = useRouter();
+  const runText = useRunText();
   return (
     <aside>
       <Section title="This week">
@@ -52,7 +54,7 @@ export function HomeAside({ loading = false }: { loading?: boolean }) {
         {loading ? (
           <BoneRows rows={2} widths={[62]} />
         ) : working.length === 0 ? (
-          <p className="mu nyn">Nothing runs now. We look again tomorrow at 08:00.</p>
+          <p className="mu nyn">{runText("Nothing runs now. We look again tomorrow at 08:00.")}</p>
         ) : (
           <ul className="wn">
             {working.map((entry) => (

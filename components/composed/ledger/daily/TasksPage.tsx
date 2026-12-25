@@ -32,7 +32,7 @@ export function TasksPage({ state }: LedgerPageProps) {
   const today = mine.filter((task) => task.now && !task.done);
   const groups = groupTasks(plan.hideDone ? mine.filter((task) => !task.done) : mine);
   const dayOne = groups.find((group) => group.name === "Today");
-  const later = groups.filter((group) => group !== dayOne);
+  const later = groups.filter((group) => group !== dayOne).flatMap((group) => group.tasks);
   const face = view === "ready" && work.tasks.length === 0 ? "empty" : view;
 
   const headline = today.length
@@ -74,13 +74,8 @@ export function TasksPage({ state }: LedgerPageProps) {
               </Section>
             ) : null}
             {later.length ? (
-              <Section title="Later" side={dayOne ? null : hide} className="ltr">
-                {later.map((group) => (
-                  <div key={group.name}>
-                    {later.length > 1 ? <h3>{group.name}</h3> : null}
-                    <TaskList tasks={group.tasks} plan={plan} />
-                  </div>
-                ))}
+              <Section title="Later" side={dayOne ? null : hide} className="tlt">
+                <TaskList tasks={later} plan={plan} />
               </Section>
             ) : null}
             {groups.length === 0 ? (

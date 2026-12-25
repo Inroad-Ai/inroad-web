@@ -21,7 +21,12 @@ export function TellTeam() {
   return (
     <>
       <span ref={anchor}>
-        <Button icon="send" aria-haspopup="dialog" onClick={() => togglePopover("tell-team")}>
+        <Button
+          icon="send"
+          aria-label="Tell my team"
+          aria-haspopup="dialog"
+          onClick={() => togglePopover("tell-team")}
+        >
           Tell my team
         </Button>
       </span>

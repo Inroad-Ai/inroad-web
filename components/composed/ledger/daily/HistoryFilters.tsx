@@ -3,6 +3,7 @@
 import { KINDS, WHO } from "@/lib/ledger/history-list";
 import type { Kind, Who } from "@/lib/ledger/history-list";
 
+import { SettingMenu } from "../decide/SettingMenu";
 import { Icon } from "../ui/Icon";
 
 interface HistoryFiltersProps {
@@ -34,28 +35,22 @@ export function HistoryFilters(props: HistoryFiltersProps) {
           onChange={(event) => onSearch(event.target.value)}
         />
       </label>
-      <select
-        className="in phw"
-        aria-label="Who did it"
-        value={who}
-        onChange={(event) => onWho(WHO.find((name) => name === event.target.value) ?? "All")}
-      >
-        {WHO.map((name) => (
-          <option key={name} value={name}>
-            {WHO_NAMES[name]}
-          </option>
-        ))}
-      </select>
-      <select
-        className="in"
-        aria-label="What it is about"
+      <span className="phw">
+        <SettingMenu
+          id="history-who"
+          label="Who did it"
+          value={WHO_NAMES[who]}
+          options={WHO.map((name) => WHO_NAMES[name])}
+          onPick={(picked) => onWho(WHO.find((name) => WHO_NAMES[name] === picked) ?? "All")}
+        />
+      </span>
+      <SettingMenu
+        id="history-kind"
+        label="What it is about"
         value={kind}
-        onChange={(event) => onKind(KINDS.find((name) => name === event.target.value) ?? KINDS[0])}
-      >
-        {KINDS.map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
+        options={[...KINDS]}
+        onPick={(picked) => onKind(KINDS.find((name) => name === picked) ?? KINDS[0])}
+      />
     </div>
   );
 }

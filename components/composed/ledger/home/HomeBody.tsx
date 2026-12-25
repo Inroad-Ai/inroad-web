@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { isNewAccount } from "@/lib/ledger/account";
+import { withName } from "@/lib/ledger/greeting";
 import { pageHref } from "@/lib/ledger/routes";
 import { useStore } from "@/lib/ledger/use-store";
 import { approvalsFor } from "@/lib/ledger/work-approvals";
@@ -41,7 +42,7 @@ export function HomeBody({ loading = false }: { loading?: boolean }) {
     <>
       <div className="hh">
         <div>
-          <p className="big">Good morning, {info.firstName}</p>
+          <p className="big">{withName("Good morning", info.firstName)}</p>
           {loading ? (
             <p className="ld wk" role="status">
               <span className="sn" />

@@ -11,6 +11,11 @@
   display: inline;
   vertical-align: baseline;
 }
+/* The older dashboard styles give every icon 17px. Here an icon keeps its own size. */
+.ledger svg.i {
+  width: var(--icon, 16px);
+  height: var(--icon, 16px);
+}
 .ledger h1 {
   font-size: 2em;
   font-weight: 700;

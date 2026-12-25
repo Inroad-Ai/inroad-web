@@ -14,6 +14,7 @@ import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
 
 import { usePipeline } from "./PipelineContext";
+import { useRunText } from "./use-run-text";
 
 interface CheckPlan {
   steps: { name: string; found: string }[];
@@ -71,6 +72,7 @@ const STEP_TIME = 900;
 /** Looks for anything new, step by step, and links to what it found. */
 export function CheckButton({ onDone }: { onDone?: (pipeline: PipelineKey) => void }) {
   const { pipeline, data } = usePipeline();
+  const runText = useRunText();
   const router = useRouter();
   const anchor = useRef<HTMLButtonElement>(null);
   const open = useStore(uiStore).popover === "check";
@@ -112,7 +114,7 @@ export function CheckButton({ onDone }: { onDone?: (pipeline: PipelineKey) => vo
         <span>{data.verbs.check}</span>
       </button>
       <Popover id="check" anchor={anchor} align="end" className="wide" label={data.verbs.check}>
-        <small className="pmh">{data.verbs.updated}</small>
+        <small className="pmh">{runText(data.verbs.updated)}</small>
         <ul className="cks0" aria-live="polite">
           {plan.steps.map((entry, index) => (
             <li key={entry.name}>

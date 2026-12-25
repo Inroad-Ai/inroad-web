@@ -3,12 +3,10 @@
 import { useState } from "react";
 
 import { showToast } from "@/lib/ledger/ui-store";
-import { addPortfolio, approve } from "@/lib/ledger/work-approvals";
+import { addPortfolio, approve, looksLikeLink } from "@/lib/ledger/work-approvals";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { Button } from "../ui/Button";
-
-const LOOKS_LIKE_LINK = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i;
 
 export function PortfolioForm({ id, onDone }: { id: string; onDone: () => void }) {
   const { pipeline } = usePipeline();
@@ -16,9 +14,9 @@ export function PortfolioForm({ id, onDone }: { id: string; onDone: () => void }
   const [wrong, setWrong] = useState(false);
   const save = () => {
     const clean = link.trim();
-    if (!LOOKS_LIKE_LINK.test(clean)) return setWrong(true);
+    if (!looksLikeLink(clean)) return setWrong(true);
     onDone();
-    showToast("Your link goes with every note that asks for it", addPortfolio(pipeline, id, clean));
+    showToast("Your link goes with every note that asks for it", addPortfolio(pipeline, clean));
   };
   const skip = () => {
     onDone();

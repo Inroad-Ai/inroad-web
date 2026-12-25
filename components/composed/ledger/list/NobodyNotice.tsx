@@ -7,6 +7,7 @@ import { showToast } from "@/lib/ledger/ui-store";
 import { findPerson } from "@/lib/ledger/work-new";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useRunText } from "../shell/use-run-text";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
 
@@ -15,6 +16,7 @@ const LOOK_TIME = 1800;
 /** Says that nobody is named yet, and looks again in more places. */
 export function NobodyNotice({ item }: { item: Item }) {
   const { pipeline } = usePipeline();
+  const runText = useRunText();
   const [step, setStep] = useState<"start" | "looking" | "none">("start");
 
   useEffect(() => {
@@ -30,14 +32,14 @@ export function NobodyNotice({ item }: { item: Item }) {
   if (step === "none")
     return (
       <Notice tone="am" icon="user" title="Still nobody named in public">
-        We read their talks and press pages too. We look again tomorrow at 08:00.
+        {runText("We read their talks and press pages too. We look again tomorrow at 08:00.")}
       </Notice>
     );
   return (
     <Notice
       tone="am"
       icon="user"
-      title="Nobody to write to yet"
+      title={pipeline === "job" ? "No name in the post" : "Nobody to write to yet"}
       actions={
         <Button
           small
@@ -49,7 +51,9 @@ export function NobodyNotice({ item }: { item: Item }) {
         </Button>
       }
     >
-      {pipeline === "job" ? "The job post names nobody." : "Their team page has no names."}
+      {pipeline === "job"
+        ? "We copy the note and open their form."
+        : "Their team page has no names."}
     </Notice>
   );
 }

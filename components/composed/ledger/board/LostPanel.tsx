@@ -24,8 +24,9 @@ export function LostPanel() {
   const openMessage = useOpenMessage();
   const { rows, learnt } = LOST[pipeline];
   const nextFor = (name: string, next: string) => {
-    if (pipeline !== "map" || name !== "Dr Lin Wei") return next;
-    const reminder = work.messages.find((message) => message.id === `${REMINDER}dr-lin-wei`);
+    if (pipeline !== "map") return next;
+    const card = work.board.flatMap(({ cards }) => cards).find((entry) => entry.name === name);
+    const reminder = work.messages.find((message) => message.id === `${REMINDER}${card?.id}`);
     if (reminder?.status === "sent") return "Reminder sent today";
     return reminder?.status === "scheduled" ? `Reminder ${goesAt(reminder.sendAt)}` : next;
   };

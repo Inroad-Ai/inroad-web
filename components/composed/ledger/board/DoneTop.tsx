@@ -14,8 +14,8 @@ export function DoneTop() {
     <section className="win">
       <div className="wl">
         {pipeline === "map" ? (
-          <span className="ico xl">
-            <Icon name={info.icon} size={24} />
+          <span className="ico xl dsg">
+            <Icon name={info.icon} size={32} />
           </span>
         ) : (
           <ItemMark name={DONE_TITLE[pipeline]} size={56} />

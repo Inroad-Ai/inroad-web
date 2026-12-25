@@ -1,5 +1,6 @@
 import type { DraftLine } from "@/lib/ledger/types";
 
+import { WrongFactNote } from "./WrongFactNote";
 import type { ProofPick } from "./use-proof-pick";
 
 interface ProofSentenceProps {
@@ -17,6 +18,7 @@ export function ProofSentence({ line, proof, fresh }: ProofSentenceProps) {
       <p className={fresh ? "nw1" : undefined}>
         {line.text}
         {fresh ? <i className="tg gr">new</i> : null}
+        <WrongFactNote text={line.text} />
       </p>
     );
   }
@@ -33,6 +35,7 @@ export function ProofSentence({ line, proof, fresh }: ProofSentenceProps) {
       >
         {line.text} <i className="tg">{id}</i>
       </button>
+      <WrongFactNote text={line.text} />
     </p>
   );
 }

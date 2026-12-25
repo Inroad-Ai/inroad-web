@@ -20,7 +20,7 @@ import { Section } from "../ui/Section";
 import { Switch } from "./Switch";
 
 const BAR = 18;
-const LOOKS = /^Look for new /;
+const LOOKS = /^(Look for new |Compare \d+ price pages)/;
 
 export function TasksAside({ plan }: { plan: TaskPlan }) {
   const { pipeline } = usePipeline();

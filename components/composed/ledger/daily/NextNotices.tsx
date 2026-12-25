@@ -1,11 +1,12 @@
 "use client";
 
 import { NEXT_AUTO, NEXT_KINDS, noteChoices } from "@/lib/ledger/note-choices";
-import { settingsStores } from "@/lib/ledger/settings-store";
+import { nextRun, settingsStores } from "@/lib/ledger/settings-store";
 import { taskPlans } from "@/lib/ledger/task-plans";
 import { autoIsOn, switchAuto } from "@/lib/ledger/task-reminders";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
+import { nextIsOver } from "@/lib/ledger/work-settled";
 import { autosNow } from "@/lib/ledger/work-truth";
 
 import { useOpenMessage } from "../home/use-open-message";
@@ -15,6 +16,9 @@ import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
+/** The part of Settings with the work times. */
+const HOURS_PART = 1;
+
 export function NextNotices() {
   const { pipeline, extras } = usePipeline();
   const act = useLedgerAction();
@@ -23,7 +27,8 @@ export function NextNotices() {
   const settings = useStore(settingsStores.of(pipeline));
   const auto = NEXT_AUTO[pipeline] ?? "";
   const openMessage = useOpenMessage();
-  const reminder = autosNow(pipeline, useWork()).find((entry) => entry.title === auto);
+  const work = useWork();
+  const reminder = autosNow(pipeline, work).find((entry) => entry.title === auto);
   const planned = reminder?.planned;
 
   return (
@@ -32,7 +37,7 @@ export function NextNotices() {
       <section className="bxs ntl">
         {extras.next.map((next, index) => {
           const stops = next.action.kind === "say";
-          if (stops && !reminder) return null;
+          if ((stops && !reminder) || nextIsOver(work, next.title)) return null;
           const stopped = stops && !planned && !autoIsOn(auto, plan, settings);
           const kind = extras.next.length === 1 ? "fits" : (NEXT_KINDS[pipeline][index] ?? "rest");
           const quiet = !stops && !choices[kind];
@@ -52,7 +57,13 @@ export function NextNotices() {
                 <b>{next.title}</b>
                 <small>{detail}</small>
               </div>
-              <small className="tm0">{stops && planned ? planned.sendAt : next.when}</small>
+              <small className="tm0">
+                {stops && planned
+                  ? planned.sendAt
+                  : next.action.kind === "setting" && next.action.index === HOURS_PART
+                    ? nextRun(settings).replace(" at ", ", ")
+                    : next.when}
+              </small>
               <Button
                 small
                 onClick={() => {

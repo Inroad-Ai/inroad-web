@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 
+import { openQuestions } from "@/lib/ledger/first-stores";
+import { runs } from "@/lib/ledger/setup-run";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { homeStores, saveAnswer } from "@/lib/ledger/work-home";
 
 import { SayButton } from "../daily/SayButton";
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
@@ -17,12 +20,15 @@ const NEEDS_WORDS = /^(Add|Tell us|Name) /;
 type Question = { ask: string; why: string; choices: string[] };
 
 export function ThreeAnswers() {
-  const { extras } = usePipeline();
+  const { pipeline, extras } = usePipeline();
+  const run = useStore(runs.of(pipeline));
+  const { fresh } = useFirstDay();
+  const questions = fresh ? openQuestions(pipeline, run, extras.questions) : extras.questions;
   return (
     <>
-      <h2 className="h2 xh">Three answers would help most</h2>
+      <h2 className="h2 xh">{questions.length === 3 ? "Three" : "Two"} answers would help most</h2>
       <div className="x3">
-        {extras.questions.map((question) => (
+        {questions.map((question) => (
           <Answer key={question.ask} question={question} />
         ))}
       </div>

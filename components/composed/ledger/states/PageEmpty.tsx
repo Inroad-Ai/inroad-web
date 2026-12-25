@@ -8,6 +8,7 @@ import { openOverlay } from "@/lib/ledger/ui-store";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { useLedgerAction } from "../shell/use-ledger-action";
+import { useRunText } from "../shell/use-run-text";
 import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -39,6 +40,7 @@ export function PageEmpty({ page, onStart, children }: PageEmptyProps) {
   const { pipeline } = usePipeline();
   const fresh = isNewAccount(useWork());
   const act = useLedgerAction();
+  const runText = useRunText();
   const copy = { ...PAGE_COPY[page], ...(fresh ? FIRST_DAY_COPY[page] : {}) };
   const start = () => {
     if (onStart) onStart();
@@ -52,7 +54,7 @@ export function PageEmpty({ page, onStart, children }: PageEmptyProps) {
           <Icon name={copy.icon} size={30} />
         </div>
         <p className="big">{pick(copy.emptyTitle, pipeline)}</p>
-        <p className="ld">{copy.emptyText}</p>
+        <p className="ld">{runText(copy.emptyText)}</p>
         {children ?? (
           <div className="rw">
             <Button look="primary" onClick={start}>

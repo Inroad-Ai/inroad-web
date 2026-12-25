@@ -7,7 +7,7 @@ import { listHref } from "@/lib/ledger/own-links";
 import { reportTips } from "@/lib/ledger/reports-ideas";
 import type { ReportTip } from "@/lib/ledger/reports-ideas";
 import { reportStores } from "@/lib/ledger/reports-store";
-import { saveSetting } from "@/lib/ledger/settings-store";
+import { changeSettings } from "@/lib/ledger/settings-log";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -41,7 +41,7 @@ export function ReportIdeas() {
       act(idea.action);
       return;
     }
-    const undoSetting = saveSetting(
+    const undoSetting = changeSettings(
       pipeline,
       pipeline === "meet" ? { days: TUESDAY_ONLY, sendUntil: 11 } : { sendUntil: 9 },
     );

@@ -2,12 +2,16 @@
 
 import { useRef, useState } from "react";
 
+import { resumeStore } from "@/lib/ledger/own-resume";
 import { showToast } from "@/lib/ledger/ui-store";
+import { useStore } from "@/lib/ledger/use-store";
 import type { Message } from "@/lib/ledger/work";
+import { isApplication } from "@/lib/ledger/work-ids";
 import { receiverOf } from "@/lib/ledger/work-send";
 import { saveEdit, wishesOf } from "@/lib/ledger/work-write";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { Icon } from "../ui/Icon";
 
 import { MailActions } from "./MailActions";
@@ -42,7 +46,12 @@ export function MailDesk({ message, onSend }: MailDeskProps) {
   const send = (sendAt = "") => {
     if (mayGo(sendAt)) onSend(sendAt);
   };
-  const withResume = pipeline === "job";
+  const { fresh } = useFirstDay();
+  const resume = useStore(resumeStore);
+  const withResume =
+    pipeline === "job" &&
+    isApplication(message.id) &&
+    (!fresh || resume.lines.length > 0 || resume.file !== "");
 
   return (
     <div className="fg" ref={box}>

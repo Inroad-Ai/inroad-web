@@ -13,6 +13,7 @@ import { useWork } from "../shell/use-work";
 import { usePageState } from "../states/PageStates";
 import type { LedgerPageProps } from "../states/page-props";
 
+import { DeleteLine } from "./DeleteLine";
 import { FirstDay } from "./FirstDay";
 import type { FirstView } from "./FirstDay";
 import { HomeBody } from "./HomeBody";
@@ -44,6 +45,7 @@ export function HomePage({ state }: LedgerPageProps) {
   if (first) {
     return (
       <Page title="Home" icon="home" className="hb1" actions={<CheckButton onDone={finishCheck} />}>
+        <DeleteLine />
         <FirstDay key={first} view={first} />
       </Page>
     );
@@ -59,6 +61,7 @@ export function HomePage({ state }: LedgerPageProps) {
         </div>
       }
     >
+      <DeleteLine />
       {view === "fail" ? <HomeFailed onRetry={retry} /> : <HomeBody loading={view === "load"} />}
     </Page>
   );

@@ -47,11 +47,7 @@ export function NotFitPanel({ arg }: LayerProps) {
   return (
     <SidePanel
       title="Why is it not a fit?"
-      footer={
-        <Button look="quiet" onClick={() => drop("")}>
-          Skip without a reason
-        </Button>
-      }
+      footer={<Button onClick={() => drop("")}>Skip without a reason</Button>}
     >
       <p className="mu">
         {message ? `${message.about} leaves your list. ` : ""}Your reason stays in History, and you

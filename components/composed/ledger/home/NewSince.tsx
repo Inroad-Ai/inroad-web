@@ -6,6 +6,7 @@ import type { Item, PipelineKey } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useRunText } from "../shell/use-run-text";
 import { useWork } from "../shell/use-work";
 import { Chip } from "../ui/Chip";
 import { ItemMark } from "../ui/ItemMark";
@@ -26,6 +27,7 @@ const firstOnes = (pipeline: PipelineKey, items: Item[]) =>
 export function NewSince() {
   const { pipeline } = usePipeline();
   const work = useWork();
+  const runText = useRunText();
   const shipped = DATA[pipeline].items.length;
   const fresh = work.items.filter((item) => item.index >= shipped);
   const usual = SHOWN[pipeline].flatMap(
@@ -34,7 +36,7 @@ export function NewSince() {
   const all = isNewAccount(work) ? firstOnes(pipeline, work.items) : [...fresh, ...usual];
   const list = all.slice(0, 3);
   if (!list.length)
-    return <p className="mu nyn">Nothing new yet. We look again tomorrow at 08:00.</p>;
+    return <p className="mu nyn">{runText("Nothing new yet. We look again tomorrow at 08:00.")}</p>;
   return (
     <ul className="ny2 sm">
       {list.map((item) => (

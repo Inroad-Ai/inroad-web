@@ -1,5 +1,6 @@
 import { nobodyFound } from "@/lib/ledger/draft-plain";
 import { itemsWord } from "@/lib/ledger/list-facts";
+import { startedLately } from "@/lib/ledger/list-rows";
 import type { Item, PipelineKey } from "@/lib/ledger/types";
 
 const WEEK = 7;
@@ -17,7 +18,7 @@ const COUNTS: Record<PipelineKey, { words: string; test: (item: Item) => boolean
     { words: "you can help", test: (item) => item.fit === "You can help" },
   ],
   map: [
-    { words: "started in 2025", test: (item) => item.started === "2025" },
+    { words: "started in 2025 or later", test: startedLately },
     { words: "you watch", test: (item) => Boolean(item.watching) },
   ],
 };

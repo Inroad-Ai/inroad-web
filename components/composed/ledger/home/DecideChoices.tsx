@@ -1,7 +1,8 @@
 "use client";
 
 import { showToast } from "@/lib/ledger/ui-store";
-import { approve, pickPeople, watchPart } from "@/lib/ledger/work-approvals";
+import { pickPeople } from "@/lib/ledger/own-changes";
+import { approve, watchPart } from "@/lib/ledger/work-approvals";
 import { saveAnswer } from "@/lib/ledger/work-home";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -52,7 +53,7 @@ export function DecideChoices({ id, kind, onDone }: DecideChoicesProps) {
   const pick = (choice: Choice, index: number) => {
     onDone();
     if (kind === "sources") {
-      const undo = pickPeople(pipeline, id, "Stillwater Mind", choice.name);
+      const undo = pickPeople(choice.name);
       return showToast(`We use ${choice.name} from now on`, undo);
     }
     if (kind === "watch" && index === 0) {

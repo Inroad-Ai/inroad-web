@@ -11,6 +11,7 @@ import { moveTo, threadOfCard } from "@/lib/ledger/work-keep";
 import { ANSWER, REMINDER, THANKS } from "@/lib/ledger/work-letters";
 import { letterState } from "@/lib/ledger/work-links";
 import { MAIN_CALL, callFor } from "@/lib/ledger/work-prep";
+import { callTold } from "@/lib/ledger/work-settled";
 import { MAIN } from "@/lib/ledger/work-threads";
 
 import { useOpenMessage } from "../home/use-open-message";
@@ -76,7 +77,7 @@ export function useCardStep(card: BoardCard, columnId: string): CardStep | null 
     case "prep": {
       const call = callFor(pipeline, work.items, item?.id ?? "");
       return {
-        label: card.label,
+        label: callTold(work, card.name) ? "See how it went" : card.label,
         run: () => go("prep", !call || call.id === MAIN_CALL ? "" : call.id),
       };
     }
