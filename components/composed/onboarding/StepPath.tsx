@@ -5,10 +5,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { journeyAvailable } from "@/lib/features";
-import { starterIntent } from "@/lib/journeys/goals";
+import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { decidePath } from "@/lib/journeys/path-choice";
 import { useJourneyRecommendation } from "@/lib/journeys/recommend";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
@@ -91,7 +92,6 @@ export function StepPath({
     choice.kind === "recommended" || choice.kind === "keyword" ? choice.journey : "job_seeker";
   const main = JOURNEYS[suggested];
 
-  const label = choice.kind === "recommended" && suggested === "general" ? choice.label : "";
   const choose = (id: JourneyId) => {
     if (QUESTIONS[id] && (id !== "job_seeker" || askJobTitle)) {
       // What was already read fills the one question, so they type less.
@@ -104,9 +104,7 @@ export function StepPath({
       };
       setAnswer((current) => ({ ...known, ...current }));
       setPicked(id);
-    } else if (id === "general")
-      onChoose(id, starterIntent("general", goal, { kind: label ?? "" }));
-    else onChoose(id, {});
+    } else onChoose(id, {});
   };
 
   if (picked) {
@@ -116,7 +114,9 @@ export function StepPath({
     const where = text(answer, "where_text").trim();
     return (
       <div>
-        <h1 className="text-balance font-display text-title text-ink">{JOURNEYS[picked].name}</h1>
+        <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
+          {JOURNEYS[picked].name}
+        </h1>
         <p className="mt-2 text-sm text-ink-muted">One question, then you are in.</p>
         <div className="mt-6 grid max-w-xl gap-5">
           <Field label={question.label} hint={question.hint} htmlFor="path-answer">
@@ -154,7 +154,7 @@ export function StepPath({
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Button variant="ghost" disabled={busy} onClick={() => setPicked(null)}>
-            Pick another path
+            Pick another pipeline
           </Button>
           <Button
             loading={busy}
@@ -179,23 +179,25 @@ export function StepPath({
     );
   }
 
+  const unclear = choice.kind === "unclear";
+  const options = choice.kind === "options" ? choice.options : [];
   if (choice.kind === "unclear" || choice.kind === "options") {
-    const unclear = choice.kind === "unclear";
-    const listed = unclear
-      ? JOURNEY_ORDER.filter((id) => journeyAvailable(id)).map((id) => ({
-          journey: id,
-          label: JOURNEYS[id].name,
-          reason: JOURNEYS[id].blurb,
-        }))
-      : choice.options;
+    const listed =
+      unclear || options.length === 0
+        ? JOURNEY_ORDER.filter((id) => journeyAvailable(id)).map((id) => ({
+            journey: id,
+            label: JOURNEYS[id].name,
+            reason: JOURNEYS[id].blurb,
+          }))
+        : options;
     return (
       <div>
-        <h1 className="text-balance font-display text-title text-ink">
+        <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
           {unclear ? "Tell us a little more" : "Which of these fits you best?"}
         </h1>
         {unclear ? (
           <Notice tone="neutral" boxed className="mt-4">
-            {choice.reason ||
+            {(choice.kind === "unclear" && choice.reason) ||
               "We could not tell what you want yet. Add what you do and what you want from the next few months."}
           </Notice>
         ) : (
@@ -216,7 +218,7 @@ export function StepPath({
                 type="button"
                 disabled={busy}
                 onClick={() => choose(option.journey)}
-                className="h-full w-full rounded-md border border-line bg-surface p-4 text-left hover:bg-surface-raised disabled:opacity-60"
+                className="h-full w-full rounded-card border border-line bg-surface p-4 text-left hover:border-accent-line disabled:opacity-60"
               >
                 <span className="block text-sm font-sans-semibold text-ink">{option.label}</span>
                 <span className="mt-1 block text-xs text-ink-muted">{option.reason}</span>
@@ -235,13 +237,14 @@ export function StepPath({
 
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
-        We think this is the right path for you
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
+        We think this pipeline fits you
       </h1>
-      <section className="mt-8 rounded-md border border-line-strong bg-surface p-6">
-        <h2 className="font-display text-xl text-ink">
-          {label ? `This looks like: ${label}` : main.name}
-        </h2>
+      <section className="mt-8 rounded-card border-2 border-accent bg-accent-subtle/40 p-6">
+        <span className="grid h-10 w-10 place-items-center rounded-sm bg-accent-subtle text-accent">
+          <Ic n={JOURNEY_CONFIG[suggested].icon} />
+        </span>
+        <h2 className="mt-3 text-xl font-sans-semibold text-ink">{main.name}</h2>
         <p className="mt-2 text-sm text-ink-muted">{main.blurb}</p>
         {choice.kind === "recommended" ? (
           <p className="mt-2 text-sm text-ink">{choice.reason}</p>
@@ -256,7 +259,7 @@ export function StepPath({
           {main.contains}
         </p>
         <Button className="mt-5" size="lg" loading={busy} onClick={() => choose(suggested)}>
-          Start with {label || main.name}
+          Start with {main.name}
         </Button>
       </section>
       <h2 className="mt-10 text-sm font-sans-semibold text-ink">Or pick a different one</h2>
@@ -267,9 +270,14 @@ export function StepPath({
               type="button"
               disabled={busy}
               onClick={() => choose(id)}
-              className="h-full w-full rounded-md border border-line bg-surface p-4 text-left hover:bg-surface-raised disabled:opacity-60"
+              className="h-full w-full rounded-card border border-line bg-surface p-4 text-left hover:border-accent-line disabled:opacity-60"
             >
-              <span className="block text-sm font-sans-semibold text-ink">{JOURNEYS[id].name}</span>
+              <span className="text-accent">
+                <Ic n={JOURNEY_CONFIG[id].icon} size="s" />
+              </span>
+              <span className="mt-2 block text-sm font-sans-semibold text-ink">
+                {JOURNEYS[id].name}
+              </span>
               <span className="mt-1 block text-xs text-ink-muted">{JOURNEYS[id].blurb}</span>
             </button>
           </li>

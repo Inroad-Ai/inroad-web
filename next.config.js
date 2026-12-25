@@ -19,6 +19,7 @@ const nextConfig = {
       to("/contacts/requests", "/contacts"),
       to("/auth/magic", "/login"),
       to("/check-email", "/signup"),
+      to("/onboarding/connect", "/onboarding"),
     ];
   },
 };

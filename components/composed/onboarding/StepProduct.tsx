@@ -22,7 +22,7 @@ export function StepProduct({
 }: {
   answers: FirstProduct;
   errors: FirstProductErrors;
-  /** The website found in step 1. Often a personal page, so it is only offered. */
+  /** The website found earlier. Often a personal page, so it is only offered. */
   suggestedSite: string | null;
   error: string | null;
   onChange: (next: Partial<FirstProduct>) => void;
@@ -30,7 +30,7 @@ export function StepProduct({
   const named = answers.name.trim();
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
         {named ? `Tell us about ${named}` : "Tell us about your product"}
       </h1>
       <p className="mt-2 text-sm text-ink-muted">

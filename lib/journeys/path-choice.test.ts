@@ -99,6 +99,17 @@ describe("decidePath", () => {
     });
   });
 
+  it("gives no options when the conversation ends on a path that is not offered", () => {
+    const choice = decidePath({
+      intake: ending({ journey: "general", options: [] }),
+      recommendation: { status: "unclear", reason: "" },
+      keyword: "explore",
+      available: (id) => id !== "general",
+      preferred: null,
+    });
+    expect(choice).toEqual({ kind: "options", options: [] });
+  });
+
   it("keeps the general path's own name", () => {
     const choice = decidePath({
       intake: ending({ journey: "general", label: "Freelance clients" }),

@@ -44,11 +44,13 @@ export function StepReading({
 
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">Reading your website</h1>
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
+        Reading your website
+      </h1>
       <p className="mt-2 text-sm text-ink-muted">
         Next you check what we found, then we start looking for customers.
       </p>
-      <div className="mt-8">
+      <div className="mt-8 rounded-card border border-line bg-surface p-5 shadow-sm">
         <LiveSteps title="Reading your site" steps={steps} working={!done && !failed} />
       </div>
     </div>

@@ -38,7 +38,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
-import { clearLandingPath, readLandingPath } from "@/lib/journeys/landing-path";
+import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
@@ -157,13 +157,15 @@ export function OnboardingFlow() {
         }
         setToken(access);
         setMe(user);
+        const typed = readLandingText();
         if (saved) {
-          setDraft(saved);
+          setDraft(typed && !saved.about.trim() ? { ...saved, about: typed } : saved);
           setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
           if (!initialStep.current && saved.step > 1)
             router.replace(`/onboarding?step=${saved.step}`);
         } else {
+          if (typed) setDraft({ ...EMPTY, about: typed });
           setLookup("nothing");
         }
         setReady(true);
@@ -239,7 +241,11 @@ export function OnboardingFlow() {
   }, []);
 
   const [landingPath, setLandingPath] = useState<JourneyId | null>(null);
-  useEffect(() => setLandingPath(readLandingPath()), []);
+  const [landingText, setLandingText] = useState("");
+  useEffect(() => {
+    setLandingPath(readLandingPath());
+    setLandingText(readLandingText());
+  }, []);
 
   const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
@@ -623,7 +629,7 @@ export function OnboardingFlow() {
             <p className="mt-3 text-sm text-ink-muted">
               Nothing to read yet.{" "}
               <button className="underline" onClick={() => go(2)}>
-                Go to step 2
+                Go back to your answers
               </button>
             </p>
           ) : null}
@@ -672,7 +678,7 @@ export function OnboardingFlow() {
 
   if (reading) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+      <OnboardingFrame step={5} total={FOUNDER_STEPS} stage="results">
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
       </OnboardingFrame>
     );
@@ -680,7 +686,7 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+      <OnboardingFrame step={5} total={FOUNDER_STEPS} stage="results">
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
@@ -696,7 +702,10 @@ export function OnboardingFlow() {
   }
 
   if (draft.journey === "founder") {
-    const answers = product ?? firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null);
+    const answers = product ?? {
+      ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
+      website: websiteFrom(landingText) ?? "",
+    };
     return (
       <OnboardingFrame
         step={5}

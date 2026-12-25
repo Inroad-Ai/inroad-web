@@ -167,7 +167,9 @@ export function StepFound({
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section>
-        <h1 className="max-w-xl text-balance font-display text-title text-ink">{heading}</h1>
+        <h1 className="max-w-xl text-balance text-3xl font-sans-bold tracking-tight text-ink">
+          {heading}
+        </h1>
 
         <div className="mt-6 grid max-w-xl gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="first-name">
@@ -209,7 +211,7 @@ export function StepFound({
                 </div>
               </form>
             ) : null}
-            <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-surface">
+            <ul className="mt-6 divide-y divide-line rounded-card border border-line bg-surface shadow-sm">
               {keys.map((key) => {
                 const row = byKey.get(key);
                 const isEditing = editing === key;
@@ -279,7 +281,7 @@ export function StepFound({
         ) : null}
       </section>
 
-      <aside className="grid content-start gap-7">
+      <aside className="grid content-start gap-7 rounded-card bg-surface-raised p-5">
         <div>
           <h2 className="text-sm font-sans-semibold text-ink">Where this came from</h2>
           <p className="mt-2 text-sm text-ink-muted">
