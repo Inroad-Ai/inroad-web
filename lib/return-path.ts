@@ -8,10 +8,8 @@ const ORIGIN = "https://inroad.invalid";
 /** Why the visitor is being asked to sign in, by the page they were heading to. */
 const REASONS: readonly (readonly [string, string])[] = [
   ["/contacts", "Sign in to see your people."],
-  ["/people", "Sign in to see your people."],
   ["/companies", "Sign in to see your companies."],
   ["/messages", "Sign in to see your messages."],
-  ["/opportunities", "Sign in to see your opportunities."],
 ];
 
 /**

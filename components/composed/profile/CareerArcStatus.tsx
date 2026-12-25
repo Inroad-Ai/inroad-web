@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { PROFILE_HREF } from "@/components/composed/dashboard/nav/nav.constants";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import type { CareerArcDocument } from "@/lib/api-client/client";
@@ -25,7 +24,7 @@ export function CareerArcStatus({
         </p>
         <p className="mt-1 text-xs text-ink-muted">
           Upload, edit or replace it in your{" "}
-          <Link href={`${PROFILE_HREF}#profile-career-arc`} className="text-signal-teal">
+          <Link href="/profile#profile-career-arc" className="text-signal-teal">
             profile
           </Link>
           .

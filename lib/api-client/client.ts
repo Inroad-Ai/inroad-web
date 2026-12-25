@@ -1205,65 +1205,6 @@ export async function resetLearning(accessToken: string): Promise<Learning> {
 
 // --- notifications ---
 
-// --- discover query cards ---
-
-export type DiscoverQuery = components["schemas"]["DiscoverQueryOut"];
-export type DiscoverResultItem = components["schemas"]["DiscoverResultItem"];
-export type DiscoverQueryResults = components["schemas"]["DiscoverQueryResultsOut"];
-
-const DISCOVER_UNREACHABLE = "Could not reach the discover service.";
-
-export async function fetchDiscoverQueries(
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<DiscoverQuery[]> {
-  const result = await client.GET("/api/discover/queries", {
-    headers: authHeaders(accessToken),
-    signal,
-  });
-
-  return unwrap(result, DISCOVER_UNREACHABLE);
-}
-
-export type DiscoverChip = components["schemas"]["ChipOut"];
-export type DiscoverChips = components["schemas"]["ChipsOut"];
-
-/** Chips built from the signed-in user's profile. */
-export async function fetchDiscoverChips(
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<DiscoverChips> {
-  const result = await client.GET("/api/discover/chips", {
-    headers: authHeaders(accessToken),
-    signal,
-  });
-
-  return unwrap(result, DISCOVER_UNREACHABLE);
-}
-export async function fetchDiscoverQueryResults(
-  slug: string,
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<DiscoverQueryResults> {
-  const result = await client.POST("/api/discover/query-results", {
-    body: { slug, refresh: false },
-    headers: authHeaders(accessToken),
-    signal,
-  });
-
-  if (result.response.status === 404) {
-    throw new ApiError("This query doesn't exist.", 404, "query_not_found");
-  }
-  if (result.response.status === 503) {
-    throw new ApiError(
-      "Discover is temporarily unavailable. Try again in a minute.",
-      503,
-      "discover_unavailable",
-    );
-  }
-  return unwrap(result, DISCOVER_UNREACHABLE);
-}
-
 const NOTIFICATIONS_UNREACHABLE = "Could not reach the notifications service.";
 
 /** Newest first; pass `nextCursor` back for the next, older page. */

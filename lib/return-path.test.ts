@@ -30,7 +30,7 @@ describe("safeReturnPath", () => {
 describe("signInReason", () => {
   it("names the people pages", () => {
     expect(signInReason("/contacts")).toBe("Sign in to see your people.");
-    expect(signInReason("/people/abc")).toBe("Sign in to see your people.");
+    expect(signInReason("/contacts/abc")).toBe("Sign in to see your people.");
   });
 
   it("falls back to a plain sentence for other pages, and nothing without a page", () => {
