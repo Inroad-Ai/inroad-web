@@ -41,7 +41,7 @@ export function WordsPage({ state }: LedgerPageProps) {
           <div>
             <WordExample words={words} thing={thing} />
             <WordTaught words={words} />
-            <WordLearn words={words} />
+            <WordLearn words={words} thing={thing} />
           </div>
         </div>
       ) : null}

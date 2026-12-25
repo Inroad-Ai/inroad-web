@@ -10,12 +10,13 @@ import {
   secondsToSay,
 } from "@/lib/ledger/own-intro";
 import type { Intro } from "@/lib/ledger/own-intro";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { useState } from "react";
 
 import { useSpeak } from "../ask/use-speak";
-import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
@@ -29,7 +30,8 @@ import { OwnPage } from "./OwnPage";
 
 /** What to say when somebody asks: and what do you do? */
 export function IntroPage({ state }: LedgerPageProps) {
-  const { info } = usePipeline();
+  const { fresh } = useFirstDay();
+  const { name } = useStore(settingsStores.of("meet"));
   const intro = useStore(introStore);
   const { speaking, speak, stop } = useSpeak();
   const [practising, setPractising] = useState(false);
@@ -77,7 +79,7 @@ export function IntroPage({ state }: LedgerPageProps) {
             ))}
           </div>
           <section className="int" aria-label="Your words">
-            <Face name={info.person} size={52} />
+            <Face name={name} size={52} />
             <p>{text}</p>
             {practising ? (
               <IntroPractice seconds={seconds} onDone={() => setPractising(false)} />
@@ -118,9 +120,9 @@ export function IntroPage({ state }: LedgerPageProps) {
             </div>
             <IntroAsk intro={intro} changed={changed} onChange={set} />
           </div>
-          <IntroQuestions />
+          <IntroQuestions fresh={fresh} />
         </div>
-        <IntroSide intro={intro} />
+        <IntroSide fresh={fresh} intro={intro} />
       </div>
     </OwnPage>
   );

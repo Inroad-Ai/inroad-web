@@ -5,7 +5,9 @@ import type { FormEvent } from "react";
 
 import { INFO, STATES } from "@/lib/ledger/data";
 import { fileProblem, FILE_TYPES } from "@/lib/ledger/setup-checks";
+import { typedAnswers } from "@/lib/ledger/setup-typed";
 import { answersOf, questionsFor } from "@/lib/ledger/setup-questions";
+import { useStore } from "@/lib/ledger/use-store";
 
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
@@ -19,8 +21,14 @@ export function LiveQuestions({ live }: { live: Live }) {
   const { noSite, blocked } = STATES[pipeline];
   const ask = questionsFor(pipeline, run);
   const picker = useRef<HTMLInputElement>(null);
-  const [first, setFirst] = useState(ask.firstValue);
-  const [second, setSecond] = useState(ask.secondValue);
+  const saved = useStore(typedAnswers.of(pipeline));
+  const mine = saved.text === run.text && run.text !== "";
+  const first = mine ? saved.first : ask.firstValue;
+  const second = mine ? saved.second : ask.secondValue;
+  const write = (part: { first?: string; second?: string }) =>
+    typedAnswers.of(pipeline).set({ text: run.text, first, second, ...part });
+  /** What the request already says is not asked again. */
+  const asksSecond = ask.secondValue === "";
   const [tried, setTried] = useState(false);
   const [trying, setTrying] = useState(false);
   const [note, setNote] = useState("");
@@ -70,7 +78,7 @@ export function LiveQuestions({ live }: { live: Live }) {
           aria-describedby="setup-first-hint"
           aria-invalid={tried && !first.trim()}
           value={first}
-          onChange={(event) => setFirst(event.target.value)}
+          onChange={(event) => write({ first: event.target.value })}
         />
         <small className="hp" id="setup-first-hint">
           {tried && !first.trim()
@@ -79,38 +87,42 @@ export function LiveQuestions({ live }: { live: Live }) {
               ? "From what you typed"
               : "A few words are enough"}
         </small>
-        <label htmlFor="setup-second">{ask.second}</label>
-        <input
-          id="setup-second"
-          className={`in ${tried && !second.trim() ? "er" : ""}`}
-          aria-describedby="setup-second-hint"
-          aria-invalid={tried && !second.trim()}
-          placeholder={ask.hint}
-          value={second}
-          onChange={(event) => setSecond(event.target.value)}
-        />
-        {tried && !second.trim() ? (
-          <small className="hp" id="setup-second-hint" role="alert">
-            {ask.choices.length ? "Pick one below or write your own" : "Write a few words here"}
-          </small>
+        {asksSecond ? (
+          <>
+            <label htmlFor="setup-second">{ask.second}</label>
+            <input
+              id="setup-second"
+              className={`in ${tried && !second.trim() ? "er" : ""}`}
+              aria-describedby="setup-second-hint"
+              aria-invalid={tried && !second.trim()}
+              placeholder={ask.hint}
+              value={second}
+              onChange={(event) => write({ second: event.target.value })}
+            />
+            {tried && !second.trim() ? (
+              <small className="hp" id="setup-second-hint" role="alert">
+                {ask.choices.length ? "Pick one below or write your own" : "Write a few words here"}
+              </small>
+            ) : null}
+            <div className="cks">
+              {ask.choices.map((choice) => {
+                const on = second === choice;
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    className={`ck ${on ? "on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => write({ second: on ? "" : choice })}
+                  >
+                    <Icon name={on ? "check" : "plus"} size={14} />
+                    {choice}
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : null}
-        <div className="cks">
-          {ask.choices.map((choice) => {
-            const on = second === choice;
-            return (
-              <button
-                key={choice}
-                type="button"
-                className={`ck ${on ? "on" : ""}`}
-                aria-pressed={on}
-                onClick={() => setSecond(on ? "" : choice)}
-              >
-                <Icon name={on ? "check" : "plus"} size={14} />
-                {choice}
-              </button>
-            );
-          })}
-        </div>
         <div className="rw">
           <Button type="submit" look="primary">
             {INFO[pipeline].go}

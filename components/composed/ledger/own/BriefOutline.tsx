@@ -1,3 +1,4 @@
+import { alsoFound } from "@/lib/ledger/own-brief";
 import type { Brief } from "@/lib/ledger/own-brief";
 
 import { Icon } from "../ui/Icon";
@@ -23,7 +24,7 @@ export function BriefOutline({ brief, onWrite }: BriefOutlineProps) {
     { id: "say", name: "What people say", has: Boolean(brief.quote) },
     { id: "risk", name: "What could go wrong", has: Boolean(brief.risk) },
     { id: "next", name: "What we do next", has: Boolean(brief.next) },
-    ...(brief.notes.length ? [{ id: "notes", name: "Also found", has: true }] : []),
+    ...(alsoFound(brief).length ? [{ id: "notes", name: "Also found", has: true }] : []),
   ];
   return (
     <aside>
@@ -32,16 +33,20 @@ export function BriefOutline({ brief, onWrite }: BriefOutlineProps) {
         {parts.map((part) => (
           <li key={part.id} className={part.has ? "ok" : "mi"}>
             <Icon name={part.has ? "check" : "plus"} size={14} />
-            <button
-              type="button"
-              data-tip={part.has ? "Go to this part" : "Not written yet"}
-              onClick={() => {
-                if (part.has || part.id === "risk") goTo(part.id);
-                else if (part.id === "next") onWrite("next");
-              }}
-            >
-              {part.name}
-            </button>
+            {part.has || part.id !== "say" ? (
+              <button
+                type="button"
+                data-tip={part.has ? "Go to this part" : "Not written yet"}
+                onClick={() => {
+                  if (part.has || part.id === "risk") goTo(part.id);
+                  else if (part.id === "next") onWrite("next");
+                }}
+              >
+                {part.name}
+              </button>
+            ) : (
+              <span>{part.name}: nothing yet</span>
+            )}
           </li>
         ))}
       </ol>

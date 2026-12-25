@@ -60,9 +60,9 @@ export function SetPeople() {
         <h2 className="big2">People</h2>
         <div className="str">
           <span className="f1">
-            <Face name={settings.name} size={30} />
+            <Face name={settings.name || "You"} size={30} />
             <span>
-              <b>{settings.name}</b>
+              <b>{settings.name || "No name yet"}</b>
               <small>You. Can do everything</small>
             </span>
           </span>

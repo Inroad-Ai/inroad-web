@@ -13,12 +13,14 @@ import {
   guessPipeline,
   isPaidWork,
   meantSite,
+  problemWith,
   twoWishes,
 } from "@/lib/ledger/setup-guess";
 import { hasRun, runs } from "@/lib/ledger/setup-run";
 import { goalSeed } from "@/lib/ledger/setup-seeds";
 import type { GoalDraft } from "@/lib/ledger/setup-seeds";
 import { knownSites, patchSetup, setupStore } from "@/lib/ledger/setup-store";
+import { startsAs, wordsFor } from "@/lib/ledger/setup-words";
 import { PIPELINE_KEYS } from "@/lib/ledger/types";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { openDialog } from "@/lib/ledger/ui-store";
@@ -43,16 +45,20 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
     state === "second" &&
     setup.text !== "" &&
     PIPELINE_KEYS.every((key) => runs.of(key).get().text !== setup.text.trim());
-  const seed = typedNew ? null : goalSeed(state, wanted);
+  /** The words that raised this question are shown, not the example ones. */
+  const real =
+    setup.text !== "" && state === problemWith(setup.text, setup.picked, knownSites(session.email));
+  const seed = typedNew || real ? null : goalSeed(state, wanted);
   const [touched, setTouched] = useState(false);
   const [issue, setIssue] = useState<Issue>(ISSUES.find((name) => name === state) ?? "");
   const [badFile, setBadFile] = useState({ name: "photo.png", size: "24 MB" });
-  /** True once a card was pressed on this visit. Typing something else may still correct a guess. */
-  const chose = useRef(false);
+  /** True once a pipeline was picked, here or before. Only a guess is corrected by typing. */
+  const chose = useRef(wanted !== null);
 
-  const draft: GoalDraft = touched || !seed ? setup : seed;
+  const kept = wanted && !touched ? wordsFor(setup, wanted) : setup;
+  const draft: GoalDraft = touched || !seed ? kept : seed;
   const guess = guessPipeline(draft.text);
-  const pipeline = draft.picked ?? guess ?? (draft.file ? "job" : wanted);
+  const pipeline = startsAs(draft, wanted);
   const change = (part: Partial<GoalDraft>) => {
     const { text, picked, file } = { ...draft, ...part };
     patchSetup({ text, picked, file, typedAt: Date.now() });
@@ -70,7 +76,7 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
 
   const submit = (next: GoalDraft = draft) => {
     const goal = change(next);
-    const target = goal.picked ?? guessPipeline(goal.text) ?? (goal.file ? "job" : wanted);
+    const target = startsAs(goal, wanted);
     const run = target ? runs.of(target).get() : null;
     if (target && run && hasRun(run)) {
       const same = run.text === goal.text.trim() && run.file === (goal.file?.name ?? "");
@@ -93,6 +99,9 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
 
   const pick = (key: PipelineKey) => {
     chose.current = true;
+    const address = new URL(window.location.href);
+    address.searchParams.set("pipeline", key);
+    window.history.replaceState(null, "", address);
     if (issue === "both") {
       const wishes = twoWishes(draft.text) ?? [];
       const mine = wishes.find((wish) => wish.pipeline === key);

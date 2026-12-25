@@ -6,6 +6,7 @@ import { changeWords } from "@/lib/ledger/words-store";
 import type { Words } from "@/lib/ledger/words-store";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { Section } from "../ui/Section";
 
 const ABOUT: Record<Tone, string> = {
@@ -17,9 +18,13 @@ const ABOUT: Record<Tone, string> = {
 
 export function WordTone({ words }: { words: Words }) {
   const { pipeline } = usePipeline();
-  const pasted = words.pasted
-    ? ` and ${words.pasted} ${words.pasted === 1 ? "email" : "emails"} you pasted.`
-    : ".";
+  const { fresh } = useFirstDay();
+  const emails = `${words.pasted} ${words.pasted === 1 ? "email" : "emails"} you pasted.`;
+  const learnt = fresh
+    ? words.pasted
+      ? `Like me: learnt from ${emails}`
+      : "Like me: we learn it from the messages you change."
+    : `${ABOUT["Like me"]}${words.pasted ? ` and ${emails}` : "."}`;
   return (
     <Section title="How it sounds">
       <div className="cks" role="group" aria-label="How it sounds">
@@ -35,10 +40,7 @@ export function WordTone({ words }: { words: Words }) {
           </button>
         ))}
       </div>
-      <p className="fn">
-        {ABOUT[words.tone]}
-        {words.tone === "Like me" ? pasted : ""}
-      </p>
+      <p className="fn">{words.tone === "Like me" ? learnt : ABOUT[words.tone]}</p>
     </Section>
   );
 }

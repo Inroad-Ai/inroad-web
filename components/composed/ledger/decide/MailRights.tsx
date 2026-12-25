@@ -1,7 +1,6 @@
 "use client";
 
-import { APPS } from "@/lib/ledger/connections-data";
-import { connectionStores } from "@/lib/ledger/connections-store";
+import { connectionStores, mailApp } from "@/lib/ledger/connections-store";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -12,15 +11,15 @@ import { Section } from "../ui/Section";
 
 export function MailRights() {
   const { pipeline } = usePipeline();
-  const link = useStore(connectionStores.of(pipeline)).links.Gmail;
-  const app = APPS.find((entry) => entry.name === "Gmail");
-  if (!app) return null;
+  const connections = useStore(connectionStores.of(pipeline));
+  const app = mailApp(connections);
+  const link = connections.links[app.name];
   const lines = [
     ...app.uses.map((use) => ({ text: use.label, on: !link || link.allowed.includes(use.id) })),
     ...app.never.map((text) => ({ text, on: false })),
   ];
   return (
-    <Section title={link ? "What Gmail lets us do" : "What Gmail would let us do"}>
+    <Section title={link ? `What ${app.name} lets us do` : `What ${app.name} would let us do`}>
       <ul className="wnt">
         {lines.map((line) => (
           <li key={line.text} className={line.on ? undefined : "no"}>
@@ -31,8 +30,8 @@ export function MailRights() {
       </ul>
       {link ? null : (
         <div className="rw">
-          <Button small onClick={() => openPanel("app", "Gmail")}>
-            Connect Gmail
+          <Button small onClick={() => openPanel("app", app.name)}>
+            Connect {app.name}
           </Button>
         </div>
       )}

@@ -10,6 +10,7 @@ import { pageHref, setupHref } from "@/lib/ledger/routes";
 import type { SetupStep } from "@/lib/ledger/routes";
 import { startPipeline } from "@/lib/ledger/session";
 import { finishLater } from "@/lib/ledger/setup-finish";
+import { asksOwn } from "@/lib/ledger/setup-own-facts";
 import { isRunning, runs } from "@/lib/ledger/setup-run";
 import { nameFromSignUp } from "@/lib/ledger/setup-sign";
 import type { PipelineKey } from "@/lib/ledger/types";
@@ -35,8 +36,9 @@ export function useSetupNav(pipeline: PipelineKey) {
     [router, pipeline],
   );
   const goHome = useCallback(() => {
-    const running = isRunning(runs.of(pipeline).get(), Date.now());
-    nameFromSignUp();
+    const run = runs.of(pipeline).get();
+    const running = isRunning(run, Date.now());
+    nameFromSignUp(asksOwn(pipeline, run));
     startPipeline(pipeline, true);
     startFirstDay(pipeline);
     finishLater(pipeline);

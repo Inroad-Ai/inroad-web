@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { APPS as LINKS } from "@/lib/ledger/connections-data";
+import { MAIL_APPS } from "@/lib/ledger/connections-data";
+import type { AppInfo } from "@/lib/ledger/connections-data";
 import { connect, connectionStores, stateOf } from "@/lib/ledger/connections-store";
 import { copyText } from "@/lib/ledger/own-files";
 import { deliver, saveOpenLetter } from "@/lib/ledger/setup-deliver";
@@ -27,30 +28,28 @@ const PROMISES = [
   "We read replies to messages you sent from here, nothing else",
   "You can disconnect at any time",
 ];
-const APPS = ["Gmail", "Outlook"] as const;
 const WAIT = 1200;
 
-/** The pipeline may have lost its Gmail before. Then this brings it back. */
-function link(pipeline: PipelineKey, name: string): void {
-  const app = LINKS.find((entry) => entry.name === name);
-  if (app && stateOf(connectionStores.of(pipeline).get(), app) !== "on")
+/** The pipeline may have lost its mailbox before, or have another one. Then this one takes its place. */
+function link(pipeline: PipelineKey, app: AppInfo): void {
+  if (stateOf(connectionStores.of(pipeline).get(), app) !== "on")
     connect(
       pipeline,
       app,
       app.uses.map((use) => use.id),
       Date.now(),
     );
-  else note(pipeline, `You connected ${name}`, "We send from your own address");
+  else note(pipeline, `You connected ${app.name}`, "We send from your own address");
 }
 
 /** Connects an email address, then sends the message that was waiting for it. */
 export function ConnectPanel({ arg: sendAt = "" }: LayerProps) {
   const { pipeline, settle } = useSetupScreen();
-  const [app, setApp] = useState<(typeof APPS)[number] | null>(null);
+  const [app, setApp] = useState<AppInfo | null>(null);
   useEffect(() => {
     if (!app) return;
     const timer = window.setTimeout(() => {
-      patchSetup({ mail: app });
+      patchSetup({ mail: app.name });
       link(pipeline, app);
       markSeen(pipeline, "Connect your email");
       closePanel();
@@ -88,16 +87,16 @@ export function ConnectPanel({ arg: sendAt = "" }: LayerProps) {
         ))}
       </ul>
       <div className="cnb">
-        {APPS.map((name, index) => (
+        {MAIL_APPS.map((entry, index) => (
           <Button
-            key={name}
+            key={entry.name}
             look={index === 0 ? "primary" : "plain"}
             wide
             icon="mail"
             disabled={app !== null}
-            onClick={() => setApp(name)}
+            onClick={() => setApp(entry)}
           >
-            {app === name ? `Connecting ${name}` : `Connect ${name}`}
+            {app === entry ? `Connecting ${entry.name}` : `Connect ${entry.name}`}
           </Button>
         ))}
       </div>

@@ -2,8 +2,9 @@
 
 import { useCallback, useState } from "react";
 
-import { LEVELS, readRule } from "@/lib/ledger/rules-preview";
+import { LEVELS } from "@/lib/ledger/rules-preview";
 import type { Rules } from "@/lib/ledger/rules-preview";
+import { answerFor, readRules } from "@/lib/ledger/rules-say";
 import { setDraft } from "@/lib/ledger/rules-store";
 import type { PipelineKey } from "@/lib/ledger/types";
 
@@ -19,7 +20,15 @@ const EXAMPLE: Record<PipelineKey, string> = {
   map: "ignore news",
 };
 
-/** A rule in the person's own words. It moves a slider, or adds something to leave out. */
+/** Short enough for a phone. */
+const SHORT: Record<PipelineKey, string> = {
+  find: "Hotels are not worth it",
+  job: "Small teams matter most",
+  meet: "Skip course sellers",
+  map: "Ignore news",
+};
+
+/** Rules in the person's own words. Each part moves a slider, or adds something to leave out. */
 export function RuleSay({ rules }: { rules: Rules }) {
   const { pipeline, data } = usePipeline();
   const [text, setText] = useState("");
@@ -28,27 +37,28 @@ export function RuleSay({ rules }: { rules: Rules }) {
   const send = (event: React.FormEvent) => {
     event.preventDefault();
     if (!text.trim()) return;
-    const said = readRule(pipeline, text, rules.values);
-    if (said.kind === "none") {
-      setAnswer(
-        "We could not turn that into a rule. Name one of the rules above, or say what to skip.",
-      );
-      return;
+    const names = data.rules.sliders.map((slider) => slider.name);
+    const said = readRules(pipeline, text, rules.values, names);
+    setAnswer(answerFor(said, LEVELS, rules.never, EXAMPLE[pipeline]));
+    if (!said.steps.length) return;
+    const values = [...rules.values];
+    const known = new Set(rules.never.map((entry) => entry.toLowerCase()));
+    const never = [...rules.never];
+    const letIn = new Set(rules.letIn);
+    for (const step of said.steps) {
+      if (step.kind === "slider") values[step.index] = step.value;
+      else if (step.kind === "in") letIn.add(step.text);
+      else if (!known.has(step.text.toLowerCase())) {
+        known.add(step.text.toLowerCase());
+        never.push(step.text);
+      }
     }
-    if (said.kind === "never") {
-      setDraft(pipeline, {
-        never: [...rules.never.filter((entry) => entry !== said.text), said.text],
-      });
-      setAnswer(`We now leave out: ${said.text}. Look at the list before you save.`);
-    } else {
-      setDraft(pipeline, {
-        values: rules.values.map((old, at) => (at === said.index ? said.value : old)),
-      });
-      const name = data.rules.sliders[said.index]?.name ?? "";
-      setAnswer(
-        `${name}: ${(LEVELS[said.value - 1] ?? "").toLowerCase()}. Look at the list before you save.`,
-      );
-    }
+    setDraft(pipeline, {
+      values,
+      never,
+      letIn: [...letIn],
+      keptOut: rules.keptOut.filter((name) => !letIn.has(name)),
+    });
     setText("");
   };
   return (
@@ -58,7 +68,7 @@ export function RuleSay({ rules }: { rules: Rules }) {
           type="text"
           aria-label="Say your rule"
           autoComplete="off"
-          placeholder={`For example: ${EXAMPLE[pipeline]}`}
+          placeholder={SHORT[pipeline]}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />

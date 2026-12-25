@@ -1,6 +1,7 @@
 "use client";
 
-import { saveSetting, settingsStores } from "@/lib/ledger/settings-store";
+import { changeSettings } from "@/lib/ledger/settings-log";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import type { Settings } from "@/lib/ledger/settings-store";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -12,7 +13,7 @@ export function useSettings() {
   const settings = useStore(settingsStores.of(pipeline));
   /** Saves at once. With words, a note offers to take it back. */
   const save = (change: Partial<Settings>, said = "") => {
-    const undo = saveSetting(pipeline, change);
+    const undo = changeSettings(pipeline, change);
     if (said) showToast(said, undo);
   };
   return { settings, save };

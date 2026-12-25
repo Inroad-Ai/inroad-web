@@ -7,6 +7,7 @@ import type { AppInfo } from "@/lib/ledger/connections-data";
 import { connect, connectionStores, disconnect, saveUses } from "@/lib/ledger/connections-store";
 import { closePanel, showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
+import { firstTimes } from "@/lib/ledger/work-reply-times";
 
 import { Switch } from "../daily/Switch";
 import type { LayerProps } from "../overlays/OverlayHost";
@@ -26,6 +27,7 @@ function AppPermissions({ app }: { app: AppInfo }) {
   const { pipeline } = usePipeline();
   const link = useStore(connectionStores.of(pipeline)).links[app.name];
   const [allowed, setAllowed] = useState(() => link?.allowed ?? app.uses.map((use) => use.id));
+  const times = link && app.name === "Google Calendar" ? firstTimes(pipeline) : "";
   const missing = app.uses.some((use) => use.needed && !allowed.includes(use.id));
   const same =
     link?.allowed.length === allowed.length && allowed.every((id) => link.allowed.includes(id));
@@ -85,6 +87,12 @@ function AppPermissions({ app }: { app: AppInfo }) {
           {link ? <small>Last checked {link.checked}</small> : null}
         </p>
       </div>
+      {times ? (
+        <>
+          <h3>Free times we can offer</h3>
+          <p>{times}</p>
+        </>
+      ) : null}
       <h3>{link ? "It lets us" : "You let us"}</h3>
       <ul className="tgl">
         {app.uses.map((use) => (

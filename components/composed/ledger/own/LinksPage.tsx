@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { placePeople, topicOf } from "@/lib/ledger/own-links-map";
 
+import { ExampleNote } from "../shell/ExampleNote";
 import { useWork } from "../shell/use-work";
 import type { LedgerPageProps } from "../states/page-props";
 
@@ -37,6 +38,9 @@ export function LinksPage({ state }: LedgerPageProps) {
       isEmpty={!person}
       actions={<AddPerson onAdded={setPicked} />}
     >
+      <ExampleNote title="These links are an example">
+        This preview does not look for real people yet, so nothing here is about you.
+      </ExampleNote>
       {person ? (
         <div className="lkg">
           {asList ? (

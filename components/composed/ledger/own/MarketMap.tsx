@@ -1,9 +1,12 @@
 "use client";
 
+import { Fragment } from "react";
+
 import { useRouter } from "next/navigation";
 
+import { startedLately } from "@/lib/ledger/list-rows";
 import { listHref } from "@/lib/ledger/own-links";
-import { layoutMarket, MARKET, sizeOf } from "@/lib/ledger/own-market";
+import { layoutMarket, sizeOf } from "@/lib/ledger/own-market";
 import type { MarketPart } from "@/lib/ledger/own-market";
 import { openPanel } from "@/lib/ledger/ui-store";
 
@@ -11,16 +14,17 @@ import { useWork } from "../shell/use-work";
 import { ItemMark } from "../ui/ItemMark";
 
 interface MarketMapProps {
+  parts: MarketPart[];
   by: number;
   picked: string;
   onPick: (name: string) => void;
 }
 
 /** A part with twice the number takes about twice the room. Small parts keep room for their names. */
-export function MarketMap({ by, picked, onPick }: MarketMapProps) {
+export function MarketMap({ parts, by, picked, onPick }: MarketMapProps) {
   const router = useRouter();
   const { items } = useWork();
-  const columns = layoutMarket(MARKET, by);
+  const columns = layoutMarket(parts, by);
   const move = (event: React.KeyboardEvent<HTMLElement>) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     const boxes = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-part]")];
@@ -32,8 +36,11 @@ export function MarketMap({ by, picked, onPick }: MarketMapProps) {
     next?.click();
   };
   const box = (part: MarketPart) => {
-    const names = items.filter((item) => item.fit === part.name);
-    const more = part.companies - names.length;
+    const mine = items.filter((item) => item.fit === part.name);
+    const groups = [
+      { label: "New, on your list", items: mine.filter(startedLately) },
+      { label: "You know", items: mine.filter((item) => !startedLately(item)) },
+    ].filter((group) => group.items.length > 0);
     return (
       <div
         key={part.name}
@@ -50,25 +57,30 @@ export function MarketMap({ by, picked, onPick }: MarketMapProps) {
           <span>{sizeOf(part, by).text}</span>
         </button>
         <div>
-          {names.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="tmc"
-              onClick={() => openPanel("item", String(item.index))}
-            >
-              <ItemMark name={item.name} size={20} />
-              {item.name}
-            </button>
+          {groups.map((group) => (
+            <Fragment key={group.label}>
+              <small className="tmk">{group.label}</small>
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="tmc"
+                  onClick={() => openPanel("item", String(item.index))}
+                >
+                  <ItemMark name={item.name} size={20} />
+                  {item.name}
+                </button>
+              ))}
+            </Fragment>
           ))}
-          {more > 0 ? (
+          {mine.length > 0 ? (
             <button
               type="button"
               className="tmm"
-              data-tip={`Open the list of ${part.name.toLowerCase()}`}
+              aria-label={`Open your list of ${part.name.toLowerCase()}`}
               onClick={() => router.push(listHref("map", part.name))}
             >
-              {more} more
+              Open the list
             </button>
           ) : null}
         </div>

@@ -1,9 +1,12 @@
-import { isShown, SKILLS } from "@/lib/ledger/own-skills";
+import { isShown } from "@/lib/ledger/own-skills";
+import type { Skill } from "@/lib/ledger/own-skills";
 
 import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
 
 interface SkillBarsProps {
+  skills: Skill[];
+  fresh: boolean;
   total: number;
   added: string[];
   only: string;
@@ -11,18 +14,21 @@ interface SkillBarsProps {
 }
 
 /** One bar for each skill, with the count beside it. A skill you miss narrows the table below. */
-export function SkillBars({ total, added, only, onPick }: SkillBarsProps) {
+export function SkillBars({ skills, fresh, total, added, only, onPick }: SkillBarsProps) {
+  const most = fresh ? total : Math.max(total, 14);
   return (
     <Section title={`In your ${total} jobs`}>
       <div className="skb">
-        {SKILLS.map((skill) => {
+        {skills.map((skill) => {
           const shown = isShown(skill, added);
           const bar = (
             <>
-              <i data-tip={`${skill.jobs} jobs ask for ${skill.name}`}>
+              <i
+                data-tip={`${skill.jobs} ${skill.jobs === 1 ? "job asks" : "jobs ask"} for ${skill.name}`}
+              >
                 <em
                   className={shown ? "" : "no"}
-                  style={{ width: `${Math.min(100, (skill.jobs / Math.max(total, 14)) * 100)}%` }}
+                  style={{ width: `${Math.min(100, (skill.jobs / most) * 100)}%` }}
                 />
               </i>
               <b>{skill.jobs}</b>

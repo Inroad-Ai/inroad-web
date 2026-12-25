@@ -6,13 +6,16 @@ import { introStore, introText } from "@/lib/ledger/own-intro";
 import type { Intro } from "@/lib/ledger/own-intro";
 import { showToast } from "@/lib/ledger/ui-store";
 
+import { useWork } from "../shell/use-work";
 import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
 
 import { EditText } from "./EditText";
 
 /** How it reads in a message, and what is asked and given. */
-export function IntroSide({ intro }: { intro: Intro }) {
+export function IntroSide({ intro, fresh }: { intro: Intro; fresh: boolean }) {
+  const first = useWork().items[0];
+  const reader = fresh ? (first?.name.split(" ")[0] ?? "somebody") : "Mei";
   const [editing, setEditing] = useState(false);
   const save = (give: string) => {
     const before = introStore.get();
@@ -22,11 +25,15 @@ export function IntroSide({ intro }: { intro: Intro }) {
   };
   return (
     <aside>
-      <Section title="How Mei would see it">
+      <Section title={`How ${reader} would see it`}>
         <div className="mini">
-          <p>Hi Mei,</p>
+          <p>Hi {reader},</p>
           <p>{introText({ ...intro, length: 0 })}</p>
-          <p className="mu">You said you do not know what to ask your first data person...</p>
+          <p className="mu">
+            {fresh
+              ? "Then the reason why you write to them..."
+              : "You said you do not know what to ask your first data person..."}
+          </p>
         </div>
       </Section>
       <Section
@@ -51,7 +58,11 @@ export function IntroSide({ intro }: { intro: Intro }) {
             <Icon name="hand" size={15} />
             <span>
               <b>You give</b>
-              {editing ? null : <small>{intro.give}</small>}
+              {editing ? null : (
+                <small>
+                  {intro.give || "Nothing yet. People answer more when you offer something"}
+                </small>
+              )}
             </span>
           </li>
         </ul>
@@ -65,7 +76,11 @@ export function IntroSide({ intro }: { intro: Intro }) {
         ) : null}
       </Section>
       <Section title="What worked">
-        <p className="mu">People you offered help to all answered. Without an offer, 3 of 6 did.</p>
+        <p className="mu">
+          {fresh
+            ? "Nobody answered yet. You see it here once they do."
+            : "People you offered help to all answered. Without an offer, 3 of 6 did."}
+        </p>
       </Section>
     </aside>
   );

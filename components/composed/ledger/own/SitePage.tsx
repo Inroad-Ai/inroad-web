@@ -2,10 +2,18 @@
 
 import { useState } from "react";
 
-import { siteAddress, siteStats, siteStore, SITE_FIXES, SITE_PAGES } from "@/lib/ledger/own-site";
+import {
+  OWN_FIXES,
+  siteAddress,
+  siteStats,
+  siteStore,
+  SITE_FIXES,
+  SITE_PAGES,
+} from "@/lib/ledger/own-site";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
+import { useFirstDay } from "../shell/use-first-day";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
 
@@ -20,12 +28,14 @@ import { useRun } from "./use-run";
 /** What a buyer sees on the website, and four lines that would make it clearer. */
 export function SitePage({ state }: LedgerPageProps) {
   const site = useStore(siteStore);
+  const { fresh, own } = useFirstDay();
+  const fixes = own ? OWN_FIXES : SITE_FIXES;
   const [open, setOpen] = useState<string | null>(SITE_FIXES[0]?.id ?? null);
   const run = useRun(
     SITE_PAGES.length,
     () => {
       siteStore.set((current) => ({ ...current, readAt: "just now" }));
-      const left = SITE_FIXES.length - siteStore.get().done.length;
+      const left = fixes.length - siteStore.get().done.length;
       showToast(
         left ? `Read all 8 pages. ${left} things left to fix` : "Read all 8 pages. All is clear",
       );
@@ -39,6 +49,7 @@ export function SitePage({ state }: LedgerPageProps) {
       icon="globe"
       tip={`What a buyer sees on ${siteAddress(site)}`}
       state={state}
+      isEmpty={own && !site.address}
       start={<SiteStart />}
       actions={
         <Button icon="ref" onClick={run.start} disabled={run.running}>
@@ -53,10 +64,23 @@ export function SitePage({ state }: LedgerPageProps) {
           onStop={run.stop}
         />
       ) : null}
-      <SiteStats stats={siteStats(site.done)} />
-      <div className="wrg">
-        <SitePreview address={siteAddress(site)} open={open} done={site.done} onPick={setOpen} />
-        <SiteFixes open={open} done={site.done} onPick={setOpen} />
+      {own ? (
+        <p className="ld">Three things that make every website clearer. Check yours for them.</p>
+      ) : (
+        <SiteStats stats={siteStats(site.done)} />
+      )}
+      <div className={own ? undefined : "wrg"}>
+        {own ? null : (
+          <SitePreview address={siteAddress(site)} open={open} done={site.done} onPick={setOpen} />
+        )}
+        <SiteFixes
+          fixes={fixes}
+          fresh={fresh}
+          own={own}
+          open={open}
+          done={site.done}
+          onPick={setOpen}
+        />
       </div>
     </OwnPage>
   );

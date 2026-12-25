@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { INTRO_QUESTIONS } from "@/lib/ledger/own-intro";
+import { FIRST_INTRO_QUESTIONS, INTRO_QUESTIONS } from "@/lib/ledger/own-intro";
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
 
 import { useSpeak } from "../ask/use-speak";
@@ -11,21 +11,22 @@ import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
 
 /** Three questions people ask next. Practice shows one at a time and hides the answer. */
-export function IntroQuestions() {
+export function IntroQuestions({ fresh }: { fresh: boolean }) {
+  const questions = fresh ? FIRST_INTRO_QUESTIONS : INTRO_QUESTIONS;
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
   const { speak } = useSpeak();
-  const question = INTRO_QUESTIONS[at];
+  const question = questions[at];
   const go = (next: number) => {
     setOpen(false);
     setAt(next);
-    const text = INTRO_QUESTIONS[next]?.ask;
+    const text = questions[next]?.ask;
     if (text) speak(text);
   };
-  const last = at === INTRO_QUESTIONS.length - 1;
+  const last = at === questions.length - 1;
   if (question)
     return (
-      <Section title={`Question ${at + 1} of ${INTRO_QUESTIONS.length}`} className="mt1">
+      <Section title={`Question ${at + 1} of ${questions.length}`} className="mt1">
         <div className="qas q1">
           <div>
             <p className="qq">{question.ask}</p>
@@ -59,16 +60,22 @@ export function IntroQuestions() {
       }
     >
       <div className="qas q3">
-        {INTRO_QUESTIONS.map((entry) => (
+        {questions.map((entry) => (
           <div key={entry.ask}>
             <p className="qq">{entry.ask}</p>
             <b>{entry.answer}</b>
-            <small>
-              <button type="button" className="lks" onClick={() => openPanel("src", entry.source)}>
-                <Icon name="link" size={13} />
-                {entry.source}
-              </button>
-            </small>
+            {entry.source ? (
+              <small>
+                <button
+                  type="button"
+                  className="lks"
+                  onClick={() => openPanel("src", entry.source)}
+                >
+                  <Icon name="link" size={13} />
+                  {entry.source}
+                </button>
+              </small>
+            ) : null}
           </div>
         ))}
       </div>

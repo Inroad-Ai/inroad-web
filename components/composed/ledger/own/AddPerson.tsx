@@ -2,11 +2,12 @@
 
 import { useRef } from "react";
 
-import { LINK_TOPICS } from "@/lib/ledger/own-links-map";
+import { topicsToShare } from "@/lib/ledger/own-links-map";
 import { taskId } from "@/lib/ledger/own-work";
 import { closePopover, showToast, togglePopover } from "@/lib/ledger/ui-store";
 import { addItem, workStore } from "@/lib/ledger/work";
 
+import { useFirstDay } from "../shell/use-first-day";
 import { Button } from "../ui/Button";
 import { Popover } from "../ui/Popover";
 
@@ -18,6 +19,7 @@ const read = (form: FormData, name: string) => {
 
 /** Puts somebody the person already knows on the list and on the picture. */
 export function AddPerson({ onAdded }: { onAdded: (name: string) => void }) {
+  const { own } = useFirstDay();
   const anchor = useRef<HTMLButtonElement>(null);
   const add = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,7 +68,7 @@ export function AddPerson({ onAdded }: { onAdded: (name: string) => void }) {
           />
           <label htmlFor="person-fit">What you share</label>
           <select id="person-fit" name="fit">
-            {LINK_TOPICS.map((topic) => (
+            {topicsToShare(own).map((topic) => (
               <option key={topic.name}>{topic.name}</option>
             ))}
           </select>

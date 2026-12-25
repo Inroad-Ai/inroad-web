@@ -14,13 +14,23 @@ interface SettingMenuProps {
   label: string;
   value: string;
   options: string[];
+  /** The option in use, when the button shows other words than that option. */
+  picked?: string;
   onPick: (value: string) => void;
   /** More things to do, under the choices. */
   children?: ReactNode;
 }
 
 /** Shows the choice that is on. Pressing it lists the others. */
-export function SettingMenu({ id, label, value, options, onPick, children }: SettingMenuProps) {
+export function SettingMenu({
+  id,
+  label,
+  value,
+  options,
+  picked = value,
+  onPick,
+  children,
+}: SettingMenuProps) {
   const anchor = useRef<HTMLButtonElement>(null);
   const popover = `set-${id}`;
   const open = useStore(uiStore).popover === popover;
@@ -32,7 +42,7 @@ export function SettingMenu({ id, label, value, options, onPick, children }: Set
         className="b s"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${value}`}
+        aria-label={`${label}: ${picked}`}
         onClick={() => togglePopover(popover)}
       >
         {value}
@@ -43,13 +53,13 @@ export function SettingMenu({ id, label, value, options, onPick, children }: Set
           <button
             key={option}
             type="button"
-            aria-pressed={option === value}
+            aria-pressed={option === picked}
             onClick={() => {
               closePopover();
-              if (option !== value) onPick(option);
+              if (option !== picked) onPick(option);
             }}
           >
-            {option === value ? <Icon name="check" size={15} /> : <i className="pgap" />}
+            {option === picked ? <Icon name="check" size={15} /> : <i className="pgap" />}
             {option}
           </button>
         ))}

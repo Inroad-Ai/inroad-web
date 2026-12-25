@@ -10,6 +10,7 @@ import { addDraft } from "@/lib/ledger/own-work";
 import { pageHref } from "@/lib/ledger/routes";
 import type { Item } from "@/lib/ledger/types";
 
+import { useFirstDay } from "../shell/use-first-day";
 import { useWork } from "../shell/use-work";
 import { AskMenu } from "../ui/AskMenu";
 import { Button } from "../ui/Button";
@@ -28,6 +29,7 @@ interface LinksSideProps {
 export function LinksSide({ person, items, shown, topic, onTopic }: LinksSideProps) {
   const router = useRouter();
   const work = useWork();
+  const { fresh } = useFirstDay();
   const step = personStep(work, person);
   const open = () => {
     if (step.page !== "write") router.push(pageHref("meet", step.page));
@@ -57,7 +59,7 @@ export function LinksSide({ person, items, shown, topic, onTopic }: LinksSidePro
           <AskMenu id="link" label="Ask" about={person.name} />
         </div>
       </Section>
-      {person.name === "Mei Tanaka" ? (
+      {person.name === "Mei Tanaka" && !fresh ? (
         <Section title="Two ways to reach Mei">
           <ol className="way">
             <li className="best">

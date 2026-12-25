@@ -47,7 +47,7 @@ export function WordOwnRule({ words, thing }: { words: Words; thing: string }) {
           type="text"
           aria-label="Your rule"
           autoComplete="off"
-          placeholder="For example: never use the word synergy"
+          placeholder="Never say synergy"
           value={text}
           onChange={(event) => setText(event.target.value)}
         />

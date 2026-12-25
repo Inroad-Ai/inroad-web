@@ -3,6 +3,7 @@
 import { INFO } from "@/lib/ledger/data";
 import { sessionStore } from "@/lib/ledger/session";
 import { isExample } from "@/lib/ledger/setup-facts";
+import { asksOwn } from "@/lib/ledger/setup-own-facts";
 import { hasRun, swapRequests } from "@/lib/ledger/setup-run";
 import { stepName } from "@/lib/ledger/setup-steps";
 import { setupStore, signature } from "@/lib/ledger/setup-store";
@@ -68,7 +69,7 @@ export function LiveResults({ pipeline: asked, state }: SetupPageProps) {
   const { run, kind, working, done } = live;
   const asks = kind === "blocked" || kind === "nosite";
   const sample = (hasRun(run) || state !== "") && !isExample(pipeline, run);
-  const person = signature(pipeline, email, setup.name);
+  const person = signature(pipeline, email, setup.name, asksOwn(pipeline, run));
   return (
     <SetupFrame pipeline={pipeline}>
       <SetupBar step="live" pipeline={pipeline} state={state} reached={done ? 2 : 1} />

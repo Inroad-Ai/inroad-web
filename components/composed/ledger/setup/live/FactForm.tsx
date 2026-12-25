@@ -14,8 +14,15 @@ interface FactFormProps {
 export function FactForm({ label, value, onSave, onCancel }: FactFormProps) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState(value);
+  const [empty, setEmpty] = useState(false);
   useEffect(() => field.current?.select(), []);
+  /** Reads the field itself, so words that a browser or a tool filled in are saved too. */
+  const save = () => {
+    const next = field.current?.value.trim() ?? "";
+    if (next) return onSave(next);
+    setEmpty(true);
+    field.current?.focus();
+  };
   return (
     <div className="ed">
       <dt>
@@ -26,15 +33,23 @@ export function FactForm({ label, value, onSave, onCancel }: FactFormProps) {
           id={id}
           ref={field}
           className="in"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
+          defaultValue={value}
+          autoComplete="off"
+          aria-invalid={empty}
+          aria-describedby={empty ? `${id}-empty` : undefined}
+          onChange={() => setEmpty(false)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) onSave(text);
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) save();
             if (event.key === "Escape") onCancel();
           }}
         />
+        {empty ? (
+          <small id={`${id}-empty`} role="alert">
+            Write something here, or press Cancel to keep what it was
+          </small>
+        ) : null}
         <div className="rw">
-          <Button look="primary" disabled={!text.trim()} onClick={() => onSave(text)}>
+          <Button look="primary" onClick={save}>
             Save and update results
           </Button>
           <Button look="quiet" onClick={onCancel}>

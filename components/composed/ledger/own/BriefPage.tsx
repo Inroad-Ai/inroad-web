@@ -13,6 +13,8 @@ import {
 import { copyText, downloadPdf } from "@/lib/ledger/own-files";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
+import { answerStores, askedForName } from "@/lib/ledger/work-reply";
+import { MAIN } from "@/lib/ledger/work-threads";
 
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
@@ -32,6 +34,7 @@ const READS = [
 /** One page the person can send. Every number has a link to where it comes from. */
 export function BriefPage({ state }: LedgerPageProps) {
   const brief = useStore(briefStore);
+  const asked = askedForName(useStore(answerStores.of("map")), MAIN);
   const [writing, setWriting] = useState<"risk" | "next">("risk");
   const run = useRun(READS.length, () => {
     const undo = changeBrief(writing === "risk" ? { risk: RISK_TEXT } : { next: NEXT_TEXT });
@@ -52,7 +55,7 @@ export function BriefPage({ state }: LedgerPageProps) {
     );
   };
   const save = () => {
-    downloadPdf("Health tech brief, January 2027.pdf", brief.title, briefBlocks(brief));
+    downloadPdf("Health tech brief, January 2027.pdf", brief.title, briefBlocks(brief, asked));
     showToast("Saved “Health tech brief, January 2027.pdf” to your downloads");
   };
   return (
@@ -77,6 +80,7 @@ export function BriefPage({ state }: LedgerPageProps) {
         <BriefOutline brief={brief} onWrite={write} />
         <BriefPaper
           brief={brief}
+          asked={asked}
           writing={run.running ? { part: writing, text: READS[run.step] ?? "" } : null}
           onWrite={write}
           onStop={run.stop}

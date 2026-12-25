@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { APPS } from "@/lib/ledger/connections-data";
+import { APPS, MAIL_APPS } from "@/lib/ledger/connections-data";
 import { askFor, connectionStores, dropWish } from "@/lib/ledger/connections-store";
 import { closePanel, openPanel, showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -12,12 +12,14 @@ import { usePipeline } from "../shell/PipelineContext";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 
-const IDEAS = ["Outlook", "HubSpot", "Trello", "Airtable", "WhatsApp"];
+const IDEAS = ["HubSpot", "Trello", "Airtable", "WhatsApp"];
 
 /** Asks for an app we cannot connect yet. An app we have opens at once. */
 export function WishPanel() {
   const { pipeline } = usePipeline();
-  const { wishes } = useStore(connectionStores.of(pipeline));
+  const { wishes, links } = useStore(connectionStores.of(pipeline));
+  const otherMail = MAIL_APPS.map((app) => app.name).filter((name) => !links[name]);
+  const ideas = [...otherMail, ...IDEAS].filter((idea) => !wishes.includes(idea));
   const [text, setText] = useState("");
   const ask = (wish: string) => {
     const name = wish.trim();
@@ -53,7 +55,7 @@ export function WishPanel() {
             id="wish-app"
             type="text"
             autoComplete="off"
-            placeholder="For example: Outlook"
+            placeholder="For example: HubSpot"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
@@ -63,7 +65,7 @@ export function WishPanel() {
         </div>
       </form>
       <div className="cks wsh">
-        {IDEAS.filter((idea) => !wishes.includes(idea)).map((idea) => (
+        {ideas.map((idea) => (
           <button key={idea} type="button" className="ck" onClick={() => ask(idea)}>
             {idea}
           </button>

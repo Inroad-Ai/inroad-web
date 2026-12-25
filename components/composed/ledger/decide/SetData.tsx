@@ -9,6 +9,7 @@ import {
   downloadEverything,
   planDelete,
 } from "@/lib/ledger/settings-account";
+import { whoReads } from "@/lib/ledger/settings-choices";
 import { openDialog, openPanel, showToast } from "@/lib/ledger/ui-store";
 
 import { Switch } from "../daily/Switch";
@@ -24,7 +25,7 @@ export function SetData() {
   const { pipeline, info } = usePipeline();
   const { settings, save } = useSettings();
   const kept = [
-    [`Your ${info.unit} and notes`, "As long as you are here", "You"],
+    [`Your ${info.unit} and notes`, "As long as you are here", whoReads(settings.people)],
     [`Your ${info.draftWord}s`, "One year", "You, and the person you wrote to"],
     ["Pages we read", "30 days", "You"],
     ["Your voice", "Not kept. Only the words", "You"],
@@ -73,8 +74,8 @@ export function SetData() {
           title="Delete my account"
           about={
             settings.deleteOn
-              ? `Everything goes on ${settings.deleteOn}`
-              : `Removes all of it on ${DELETE_DAY}. Until then you can stop it`
+              ? `Everything will be deleted on ${settings.deleteOn}`
+              : `Removes all of it after 30 days, on ${DELETE_DAY}. Until then you can stop it`
           }
         >
           {settings.deleteOn ? (

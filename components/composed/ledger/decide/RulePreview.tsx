@@ -27,10 +27,10 @@ import { RulePreviewRow } from "./RulePreviewRow";
 const TABS = ["Your list", "New ones", "Example"] as const;
 const FIRST = 5;
 const UNITS: Record<PipelineKey, string> = {
-  find: "companies get",
-  job: "jobs get",
-  meet: "people get",
-  map: "parts get",
+  find: "companies",
+  job: "jobs",
+  meet: "people",
+  map: "parts",
 };
 
 interface RulePreviewProps {
@@ -156,8 +156,8 @@ export function RulePreview({ saved, next, changed }: RulePreviewProps) {
                 : pipeline === "map"
                   ? "The order comes from new companies and open jobs"
                   : first.count
-                    ? `${first.count} ${UNITS[pipeline]} in because of the first two`
-                    : "All of them would get in without the first two rules too"}
+                    ? `${first.count} of ${first.all} ${UNITS[pipeline]} get in because of the first two`
+                    : "The other rules alone bring in all of them"}
             </span>
           ) : null}
         </div>

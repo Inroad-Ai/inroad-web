@@ -3,15 +3,18 @@
 import { useState } from "react";
 
 import { INFO } from "@/lib/ledger/data";
-import { factAt, isExample } from "@/lib/ledger/setup-facts";
-import { saidFacts } from "@/lib/ledger/setup-said";
+import { factAt, isExample, shownFact } from "@/lib/ledger/setup-facts";
+import { reasonIndex, saidFacts } from "@/lib/ledger/setup-said";
 import { HALTED } from "@/lib/ledger/setup-view";
+import { showToast } from "@/lib/ledger/ui-store";
 
 import { Bone } from "../../ui/Bone";
 import { IconButton } from "../../ui/IconButton";
 
 import { FactForm } from "./FactForm";
 import type { Live } from "./use-live";
+
+const UNSURE = /^(Our guess|Example)/;
 
 /** What we know. Every fact can be changed while the work goes on. */
 export function LiveFacts({ live, startEditing }: { live: Live; startEditing: boolean }) {
@@ -28,8 +31,13 @@ export function LiveFacts({ live, startEditing }: { live: Live; startEditing: bo
   const save = (index: number, value: string) => {
     setEditing(null);
     const next = value.trim();
-    if (next && next !== factAt(pipeline, run, index).value)
-      live.patch({ facts: { ...run.facts, [index]: next } });
+    const now = factAt(pipeline, run, index);
+    if (next === now.value && !UNSURE.test(now.source))
+      return showToast("Saved. These are the same words, so the results stay");
+    live.patch({
+      facts: { ...run.facts, [index]: next },
+      ...(pipeline === "meet" && index === 2 ? { why: Math.max(0, reasonIndex(next)) } : {}),
+    });
   };
   return (
     <section className="bxs fcs">
@@ -40,7 +48,7 @@ export function LiveFacts({ live, startEditing }: { live: Live; startEditing: bo
           const typed = waiting && !mine ? said[index] : undefined;
           const { value, source } = typed
             ? { value: typed, source: "You told us" }
-            : factAt(pipeline, run, index);
+            : shownFact(pipeline, run, index);
           const known = mine || (waiting ? typed !== undefined : at >= from);
           if (!known || (kind === "slow" && index > 1))
             return (
@@ -65,12 +73,12 @@ export function LiveFacts({ live, startEditing }: { live: Live; startEditing: bo
                 onCancel={() => setEditing(null)}
               />
             );
-          const unsure = /^(Our guess|Example)/.test(source);
+          const unsure = !value || UNSURE.test(source);
           return (
             <div key={label} className={unsure ? "gs" : ""}>
               <dt>{label}</dt>
               <dd>
-                {value}
+                {value || "Not known yet"}
                 <small>{source}</small>
               </dd>
               <IconButton

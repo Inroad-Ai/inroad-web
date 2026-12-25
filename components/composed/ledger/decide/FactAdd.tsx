@@ -18,6 +18,14 @@ const SAMPLE: Record<PipelineKey, string> = {
   map: "I look at health apps for families first",
 };
 
+/** Short enough for a phone. */
+const SHORT: Record<PipelineKey, string> = {
+  find: "We reply in an hour",
+  job: "I can start in June",
+  meet: "In Berlin in March",
+  map: "I like family apps",
+};
+
 export function FactAdd({ onDone }: { onDone: () => void }) {
   const { pipeline } = usePipeline();
   const [text, setText] = useState("");
@@ -45,7 +53,7 @@ export function FactAdd({ onDone }: { onDone: () => void }) {
         aria-label="Something we should know"
         autoFocus
         autoComplete="off"
-        placeholder={`For example: ${SAMPLE[pipeline]}`}
+        placeholder={SHORT[pipeline]}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />

@@ -2,10 +2,19 @@
 
 import { useState } from "react";
 
-import { MARKET, MARKET_SIZES } from "@/lib/ledger/own-market";
+import Link from "next/link";
+
+import { MARKET_SIZES } from "@/lib/ledger/own-market";
+import { pageHref } from "@/lib/ledger/routes";
+import { comingLine, marketWith } from "@/lib/ledger/rules-market";
+import { rulesStores } from "@/lib/ledger/rules-store";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { openPanel } from "@/lib/ledger/ui-store";
+import { useStore } from "@/lib/ledger/use-store";
 
 import { CheckButton } from "../shell/CheckButton";
+import { ExampleNote } from "../shell/ExampleNote";
+import { useFirstDay } from "../shell/use-first-day";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
 
@@ -15,12 +24,18 @@ import { MarketTable } from "./MarketTable";
 import { OwnPage } from "./OwnPage";
 import { noteChecked } from "./note-checked";
 
-/** The market as a picture: five parts, sized by what you want to compare. */
+/** The market as a picture: the parts your rules count, sized by what you want to compare. */
 export function MarketMapPage({ state }: LedgerPageProps) {
-  const [picked, setPicked] = useState(MARKET[0]?.name ?? "");
+  const { saved } = useStore(rulesStores.of("map"));
+  const settings = useStore(settingsStores.of("map"));
+  const { parts, coming } = marketWith(saved);
+  const [chosen, setPicked] = useState("");
   const [by, setBy] = useState(0);
   const [asTable, setAsTable] = useState(false);
-  const part = MARKET.find((entry) => entry.name === picked);
+  const { own } = useFirstDay();
+  const biggest = [...parts].sort((a, b) => b.companies - a.companies)[0];
+  const part = parts.find((entry) => entry.name === chosen) ?? biggest;
+  const picked = part?.name ?? "";
   return (
     <OwnPage
       page="mmap"
@@ -38,8 +53,14 @@ export function MarketMapPage({ state }: LedgerPageProps) {
         </>
       }
     >
+      <ExampleNote title="This map is an example">
+        This preview does not count that market yet. The parts, companies and numbers below are from
+        health tech.
+      </ExampleNote>
       <div className="lt">
-        <p className="big2">Health tech grows where clinics pay</p>
+        <p className="big2">
+          {own ? "Example: health tech" : "Health tech grows where clinics pay"}
+        </p>
         <span className="gx" />
         <span className="mu">Size by</span>
         <div className="vws" role="tablist" aria-label="Size by">
@@ -56,12 +77,20 @@ export function MarketMapPage({ state }: LedgerPageProps) {
           ))}
         </div>
       </div>
+      {coming.length || !parts.length ? (
+        <p className="fn" role="status">
+          {parts.length ? comingLine(coming, settings) : "Your rules leave out every part."}{" "}
+          <Link className="lk" href={pageHref("map", "rules")}>
+            How we choose
+          </Link>
+        </p>
+      ) : null}
       <div className="mmg">
         <div>
           {asTable ? (
-            <MarketTable picked={picked} onPick={setPicked} />
+            <MarketTable parts={parts} picked={picked} onPick={setPicked} />
           ) : (
-            <MarketMap by={by} picked={picked} onPick={setPicked} />
+            <MarketMap parts={parts} by={by} picked={picked} onPick={setPicked} />
           )}
           <div className="lgd">
             {asTable ? null : (

@@ -9,6 +9,7 @@ import { settingsStores } from "@/lib/ledger/settings-store";
 import { deliver, openLetter, saveOpenLetter } from "@/lib/ledger/setup-deliver";
 import { finishRun, nextRow } from "@/lib/ledger/setup-finish";
 import { rowDraft } from "@/lib/ledger/setup-letters";
+import { asksOwn } from "@/lib/ledger/setup-own-facts";
 import {
   beginRun,
   END,
@@ -22,7 +23,7 @@ import {
 import type { Letter } from "@/lib/ledger/setup-run";
 import { EXAMPLE_FILE } from "@/lib/ledger/setup-seeds";
 import { messageOf, SEND_AT } from "@/lib/ledger/setup-send";
-import { endFor } from "@/lib/ledger/setup-sign";
+import { ownEnd } from "@/lib/ledger/setup-sign";
 import { isLeftOut, mayGo, shownStop, triedStore } from "@/lib/ledger/setup-stop";
 import { patchSetup, setupStore, signature } from "@/lib/ledger/setup-store";
 import type { PipelineKey } from "@/lib/ledger/types";
@@ -54,9 +55,9 @@ export function useFirst(pipeline: PipelineKey, state: string) {
   const rows = resultRows(pipeline, run);
   const forcedEmpty = state === "nodraft";
   const bare = forcedEmpty ? rows.find((row) => !rowDraft(pipeline, row)) : undefined;
-  const known = signature(pipeline, email, setup.name);
+  const known = signature(pipeline, email, setup.name, asksOwn(pipeline, run));
   const name = state === "noname" && !setup.name ? "" : known;
-  const open = openLetter(pipeline, run, endFor(name, settings), bare);
+  const open = openLetter(pipeline, run, ownEnd(pipeline, run, name, settings), bare);
   const { row, id } = open;
   const nothing = (forcedEmpty && !open.letter.reason) || !open.draft;
   const message = messageOf(work, id);

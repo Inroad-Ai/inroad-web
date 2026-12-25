@@ -1,10 +1,12 @@
 "use client";
 
-import { PLANS, planAdvice, planUse } from "@/lib/ledger/settings-choices";
+import { PLANS, planAdvice, planUse, whoReads } from "@/lib/ledger/settings-choices";
 import { weekPlan } from "@/lib/ledger/settings-store";
 import type { PipelineKey } from "@/lib/ledger/types";
+import { riverSteps } from "@/lib/ledger/work-river";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { useWork } from "../shell/use-work";
 import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
@@ -24,13 +26,15 @@ export function SetAside({ part }: { part: number }) {
   const { pipeline, info } = usePipeline();
   const work = useWork();
   const { settings } = useSettings();
+  const { fresh } = useFirstDay();
+  const found = fresh ? "you started" : FOUND[pipeline];
 
   if (part === 0)
     return (
       <Section title="How others see you">
         <div className="mini">
           <p>
-            <b>{settings.name}</b>
+            <b>{settings.name || "No name yet"}</b>
           </p>
           <p className="mu">{settings.line}</p>
         </div>
@@ -47,7 +51,7 @@ export function SetAside({ part }: { part: number }) {
                 <b>{entry.day}</b>
                 <span>
                   {entry.text}
-                  {entry.day === "Mon" && settings.days[0] ? `, ${FOUND[pipeline]}` : ""}
+                  {entry.day === "Mon" && settings.days[0] ? `, ${found}` : ""}
                 </span>
               </li>
             ))}
@@ -60,7 +64,8 @@ export function SetAside({ part }: { part: number }) {
   }
   if (part === 2) {
     const sent =
-      SENT_BEFORE[pipeline] + work.messages.filter((message) => message.status === "sent").length;
+      (fresh ? 0 : SENT_BEFORE[pipeline]) +
+      work.messages.filter((message) => message.status === "sent").length;
     return (
       <Section title="Today">
         <div className="kp2">
@@ -78,20 +83,18 @@ export function SetAside({ part }: { part: number }) {
   }
   if (part === 4) {
     const plan = PLANS.find((entry) => entry.name === settings.plan);
+    const use = planUse(pipeline, fresh ? riverSteps(pipeline, work) : undefined);
     return (
       <Section title="At this speed">
-        <p className="mu">{plan ? planAdvice(planUse(pipeline), plan) : ""}</p>
+        <p className="mu">{plan ? planAdvice(use, plan) : ""}</p>
       </Section>
     );
   }
-  const readers = settings.people.filter((person) => !person.waiting).map((person) => person.name);
   const lines =
     part === 3
       ? [
           {
-            text: readers.length
-              ? `You and ${readers.join(", ")} see your ${info.unit}`
-              : `Only you see your ${info.unit}`,
+            text: `${whoReads(settings.people)} see your ${info.unit}`,
             on: true,
           },
           { text: "People see a message only after you send it", on: true },

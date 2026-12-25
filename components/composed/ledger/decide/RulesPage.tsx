@@ -2,7 +2,10 @@
 
 import { matchNever } from "@/lib/ledger/facts-link";
 import { clockNow } from "@/lib/ledger/rules-clock";
+import { comingLine, marketWith } from "@/lib/ledger/rules-market";
+import type { Rules } from "@/lib/ledger/rules-preview";
 import { applyRules, dropDraft, rulesStores } from "@/lib/ledger/rules-store";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -33,8 +36,15 @@ const SAVED: Record<PipelineKey, string> = {
   find: LIST_CHANGED,
   job: LIST_CHANGED,
   meet: LIST_CHANGED,
-  map: "Saved. The parts are in the new order",
+  map: "Saved. Your market map changed with it",
 };
+
+function savedText(pipeline: PipelineKey, rules: Rules): string {
+  const coming = pipeline === "map" ? marketWith(rules).coming : [];
+  return coming.length
+    ? `Saved. ${comingLine(coming, settingsStores.of(pipeline).get())}`
+    : SAVED[pipeline];
+}
 
 export function RulesPage({ state }: LedgerPageProps) {
   const { pipeline } = usePipeline();
@@ -46,7 +56,7 @@ export function RulesPage({ state }: LedgerPageProps) {
   const use = () => {
     const undoRules = applyRules(pipeline, next, items, clockNow());
     const undoFacts = matchNever(pipeline);
-    showToast(SAVED[pipeline], () => {
+    showToast(savedText(pipeline, next), () => {
       undoFacts();
       undoRules();
     });

@@ -42,6 +42,7 @@ export function KnowsPage({ state }: LedgerPageProps) {
       title="What InRoad knows"
       icon="brain"
       tip="Wrong here means wrong everywhere. Fix it once"
+      className="knw"
       actions={
         view === "ready" ? (
           <>

@@ -58,7 +58,7 @@ export function SettingsPage({ state }: LedgerPageProps) {
             <Notice
               tone="rd"
               icon="alert"
-              title={`Your account goes on ${settings.deleteOn}`}
+              title={`Your account will be deleted on ${settings.deleteOn}`}
               actions={
                 <Button
                   small

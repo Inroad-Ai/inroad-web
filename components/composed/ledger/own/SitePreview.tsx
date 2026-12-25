@@ -1,5 +1,6 @@
 import { SITE_FIXES } from "@/lib/ledger/own-site";
 
+import { useFirstDay } from "../shell/use-first-day";
 import { CompanyMark } from "../ui/CompanyMark";
 import { Icon } from "../ui/Icon";
 
@@ -12,6 +13,7 @@ interface SitePreviewProps {
 
 /** A small picture of the website. The open fix shows the old words and the new ones. */
 export function SitePreview({ address, open, done, onPick }: SitePreviewProps) {
+  const { fresh } = useFirstDay();
   const shows = (id: string) => open === id || done.includes(id);
   const mark = (id: string) => (open === id ? "mkd" : "");
   const pin = (id: string) => {
@@ -76,8 +78,12 @@ export function SitePreview({ address, open, done, onPick }: SitePreviewProps) {
           {pin("customer")}
           {shows("customer") ? (
             <>
-              <ins>“You had read our refund page. Nobody else did.”</ins>
-              <small>Nora Fields, Saltbox Retail</small>
+              <ins>
+                {fresh
+                  ? "“What one customer said, in their own words”"
+                  : "“You had read our refund page. Nobody else did.”"}
+              </ins>
+              <small>{fresh ? "Their name" : "Nora Fields, Saltbox Retail"}</small>
             </>
           ) : (
             <span className="hol">No customer named here</span>

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 
-import { changesStore, PEOPLE_SOURCES, pickPeople } from "@/lib/ledger/own-changes";
+import { askPeopleAgain, PEOPLE_SOURCES, pickPeople } from "@/lib/ledger/own-changes";
 import { PER_PATIENT, PER_PATIENT_MONTHS } from "@/lib/ledger/own-market";
 import { openPanel, showToast, togglePopover } from "@/lib/ledger/ui-store";
 import { changeWork } from "@/lib/ledger/work";
@@ -39,11 +39,7 @@ export function ChangesSide({ people }: { people: string }) {
         title={used ? "You picked a number" : "Two sources disagree"}
         side={
           used ? (
-            <button
-              type="button"
-              className="lk"
-              onClick={() => changesStore.set((current) => ({ ...current, people: "" }))}
-            >
+            <button type="button" className="lk" onClick={askPeopleAgain}>
               Change
             </button>
           ) : (
@@ -80,7 +76,7 @@ export function ChangesSide({ people }: { people: string }) {
           unit="companies"
           height={120}
         />
-        <p className="fn">Companies that charge this way, of 14</p>
+        <p className="fn">Companies that charge this way, of the 14 on your list</p>
       </Section>
       <Section
         title="You watch"

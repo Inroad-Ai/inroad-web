@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { INFO } from "@/lib/ledger/data";
+import { resultCells } from "@/lib/ledger/setup-own-facts";
+import type { Run } from "@/lib/ledger/setup-run";
 import type { PipelineKey } from "@/lib/ledger/types";
 
 import { Bone } from "../../ui/Bone";
@@ -70,18 +71,20 @@ function cellContent(pipeline: PipelineKey, column: number, text: string): React
 /** One result. Its cells fill in one after the other. */
 export function ResultCells({
   pipeline,
+  run,
   row,
   since,
   halted,
 }: {
   pipeline: PipelineKey;
+  run: Run;
   row: number;
   /** Seconds since the row appeared. */
   since: number;
   /** The work is not going on, so an empty cell is not on its way. */
   halted: boolean;
 }) {
-  const cells = INFO[pipeline].rows[row] ?? [];
+  const cells = resultCells(pipeline, run, row);
   const rest = cells.slice(pipeline === "job" ? 2 : 1);
   return (
     <>

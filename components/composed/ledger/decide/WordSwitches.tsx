@@ -9,6 +9,7 @@ import type { Words } from "@/lib/ledger/words-store";
 
 import { Switch } from "../daily/Switch";
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { AskMenu } from "../ui/AskMenu";
 import { IconButton } from "../ui/IconButton";
 import { Section } from "../ui/Section";
@@ -37,8 +38,14 @@ const ROWS: { key: SwitchKey; title: string; why: string }[] = [
   { key: "noFriday", title: "Never write on Friday", why: "Few people answer on a Friday" },
 ];
 
+const FIRST_WHY: Partial<Record<SwitchKey, string>> = {
+  short: "Short messages are read to the end",
+  freeTime: "We take it from your calendar once it is connected",
+};
+
 export function WordSwitches({ words, thing }: { words: Words; thing: string }) {
   const { pipeline } = usePipeline();
+  const { fresh } = useFirstDay();
   const friday = reasonFor(useStore(knowsStores.of(pipeline)), "noFriday");
   const flip = (key: SwitchKey, title: string, on: boolean) =>
     changeWordsAndFacts(pipeline, { [key]: on }, `${title}: ${on ? "on" : "off"}`);
@@ -61,7 +68,11 @@ export function WordSwitches({ words, thing }: { words: Words; thing: string }) 
           <li key={row.key}>
             <div>
               <b>{row.title}</b>
-              <small>{row.key === "noFriday" && friday ? toldOn(friday.from) : row.why}</small>
+              <small>
+                {row.key === "noFriday" && friday
+                  ? toldOn(friday.from)
+                  : (fresh && FIRST_WHY[row.key]) || row.why}
+              </small>
             </div>
             <Switch
               on={words[row.key]}

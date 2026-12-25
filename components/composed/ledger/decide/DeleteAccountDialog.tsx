@@ -25,7 +25,7 @@ export function DeleteAccountDialog() {
   if (settings.deleteOn)
     return (
       <Dialog
-        title={`Your account goes on ${settings.deleteOn}`}
+        title={`Your account will be deleted on ${settings.deleteOn}`}
         actions={
           <>
             <Button
@@ -65,8 +65,8 @@ export function DeleteAccountDialog() {
         </>
       }
     >
-      Everything goes on {DELETE_DAY}: your lists, messages and files. Until then you can come back
-      and stop it.
+      Everything is deleted after 30 days, on {DELETE_DAY}: your lists, messages and files. Until
+      then you can come back and stop it.
     </Dialog>
   );
 }

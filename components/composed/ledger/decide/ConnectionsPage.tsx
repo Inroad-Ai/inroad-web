@@ -1,7 +1,6 @@
 "use client";
 
-import { APPS } from "@/lib/ledger/connections-data";
-import { connectionStores, stateOf } from "@/lib/ledger/connections-store";
+import { connectionStores, shownApps, stateOf } from "@/lib/ledger/connections-store";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -22,8 +21,9 @@ export function ConnectionsPage({ state }: LedgerPageProps) {
   const connections = useStore(connectionStores.of(pipeline));
   const { view, retry, leave } = usePageState(state);
   useWaitingApps(pipeline);
-  const linked = APPS.filter((app) => stateOf(connections, app) !== "off");
-  const rest = APPS.filter((app) => stateOf(connections, app) === "off");
+  const apps = shownApps(connections);
+  const linked = apps.filter((app) => stateOf(connections, app) !== "off");
+  const rest = apps.filter((app) => stateOf(connections, app) === "off");
   return (
     <Page
       title="Connections"
@@ -48,7 +48,7 @@ export function ConnectionsPage({ state }: LedgerPageProps) {
               ))}
               {linked.length ? null : (
                 <p className="mu">
-                  Nothing is connected. Start with Gmail, so your answers land here.
+                  Nothing is connected. Start with your email, so your answers land here.
                 </p>
               )}
             </div>

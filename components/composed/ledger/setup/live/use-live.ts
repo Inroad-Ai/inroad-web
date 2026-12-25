@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { INFO } from "@/lib/ledger/data";
 import { finishRun } from "@/lib/ledger/setup-finish";
@@ -19,6 +19,7 @@ import {
 import type { Run } from "@/lib/ledger/setup-run";
 import { patchSetup, setupStore } from "@/lib/ledger/setup-store";
 import { HALTED, liveKind, liveSeed, NOTHING_AT } from "@/lib/ledger/setup-view";
+import { ownerOf } from "@/lib/ledger/setup-words";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -32,7 +33,10 @@ export function useLive(pipeline: PipelineKey, state: string) {
   const saved = useStore(runs.of(pipeline));
   const online = useOnline();
   const { go, settle, goHome } = useSetupNav(pipeline);
-  const seed = useMemo(() => liveSeed(pipeline, state), [pipeline, state]);
+  const shown = useMemo(() => liveSeed(pipeline, state), [pipeline, state]);
+  const [adopted, setAdopted] = useState<typeof shown>(null);
+  /** Taken over once: a second time would put the example back over what the person changed. */
+  const seed = shown === adopted ? null : shown;
   const run = seed?.run ?? saved;
   const moving = !seed && hasRun(saved) && !saved.halt;
   const now = useNow(moving, 100);
@@ -47,6 +51,7 @@ export function useLive(pipeline: PipelineKey, state: string) {
     if (!seed) return;
     runs.of(pipeline).set({ ...seed.run, startedAt: Date.now() });
     patchSetup({ current: pipeline, text: seed.run.text, picked: pipeline });
+    setAdopted(seed);
   }, [seed, pipeline]);
   const act = useCallback(
     (change: () => void) => {
@@ -115,6 +120,8 @@ export function useLive(pipeline: PipelineKey, state: string) {
     stop: () => act(() => runs.of(pipeline).set((now) => haltRun(now, "stopped", Date.now()))),
     changeRequest: () => {
       adopt();
+      if (ownerOf(setupStore.get()) !== pipeline)
+        patchSetup({ text: run.text, picked: pipeline, file: null });
       go("say");
     },
     read: () => {

@@ -2,7 +2,10 @@
 
 import { STATES } from "@/lib/ledger/data";
 import { couldRead, isExample } from "@/lib/ledger/setup-facts";
+import { changedFact } from "@/lib/ledger/setup-own-facts";
 import { HALTED } from "@/lib/ledger/setup-view";
+import { reasonIndex, saidFacts } from "@/lib/ledger/setup-said";
+import type { Run } from "@/lib/ledger/setup-run";
 import type { PipelineKey } from "@/lib/ledger/types";
 
 import { Bone } from "../../ui/Bone";
@@ -62,6 +65,15 @@ const RIGHT = {
     hint: "We guessed. Your answer changes who we pick and how the message sounds.",
   },
 };
+/** What a person changed stands here in their own words, in the place of what we read. */
+function ownLines(pipeline: PipelineKey, run: Run, lines: CheckLine[]): CheckLine[] {
+  const fact = { find: null, job: 2, meet: 1, map: null }[pipeline];
+  const mine = fact === null ? undefined : changedFact(pipeline, run, fact);
+  const [first, ...rest] = lines;
+  if (!mine || !first) return lines;
+  return [{ ...first, text: mine }, ...(pipeline === "meet" ? [] : rest)];
+}
+
 const CHOICES_AT = { find: 1.6, job: 1.4, meet: 1.6 };
 
 /** What we learnt about the person, next to the one choice that matters most. */
@@ -74,6 +86,8 @@ export function LiveExtra({ live }: { live: Live }) {
   const example = isExample(pipeline, run);
   const read = example && (pipeline === "meet" || couldRead(pipeline, run));
   const halted = HALTED.includes(kind);
+  const reason = pipeline === "meet" ? (run.facts[2] ?? saidFacts("meet", run.text)[2]) : undefined;
+  const why = reason === undefined ? run.why : reasonIndex(reason);
   const toggle = (index: number) =>
     live.patch({
       off: run.off.includes(index)
@@ -85,7 +99,7 @@ export function LiveExtra({ live }: { live: Live }) {
       {read ? (
         <div>
           <h2>{left.title}</h2>
-          <CheckLines lines={left.lines} at={at} halted={halted} />
+          <CheckLines lines={ownLines(pipeline, run, left.lines)} at={at} halted={halted} />
         </div>
       ) : null}
       <div className="who">
@@ -97,11 +111,14 @@ export function LiveExtra({ live }: { live: Live }) {
             {pipeline === "meet" ? (
               <Switches
                 names={right.names}
-                isOn={(index) => run.why === index}
-                onPress={(why) =>
-                  why === run.why
+                isOn={(index) => why === index}
+                onPress={(next) =>
+                  next === why
                     ? undefined
-                    : live.patch({ why, facts: { ...run.facts, 2: right.names[why] ?? "" } })
+                    : live.patch({
+                        why: next,
+                        facts: { ...run.facts, 2: right.names[next] ?? "" },
+                      })
                 }
               />
             ) : (
@@ -112,7 +129,11 @@ export function LiveExtra({ live }: { live: Live }) {
                 onPress={toggle}
               />
             )}
-            <small>{right.hint}</small>
+            <small>
+              {reason === undefined
+                ? right.hint
+                : `You said: ${reason}. Another answer changes who we pick and how the message sounds.`}
+            </small>
           </>
         ) : halted ? (
           <small>Not checked yet</small>

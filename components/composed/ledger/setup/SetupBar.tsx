@@ -117,7 +117,10 @@ export function SetupBar({ step, pipeline, state, reached = 0 }: SetupBarProps) 
         <Button icon="chat" aria-label="Ask InRoad" onClick={() => openPanel("ask")}>
           Ask InRoad
         </Button>
-        <Button look="quiet" onClick={() => openDialog("leave", step)}>
+        <Button
+          look="quiet"
+          onClick={() => openDialog("leave", step === "live" && running && !done ? "running" : "")}
+        >
           Leave setup
         </Button>
       </div>

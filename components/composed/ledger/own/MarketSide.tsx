@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { draftFor } from "@/lib/ledger/drafts";
+import { firstMessage } from "@/lib/ledger/draft-own";
 import { messageHref } from "@/lib/ledger/own-links";
 import { QUARTERS } from "@/lib/ledger/own-market";
 import type { MarketPart } from "@/lib/ledger/own-market";
@@ -10,6 +10,7 @@ import { addDraft } from "@/lib/ledger/own-work";
 import { pageHref } from "@/lib/ledger/routes";
 import { openPanel } from "@/lib/ledger/ui-store";
 
+import { useFirstDay } from "../shell/use-first-day";
 import { useWork } from "../shell/use-work";
 import { AskMenu } from "../ui/AskMenu";
 import { Button } from "../ui/Button";
@@ -30,7 +31,7 @@ export function MarketSide({ part }: { part: MarketPart }) {
     const company = part.names[0] ?? part.name;
     const id = waiting?.id ?? `ask-${part.name.toLowerCase().replace(/\s+/g, "-")}`;
     if (!waiting) {
-      const written = draftFor("map", { name: company, sub: part.name });
+      const written = firstMessage("map", { name: company, sub: part.name });
       addDraft("map", {
         id,
         about: company,
@@ -40,6 +41,7 @@ export function MarketSide({ part }: { part: MarketPart }) {
     }
     router.push(messageHref("map", id));
   };
+  const { fresh } = useFirstDay();
   const beacon = items.find((item) => item.name === "Beacon Heart");
   return (
     <aside>
@@ -70,16 +72,18 @@ export function MarketSide({ part }: { part: MarketPart }) {
           <AskMenu id="market" label="Ask" about={part.name} />
         </div>
       </Section>
-      <Section title="Biggest change this week">
+      <Section title={fresh ? "Good to know" : "Biggest change this week"}>
         <ul className="ny2 pl0">
           <li>
             <div>
               <b>Paying per patient</b>
-              <small>9 of 14 companies, up from 6</small>
+              <small>9 of the 14 companies on your list, up from 6</small>
             </div>
-            <Button small onClick={() => router.push(pageHref("map", "changes"))}>
-              See all changes
-            </Button>
+            {fresh ? null : (
+              <Button small onClick={() => router.push(pageHref("map", "changes"))}>
+                See all changes
+              </Button>
+            )}
           </li>
           {beacon ? (
             <li>

@@ -30,6 +30,7 @@ export function Letter({
 }) {
   const { pipeline, editing, status, noMail, name, online, failed, letter, run } = first;
   const { draftWord } = INFO[pipeline];
+  const linkedIn = noMail && !draft.email && /LinkedIn/.test(draft.emailNote);
   const [copied, setCopied] = useState(letter.copied);
   const stuck = !name || failed || !online;
   const open = status === "waiting";
@@ -42,6 +43,7 @@ export function Letter({
     }
     if (!done) return showToast("This browser does not let us copy. Select the text instead");
     if (!forForm) return showToast("Copied");
+    if (linkedIn) return showToast(`Copied. Paste it in a message to ${draft.to} on LinkedIn`);
     showToast(`Copied. Paste it in the form of ${draft.role.split(", ").at(-1) ?? draft.to}`);
   };
   return (
@@ -117,7 +119,7 @@ export function Letter({
               disabled={!name}
               onClick={() => copy(true)}
             >
-              {copied ? "Copy again" : "Copy it for their form"}
+              {copied ? "Copy again" : linkedIn ? "Copy it for LinkedIn" : "Copy it for their form"}
             </Button>
             {copied ? (
               <Button look="primary" icon="check" disabled={!name} onClick={first.sentByHand}>

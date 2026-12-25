@@ -1,9 +1,11 @@
 "use client";
 
-import { CITY_NAMES, LANGUAGES, timeIn } from "@/lib/ledger/settings-choices";
+import { CITY_NAMES } from "@/lib/ledger/rules-clock";
+import { LANGUAGES, timeIn } from "@/lib/ledger/settings-choices";
 import { openPanel } from "@/lib/ledger/ui-store";
 
 import { useRunAction } from "../ask/use-run-action";
+import { useNow } from "../setup/use-now";
 import { usePipeline } from "../shell/PipelineContext";
 import { Button } from "../ui/Button";
 import { Face } from "../ui/Face";
@@ -19,6 +21,8 @@ export function SetYou() {
   const { info } = usePipeline();
   const run = useRunAction();
   const { settings, save } = useSettings();
+  const now = useNow(true, 1000);
+  const cityTime = (city: string) => (now ? timeIn(city, new Date(now)) : city);
   const other = settings.language !== "English";
   return (
     <>
@@ -26,8 +30,8 @@ export function SetYou() {
         <h2 className="big2">You</h2>
         <SettingRow title="Name" about="Signs your messages">
           <span className="f1">
-            <Face name={settings.name} size={28} />
-            <b>{settings.name}</b>
+            <Face name={settings.name || "You"} size={28} />
+            <b>{settings.name || "No name yet"}</b>
             <IconButton icon="edit" label="Change your name" onClick={() => openPanel("sign")} />
           </span>
         </SettingRow>
@@ -51,8 +55,8 @@ export function SetYou() {
           <SettingMenu
             id="city"
             label="Your time"
-            value={timeIn(settings.city)}
-            options={CITY_NAMES.map(timeIn)}
+            value={cityTime(settings.city)}
+            options={[...new Set([settings.city, ...CITY_NAMES])].map(cityTime)}
             onPick={(time) => {
               const city = time.split(",")[0] ?? settings.city;
               save({ city }, `Your time is now the time in ${city}`);

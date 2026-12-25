@@ -6,13 +6,16 @@ import {
   inWords,
   isShown,
   openedJobs,
-  SKILLS,
   skillsHeadline,
+  skillsIn,
   skillsStore,
 } from "@/lib/ledger/own-skills";
+import { resumeStore } from "@/lib/ledger/own-resume";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
+import { PORTFOLIO, linkAdded } from "@/lib/ledger/work-settled";
 
+import { useFirstDay } from "../shell/use-first-day";
 import { useWork } from "../shell/use-work";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
@@ -26,8 +29,12 @@ import { useRun } from "./use-run";
 
 /** What the jobs in the list ask for, counted and compared with the resume. */
 export function SkillsPage({ state }: LedgerPageProps) {
-  const { items } = useWork();
-  const { added, counted } = useStore(skillsStore);
+  const work = useWork();
+  const { items } = work;
+  const { fresh } = useFirstDay();
+  const hasResume = useStore(resumeStore).lines.length > 0;
+  const { added: marked, counted } = useStore(skillsStore);
+  const added = linkAdded(work) ? [...marked, PORTFOLIO] : marked;
   const [only, setOnly] = useState("");
   const total = items.length;
   const run = useRun(
@@ -38,10 +45,12 @@ export function SkillsPage({ state }: LedgerPageProps) {
     },
     220,
   );
-  const missing = SKILLS.filter((skill) => !isShown(skill, added));
+  const skills = skillsIn(items, fresh, hasResume);
+  const missing = skills.filter((skill) => !isShown(skill, added));
   const picked = missing.filter((skill) => !only || skill.name === only);
   const jobs = openedJobs(items, picked);
-  const topFive = SKILLS.slice(0, 5).filter((skill) => isShown(skill, added)).length;
+  const top = skills.slice(0, 5);
+  const topShown = top.filter((skill) => isShown(skill, added)).length;
   return (
     <OwnPage
       page="asks"
@@ -65,18 +74,31 @@ export function SkillsPage({ state }: LedgerPageProps) {
       ) : null}
       <div className="hh">
         <div>
-          <p className="big">{skillsHeadline(missing.length, openedJobs(items, missing).length)}</p>
+          <p className="big">
+            {fresh && !hasResume
+              ? `${skills[0]?.name ?? "Your work"} is what your jobs ask for most`
+              : skillsHeadline(missing.length, openedJobs(items, missing).length)}
+          </p>
           <p className="ld">
-            You already show {inWords(topFive).toLowerCase()} of the five most asked skills.
+            {fresh && !hasResume
+              ? "Add your resume, then you see which of these you already show."
+              : `You already show ${inWords(topShown).toLowerCase()} of the ${inWords(top.length).toLowerCase()} most asked skills.`}
           </p>
         </div>
       </div>
       <div className="hg2 w4">
         <div>
-          <SkillBars total={total} added={added} only={only} onPick={setOnly} />
+          <SkillBars
+            skills={skills}
+            fresh={fresh}
+            total={total}
+            added={added}
+            only={only}
+            onPick={setOnly}
+          />
           <SkillJobs jobs={jobs} only={only} onAll={() => setOnly("")} />
         </div>
-        <SkillGaps missing={missing} added={added} />
+        <SkillGaps missing={missing} added={marked} />
       </div>
     </OwnPage>
   );

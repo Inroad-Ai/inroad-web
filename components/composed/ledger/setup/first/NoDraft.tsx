@@ -44,7 +44,7 @@ export function NoDraft({ first }: { first: First }) {
           id="setup-reason"
           className={`in ${tried && !value.trim() ? "er" : ""}`}
           aria-invalid={tried && !value.trim()}
-          placeholder="For example: we helped a hotel group with the same problem"
+          placeholder="We helped a hotel like yours"
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />

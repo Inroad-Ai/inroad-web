@@ -7,7 +7,9 @@ import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { Button } from "../ui/Button";
+import { Chip } from "../ui/Chip";
 import { Icon } from "../ui/Icon";
 import { ItemMark } from "../ui/ItemMark";
 import { Section } from "../ui/Section";
@@ -16,6 +18,7 @@ const KEEP_OUT = /out$/;
 const LATER = /June/;
 const OWN = {
   in: "You let it in",
+  counted: "Counted with these rules",
   out: "You keep it out",
   later: "We ask you again in June",
 };
@@ -24,15 +27,16 @@ const without = (list: string[], name: string) => list.filter((entry) => entry !
 export function RuleMissed({ rules }: { rules: Rules }) {
   const { pipeline, data, extras } = usePipeline();
   const { later } = useStore(rulesStores.of(pipeline));
+  const { own } = useFirstDay();
   const missed = missedOnes(pipeline);
 
   const stateOf = (name: string) => {
-    if (rules.letIn.includes(name)) return OWN.in;
+    if (rules.letIn.includes(name)) return pipeline === "map" ? OWN.counted : OWN.in;
     if (rules.keptOut.includes(name)) return OWN.out;
     if (later.includes(name)) return OWN.later;
     const found = missed.find((entry) => entry.name === name);
     if (!found) return "";
-    if (inList(found, rules)) return "In, with these rules";
+    if (inList(found, rules)) return pipeline === "map" ? OWN.counted : "In, with these rules";
     const wasLeftOut = blockedBy(data.rules.never, found.text);
     return wasLeftOut && !blockedBy(rules.never, found.text)
       ? "You allow it now, but it shows few signs that fit"
@@ -44,6 +48,13 @@ export function RuleMissed({ rules }: { rules: Rules }) {
       keptOut: without(rules.keptOut, name),
     });
     rulesStores.change(pipeline, (state) => ({ ...state, later: without(state.later, name) }));
+  };
+  /** In the market one button turns counting on and off, whatever made a part count. */
+  const leaveOut = (name: string) => {
+    const letIn = without(rules.letIn, name);
+    const found = missed.find((entry) => entry.name === name);
+    const still = found !== undefined && inList(found, { ...rules, letIn });
+    setDraft(pipeline, { letIn, ...(still ? { keptOut: [...rules.keptOut, name] } : {}) });
   };
   const choose = (name: string, button: string) => {
     if (LATER.test(button)) {
@@ -60,7 +71,10 @@ export function RuleMissed({ rules }: { rules: Rules }) {
   };
 
   return (
-    <Section title={pipeline === "map" ? "What we do not count" : "Just missed your list"}>
+    <Section
+      title={pipeline === "map" ? "More you could count" : "Just missed your list"}
+      side={own ? <Chip tone="no">Example</Chip> : null}
+    >
       <ul className="ny2 pl0">
         {extras.closeCalls.map((call) => {
           const now = stateOf(call.name);
@@ -76,11 +90,14 @@ export function RuleMissed({ rules }: { rules: Rules }) {
               )}
               <div>
                 <b>{call.name}</b>
-                <small>{now || call.why}</small>
+                <small>{now || (pipeline === "map" ? `Not counted. ${call.why}` : call.why)}</small>
               </div>
               {mine ? (
-                <Button small onClick={() => clear(call.name)}>
-                  Take it back
+                <Button
+                  small
+                  onClick={() => (now === OWN.counted ? leaveOut(call.name) : clear(call.name))}
+                >
+                  {now === OWN.counted ? "Leave out" : "Take it back"}
                 </Button>
               ) : now.startsWith("In,") ? null : (
                 <Button small onClick={() => choose(call.name, call.button)}>

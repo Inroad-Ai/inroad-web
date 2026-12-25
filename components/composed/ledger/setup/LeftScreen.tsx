@@ -21,9 +21,11 @@ export function LeftScreen({ pipeline }: { pipeline: PipelineKey }) {
   const session = useStore(sessionStore);
   const latest = session.started.at(-1);
   const goBack = () => {
-    const about = setup.current ?? pipeline;
+    const { leftFrom } = setup;
+    const about = leftFrom ? pipeline : (setup.current ?? pipeline);
     const run = runs.of(about).get();
-    const step = !hasRun(run) ? "say" : progressAt(run, Date.now()) >= END ? "first" : "live";
+    const latestStep = progressAt(run, Date.now()) >= END ? "first" : "live";
+    const step = !hasRun(run) ? "say" : leftFrom || latestStep;
     router.push(stepHref(step, about));
   };
   return (

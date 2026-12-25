@@ -4,7 +4,15 @@ import { useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { BRIEF_META, changeBrief, MANAGER_LINE, removeNote } from "@/lib/ledger/own-brief";
+import {
+  alsoFound,
+  BRIEF_META,
+  changeBrief,
+  CHARGE_TITLE,
+  MANAGER_LINE,
+  quoteFrom,
+  removeNote,
+} from "@/lib/ledger/own-brief";
 import type { Brief } from "@/lib/ledger/own-brief";
 import { LIN_WEI_RISK } from "@/lib/ledger/own-drafts";
 import { messageHref } from "@/lib/ledger/own-links";
@@ -12,6 +20,7 @@ import { MARKET, PER_PATIENT, PER_PATIENT_MONTHS } from "@/lib/ledger/own-market
 import { addDraft } from "@/lib/ledger/own-work";
 import { showToast } from "@/lib/ledger/ui-store";
 
+import { useFirstDay } from "../shell/use-first-day";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 
@@ -21,6 +30,8 @@ import { TrendChart } from "./TrendChart";
 
 interface BriefPaperProps {
   brief: Brief;
+  /** Whether the person asked to use the name under the quote. */
+  asked: boolean;
   writing: { part: "risk" | "next"; text: string } | null;
   onWrite: (part: "risk" | "next") => void;
   onStop: () => void;
@@ -29,9 +40,11 @@ interface BriefPaperProps {
 type Editable = "title" | "text" | "quote" | "risk" | "next";
 
 /** The brief itself. Every text can be changed where it stands. */
-export function BriefPaper({ brief, writing, onWrite, onStop }: BriefPaperProps) {
+export function BriefPaper({ brief, asked, writing, onWrite, onStop }: BriefPaperProps) {
   const router = useRouter();
+  const { fresh } = useFirstDay();
   const [editing, setEditing] = useState<Editable | "">("");
+  const found = alsoFound(brief);
   const text = (part: Editable, label: string) => ({
     label,
     value: brief[part],
@@ -69,7 +82,7 @@ export function BriefPaper({ brief, writing, onWrite, onStop }: BriefPaperProps)
       {brief.shorter ? null : <p className="fn">{BRIEF_META.barsNote}</p>}
       {brief.chart ? (
         <div className="bfc">
-          <b>Companies that charge for each patient, of 14</b>
+          <b>{CHARGE_TITLE}</b>
           <TrendChart
             title="Companies that charge for each patient"
             values={PER_PATIENT}
@@ -80,10 +93,12 @@ export function BriefPaper({ brief, writing, onWrite, onStop }: BriefPaperProps)
           />
         </div>
       ) : null}
-      <blockquote>
-        <BriefText id="say" as="q" {...text("quote", "The quote")} />
-        <small>{BRIEF_META.quoteFrom}</small>
-      </blockquote>
+      {brief.quote ? (
+        <blockquote>
+          <BriefText id="say" as="q" {...text("quote", "The quote")} />
+          <small>{quoteFrom(asked)}</small>
+        </blockquote>
+      ) : null}
       {brief.risk ? (
         <>
           <h3 className="bfh">What could go wrong</h3>
@@ -92,14 +107,16 @@ export function BriefPaper({ brief, writing, onWrite, onStop }: BriefPaperProps)
       ) : (
         <div className="gap" id="brief-risk" tabIndex={-1}>
           <b>What could go wrong</b>
-          <p>Nobody has told you this yet. Three people on your list could.</p>
+          <p>Nobody has told you this yet.{fresh ? "" : " Three people on your list could."}</p>
           {writing?.part === "risk" ? (
             <RunLine text={writing.text} detail="" onStop={onStop} />
           ) : (
             <div className="rw">
-              <Button small look="primary" icon="chat" onClick={askLinWei}>
-                Ask Dr Lin Wei
-              </Button>
+              {fresh ? null : (
+                <Button small look="primary" icon="chat" onClick={askLinWei}>
+                  Ask Dr Lin Wei
+                </Button>
+              )}
               <Button small onClick={() => onWrite("risk")}>
                 Write what we know
               </Button>
@@ -114,11 +131,11 @@ export function BriefPaper({ brief, writing, onWrite, onStop }: BriefPaperProps)
           <BriefText id="next" as="p" {...text("next", "What we do next")} />
         </>
       ) : null}
-      {brief.notes.length ? (
+      {found.length ? (
         <div id="brief-notes" tabIndex={-1}>
           <h3 className="bfh">Also found</h3>
           <ul className="bfn">
-            {brief.notes.map((note) => (
+            {found.map((note) => (
               <li key={note.id}>
                 <span>
                   {note.text} <small>{note.source}</small>

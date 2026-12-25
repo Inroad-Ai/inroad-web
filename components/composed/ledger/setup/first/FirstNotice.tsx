@@ -33,7 +33,7 @@ export function FirstNotice({ first, draft }: { first: First; draft: Draft }) {
         }
       >
         {first.noMail
-          ? "You used their form, so the reply comes to your own inbox. Tell us when it does."
+          ? `You ${/LinkedIn/.test(draft.emailNote) ? "wrote on LinkedIn, so the reply comes there" : "used their form, so the reply comes to your own inbox"}. Tell us when it does.`
           : "From your own address. We watch for a reply and put it on your home page."}
       </Notice>
     );
@@ -67,8 +67,12 @@ export function FirstNotice({ first, draft }: { first: First; draft: Draft }) {
       <Notice
         tone="rd"
         icon="alert"
-        title="Not sent. Gmail asked you to connect again"
-        actions={<Button onClick={() => openPanel("connect")}>Connect Gmail again</Button>}
+        title={`Not sent. ${setup.mail || "Gmail"} asked you to connect again`}
+        actions={
+          <Button onClick={() => openPanel("connect")}>
+            Connect {setup.mail || "Gmail"} again
+          </Button>
+        }
       >
         Your message is safe and nobody received it.
       </Notice>

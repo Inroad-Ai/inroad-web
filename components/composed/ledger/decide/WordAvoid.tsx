@@ -2,12 +2,20 @@
 
 import { showToast } from "@/lib/ledger/ui-store";
 import { changeWords } from "@/lib/ledger/words-store";
+import type { PipelineKey } from "@/lib/ledger/types";
 import type { Words } from "@/lib/ledger/words-store";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
+
+const SAMPLE: Record<PipelineKey, string> = {
+  find: "weakest",
+  job: "passionate",
+  meet: "quick chat",
+  map: "disrupt",
+};
 
 const field = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -61,7 +69,7 @@ export function WordAvoid({ words }: { words: Words }) {
             name="word"
             required
             autoComplete="off"
-            placeholder="weakest"
+            placeholder={SAMPLE[pipeline]}
           />
         </label>
         <label>

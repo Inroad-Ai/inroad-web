@@ -89,6 +89,7 @@ export function LiveTable({ live }: { live: Live }) {
               >
                 <ResultCells
                   pipeline={pipeline}
+                  run={run}
                   row={row}
                   halted={halted}
                   since={at >= END ? END : at - start - index * ROW_EVERY}

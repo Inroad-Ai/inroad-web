@@ -8,8 +8,8 @@ import { useRouter } from "next/navigation";
 import { INFO } from "@/lib/ledger/data";
 import { pageHref, ROOT } from "@/lib/ledger/routes";
 import { sessionStore } from "@/lib/ledger/session";
-import { guessPipeline } from "@/lib/ledger/setup-guess";
 import { patchSetup, setupStore } from "@/lib/ledger/setup-store";
+import { ownerOf, startsAs, wordsFor } from "@/lib/ledger/setup-words";
 import { PIPELINE_KEYS } from "@/lib/ledger/types";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { openDialog } from "@/lib/ledger/ui-store";
@@ -50,24 +50,28 @@ export function Landing({ pipeline: asked }: SetupPageProps) {
   const enter = useEnter();
   const session = useStore(sessionStore);
   const setup = useStore(setupStore);
-  const [pipeline, setPipeline] = useState<PipelineKey>(asked ?? "find");
+  /** The tab the person pressed, or the one the address names. */
+  const [picked, setPicked] = useState(asked);
+  /** The tab that was open when the person began to type. */
+  const [typedIn, setTypedIn] = useState<PipelineKey | null>(null);
+  const pipeline = picked ?? typedIn ?? ownerOf(setup) ?? "find";
+  const kept = typedIn ? setup : wordsFor(setup, pipeline);
   const latest = session.started.at(-1);
   const [title, sub] = HEAD[pipeline];
 
   const pick = (key: PipelineKey) => {
-    setPipeline(key);
+    setPicked(key);
+    if (typedIn) patchSetup({ picked: key });
     window.history.replaceState(null, "", `${ROOT}?pipeline=${key}`);
   };
   const go = () => {
-    const words = setup.text.trim();
-    const guess = guessPipeline(words);
-    patchSetup({ text: words, typedAt: Date.now(), picked: guess || !words ? null : pipeline });
-    if (session.email) {
-      if (words) enter(session.email);
-      else router.push(stepHref("say", pipeline));
-      return;
-    }
-    router.push(stepHref("start", guess ?? pipeline));
+    const words = kept.text.trim();
+    const own = picked ?? (typedIn || !words ? null : setup.picked);
+    const next = { text: words, picked: own, file: kept.file };
+    patchSetup({ ...next, typedAt: Date.now() });
+    if (!session.email) return router.push(stepHref("start", startsAs(next, pipeline)));
+    if (words) enter(session.email);
+    else router.push(stepHref("say", own));
   };
 
   return (
@@ -112,8 +116,11 @@ export function Landing({ pipeline: asked }: SetupPageProps) {
             <p>{sub}</p>
             <LandingBox
               pipeline={pipeline}
-              text={setup.text}
-              onText={(text) => patchSetup({ text, picked: null })}
+              text={kept.text}
+              onText={(text) => {
+                setTypedIn(pipeline);
+                patchSetup({ text, picked, file: kept.file });
+              }}
               onGo={go}
             />
             <p className="fn">Free to start. No card. Nothing is sent until you say yes.</p>

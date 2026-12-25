@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 interface SettingRowProps {
   title: string;
   about: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function SettingRow({ title, about, children }: SettingRowProps) {

@@ -1,16 +1,17 @@
-import { MARKET } from "@/lib/ledger/own-market";
+import type { MarketPart } from "@/lib/ledger/own-market";
 
 import { Section } from "../ui/Section";
 
 interface MarketTableProps {
+  parts: MarketPart[];
   picked: string;
   onPick: (name: string) => void;
 }
 
 /** The numbers behind the map. */
-export function MarketTable({ picked, onPick }: MarketTableProps) {
+export function MarketTable({ parts, picked, onPick }: MarketTableProps) {
   return (
-    <Section title="The five parts" className="tb1">
+    <Section title="The parts, in the order of your rules" className="tb1">
       <table className="t2 cmp mkt">
         <thead>
           <tr>
@@ -22,7 +23,7 @@ export function MarketTable({ picked, onPick }: MarketTableProps) {
           </tr>
         </thead>
         <tbody>
-          {MARKET.map((part) => (
+          {parts.map((part) => (
             <tr key={part.name} onClick={() => onPick(part.name)}>
               <td>
                 <button type="button" aria-pressed={part.name === picked}>

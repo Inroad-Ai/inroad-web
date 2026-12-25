@@ -22,7 +22,7 @@ const SOURCES = [
   {
     number: "1",
     name: "Company registers",
-    detail: "14 links, read today",
+    detail: "41 links, read today",
     page: "Company register",
   },
   {

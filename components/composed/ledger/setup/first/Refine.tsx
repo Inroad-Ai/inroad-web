@@ -51,7 +51,8 @@ export function Refine({ first, text }: { first: First; text: FinishedLetter }) 
     const found = readWishes(value, text.lines);
     const missed = found.find((entry) => entry.kind === "unknown");
     const { part, said } = applyWishes(letter, text.lines, found);
-    setProblem(missed ? missed.why : said.length ? "" : "It is like that already.");
+    const why = said.length ? missed?.why.replace(", so nothing changed", "") : missed?.why;
+    setProblem(why ?? (said.length ? "" : "It is like that already."));
     if (!said.length) return setDone(null);
     setDone({ text: said.join(" "), wish: value.trim(), undo: patch(part) });
     setWish("");

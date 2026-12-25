@@ -57,7 +57,9 @@ export function BestApps() {
                   onClick={() => openPanel("app", best.name)}
                 >
                   {on
-                    ? "See what it does"
+                    ? pipeline === "meet" && best.name === "Google Calendar"
+                      ? "See my free times"
+                      : "See what it does"
                     : linked
                       ? "See where it stands"
                       : `Connect ${best.name}`}

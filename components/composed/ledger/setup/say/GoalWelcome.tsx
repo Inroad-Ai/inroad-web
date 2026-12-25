@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { INFO } from "@/lib/ledger/data";
 import { siteOfEmail } from "@/lib/ledger/setup-checks";
+import { asksOwn } from "@/lib/ledger/setup-own-facts";
 import { isRunning, runs } from "@/lib/ledger/setup-run";
 import { ALREADY_KNOWN } from "@/lib/ledger/setup-seeds";
 import { cameBackLater, EXAMPLE_ACCOUNT, patchSetup, signature } from "@/lib/ledger/setup-store";
@@ -30,7 +31,8 @@ export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
   const email = session.email || EXAMPLE_ACCOUNT.find;
   const site = siteOfEmail(email);
   const mine = session.started[0] ?? "find";
-  const person = signature(mine, session.email, setup.name);
+  const mineRun = useStore(runs.of(mine));
+  const person = signature(mine, session.email, setup.name, asksOwn(mine, mineRun));
   const first = person.split(" ")[0] ?? "";
 
   const returned = setup.current !== null && run.startedAt > 0 && run.text === draft.text.trim();
@@ -48,14 +50,14 @@ export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
   if (kind === "second")
     return (
       <div className="you">
-        <Face name={person || session.email} size={34} />
+        <Face name={person || session.email || "You"} size={34} />
         <div>
           <b>{first ? `We already know you, ${first}` : "We already know you"}</b>
           <small>
             {person === INFO[mine].person
               ? ALREADY_KNOWN[mine]
-              : "What you told us the first time."}{" "}
-            You do not need to say it again.
+              : "We use what you told us the first time."}{" "}
+            We only ask for what is still missing.
           </small>
         </div>
         <Button onClick={() => goal.openHome(mine)}>Back to my pipeline</Button>

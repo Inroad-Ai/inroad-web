@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { INFO, STATES } from "@/lib/ledger/data";
+import { resultCells } from "@/lib/ledger/setup-own-facts";
 import { rowDraft } from "@/lib/ledger/setup-letters";
 import { takeOut } from "@/lib/ledger/setup-leave-out";
 import { END, patchRun, progressAt, runs } from "@/lib/ledger/setup-run";
@@ -24,8 +25,8 @@ export function RowPanel({ arg = "0" }: LayerProps) {
   const now = useNow(!run.halt, 500);
   const [open, setOpen] = useState("");
   const row = Number(arg);
-  const { rows, columns, draftWord } = INFO[pipeline];
-  const cells = rows[row] ?? [];
+  const { columns, draftWord } = INFO[pipeline];
+  const cells = resultCells(pipeline, run, row);
   const proofs = rowDraft(pipeline, row)?.groups[0]?.proofs ?? [];
   const ready = now > 0 && progressAt(run, now) >= END;
   return (

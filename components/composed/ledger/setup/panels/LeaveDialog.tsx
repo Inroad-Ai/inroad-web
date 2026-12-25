@@ -1,24 +1,26 @@
 "use client";
 
 import { finishLater } from "@/lib/ledger/setup-finish";
-import { isRunning, patchRun, runs } from "@/lib/ledger/setup-run";
+import { patchRun } from "@/lib/ledger/setup-run";
+import { patchSetup } from "@/lib/ledger/setup-store";
 import { closeDialog } from "@/lib/ledger/ui-store";
-import { useStore } from "@/lib/ledger/use-store";
 
+import type { LayerProps } from "../../overlays/OverlayHost";
 import { Dialog } from "../../overlays/Dialog";
 import { Button } from "../../ui/Button";
-import { useNow } from "../use-now";
 
 import { useSetupScreen } from "./use-setup-screen";
 
-/** Leaving is always safe. While we work, we say that the work goes on. */
-export function LeaveDialog() {
+/**
+ * Leaving is always safe. While we work, we say that the work goes on. The question is the one of
+ * the moment it opened, so its buttons do not move when the work is done.
+ */
+export function LeaveDialog({ arg }: LayerProps) {
   const { pipeline, go, step } = useSetupScreen();
-  const run = useStore(runs.of(pipeline));
-  const now = useNow(true, 500);
-  const running = step === "live" && now > 0 && isRunning(run, now);
+  const running = arg === "running";
   const leave = () => {
     if (running) patchRun(pipeline, { emailMe: true });
+    patchSetup({ leftFrom: step });
     finishLater(pipeline);
     closeDialog();
     go("say", "left");

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { linesFor, moveLine, resumeStore, RESUME_PERSON } from "@/lib/ledger/own-resume";
+import { linesFor, moveLine, resumeStore } from "@/lib/ledger/own-resume";
 import type { Resume, ResumeJob } from "@/lib/ledger/own-resume";
 import { showToast } from "@/lib/ledger/ui-store";
 
@@ -13,6 +13,7 @@ import { IconButton } from "../ui/IconButton";
 import { EditText } from "./EditText";
 
 interface ResumePaperProps {
+  person: { name: string; line: string };
   resume: Resume;
   job: ResumeJob;
   /** The line that is open for typing, or an empty string. */
@@ -21,7 +22,7 @@ interface ResumePaperProps {
 }
 
 /** The resume as paper. Every line can be typed in and moved up or down. */
-export function ResumePaper({ resume, job, editing, onEdit }: ResumePaperProps) {
+export function ResumePaper({ person, resume, job, editing, onEdit }: ResumePaperProps) {
   const [tools, setTools] = useState(false);
   const lines = linesFor(resume, job);
   const change = (next: Resume, text: string) => {
@@ -55,8 +56,8 @@ export function ResumePaper({ resume, job, editing, onEdit }: ResumePaperProps) 
       >
         {tools ? "Done" : "Change or move parts"}
       </Button>
-      <h3>{RESUME_PERSON.name}</h3>
-      <p className="mu">{RESUME_PERSON.line}</p>
+      <h3>{person.name || "Your name"}</h3>
+      {person.line ? <p className="mu">{person.line}</p> : null}
       {lines.map((line, index) => (
         <div key={line.id} className={`ri ${index === 0 ? "mv" : ""}`}>
           <b>{line.title}</b>
@@ -121,7 +122,7 @@ export function ResumePaper({ resume, job, editing, onEdit }: ResumePaperProps) 
           />
         ) : (
           <>
-            <p>{resume.tools}</p>
+            <p>{resume.tools || "Write the tools you work with"}</p>
             <span className="rib">
               <IconButton
                 icon="edit"

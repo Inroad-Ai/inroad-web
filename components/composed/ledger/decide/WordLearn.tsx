@@ -12,26 +12,27 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
 
-/** Reads one email the person wrote and offers what it learnt. Nothing changes before they agree. */
-export function WordLearn({ words }: { words: Words }) {
+/** Reads one text the person wrote and offers what it learnt. Nothing changes before they agree. */
+export function WordLearn({ words, thing }: { words: Words; thing: string }) {
   const { pipeline } = usePipeline();
+  const one = `${thing === "email" ? "an" : "a"} ${thing}`;
   const [email, setEmail] = useState("");
   const [read, setRead] = useState(false);
-  const lessons = read ? learnFrom(email) : [];
+  const lessons = read ? learnFrom(email, thing) : [];
   const use = () => {
     const undo = changeWordsAndFacts(
       pipeline,
       { ...rulesFromLessons(lessons), pasted: words.pasted + 1 },
-      "Learnt from an email you pasted",
+      `Learnt from ${one} you pasted`,
     );
     setEmail("");
     setRead(false);
     showToast("Learnt. See it on the right", undo);
   };
   return (
-    <Section title="Learn from an email you wrote">
+    <Section title={`Learn from ${one} you wrote`}>
       <label htmlFor="word-email" className="lbl mu">
-        Paste one that sounds like you. We keep what we learn, not the email.
+        Paste one that sounds like you. We keep what we learn, not the {thing}.
       </label>
       <textarea
         id="word-email"

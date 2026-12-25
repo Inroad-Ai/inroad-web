@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { ownWords } from "@/lib/ledger/draft-own";
 import { settingsStores } from "@/lib/ledger/settings-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { sendWindow, writeExample } from "@/lib/ledger/words-example";
@@ -10,6 +11,7 @@ import type { Words } from "@/lib/ledger/words-store";
 import { waitingMessages, workStore } from "@/lib/ledger/work";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useFirstDay } from "../shell/use-first-day";
 import { Chip } from "../ui/Chip";
 
 const SHORT = 60;
@@ -20,10 +22,11 @@ export function WordExample({ words, thing }: { words: Words; thing: string }) {
   const settings = useStore(settingsStores.of(pipeline));
   const [before, setBefore] = useState(false);
   const work = useStore(workStore(pipeline));
+  const { own: asked } = useFirstDay();
   // A text that was written by hand does not follow the rules, so it cannot show them.
   const waiting = waitingMessages(work).filter((message) => message.touched !== "text");
   const message = waiting.find((entry) => entry.draft.to === data.draft.to) ?? waiting[0];
-  const draft = message?.draft ?? data.draft;
+  const draft = message?.draft ?? ownWords(pipeline, data.draft);
   const own = message?.touched === "wishes" || Boolean(work.setupRows);
   const shown = writeExample(pipeline, draft, before ? NO_RULES : words, settings, own);
   return (
@@ -32,6 +35,7 @@ export function WordExample({ words, thing }: { words: Words; thing: string }) {
         <h2>
           The {thing} to {draft.to}, {before ? "without your rules" : "with these rules"}
         </h2>
+        {asked || (!message && work.setupRows) ? <Chip tone="no">Example</Chip> : null}
         <span className="gx" />
         <div className="vws s" role="group" aria-label="Before and after your rules">
           <button type="button" aria-pressed={before} onClick={() => setBefore(true)}>

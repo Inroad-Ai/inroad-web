@@ -67,9 +67,7 @@ export function IntroAsk({ intro, changed, onChange }: IntroAskProps) {
           ref={box}
           type="text"
           value={listening ? words : typed}
-          placeholder={
-            listening ? "Listening" : "Say what to change, for example: do not mention Karachi"
-          }
+          placeholder={listening ? "Listening" : "Say what to change"}
           onChange={(event) => setTyped(event.target.value)}
         />
         <IconButton
