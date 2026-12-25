@@ -80,9 +80,14 @@ export function MarketMapPage({ state }: LedgerPageProps) {
                 ))}
               </>
             )}
-            <button type="button" className="lks" onClick={() => setAsTable(!asTable)}>
+            <Button
+              small
+              icon={asTable ? "map" : "list"}
+              className="lgb"
+              onClick={() => setAsTable(!asTable)}
+            >
               {asTable ? "Show the map" : "Show as a table"}
-            </button>
+            </Button>
           </div>
         </div>
         {part ? <MarketSide part={part} /> : null}

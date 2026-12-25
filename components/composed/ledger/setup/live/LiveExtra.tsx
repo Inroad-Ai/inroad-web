@@ -1,10 +1,12 @@
 "use client";
 
 import { STATES } from "@/lib/ledger/data";
-import { couldRead } from "@/lib/ledger/setup-view";
+import { couldRead, isExample } from "@/lib/ledger/setup-facts";
+import { HALTED } from "@/lib/ledger/setup-view";
 import type { PipelineKey } from "@/lib/ledger/types";
 
 import { Bone } from "../../ui/Bone";
+import { Chip } from "../../ui/Chip";
 
 import { CheckLines } from "./CheckLines";
 import type { CheckLine } from "./CheckLines";
@@ -69,7 +71,9 @@ export function LiveExtra({ live }: { live: Live }) {
   const left = LEFT[pipeline];
   const right = RIGHT[pipeline];
   if (at < left.from || (pipeline === "find" && kind === "slow")) return null;
-  const read = pipeline === "meet" || couldRead(pipeline, run);
+  const example = isExample(pipeline, run);
+  const read = example && (pipeline === "meet" || couldRead(pipeline, run));
+  const halted = HALTED.includes(kind);
   const toggle = (index: number) =>
     live.patch({
       off: run.off.includes(index)
@@ -81,18 +85,24 @@ export function LiveExtra({ live }: { live: Live }) {
       {read ? (
         <div>
           <h2>{left.title}</h2>
-          <CheckLines lines={left.lines} at={at} />
+          <CheckLines lines={left.lines} at={at} halted={halted} />
         </div>
       ) : null}
       <div className="who">
-        <h2>{right.title}</h2>
+        <h2>
+          {right.title} {example || pipeline === "meet" ? null : <Chip tone="no">Example</Chip>}
+        </h2>
         {at >= CHOICES_AT[pipeline] ? (
           <>
             {pipeline === "meet" ? (
               <Switches
                 names={right.names}
                 isOn={(index) => run.why === index}
-                onPress={(why) => (why === run.why ? undefined : live.patch({ why }))}
+                onPress={(why) =>
+                  why === run.why
+                    ? undefined
+                    : live.patch({ why, facts: { ...run.facts, 2: right.names[why] ?? "" } })
+                }
               />
             ) : (
               <Switches
@@ -104,6 +114,8 @@ export function LiveExtra({ live }: { live: Live }) {
             )}
             <small>{right.hint}</small>
           </>
+        ) : halted ? (
+          <small>Not checked yet</small>
         ) : (
           <>
             <Bone width="80%" />

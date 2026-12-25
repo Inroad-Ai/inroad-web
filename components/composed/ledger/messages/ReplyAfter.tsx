@@ -17,7 +17,7 @@ export function ReplyAfter({ name, answer }: { name: string; answer: Answer }) {
   const isMap = pipeline === "map";
   const steps = [
     {
-      title: answer.status === "sent" ? "Sent today" : "Today",
+      title: answer.status === "sent" ? "Sent today" : answer.sendAt.split(" ")[0] || "Today",
       text: "Goes from your own address",
     },
     {

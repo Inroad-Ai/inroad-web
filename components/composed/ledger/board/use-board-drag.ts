@@ -3,11 +3,14 @@
 import { useState } from "react";
 import type { DragEvent } from "react";
 
-import { showToast } from "@/lib/ledger/ui-store";
+import { openDialog, showToast } from "@/lib/ledger/ui-store";
 import { moveTo } from "@/lib/ledger/work-keep";
+import { placeArg, stopForCard } from "@/lib/ledger/work-self";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { useWork } from "../shell/use-work";
+
+import { SENT_YOURSELF } from "./SentYourselfDialog";
 
 interface Place {
   column: string;
@@ -41,6 +44,10 @@ export function useBoardDrag() {
     const to = board.find((column) => column.id === columnId);
     if (!moved || !from || !to) return;
     if (from === to && from.cards.indexOf(moved) === at) return;
+    if (stopForCard(pipeline, id, columnId)) {
+      openDialog(SENT_YOURSELF, placeArg(id, columnId, at));
+      return;
+    }
     const undo = moveTo(pipeline, moved, columnId, at);
     if (from !== to) showToast(`${moved.name} moved to ${to.name}`, undo);
     window.requestAnimationFrame(() =>

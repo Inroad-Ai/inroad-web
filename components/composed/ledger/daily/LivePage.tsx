@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { awayText, limitText } from "@/lib/ledger/live-limits";
 import { foundAt, goOn, helpersAt, holdRun, lengthText, startRun } from "@/lib/ledger/live-run";
 import type { LiveRun } from "@/lib/ledger/live-run";
 import { LIVE_SCRIPT, SECOND_PAGE_AT } from "@/lib/ledger/live-script";
@@ -104,7 +105,7 @@ export function LivePage({ state }: LedgerPageProps) {
                   moving={moving}
                 />
               </Section>
-              <LiveFound found={found} />
+              <LiveFound found={found} limit={settings.dailyLimit} />
             </div>
             <aside>
               <LiveReading
@@ -121,6 +122,8 @@ export function LivePage({ state }: LedgerPageProps) {
                 }
               >
                 <p>{nextRun(settings)}</p>
+                <p className="fn">{limitText(settings.dailyLimit)}</p>
+                <p className="fn">{awayText(settings)}</p>
               </Section>
             </aside>
           </div>

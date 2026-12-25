@@ -77,12 +77,8 @@ export function MarketSide({ part }: { part: MarketPart }) {
               <b>Paying per patient</b>
               <small>9 of 14 companies, up from 6</small>
             </div>
-            <Button
-              small
-              aria-label="See what changed"
-              onClick={() => router.push(pageHref("map", "changes"))}
-            >
-              See
+            <Button small onClick={() => router.push(pageHref("map", "changes"))}>
+              See all changes
             </Button>
           </li>
           {beacon ? (
@@ -91,12 +87,8 @@ export function MarketSide({ part }: { part: MarketPart }) {
                 <b>Beacon Heart is new</b>
                 <small>Charges when a nurse steps in</small>
               </div>
-              <Button
-                small
-                aria-label="See Beacon Heart"
-                onClick={() => openPanel("item", String(beacon.index))}
-              >
-                See
+              <Button small onClick={() => openPanel("item", String(beacon.index))}>
+                Read about them
               </Button>
             </li>
           ) : null}

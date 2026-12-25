@@ -5,6 +5,7 @@ import { messageOf, stopSending } from "@/lib/ledger/setup-send";
 import type { Draft } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { workStore } from "@/lib/ledger/work";
+import { sayTime } from "@/lib/ledger/work-write";
 
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
@@ -41,10 +42,10 @@ export function FirstNotice({ first, draft }: { first: First; draft: Draft }) {
       <Notice
         tone="bl"
         icon="clock"
-        title={`Goes to ${draft.to} tomorrow at 09:00`}
+        title={`Goes to ${draft.to} ${sayTime(first.sendAt)}`}
         actions={
           <>
-            <Button onClick={() => first.send("now")}>Send it now</Button>
+            <Button onClick={() => first.send()}>Send it now</Button>
             <Button
               look="quiet"
               onClick={() => {
@@ -67,7 +68,7 @@ export function FirstNotice({ first, draft }: { first: First; draft: Draft }) {
         tone="rd"
         icon="alert"
         title="Not sent. Gmail asked you to connect again"
-        actions={<Button onClick={() => openPanel("connect", "now")}>Connect Gmail again</Button>}
+        actions={<Button onClick={() => openPanel("connect")}>Connect Gmail again</Button>}
       >
         Your message is safe and nobody received it.
       </Notice>

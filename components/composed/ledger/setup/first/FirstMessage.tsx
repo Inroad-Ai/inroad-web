@@ -1,6 +1,7 @@
 "use client";
 
 import { INFO } from "@/lib/ledger/data";
+import { isExample } from "@/lib/ledger/setup-facts";
 import { hasRun } from "@/lib/ledger/setup-run";
 import { setupStore } from "@/lib/ledger/setup-store";
 import { openPanel } from "@/lib/ledger/ui-store";
@@ -27,6 +28,7 @@ export function FirstMessage({ pipeline: asked, state }: SetupPageProps) {
   const { draft, text, status, rows, next, run } = first;
   const { draftWord, unit, unitOne } = INFO[pipeline];
   const sent = status === "sent";
+  const example = isExample(pipeline, run);
   return (
     <SetupFrame pipeline={pipeline}>
       <SetupBar step="first" pipeline={pipeline} state={state} reached={2} />
@@ -47,13 +49,20 @@ export function FirstMessage({ pipeline: asked, state }: SetupPageProps) {
                     ? "Every line shows what it is based on. Tap a line to see it. You decide if it goes."
                     : next === null
                       ? "That was the last one for now."
-                      : "The next one is written too."}
+                      : "Open the next one when you are ready."}
                 </p>
+                {example ? null : (
+                  <p className="fn exn">
+                    This preview does not search yet, so this {draftWord} is an example. Change it
+                    as you like.
+                  </p>
+                )}
               </div>
               <span className="gx" />
               <span className="mu">
-                {unitOne.charAt(0).toUpperCase()}
-                {unitOne.slice(1)} {first.place} of {rows.length}
+                {rows.includes(first.row)
+                  ? `${unitOne.charAt(0).toUpperCase()}${unitOne.slice(1)} ${first.place} of ${rows.length}`
+                  : ""}
               </span>
               {sent ? null : (
                 <Button onClick={() => openPanel("nofit", String(first.row))}>Not a fit</Button>

@@ -5,6 +5,7 @@ import { plainText } from "@/lib/ledger/chat-rich";
 import type { ChatAction, Exchange } from "@/lib/ledger/chat-types";
 import { copyText, downloadPdf } from "@/lib/ledger/own-files";
 import type { PdfBlock } from "@/lib/ledger/own-pdf";
+import { TODAY_TEXT } from "@/lib/ledger/task-days";
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -53,7 +54,7 @@ function reportOf({ question, answer }: Exchange): PdfBlock[] {
           })),
         ]
       : []),
-    { kind: "small", text: `We read: ${answer.steps.join(", ")}. 5 January 2026` },
+    { kind: "small", text: `We read: ${answer.steps.join(", ")}. ${TODAY_TEXT}` },
   ];
 }
 

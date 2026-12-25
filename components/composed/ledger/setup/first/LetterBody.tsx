@@ -2,14 +2,17 @@
 
 import type { FinishedLetter } from "@/lib/ledger/setup-letters";
 
+import { MailEnd } from "../../messages/MailEnd";
+
 import { LetterEditor } from "./LetterEditor";
 import { NameField } from "./NameField";
 import type { First } from "./use-first";
 
 /** The message itself: read it, press a line to see its proof, or change every word. */
 export function LetterBody({ first, text }: { first: First; text: FinishedLetter }) {
-  if (first.editing) return <LetterEditor first={first} text={text} />;
   const { active, setActive, name } = first;
+  const end = name ? <MailEnd /> : <NameField onSave={first.settle} />;
+  if (first.editing) return <LetterEditor first={first} text={text} end={end} />;
   return (
     <div className="mb">
       {text.greeting ? <p>{text.greeting}</p> : null}
@@ -31,7 +34,7 @@ export function LetterBody({ first, text }: { first: First; text: FinishedLetter
           </p>
         ),
       )}
-      {name ? <p>{text.sign}</p> : <NameField onSave={first.settle} />}
+      {end}
     </div>
   );
 }

@@ -29,7 +29,11 @@ export function PipelineProvider({
   const value = useMemo(
     () => ({
       pipeline,
-      info: { ...INFO[pipeline], person: name },
+      info: {
+        ...INFO[pipeline],
+        person: name,
+        firstName: name.trim().split(" ")[0] || INFO[pipeline].firstName,
+      },
       data: DATA[pipeline],
       extras: EXTRAS[pipeline],
     }),

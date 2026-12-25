@@ -1,8 +1,9 @@
 "use client";
 
 import { CITY_NAMES, LANGUAGES, timeIn } from "@/lib/ledger/settings-choices";
-import { openOverlay, openPanel } from "@/lib/ledger/ui-store";
+import { openPanel } from "@/lib/ledger/ui-store";
 
+import { useRunAction } from "../ask/use-run-action";
 import { usePipeline } from "../shell/PipelineContext";
 import { Button } from "../ui/Button";
 import { Face } from "../ui/Face";
@@ -16,6 +17,7 @@ import { useSettings } from "./use-settings";
 
 export function SetYou() {
   const { info } = usePipeline();
+  const run = useRunAction();
   const { settings, save } = useSettings();
   const other = settings.language !== "English";
   return (
@@ -75,7 +77,7 @@ export function SetYou() {
           </div>
         </SettingRow>
         <SettingRow title="Show me around again" about="The short tour of the menu">
-          <Button small onClick={() => openOverlay("tour")}>
+          <Button small onClick={() => run({ kind: "tour" })}>
             Start the tour
           </Button>
         </SettingRow>

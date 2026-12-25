@@ -5,8 +5,8 @@ import type { PipelineKey } from "@/lib/ledger/types";
 
 import { Bone } from "../../ui/Bone";
 import { Chip } from "../../ui/Chip";
-import { CompanyMark } from "../../ui/CompanyMark";
 import { Face } from "../../ui/Face";
+import { RowMark } from "../RowMark";
 
 /** When each cell of a row fills in, counted in steps after the row appears. */
 const ORDER: Record<PipelineKey, number[]> = {
@@ -27,7 +27,7 @@ function firstCell(pipeline: PipelineKey, row: number, cells: string[]): ReactNo
   if (pipeline === "job")
     return (
       <>
-        <CompanyMark index={row} />
+        <RowMark pipeline={pipeline} row={row} size={22} />
         <span>
           <b>{name}</b>
           <small>{under}</small>
@@ -36,7 +36,7 @@ function firstCell(pipeline: PipelineKey, row: number, cells: string[]): ReactNo
     );
   return (
     <>
-      {pipeline === "meet" ? <Face name={name} size={24} /> : <CompanyMark index={row} />}
+      <RowMark pipeline={pipeline} row={row} size={pipeline === "meet" ? 24 : 22} />
       <b>{name}</b>
     </>
   );
@@ -72,11 +72,14 @@ export function ResultCells({
   pipeline,
   row,
   since,
+  halted,
 }: {
   pipeline: PipelineKey;
   row: number;
   /** Seconds since the row appeared. */
   since: number;
+  /** The work is not going on, so an empty cell is not on its way. */
+  halted: boolean;
 }) {
   const cells = INFO[pipeline].rows[row] ?? [];
   const rest = cells.slice(pipeline === "job" ? 2 : 1);
@@ -91,6 +94,8 @@ export function ResultCells({
         <td key={column}>
           {since >= 0.5 + (ORDER[pipeline][column] ?? 0) * 0.75 ? (
             cellContent(pipeline, column, text)
+          ) : halted ? (
+            <span className="mu">Not checked yet</span>
           ) : (
             <Bone width={`${WIDTH[pipeline][column] ?? 70}%`} />
           )}

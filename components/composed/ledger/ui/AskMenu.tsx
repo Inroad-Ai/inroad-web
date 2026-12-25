@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 
+import { PLACE_QUESTIONS, USUAL_QUESTIONS } from "@/lib/ledger/chat-suggest";
 import { togglePopover, openOverlay, uiStore } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -11,26 +12,6 @@ import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { Mark } from "./Mark";
 import { Popover } from "./Popover";
-
-const USUAL = [
-  "Explain this in simple words",
-  "What should I do about it?",
-  "Show me where it comes from",
-];
-
-const BY_PLACE: Record<string, string[]> = {
-  hero: [
-    "Why is this the best next step?",
-    "What happens if I wait?",
-    "Give me another way to answer",
-  ],
-  draft: ["Why this person?", "Is every line true?", "Make it sound like me"],
-  reply: ["What do they really want?", "Is my answer too long?", "What could they ask next?"],
-  item: ["Explain this in two lines", "What could go wrong?", "Find more like this"],
-  prep: ["Play the other side", "Which point is weakest?", "Add a short story"],
-  site: ["Why does this matter?", "Show me a good example", "Write it for my site"],
-  rules: ["Which rule helps most?", "Why did this one move up?", "Suggest better settings"],
-};
 
 interface AskMenuProps {
   /** Where the button sits. Known places have their own questions. Must be unique on the page. */
@@ -47,7 +28,7 @@ export function AskMenu({ id, label = "Ask InRoad", about, questions }: AskMenuP
   const popover = `ask-${id}`;
   const open = useStore(uiStore).popover === popover;
   const ask = useAsk();
-  const list = questions ?? BY_PLACE[id] ?? USUAL;
+  const list = questions ?? PLACE_QUESTIONS[id] ?? USUAL_QUESTIONS;
   return (
     <>
       <button

@@ -6,8 +6,7 @@ import { note } from "@/lib/ledger/setup-send";
 import { showToast } from "@/lib/ledger/ui-store";
 
 import { Button } from "../../ui/Button";
-import { CompanyMark } from "../../ui/CompanyMark";
-import { Face } from "../../ui/Face";
+import { RowMark } from "../RowMark";
 
 import type { Live } from "./use-live";
 
@@ -62,11 +61,7 @@ export function NothingFits({ live }: { live: Live }) {
           <ul className="exr">
             {near.map(({ row, name, why }) => (
               <li key={row}>
-                {pipeline === "meet" ? (
-                  <Face name={name} size={26} />
-                ) : (
-                  <CompanyMark index={row} size={26} />
-                )}
+                <RowMark pipeline={pipeline} row={row} size={26} />
                 <div>
                   <b>{name}</b>
                   <small>{why}</small>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo } from "react";
 
 import { INFO } from "@/lib/ledger/data";
 import { finishRun } from "@/lib/ledger/setup-finish";
+import { EXAMPLE_FILE } from "@/lib/ledger/setup-seeds";
 import {
   changeAndSearch,
   continueFrom,
@@ -61,7 +62,7 @@ export function useLive(pipeline: PipelineKey, state: string) {
     if (!hasRun(runs.of(pipeline).get()))
       startRun(pipeline, {
         text: INFO[pipeline].example,
-        file: pipeline === "job" ? "Resume.pdf" : "",
+        file: pipeline === "job" ? EXAMPLE_FILE : "",
         gate: "",
       });
     else if (setupStore.get().current !== pipeline) patchSetup({ current: pipeline });

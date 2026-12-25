@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { waitingOnes } from "@/lib/ledger/live-limits";
 import { finishRun, foundAt, liveRuns, secondsDone, wakeRun } from "@/lib/ledger/live-run";
 import type { LiveRun } from "@/lib/ledger/live-run";
 import { RUN_LENGTH } from "@/lib/ledger/live-script";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { useStore } from "@/lib/ledger/use-store";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -27,7 +29,9 @@ export function useLiveRun(): { run: LiveRun; seconds: number } {
       setNow(time);
       if (secondsDone(current, time) >= RUN_LENGTH) {
         const found = foundAt(pipeline, data.live.found, RUN_LENGTH, current.orders);
-        finishRun(pipeline, found.filter((entry) => !entry.skippedBy).length);
+        const fit = found.filter((entry) => !entry.skippedBy).length;
+        const { dailyLimit } = settingsStores.of(pipeline).get();
+        finishRun(pipeline, fit, waitingOnes(found, dailyLimit).size);
       }
     };
     tick();

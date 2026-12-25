@@ -18,12 +18,15 @@ interface OwnPageProps {
   /** True when there is nothing to show, whatever the address says. */
   isEmpty?: boolean;
   onStart?: () => void;
+  /** The first step on an empty page, when one button is not enough. */
+  start?: ReactNode;
   children: ReactNode;
 }
 
 /** A page that belongs to one pipeline, with its empty, loading and failed faces. */
 export function OwnPage(props: OwnPageProps) {
-  const { page, title, icon, tip, state, actions, className, isEmpty, onStart, children } = props;
+  const { page, title, icon, tip, state, actions, className, isEmpty, onStart, start, children } =
+    props;
   const { view, retry, leave } = usePageState(state);
   const frame = { title, icon, tip };
   if (view === "load")
@@ -51,7 +54,9 @@ export function OwnPage(props: OwnPageProps) {
                 }
               : undefined
           }
-        />
+        >
+          {start}
+        </PageEmpty>
       </Page>
     );
   return (

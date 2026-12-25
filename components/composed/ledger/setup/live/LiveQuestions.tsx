@@ -5,9 +5,7 @@ import type { FormEvent } from "react";
 
 import { INFO, STATES } from "@/lib/ledger/data";
 import { fileProblem, FILE_TYPES } from "@/lib/ledger/setup-checks";
-import { fitsExample } from "@/lib/ledger/setup-guess";
-import type { Run } from "@/lib/ledger/setup-run";
-import type { PipelineKey } from "@/lib/ledger/types";
+import { answersOf, questionsFor } from "@/lib/ledger/setup-questions";
 
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
@@ -15,24 +13,15 @@ import { ExampleCard } from "../ExampleCard";
 
 import type { Live } from "./use-live";
 
-/** The facts that the two answers fill in. */
-const FACTS: Record<PipelineKey, [number, number]> = {
-  find: [0, 1],
-  job: [0, 2],
-  meet: [1, 2],
-  map: [1, 0],
-};
-
 /** Two short questions, for when there is nothing we can read. */
 export function LiveQuestions({ live }: { live: Live }) {
   const { pipeline, kind, run } = live;
   const { noSite, blocked } = STATES[pipeline];
+  const ask = questionsFor(pipeline, run);
   const id = useId();
   const picker = useRef<HTMLInputElement>(null);
-  const [first, setFirst] = useState(
-    fitsExample(pipeline, run.text) ? noSite.firstValue : run.text,
-  );
-  const [second, setSecond] = useState("");
+  const [first, setFirst] = useState(ask.firstValue);
+  const [second, setSecond] = useState(ask.secondValue);
   const [tried, setTried] = useState(false);
   const [trying, setTrying] = useState(false);
   const [note, setNote] = useState("");
@@ -51,15 +40,7 @@ export function LiveQuestions({ live }: { live: Live }) {
     event.preventDefault();
     setTried(true);
     if (!first.trim() || !second.trim()) return;
-    const [one, two] = FACTS[pipeline];
-    const answer = second.trim();
-    const facts: Run["facts"] = {
-      ...run.facts,
-      [one]: first.trim(),
-      [two]: pipeline === "map" ? `Health tech, ${answer.toLowerCase()}` : answer,
-    };
-    const why = pipeline === "meet" ? Math.max(0, noSite.choices.indexOf(answer)) : run.why;
-    live.goOn({ facts, why, told: true }, 0);
+    live.goOn(answersOf(pipeline, run, first.trim(), second.trim()), 0);
   };
   const again = () => {
     if (addsFile) return picker.current?.click();
@@ -82,8 +63,8 @@ export function LiveQuestions({ live }: { live: Live }) {
   return (
     <div className="f2">
       <form className="bxs qf" onSubmit={submit} noValidate>
-        <h2>{kind === "nosite" ? noSite.title : "Tell us instead"}</h2>
-        <label htmlFor={`${id}1`}>{noSite.first}</label>
+        <h2>{kind === "nosite" ? ask.title : "Tell us instead"}</h2>
+        <label htmlFor={`${id}1`}>{ask.first}</label>
         <input
           id={`${id}1`}
           className={`in ${tried && !first.trim() ? "er" : ""}`}
@@ -93,25 +74,29 @@ export function LiveQuestions({ live }: { live: Live }) {
           onChange={(event) => setFirst(event.target.value)}
         />
         <small className="hp" id={`${id}3`}>
-          {tried && !first.trim() ? "Write a few words here" : noSite.firstFrom}
+          {tried && !first.trim()
+            ? "Write a few words here"
+            : first && first === ask.firstValue
+              ? "From what you typed"
+              : "A few words are enough"}
         </small>
-        <label htmlFor={`${id}2`}>{noSite.second}</label>
+        <label htmlFor={`${id}2`}>{ask.second}</label>
         <input
           id={`${id}2`}
           className={`in ${tried && !second.trim() ? "er" : ""}`}
           aria-describedby={`${id}4`}
           aria-invalid={tried && !second.trim()}
-          placeholder={noSite.secondHint}
+          placeholder={ask.hint}
           value={second}
           onChange={(event) => setSecond(event.target.value)}
         />
         {tried && !second.trim() ? (
           <small className="hp" id={`${id}4`} role="alert">
-            Pick one below or write your own
+            {ask.choices.length ? "Pick one below or write your own" : "Write a few words here"}
           </small>
         ) : null}
         <div className="cks">
-          {noSite.choices.map((choice) => {
+          {ask.choices.map((choice) => {
             const on = second === choice;
             return (
               <button

@@ -4,8 +4,8 @@ import { LINK_TOPICS } from "@/lib/ledger/own-links-map";
 import type { LinkPerson } from "@/lib/ledger/own-links-map";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { Button } from "../ui/Button";
 import { Face } from "../ui/Face";
-import { Icon } from "../ui/Icon";
 
 interface LinksGraphProps {
   people: LinkPerson[];
@@ -57,9 +57,9 @@ export function LinksGraph(props: LinksGraphProps) {
         ))}
         {viaHana ? (
           <>
-            <path className="on ds" d="M9 68C16 104 60 104 74 84" />
-            <path className="on" d="M50 48L28 60" />
-            <path className="on" d="M28 60Q18 60 9 68" />
+            <path className="on ds" d="M12 68C16 104 60 104 74 87" />
+            <path className="on" d="M50 48L34 61" />
+            <path className="on" d="M34 61Q20 61 12 68" />
           </>
         ) : null}
         {chosen ? (
@@ -103,10 +103,10 @@ export function LinksGraph(props: LinksGraphProps) {
           Spoke at the same event
         </span>
       ) : null}
-      <button type="button" className="lk gpl" onClick={onList}>
-        <Icon name="list" size={14} />
-        {more ? `Show as a list, ${more} more` : "Show as a list"}
-      </button>
+      <Button small icon="list" className="gpl" onClick={onList}>
+        <span className="wdo">{more ? `Show as a list, ${more} more` : "Show as a list"}</span>
+        <span className="onp">List</span>
+      </Button>
     </section>
   );
 }

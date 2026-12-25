@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { readWish } from "@/lib/ledger/setup-rewrite";
+import { applyWishes } from "@/lib/ledger/setup-wishes";
+import { readWishes } from "@/lib/ledger/setup-rewrite";
 import type { FinishedLetter } from "@/lib/ledger/setup-letters";
 import { showToast } from "@/lib/ledger/ui-store";
 import { changeWords, wordsStores } from "@/lib/ledger/words-store";
@@ -35,6 +36,10 @@ export function Refine({ first, text }: { first: First; text: FinishedLetter }) 
   const [wish, setWish] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   const [problem, setProblem] = useState("");
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (problem || done) answer.current?.scrollIntoView({ block: "nearest" });
+  }, [problem, done]);
 
   const setTone = (tone: typeof letter.tone) => {
     const undo = patch({ tone, edited: null, removed: [] });
@@ -43,40 +48,14 @@ export function Refine({ first, text }: { first: First; text: FinishedLetter }) 
     if (letter.edited !== null) showToast("Your own words were replaced", undo);
   };
   const change = (value: string) => {
-    const result = readWish(value, text.lines);
-    setProblem("");
-    if (result.kind === "unknown") {
-      setDone(null);
-      return setProblem(result.why);
-    }
-    const finish = (said: string, undo: () => void) => {
-      setDone({ text: said, wish: value.trim(), undo });
-      setWish("");
-      first.settle();
-    };
-    if (result.kind === "tone")
-      return finish(
-        result.tone ? `Made it ${result.tone.toLowerCase()}.` : "Back to how it was.",
-        patch({ tone: result.tone, edited: null }),
-      );
-    if (result.kind === "subject")
-      return finish("Changed the subject.", patch({ subject: result.subject }));
-    if (result.kind === "add")
-      return finish("Added one line.", patch({ added: [...letter.added, result.line] }));
-    const { lines } = result;
-    const edited =
-      letter.edited
-        ?.split(/\n+/)
-        .filter((entry) => !lines.includes(entry.trim()))
-        .join("\n\n") ?? null;
-    return finish(
-      lines.length === 1 ? "Took out one line." : `Took out ${lines.length} lines.`,
-      patch({
-        edited,
-        removed: [...letter.removed, ...lines],
-        added: letter.added.filter((entry) => !lines.includes(entry)),
-      }),
-    );
+    const found = readWishes(value, text.lines);
+    const missed = found.find((entry) => entry.kind === "unknown");
+    const { part, said } = applyWishes(letter, text.lines, found);
+    setProblem(missed ? missed.why : said.length ? "" : "It is like that already.");
+    if (!said.length) return setDone(null);
+    setDone({ text: said.join(" "), wish: value.trim(), undo: patch(part) });
+    setWish("");
+    first.settle();
   };
 
   return (
@@ -112,43 +91,41 @@ export function Refine({ first, text }: { first: First; text: FinishedLetter }) 
           </Button>
         }
       />
-      {problem ? (
-        <p className="fn vnote" role="status">
-          {problem}
-        </p>
-      ) : null}
-      {done ? (
-        <div className="sr1" role="status">
-          <Icon name="check" size={15} />
-          <span>
-            {done.text}{" "}
-            <button
-              type="button"
-              className="lk"
-              onClick={() => {
-                done.undo();
-                setDone(null);
-              }}
-            >
-              Undo
-            </button>
-          </span>
-          <span className="gx" />
-          {own.includes(done.wish) ? (
-            <span className="mu">Saved to your writing rules</span>
-          ) : (
-            <button
-              type="button"
-              className="lk"
-              onClick={() =>
-                changeWords(pipeline, { own: [...own, done.wish] }, `New rule: ${done.wish}`)
-              }
-            >
-              Always write it this way
-            </button>
-          )}
-        </div>
-      ) : null}
+      <div className="rfa" ref={answer} role="status">
+        {problem ? <p className="fn vnote">{problem}</p> : null}
+        {done ? (
+          <div className="sr1">
+            <Icon name="check" size={15} />
+            <span>
+              {done.text}{" "}
+              <button
+                type="button"
+                className="lk"
+                onClick={() => {
+                  done.undo();
+                  setDone(null);
+                }}
+              >
+                Undo
+              </button>
+            </span>
+            <span className="gx" />
+            {own.includes(done.wish) ? (
+              <span className="mu">Saved to your writing rules</span>
+            ) : (
+              <button
+                type="button"
+                className="lk"
+                onClick={() =>
+                  changeWords(pipeline, { own: [...own, done.wish] }, `New rule: ${done.wish}`)
+                }
+              >
+                Always write it this way
+              </button>
+            )}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

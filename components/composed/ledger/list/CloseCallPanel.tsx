@@ -97,11 +97,14 @@ export function CloseCallPanel() {
         </li>
         <li>
           <Icon name="check" size={15} />
-          <span>Write a {info.draftWord} for you to read here</span>
+          <span>
+            Write {info.draftWord === "email" ? "an email" : `a ${info.draftWord}`} for you to read
+            here
+          </span>
         </li>
         <li className="no">
           <Icon name="x" size={15} />
-          <span>Send anything</span>
+          <span>It never sends anything. Only you do</span>
         </li>
       </ul>
     </SidePanel>

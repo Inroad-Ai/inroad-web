@@ -35,11 +35,15 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
   const router = useRouter();
   const setup = useStore(setupStore);
   const session = useStore(sessionStore);
+  /** What already runs is not offered again when the person starts another one. */
+  const running: PipelineKey[] =
+    state !== "second" ? [] : session.started.length ? session.started : ["find"];
+  const wanted = asked && !running.includes(asked) ? asked : null;
   const typedNew =
     state === "second" &&
     setup.text !== "" &&
     PIPELINE_KEYS.every((key) => runs.of(key).get().text !== setup.text.trim());
-  const seed = typedNew ? null : goalSeed(state, asked);
+  const seed = typedNew ? null : goalSeed(state, wanted);
   const [touched, setTouched] = useState(false);
   const [issue, setIssue] = useState<Issue>(ISSUES.find((name) => name === state) ?? "");
   const [badFile, setBadFile] = useState({ name: "photo.png", size: "24 MB" });
@@ -48,7 +52,7 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
 
   const draft: GoalDraft = touched || !seed ? setup : seed;
   const guess = guessPipeline(draft.text);
-  const pipeline = draft.picked ?? guess ?? (draft.file ? "job" : asked);
+  const pipeline = draft.picked ?? guess ?? (draft.file ? "job" : wanted);
   const change = (part: Partial<GoalDraft>) => {
     const { text, picked, file } = { ...draft, ...part };
     patchSetup({ text, picked, file, typedAt: Date.now() });
@@ -58,7 +62,7 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
 
   const start = (next: GoalDraft) => {
     const known = sessionStore.get().started.length > 0;
-    const picked = next.picked ?? (guessPipeline(next.text) || next.file ? null : asked);
+    const picked = next.picked ?? (guessPipeline(next.text) || next.file ? null : wanted);
     const result = begin({ ...next, picked, known }, session.email, Date.now());
     if (result.started) router.push(stepHref("live", result.started));
     else if (result.why !== "empty") setIssue(result.why);
@@ -66,7 +70,7 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
 
   const submit = (next: GoalDraft = draft) => {
     const goal = change(next);
-    const target = goal.picked ?? guessPipeline(goal.text) ?? (goal.file ? "job" : asked);
+    const target = goal.picked ?? guessPipeline(goal.text) ?? (goal.file ? "job" : wanted);
     const run = target ? runs.of(target).get() : null;
     if (target && run && hasRun(run)) {
       const same = run.text === goal.text.trim() && run.file === (goal.file?.name ?? "");
@@ -119,6 +123,9 @@ export function useGoal({ pipeline: asked, state }: SetupPageProps) {
     draft,
     guess,
     pipeline,
+    running,
+    /** The other question came up while typing, so the lines above the box stay as they are. */
+    typing: paidWork,
     issue: paidWork ? ("other" as const) : issue,
     badFile,
     meant: meantSite(findLink(draft.text), knownSites(session.email)),

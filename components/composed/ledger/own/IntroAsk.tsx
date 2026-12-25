@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { changeIntro, introKey, introStore } from "@/lib/ledger/own-intro";
 import type { Intro } from "@/lib/ledger/own-intro";
@@ -21,10 +21,15 @@ interface IntroAskProps {
 export function IntroAsk({ intro, changed, onChange }: IntroAskProps) {
   const [typed, setTyped] = useState("");
   const [answer, setAnswer] = useState("");
+  const box = useRef<HTMLInputElement>(null);
   const { state, words, start, stop } = useListen(setTyped);
   const listening = state === "listening";
   const send = () => {
-    if (!typed.trim()) return;
+    if (!typed.trim()) {
+      setAnswer("Write what to change first. For example: shorter, or do not mention Karachi.");
+      box.current?.focus();
+      return;
+    }
     const { text, length, tone, said } = changeIntro(intro, typed);
     const before = introStore.get();
     if (text === undefined && length === undefined && tone === undefined) {
@@ -59,6 +64,7 @@ export function IntroAsk({ intro, changed, onChange }: IntroAskProps) {
         </label>
         <input
           id="intro-change"
+          ref={box}
           type="text"
           value={listening ? words : typed}
           placeholder={

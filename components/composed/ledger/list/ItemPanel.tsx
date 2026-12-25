@@ -1,5 +1,6 @@
 "use client";
 
+import { isNewAccount } from "@/lib/ledger/account";
 import { detailOf } from "@/lib/ledger/list-detail";
 import { leaveOut, setWatching } from "@/lib/ledger/list-actions";
 import { nobodyFound } from "@/lib/ledger/draft-plain";
@@ -42,7 +43,8 @@ export function ItemPanel({ arg }: LayerProps) {
 
 function ItemDetail({ item }: { item: Item }) {
   const { pipeline } = usePipeline();
-  const detail = detailOf(pipeline, item);
+  const fresh = isNewAccount(useWork());
+  const detail = detailOf(pipeline, item, fresh);
   const step = useItemStep(item);
   const isMap = pipeline === "map";
 

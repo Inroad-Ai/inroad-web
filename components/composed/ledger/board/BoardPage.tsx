@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
+import { isNewAccount } from "@/lib/ledger/account";
 import { pageHref } from "@/lib/ledger/routes";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { BOARD_COPY, boardLead } from "@/lib/ledger/work-board";
@@ -19,6 +20,7 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
 import { Column } from "./Column";
+import { SentYourselfDialog } from "./SentYourselfDialog";
 import { useBoardDrag } from "./use-board-drag";
 
 export function BoardPage({ state }: LedgerPageProps) {
@@ -59,10 +61,13 @@ export function BoardPage({ state }: LedgerPageProps) {
           <Icon name="info" size={16} />
           <span>{data.boardNote}</span>
           <span className="gx" />
-          <Button small onClick={() => openPanel("lost")}>
-            {copy.lost}
-          </Button>
+          {isNewAccount(work) ? null : (
+            <Button small onClick={() => openPanel("lost")}>
+              {copy.lost}
+            </Button>
+          )}
         </div>
+        <SentYourselfDialog />
       </>
     );
   };

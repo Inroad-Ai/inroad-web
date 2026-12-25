@@ -1,9 +1,13 @@
 "use client";
 
+import { isNewAccount } from "@/lib/ledger/account";
+import { nextRun, settingsStores } from "@/lib/ledger/settings-store";
 import { weekLoad } from "@/lib/ledger/task-days";
-import { AUTO, handOver, setAuto } from "@/lib/ledger/task-plans";
+import { autoFor, handOver } from "@/lib/ledger/task-plans";
 import type { TaskPlan } from "@/lib/ledger/task-plans";
+import { autoIsOn, isReminder, switchAuto } from "@/lib/ledger/task-reminders";
 import { showToast } from "@/lib/ledger/ui-store";
+import { useStore } from "@/lib/ledger/use-store";
 import { openTasks } from "@/lib/ledger/work";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -14,10 +18,12 @@ import { Section } from "../ui/Section";
 import { Switch } from "./Switch";
 
 const BAR = 18;
+const LOOKS = /^Look for new /;
 
 export function TasksAside({ plan }: { plan: TaskPlan }) {
   const { pipeline } = usePipeline();
   const work = useWork();
+  const settings = useStore(settingsStores.of(pipeline));
   const handed = work.tasks.filter((task) => plan.handed.includes(task.id));
   const week = weekLoad(openTasks(work).filter((task) => !plan.handed.includes(task.id)));
   const top = Math.max(3, ...week.map((day) => day.count));
@@ -26,8 +32,15 @@ export function TasksAside({ plan }: { plan: TaskPlan }) {
     <aside>
       <Section title="We do these for you">
         <ul className="wn">
-          {AUTO[pipeline].map((task) => {
-            const on = !plan.autoOff.includes(task.title);
+          {autoFor(pipeline, work).map((task) => {
+            const on = autoIsOn(task.title, plan, settings);
+            const when = LOOKS.test(task.title)
+              ? nextRun(settings).replace(" at ", ", ")
+              : task.when;
+            const off =
+              settings.remind || !isReminder(task.title)
+                ? "Off. We leave this to you"
+                : "Off. You turned reminders off";
             return (
               <li key={task.title}>
                 <i className="ico">
@@ -35,13 +48,13 @@ export function TasksAside({ plan }: { plan: TaskPlan }) {
                 </i>
                 <div>
                   <b>{task.title}</b>
-                  <small>{on ? task.when : "Off. We leave this to you"}</small>
+                  <small>{on ? when : off}</small>
                 </div>
                 <Switch
                   on={on}
                   label={task.title}
                   onChange={(next) => {
-                    const undo = setAuto(pipeline, task.title, next);
+                    const undo = switchAuto(pipeline, task.title, next);
                     if (!next) showToast("Off. We do not do this any more", undo);
                   }}
                 />
@@ -81,7 +94,7 @@ export function TasksAside({ plan }: { plan: TaskPlan }) {
         <p className="fn">Tasks for each day</p>
       </Section>
       {finished.length ? (
-        <Section title="Done since Friday">
+        <Section title={isNewAccount(work) ? "Done today" : "Done since Friday"}>
           <ul className="wnt">
             {finished.map((entry) => (
               <li key={entry.id}>

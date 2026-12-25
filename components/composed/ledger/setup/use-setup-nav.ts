@@ -5,6 +5,7 @@ import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 
 import { INFO } from "@/lib/ledger/data";
+import { startFirstDay } from "@/lib/ledger/first-day";
 import { pageHref, setupHref } from "@/lib/ledger/routes";
 import type { SetupStep } from "@/lib/ledger/routes";
 import { startPipeline } from "@/lib/ledger/session";
@@ -35,6 +36,7 @@ export function useSetupNav(pipeline: PipelineKey) {
   const goHome = useCallback(() => {
     const running = isRunning(runs.of(pipeline).get(), Date.now());
     startPipeline(pipeline, true);
+    startFirstDay(pipeline);
     finishLater(pipeline);
     router.push(pageHref(pipeline, "home", running ? "run" : "first"));
   }, [router, pipeline]);

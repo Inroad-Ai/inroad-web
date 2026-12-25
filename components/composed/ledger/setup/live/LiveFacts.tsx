@@ -3,10 +3,9 @@
 import { useState } from "react";
 
 import { INFO } from "@/lib/ledger/data";
-import { fitsExample } from "@/lib/ledger/setup-guess";
-import { factValue } from "@/lib/ledger/setup-run";
-import { HALTED, sourceOf } from "@/lib/ledger/setup-view";
-import type { PipelineKey } from "@/lib/ledger/types";
+import { factAt, isExample } from "@/lib/ledger/setup-facts";
+import { saidFacts } from "@/lib/ledger/setup-said";
+import { HALTED } from "@/lib/ledger/setup-view";
 
 import { Bone } from "../../ui/Bone";
 import { IconButton } from "../../ui/IconButton";
@@ -14,23 +13,22 @@ import { IconButton } from "../../ui/IconButton";
 import { FactForm } from "./FactForm";
 import type { Live } from "./use-live";
 
-const TOLD: Record<PipelineKey, number> = { find: 1, job: 2, meet: 2, map: 1 };
-
 /** What we know. Every fact can be changed while the work goes on. */
 export function LiveFacts({ live, startEditing }: { live: Live; startEditing: boolean }) {
   const { pipeline, run, kind, at } = live;
   const [editing, setEditing] = useState<number | null>(startEditing ? 1 : null);
   const waiting = kind === "blocked" || kind === "nosite";
+  const said = saidFacts(pipeline, run.text);
   const title =
     pipeline === "map"
       ? "What you asked"
-      : pipeline === "find" && fitsExample(pipeline, run.text)
+      : pipeline === "find" && isExample(pipeline, run)
         ? "What we know about Fernlight"
         : "What we know so far";
   const save = (index: number, value: string) => {
     setEditing(null);
     const next = value.trim();
-    if (next && next !== factValue(pipeline, run, index))
+    if (next && next !== factAt(pipeline, run, index).value)
       live.patch({ facts: { ...run.facts, [index]: next } });
   };
   return (
@@ -38,9 +36,12 @@ export function LiveFacts({ live, startEditing }: { live: Live; startEditing: bo
       <h2>{title}</h2>
       <dl className="fc">
         {INFO[pipeline].facts.map(({ label, at: from }, index) => {
-          const value = factValue(pipeline, run, index);
           const mine = run.facts[index] !== undefined;
-          const known = mine || (waiting ? index < TOLD[pipeline] : at >= from);
+          const typed = waiting && !mine ? said[index] : undefined;
+          const { value, source } = typed
+            ? { value: typed, source: "You told us" }
+            : factAt(pipeline, run, index);
+          const known = mine || (waiting ? typed !== undefined : at >= from);
           if (!known || (kind === "slow" && index > 1))
             return (
               <div className="wt" key={label}>
@@ -64,13 +65,13 @@ export function LiveFacts({ live, startEditing }: { live: Live; startEditing: bo
                 onCancel={() => setEditing(null)}
               />
             );
-          const origin = waiting && !mine ? "You told us" : sourceOf(pipeline, run, index);
+          const unsure = /^(Our guess|Example)/.test(source);
           return (
-            <div key={label} className={origin.startsWith("Our guess") ? "gs" : ""}>
+            <div key={label} className={unsure ? "gs" : ""}>
               <dt>{label}</dt>
               <dd>
                 {value}
-                <small>{origin}</small>
+                <small>{source}</small>
               </dd>
               <IconButton
                 icon="edit"

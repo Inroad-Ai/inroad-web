@@ -2,8 +2,8 @@ import { INFO } from "@/lib/ledger/data";
 import type { PipelineKey } from "@/lib/ledger/types";
 
 import { Chip } from "../ui/Chip";
-import { CompanyMark } from "../ui/CompanyMark";
-import { Face } from "../ui/Face";
+
+import { RowMark } from "./RowMark";
 
 function lineOf(pipeline: PipelineKey, cells: string[]) {
   const [, second = "", third = "", fourth = "", fifth = ""] = cells;
@@ -32,11 +32,7 @@ export function ExampleCard({ pipeline, small }: { pipeline: PipelineKey; small?
           const { why, chip } = lineOf(pipeline, cells);
           return (
             <li key={index}>
-              {pipeline === "meet" ? (
-                <Face name={cells[0] ?? ""} size={26} />
-              ) : (
-                <CompanyMark index={index} size={26} />
-              )}
+              <RowMark pipeline={pipeline} row={index} size={26} />
               <div>
                 <b>{cells[0]}</b>
                 <small>{why}</small>

@@ -9,6 +9,7 @@ import { tourWanted } from "@/lib/ledger/actions-tour";
 import { newChat, showChat } from "@/lib/ledger/chat";
 import { leaveOut } from "@/lib/ledger/list-actions";
 import { allChanges, changesStore, markRead } from "@/lib/ledger/own-changes";
+import { introFrom } from "@/lib/ledger/own-intro";
 import { pageHref } from "@/lib/ledger/routes";
 import { closeEverything, openOverlay, openPanel, showToast, uiStore } from "@/lib/ledger/ui-store";
 import { changeWork, workStore } from "@/lib/ledger/work";
@@ -71,6 +72,8 @@ export function useRunAction() {
             undoChanges?.();
           });
         }
+        case "intro":
+          return showToast("Saved as your introduction", introFrom(action.said));
         case "tour":
           tourWanted.set(true);
           return go(pageHref(pipeline, "home"));

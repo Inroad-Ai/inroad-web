@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 
+import { Button } from "../ui/Button";
+
 interface TrendChartProps {
   title: string;
   values: number[];
@@ -86,14 +88,14 @@ export function TrendChart({ title, values, labels, ends, unit, height = 112 }: 
           />
         </div>
       )}
-      <button
-        type="button"
-        className="lks trt"
-        aria-expanded={asTable}
+      <Button
+        small
+        icon={asTable ? "bars" : "list"}
+        className="trt"
         onClick={() => setAsTable(!asTable)}
       >
         {asTable ? "Show the line" : "Show the numbers"}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { connectionStores } from "@/lib/ledger/connections-store";
 import { INFO } from "@/lib/ledger/data";
 import { sessionStore } from "@/lib/ledger/session";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { deliver, openLetter, saveOpenLetter } from "@/lib/ledger/setup-deliver";
-import type { Delivery } from "@/lib/ledger/setup-deliver";
 import { finishRun, nextRow } from "@/lib/ledger/setup-finish";
 import { rowDraft } from "@/lib/ledger/setup-letters";
 import {
@@ -19,12 +20,16 @@ import {
   runs,
 } from "@/lib/ledger/setup-run";
 import type { Letter } from "@/lib/ledger/setup-run";
-import { messageOf } from "@/lib/ledger/setup-send";
+import { EXAMPLE_FILE } from "@/lib/ledger/setup-seeds";
+import { messageOf, SEND_AT } from "@/lib/ledger/setup-send";
+import { endFor } from "@/lib/ledger/setup-sign";
+import { isLeftOut, mayGo, shownStop, triedStore } from "@/lib/ledger/setup-stop";
 import { patchSetup, setupStore, signature } from "@/lib/ledger/setup-store";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 import { workStore } from "@/lib/ledger/work";
+import { answerStores } from "@/lib/ledger/work-reply";
 
 import { useOnline } from "../use-online";
 import { useSetupNav } from "../use-setup-nav";
@@ -37,6 +42,10 @@ export function useFirst(pipeline: PipelineKey, state: string) {
   const setup = useStore(setupStore);
   const { email } = useStore(sessionStore);
   const work = useStore(workStore(pipeline));
+  const settings = useStore(settingsStores.of(pipeline));
+  const connections = useStore(connectionStores.of(pipeline));
+  const answers = useStore(answerStores.of(pipeline));
+  const tried = useStore(triedStore);
   const online = useOnline();
   const { go, settle: replace, goHome } = useSetupNav(pipeline);
   const [editing, setEditing] = useState(state === "edit");
@@ -47,10 +56,11 @@ export function useFirst(pipeline: PipelineKey, state: string) {
   const bare = forcedEmpty ? rows.find((row) => !rowDraft(pipeline, row)) : undefined;
   const known = signature(pipeline, email, setup.name);
   const name = state === "noname" && !setup.name ? "" : known;
-  const open = openLetter(pipeline, run, name, bare);
+  const open = openLetter(pipeline, run, endFor(name, settings), bare);
   const { row, id } = open;
   const nothing = (forcedEmpty && !open.letter.reason) || !open.draft;
-  const saved = messageOf(work, id)?.status;
+  const message = messageOf(work, id);
+  const saved = message?.status;
   const status: FirstStatus =
     state === "sent" || state === "later"
       ? state
@@ -69,7 +79,7 @@ export function useFirst(pipeline: PipelineKey, state: string) {
     const now = Date.now();
     const current = store.get();
     if (!hasRun(current)) {
-      const file = pipeline === "job" ? "Resume.pdf" : "";
+      const file = pipeline === "job" ? EXAMPLE_FILE : "";
       const example = { text: INFO[pipeline].example, file, gate: "" as const };
       store.set({ ...beginRun(current, example, now), base: END });
       patchSetup({ current: pipeline });
@@ -98,10 +108,15 @@ export function useFirst(pipeline: PipelineKey, state: string) {
     saveOpenLetter(pipeline);
   };
   const next = nextRow(pipeline, run, row);
-  const send = (how: Delivery) => {
+  const send = (sendAt = "") => {
     setEditing(false);
-    if (!setup.mail) return openPanel("connect", how);
-    deliver(pipeline, how);
+    saveOpenLetter(pipeline);
+    if (!setup.mail && !isLeftOut(pipeline, id)) return openPanel("connect", sendAt);
+    deliver(pipeline, sendAt);
+    settle();
+  };
+  const sentByHand = () => {
+    deliver(pipeline);
     settle();
   };
 
@@ -114,6 +129,12 @@ export function useFirst(pipeline: PipelineKey, state: string) {
     online,
     nothing,
     status,
+    sendAt: message?.sendAt || SEND_AT,
+    stop: shownStop({ settings, connections, work, answers }, id, tried),
+    mayCopy: () => {
+      saveOpenLetter(pipeline);
+      return mayGo(pipeline, id);
+    },
     name,
     rows,
     place: Math.max(0, rows.indexOf(row)) + 1,
@@ -130,6 +151,7 @@ export function useFirst(pipeline: PipelineKey, state: string) {
     openAt,
     next,
     send,
+    sentByHand,
     settle,
     goHome,
     toResults: () => go("live"),

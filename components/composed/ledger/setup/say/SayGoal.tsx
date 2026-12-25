@@ -67,7 +67,13 @@ export function SayGoal(props: SetupPageProps) {
       "What should we work on first?",
       "One line is enough. You can also talk, paste a link or add a file.",
     ],
-  }[issue === "vague" || issue === "both" || issue === "other" ? issue : second ? "second" : ""];
+  }[
+    issue === "vague" || issue === "both" || (issue === "other" && !goal.typing)
+      ? issue
+      : second
+        ? "second"
+        : ""
+  ];
 
   if (state === "left")
     return (
@@ -77,8 +83,7 @@ export function SayGoal(props: SetupPageProps) {
     );
 
   const wishes = issue === "both" ? twoWishes(draft.text) : null;
-  const mine: PipelineKey[] = goal.session.started.length ? goal.session.started : ["find"];
-  const others = PIPELINE_KEYS.filter((key) => !second || key === asked || !mine.includes(key));
+  const others = PIPELINE_KEYS.filter((key) => !goal.running.includes(key));
   const cards = wishes
     ? wishes.map(({ pipeline: key, words }) => ({ key, text: `You wrote “${words}”` }))
     : (others.length ? others : PIPELINE_KEYS).map((key) => ({ key, text: INFO[key].oneLine }));
@@ -116,7 +121,7 @@ export function SayGoal(props: SetupPageProps) {
           ) : (
             <GoalBox
               draft={draft}
-              pipeline={pipeline}
+              pipeline={issue === "vague" ? null : pipeline}
               guessed={!draft.picked && goal.guess !== null && draft.text.trim() !== ""}
               wrong={issue === "badlink" || issue === "badfile"}
               blocked={offline || issue === "limit" || issue === "vague"}
@@ -150,7 +155,7 @@ export function SayGoal(props: SetupPageProps) {
           <GoalProblem goal={goal} offline={offline} />
           {starts || issue === "other" ? null : (
             <>
-              <h2 className="h2">{draft.picked ? "Your pipeline" : "Or pick one to start"}</h2>
+              <h2 className="h2">{pipeline ? "Your pipeline" : "Or pick one to start"}</h2>
               {list}
             </>
           )}

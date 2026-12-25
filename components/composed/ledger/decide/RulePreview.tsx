@@ -109,7 +109,7 @@ export function RulePreview({ saved, next, changed }: RulePreviewProps) {
           </ol>
           {rows.length > FIRST ? (
             <Button small look="quiet" icon={all ? "up" : "down"} onClick={() => setAll(!all)}>
-              {all ? "Show the first five" : "Show all of them"}
+              {all ? "Show the first five" : `Show all ${rows.length}`}
             </Button>
           ) : null}
         </>

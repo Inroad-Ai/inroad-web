@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 
+import { APPS as LINKS } from "@/lib/ledger/connections-data";
+import { connect, connectionStores, stateOf } from "@/lib/ledger/connections-store";
 import { copyText } from "@/lib/ledger/own-files";
 import { deliver, saveOpenLetter } from "@/lib/ledger/setup-deliver";
-import type { Delivery } from "@/lib/ledger/setup-deliver";
 import { letterText } from "@/lib/ledger/setup-letters";
 import { patchLetter } from "@/lib/ledger/setup-run";
 import { note } from "@/lib/ledger/setup-send";
 import { patchSetup } from "@/lib/ledger/setup-store";
+import type { PipelineKey } from "@/lib/ledger/types";
 import { closePanel, showToast } from "@/lib/ledger/ui-store";
 import { markSeen } from "@/lib/ledger/work-home";
+import { sayTime } from "@/lib/ledger/work-write";
 
 import type { LayerProps } from "../../overlays/OverlayHost";
 import { SidePanel } from "../../overlays/SidePanel";
@@ -27,23 +30,35 @@ const PROMISES = [
 const APPS = ["Gmail", "Outlook"] as const;
 const WAIT = 1200;
 
+/** The pipeline may have lost its Gmail before. Then this brings it back. */
+function link(pipeline: PipelineKey, name: string): void {
+  const app = LINKS.find((entry) => entry.name === name);
+  if (app && stateOf(connectionStores.of(pipeline).get(), app) !== "on")
+    connect(
+      pipeline,
+      app,
+      app.uses.map((use) => use.id),
+      Date.now(),
+    );
+  else note(pipeline, `You connected ${name}`, "We send from your own address");
+}
+
 /** Connects an email address, then sends the message that was waiting for it. */
-export function ConnectPanel({ arg }: LayerProps) {
+export function ConnectPanel({ arg: sendAt = "" }: LayerProps) {
   const { pipeline, settle } = useSetupScreen();
   const [app, setApp] = useState<(typeof APPS)[number] | null>(null);
-  const how: Delivery = arg === "later" ? "later" : "now";
   useEffect(() => {
     if (!app) return;
     const timer = window.setTimeout(() => {
       patchSetup({ mail: app });
-      note(pipeline, `You connected ${app}`, "We send from your own address");
+      link(pipeline, app);
       markSeen(pipeline, "Connect your email");
       closePanel();
-      deliver(pipeline, how);
+      deliver(pipeline, sendAt);
       settle("first");
     }, WAIT);
     return () => window.clearTimeout(timer);
-  }, [app, pipeline, how, settle]);
+  }, [app, pipeline, sendAt, settle]);
 
   const copy = async () => {
     const { text, row } = saveOpenLetter(pipeline);
@@ -87,8 +102,8 @@ export function ConnectPanel({ arg }: LayerProps) {
         ))}
       </div>
       <p className="mu" role="status">
-        {how === "later"
-          ? "Your message is planned for tomorrow at 09:00 as soon as this is done."
+        {sendAt
+          ? `Your message is planned for ${sayTime(sendAt).replace(/^on /, "")} as soon as this is done.`
           : "Your message goes out as soon as this is done."}{" "}
         In this preview no real mailbox is opened.
       </p>

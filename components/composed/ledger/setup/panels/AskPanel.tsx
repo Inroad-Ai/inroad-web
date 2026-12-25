@@ -12,7 +12,7 @@ import { answerSetup, readyQuestions } from "@/lib/ledger/setup-answers";
 import type { SetupAnswer } from "@/lib/ledger/setup-answers";
 import { openLetter, saveOpenLetter } from "@/lib/ledger/setup-deliver";
 import { changeAndSearch, hasRun, patchLetter, runs } from "@/lib/ledger/setup-run";
-import { setupStore, signature } from "@/lib/ledger/setup-store";
+import { setupStore } from "@/lib/ledger/setup-store";
 import { closePanel, showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -40,9 +40,8 @@ export function AskPanel() {
 
   const ask = (question: string) => {
     if (!question.trim()) return;
-    const name = signature(pipeline, session.email, setup.name);
     const about = hasRun(run) ? run : { ...run, text: setup.text };
-    const open = openLetter(pipeline, about, name);
+    const open = openLetter(pipeline, about, "");
     const answer = answerSetup(question, { pipeline, step, run: about, open });
     if (answer.unknown) pendingQuestion.set({ question: question.trim(), about: "" });
     setTurns([...turns, { question: question.trim(), answer }]);

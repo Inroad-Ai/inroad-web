@@ -3,9 +3,10 @@
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { spaceHeld } from "@/lib/ledger/actions-tour";
+import { ABOUT_YOU } from "@/lib/ledger/own-intro";
 import { pageHref } from "@/lib/ledger/routes";
 import { closeEverything, closeOverlay } from "@/lib/ledger/ui-store";
 
@@ -31,7 +32,8 @@ export function VoiceOverlay() {
 
   const listening = state === "listening" && !answer;
   const noMicrophone = state === "off" && !answer;
-  const example = data.spoken[0] ?? "";
+  const aboutYou = usePathname().endsWith("/intro");
+  const example = aboutYou ? ABOUT_YOU : (data.spoken[0] ?? "");
   const shown = useTypedWords(example, noMicrophone);
 
   const status = answer
@@ -48,7 +50,9 @@ export function VoiceOverlay() {
     : listening
       ? words
         ? "Go on, I am writing it down."
-        : "Say what you want to know or do."
+        : aboutYou
+          ? "Say your name and what you do. Ten seconds is enough."
+          : "Say what you want to know or do."
       : noMicrophone
         ? "This is an example. Use it, or type your own words."
         : words

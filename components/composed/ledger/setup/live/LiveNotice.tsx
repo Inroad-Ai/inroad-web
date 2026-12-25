@@ -1,6 +1,7 @@
 "use client";
 
 import { STATES } from "@/lib/ledger/data";
+import { findLink } from "@/lib/ledger/setup-guess";
 import { patchRun } from "@/lib/ledger/setup-run";
 import { nothingText } from "@/lib/ledger/setup-view";
 
@@ -20,7 +21,11 @@ export function LiveNotice({ live, email }: { live: Live; email: string }) {
   );
   if (kind === "blocked")
     return (
-      <Notice tone="am" icon="alert" title={blocked.title}>
+      <Notice
+        tone="am"
+        icon="alert"
+        title={pipeline === "find" ? `We cannot open ${findLink(run.text)}` : blocked.title}
+      >
         {blocked.text}
       </Notice>
     );

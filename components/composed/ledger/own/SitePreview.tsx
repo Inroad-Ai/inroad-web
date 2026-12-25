@@ -1,16 +1,17 @@
-import { SITE, SITE_FIXES } from "@/lib/ledger/own-site";
+import { SITE_FIXES } from "@/lib/ledger/own-site";
 
 import { CompanyMark } from "../ui/CompanyMark";
 import { Icon } from "../ui/Icon";
 
 interface SitePreviewProps {
+  address: string;
   open: string | null;
   done: string[];
   onPick: (id: string) => void;
 }
 
 /** A small picture of the website. The open fix shows the old words and the new ones. */
-export function SitePreview({ open, done, onPick }: SitePreviewProps) {
+export function SitePreview({ address, open, done, onPick }: SitePreviewProps) {
   const shows = (id: string) => open === id || done.includes(id);
   const mark = (id: string) => (open === id ? "mkd" : "");
   const pin = (id: string) => {
@@ -36,7 +37,7 @@ export function SitePreview({ open, done, onPick }: SitePreviewProps) {
         <i />
         <span>
           <Icon name="shield" size={13} />
-          {SITE}
+          {address}
         </span>
       </div>
       <div className="brp">
@@ -92,10 +93,13 @@ export function SitePreview({ open, done, onPick }: SitePreviewProps) {
           </div>
           <div className={mark("assistants")}>
             {pin("assistants")}
-            <b>
-              {shows("assistants") ? <ins>Readable by AI assistants</ins> : "Works with Zendesk"}
-            </b>
+            <b>Works with Zendesk</b>
             <small>And Intercom</small>
+            {open === "assistants" && !done.includes("assistants") ? (
+              <small>
+                <ins>One file that AI assistants can read</ins>
+              </small>
+            ) : null}
           </div>
         </div>
       </div>

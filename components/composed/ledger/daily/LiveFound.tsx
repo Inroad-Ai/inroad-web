@@ -1,5 +1,6 @@
 "use client";
 
+import { waitingOnes } from "@/lib/ledger/live-limits";
 import type { FoundView } from "@/lib/ledger/live-run";
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
 import { addItem } from "@/lib/ledger/work";
@@ -9,15 +10,21 @@ import { useWork } from "../shell/use-work";
 import { Bone } from "../ui/Bone";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
-import { CompanyMark } from "../ui/CompanyMark";
-import { Face } from "../ui/Face";
+import { ItemMark } from "../ui/ItemMark";
 import { Section } from "../ui/Section";
 
 const isTone = (fit: string) => /^(Strong|Good|Fits|You can|Same)/.test(fit);
 
-export function LiveFound({ found }: { found: FoundView[] }) {
+interface LiveFoundProps {
+  found: FoundView[];
+  /** "10 companies a day", from Settings. */
+  limit: string;
+}
+
+export function LiveFound({ found, limit }: LiveFoundProps) {
   const { pipeline, data, info } = usePipeline();
   const work = useWork();
+  const waits = waitingOnes(found, limit);
 
   const keep = (entry: FoundView) => {
     const [first = entry.name, second = ""] = entry.name.split(", ");
@@ -52,21 +59,22 @@ export function LiveFound({ found }: { found: FoundView[] }) {
               const name = entry.name.split(", ")[pipeline === "job" ? 1 : 0] ?? entry.name;
               const mine = work.items.find((item) => item.name === name);
               return (
-                <tr key={entry.name} className={entry.skippedBy ? "lvx" : ""}>
+                <tr
+                  key={entry.name}
+                  className={entry.skippedBy || waits.has(entry.name) ? "lvx" : ""}
+                >
                   <td>
                     <span className="f1">
-                      {pipeline === "meet" ? (
-                        <Face name={entry.name} size={24} />
-                      ) : (
-                        <CompanyMark index={entry.index + 3} size={24} />
-                      )}
+                      <ItemMark name={name} size={24} />
                       <b>{entry.name}</b>
                     </span>
                   </td>
                   <td>
                     {entry.skippedBy
                       ? `Left out. You said: ${entry.skippedBy}`
-                      : entry.why || <Bone width="70%" />}
+                      : waits.has(entry.name)
+                        ? "Waits for the next run. You have enough for today"
+                        : entry.why || <Bone width="70%" />}
                   </td>
                   <td>
                     {entry.fit ? (

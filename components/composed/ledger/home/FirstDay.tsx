@@ -1,16 +1,22 @@
 "use client";
 
+import { isNewAccount } from "@/lib/ledger/account";
 import { DATA, INFO } from "@/lib/ledger/data";
+import { runs } from "@/lib/ledger/setup-run";
+import { doneTitle } from "@/lib/ledger/setup-view";
 import { openPanel } from "@/lib/ledger/ui-store";
+import { useStore } from "@/lib/ledger/use-store";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { useAsk } from "../shell/use-ask";
+import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 
 import { FirstApprovals } from "./FirstApprovals";
 import { FirstAside } from "./FirstAside";
 import { FirstTable } from "./FirstTable";
 import { NothingYet } from "./NothingYet";
+import { OnItsWay } from "./OnItsWay";
 import { ThreeAnswers } from "./ThreeAnswers";
 
 export type FirstView = "first" | "run" | "empty";
@@ -25,16 +31,21 @@ export function FirstDay({ view }: { view: FirstView }) {
     empty: `We are still looking, ${info.firstName}`,
   }[view];
   const isMap = pipeline === "map";
+  const work = useWork();
+  const run = useStore(runs.of(pipeline));
+  const fresh = isNewAccount(work);
+  const doneText = fresh ? doneTitle(pipeline, run) : info.doneTitle;
+  const count = fresh ? work.items.length : info.rows.length;
   return (
     <>
       <div className="lh hm1">
         <div>
           <p className="big">{title}</p>
-          {view === "first" ? <p className="ld">{info.doneTitle}.</p> : null}
+          {view === "first" ? <p className="ld">{doneText}.</p> : null}
           {view === "run" ? (
             <p className="ld wk" role="status">
               <span className="sn" />
-              {INFO[pipeline].logs[4]?.text}. {info.rows.length} {info.unit} so far
+              {INFO[pipeline].logs[4]?.text}. {count} {info.unit} so far
             </p>
           ) : null}
           {view === "empty" ? <p className="ld">Nothing fits what you asked for yet.</p> : null}
@@ -62,6 +73,7 @@ export function FirstDay({ view }: { view: FirstView }) {
           ) : (
             <>
               <FirstApprovals running={view === "run"} />
+              <OnItsWay />
               <FirstTable />
             </>
           )}

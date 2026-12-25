@@ -37,8 +37,9 @@ export function LinksSide({ person, items, shown, topic, onTopic }: LinksSidePro
     addDraft("meet", HANA_INTRODUCTION);
     router.push(messageHref("meet", HANA_INTRODUCTION.id));
   };
-  const counts = [...new Set(items.map((item) => item.fit))]
-    .map((name) => ({ name, count: items.filter((item) => item.fit === name).length }))
+  const topics = items.map((item) => topicOf(item, shown));
+  const counts = [...new Set(topics)]
+    .map((name) => ({ name, count: topics.filter((topicName) => topicName === name).length }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
   return (
@@ -106,11 +107,6 @@ export function LinksSide({ person, items, shown, topic, onTopic }: LinksSidePro
             );
           })}
         </ul>
-        {topicOf(person, shown) !== person.fit ? (
-          <p className="fn">
-            You share {topicOf(person, shown)} with {person.name}.
-          </p>
-        ) : null}
       </Section>
     </aside>
   );

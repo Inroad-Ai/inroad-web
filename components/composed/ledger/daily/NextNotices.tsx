@@ -1,7 +1,9 @@
 "use client";
 
 import { NEXT_AUTO, NEXT_KINDS, noteChoices } from "@/lib/ledger/note-choices";
-import { setAuto, taskPlans } from "@/lib/ledger/task-plans";
+import { settingsStores } from "@/lib/ledger/settings-store";
+import { taskPlans } from "@/lib/ledger/task-plans";
+import { autoIsOn, switchAuto } from "@/lib/ledger/task-reminders";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -15,6 +17,7 @@ export function NextNotices() {
   const act = useLedgerAction();
   const choices = useStore(noteChoices.of(pipeline));
   const plan = useStore(taskPlans.of(pipeline));
+  const settings = useStore(settingsStores.of(pipeline));
   const auto = NEXT_AUTO[pipeline] ?? "";
 
   return (
@@ -23,8 +26,8 @@ export function NextNotices() {
       <section className="bxs ntl">
         {extras.next.map((next, index) => {
           const stops = next.action.kind === "say";
-          const stopped = stops && plan.autoOff.includes(auto);
-          const kind = NEXT_KINDS[pipeline][index] ?? "rest";
+          const stopped = stops && !autoIsOn(auto, plan, settings);
+          const kind = extras.next.length === 1 ? "fits" : (NEXT_KINDS[pipeline][index] ?? "rest");
           const quiet = !stops && !choices[kind];
           const detail = stopped
             ? "Stopped. Nothing goes out"
@@ -45,8 +48,8 @@ export function NextNotices() {
                 small
                 onClick={() => {
                   if (!stops) act(next.action);
-                  else if (stopped) setAuto(pipeline, auto, true);
-                  else showToast("Stopped. Nothing goes out", setAuto(pipeline, auto, false));
+                  else if (stopped) switchAuto(pipeline, auto, true);
+                  else showToast("Stopped. Nothing goes out", switchAuto(pipeline, auto, false));
                 }}
               >
                 {stopped ? "Let it go out" : next.label}

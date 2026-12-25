@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { siteStats, siteStore, SITE_FIXES, SITE_PAGES } from "@/lib/ledger/own-site";
+import { siteAddress, siteStats, siteStore, SITE_FIXES, SITE_PAGES } from "@/lib/ledger/own-site";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -13,6 +13,7 @@ import { OwnPage } from "./OwnPage";
 import { RunLine } from "./RunLine";
 import { SiteFixes } from "./SiteFixes";
 import { SitePreview } from "./SitePreview";
+import { SiteStart } from "./SiteStart";
 import { SiteStats } from "./SiteStats";
 import { useRun } from "./use-run";
 
@@ -36,8 +37,9 @@ export function SitePage({ state }: LedgerPageProps) {
       page="site"
       title="Website report"
       icon="globe"
-      tip="What a buyer sees on fernlight.example"
+      tip={`What a buyer sees on ${siteAddress(site)}`}
       state={state}
+      start={<SiteStart />}
       actions={
         <Button icon="ref" onClick={run.start} disabled={run.running}>
           Read my website again
@@ -53,7 +55,7 @@ export function SitePage({ state }: LedgerPageProps) {
       ) : null}
       <SiteStats stats={siteStats(site.done)} />
       <div className="wrg">
-        <SitePreview open={open} done={site.done} onPick={setOpen} />
+        <SitePreview address={siteAddress(site)} open={open} done={site.done} onPick={setOpen} />
         <SiteFixes open={open} done={site.done} onPick={setOpen} />
       </div>
     </OwnPage>

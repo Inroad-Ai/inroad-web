@@ -1,6 +1,7 @@
 "use client";
 
 import { DAY_MOST, UNDO_TIMES } from "@/lib/ledger/settings-choices";
+import { setRemind } from "@/lib/ledger/task-reminders";
 import { openPanel } from "@/lib/ledger/ui-store";
 
 import { Switch } from "../daily/Switch";
@@ -15,7 +16,7 @@ import { StepLine } from "./StepLine";
 import { useSettings } from "./use-settings";
 
 export function SetSending() {
-  const { info } = usePipeline();
+  const { pipeline, info } = usePipeline();
   const { settings, save } = useSettings();
   return (
     <>
@@ -55,7 +56,7 @@ export function SetSending() {
           <Switch
             on={settings.remind}
             label="Remind people who do not answer"
-            onChange={(remind) => save({ remind })}
+            onChange={(remind) => setRemind(pipeline, remind)}
           />
         </SettingRow>
         <SettingRow title="End of each message" about="Your name and one line">

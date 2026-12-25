@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import { showToast } from "@/lib/ledger/ui-store";
 import type { Message } from "@/lib/ledger/work";
+import { receiverOf } from "@/lib/ledger/work-send";
 import { saveEdit, wishesOf } from "@/lib/ledger/work-write";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -11,13 +12,15 @@ import { Icon } from "../ui/Icon";
 
 import { MailActions } from "./MailActions";
 import { MailEditor } from "./MailEditor";
+import { MailEnd } from "./MailEnd";
 import { MailHead } from "./MailHead";
 import { ProofCard } from "./ProofCard";
 import { ProofLine } from "./ProofLine";
 import { ProofSentence } from "./ProofSentence";
 import { RefineBox } from "./RefineBox";
-import { signatureOf } from "./signature";
+import { SendStopNote } from "./SendStopNote";
 import { useProofPick } from "./use-proof-pick";
+import { useSendStop } from "./use-send-stop";
 
 interface MailDeskProps {
   message: Message;
@@ -32,7 +35,13 @@ export function MailDesk({ message, onSend }: MailDeskProps) {
   const { draft } = message;
   const proof = useProofPick(draft.body);
   const { added } = wishesOf(pipeline, message);
-  const signature = signatureOf(info);
+  const { stop, mayGo } = useSendStop(
+    receiverOf(message.id, message.about, draft),
+    message.status === "scheduled" ? message.sendAt : "",
+  );
+  const send = (sendAt = "") => {
+    if (mayGo(sendAt)) onSend(sendAt);
+  };
   const withResume = pipeline === "job";
 
   return (
@@ -65,7 +74,6 @@ export function MailDesk({ message, onSend }: MailDeskProps) {
         {editing ? (
           <MailEditor
             draft={draft}
-            signature={signature}
             withResume={withResume}
             onCancel={() => setEditing(false)}
             onSave={(text, subject) => {
@@ -86,9 +94,17 @@ export function MailDesk({ message, onSend }: MailDeskProps) {
                   fresh={added.includes(line.text)}
                 />
               ))}
-              <p>{signature}</p>
+              <MailEnd />
             </div>
-            <MailActions message={message} onSend={onSend} onEdit={() => setEditing(true)} />
+            {stop ? (
+              <SendStopNote stop={stop} to={draft.to} thing={info.draftWord} onSend={send} />
+            ) : null}
+            <MailActions
+              message={message}
+              mayGo={mayGo}
+              onSend={send}
+              onEdit={() => setEditing(true)}
+            />
           </div>
         )}
         {editing ? null : <RefineBox message={message} />}

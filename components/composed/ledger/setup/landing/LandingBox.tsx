@@ -8,7 +8,16 @@ import type { PipelineKey } from "@/lib/ledger/types";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
 import { useDictation, voiceStatus } from "../use-dictation";
+import { usePhone } from "../use-phone";
 import { Wave } from "../Wave";
+
+/** The long hint is cut off on a phone. */
+const SHORT: Record<PipelineKey, string> = {
+  find: "What do you sell?",
+  job: "Which role, and where?",
+  meet: "Who do you want to meet?",
+  map: "Which industry?",
+};
 
 /** The box on the landing page: type or say what you want, then go on. */
 export function LandingBox({
@@ -23,6 +32,7 @@ export function LandingBox({
   onGo: () => void;
 }) {
   const { placeholder, example, go } = INFO[pipeline];
+  const phone = usePhone();
   const { voice, open, start, cancel, take } = useDictation(example);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -56,7 +66,7 @@ export function LandingBox({
         </label>
         <input
           id="landing-goal"
-          placeholder={placeholder}
+          placeholder={phone ? SHORT[pipeline] : placeholder}
           value={text}
           autoComplete="off"
           onChange={(event) => onText(event.target.value)}

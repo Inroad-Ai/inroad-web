@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
+import { isNewAccount } from "@/lib/ledger/account";
 import { pageHref } from "@/lib/ledger/routes";
-import type { PipelineKey } from "@/lib/ledger/types";
+import type { Item, PipelineKey } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
 
 import { usePipeline } from "../shell/PipelineContext";
@@ -58,11 +59,21 @@ const ROWS: Record<PipelineKey, (row: string[]) => FirstRow> = {
   }),
 };
 
+/** A new account shows the list as it is now, in the same shape as the rows of setup. */
+const FROM_ITEM: Record<PipelineKey, (item: Item) => string[]> = {
+  find: ({ name, why, fit = "" }) => [name, why, fit],
+  job: ({ name, role = "", closes = "" }) => [role, name, "", "", "", closes],
+  meet: ({ name, sub, why, sure = "" }) => [name, sub, why, sure],
+  map: ({ name, sub, why, changedOn = "" }) => [name, sub, why, changedOn],
+};
+
 export function FirstTable() {
   const { pipeline, info } = usePipeline();
-  const { items } = useWork();
+  const work = useWork();
+  const { items } = work;
   const router = useRouter();
-  const rows = info.rows.slice(0, 5).map(ROWS[pipeline]);
+  const all = isNewAccount(work) ? items.map(FROM_ITEM[pipeline]) : info.rows;
+  const rows = all.slice(0, 5).map(ROWS[pipeline]);
   const open = (name: string) => {
     const item = items.find((entry) => entry.name === name);
     if (item) openPanel("item", String(item.index));
@@ -72,7 +83,7 @@ export function FirstTable() {
     <section className="bxs tbx">
       <div className="th0">
         <h2>
-          {info.rows.length} {info.unit}
+          {all.length} {all.length === 1 ? info.unitOne : info.unit}
         </h2>
         <span className="gx" />
         <Button look="quiet" small onClick={() => router.push(pageHref(pipeline, "list"))}>

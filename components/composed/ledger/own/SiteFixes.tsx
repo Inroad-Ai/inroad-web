@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { NORA_QUOTE } from "@/lib/ledger/own-drafts";
 import { copyText, downloadText } from "@/lib/ledger/own-files";
 import { messageHref } from "@/lib/ledger/own-links";
-import { ASSISTANT_FILE, helperNote, siteStore, SITE_FIXES } from "@/lib/ledger/own-site";
+import {
+  ASSISTANT_FILE,
+  helperNote,
+  siteAddress,
+  siteStore,
+  SITE_FIXES,
+} from "@/lib/ledger/own-site";
 import type { SiteFix } from "@/lib/ledger/own-site";
 import { addDraft } from "@/lib/ledger/own-work";
 import { showToast } from "@/lib/ledger/ui-store";
@@ -38,7 +44,7 @@ export function SiteFixes({ open, done, onPick }: SiteFixesProps) {
     showToast(copied ? "Copied. Paste it on your website" : "Your browser did not let us copy");
   };
   const share = async (fix: SiteFix) => {
-    const copied = await copyText(helperNote(fix));
+    const copied = await copyText(helperNote(fix, siteAddress(siteStore.get())));
     showToast(
       copied
         ? "Copied a note with all they need. Paste it to them"

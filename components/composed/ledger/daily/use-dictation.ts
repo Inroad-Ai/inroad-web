@@ -5,8 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const WORD_TIME = 170;
 
 /**
- * Stands in for real listening: writes a sample sentence into a field word by word.
- * The preview never opens the microphone.
+ * Writes an example into a field word by word, for a browser that gives us no microphone.
  */
 export function useDictation(sentence: string, onText: (text: string) => void) {
   const [listening, setListening] = useState(false);

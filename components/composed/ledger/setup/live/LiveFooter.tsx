@@ -2,7 +2,7 @@
 
 import { INFO } from "@/lib/ledger/data";
 import { openRow } from "@/lib/ledger/setup-finish";
-import { rowDraft } from "@/lib/ledger/setup-letters";
+import { draftOf } from "@/lib/ledger/setup-letters";
 
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
@@ -12,7 +12,7 @@ import type { Live } from "./use-live";
 export function LiveFooter({ live }: { live: Live }) {
   const { pipeline, run } = live;
   const { draftWord } = INFO[pipeline];
-  const draft = rowDraft(pipeline, openRow(pipeline, run), "", run.why);
+  const draft = draftOf(pipeline, run, openRow(pipeline, run));
   return (
     <footer className="bt">
       <span className="f1">

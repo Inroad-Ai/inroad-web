@@ -2,17 +2,23 @@
 
 import { useState } from "react";
 
+import { blockedBy } from "@/lib/ledger/rules-preview";
 import type { Rules } from "@/lib/ledger/rules-preview";
 import { setDraft } from "@/lib/ledger/rules-store";
 import { showToast } from "@/lib/ledger/ui-store";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Section } from "../ui/Section";
 
 export function RuleLeaveOut({ rules }: { rules: Rules }) {
   const { pipeline } = usePipeline();
+  const { items } = useWork();
+  const stays = items.filter(
+    (item) => rules.letIn.includes(item.name) && blockedBy(rules.never, item.name),
+  );
   const [typing, setTyping] = useState(false);
   const allow = (name: string) =>
     showToast(
@@ -47,6 +53,11 @@ export function RuleLeaveOut({ rules }: { rules: Rules }) {
           </button>
         )}
       </div>
+      {stays.length ? (
+        <p className="fn rlst">
+          Still on your list, because you let it in: {stays.map((item) => item.name).join(", ")}
+        </p>
+      ) : null}
       {typing ? (
         <form className="ask" onSubmit={add}>
           <input

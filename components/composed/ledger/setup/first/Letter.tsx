@@ -4,12 +4,13 @@ import { useState } from "react";
 
 import { INFO } from "@/lib/ledger/data";
 import { copyText } from "@/lib/ledger/own-files";
-import { deliver } from "@/lib/ledger/setup-deliver";
 import { letterText } from "@/lib/ledger/setup-letters";
 import type { FinishedLetter } from "@/lib/ledger/setup-letters";
+import { SEND_AT } from "@/lib/ledger/setup-send";
 import type { Draft } from "@/lib/ledger/types";
 import { showToast } from "@/lib/ledger/ui-store";
 
+import { SendStopNote } from "../../messages/SendStopNote";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
 import { Icon } from "../../ui/Icon";
@@ -33,6 +34,7 @@ export function Letter({
   const stuck = !name || failed || !online;
   const open = status === "waiting";
   const copy = async (forForm: boolean) => {
+    if (forForm && !first.mayCopy()) return;
     const done = await copyText(letterText(text));
     if (forForm) {
       setCopied(true);
@@ -93,6 +95,9 @@ export function Letter({
         ) : null}
       </div>
       <LetterBody key={first.id} first={first} text={text} />
+      {first.stop ? (
+        <SendStopNote stop={first.stop} to={draft.to} thing={draftWord} onSend={first.send} />
+      ) : null}
       <div className="mf">
         {!open ? (
           first.next !== null ? (
@@ -115,25 +120,17 @@ export function Letter({
               {copied ? "Copy again" : "Copy it for their form"}
             </Button>
             {copied ? (
-              <Button
-                look="primary"
-                icon="check"
-                disabled={!name}
-                onClick={() => {
-                  deliver(pipeline, "now");
-                  first.settle();
-                }}
-              >
+              <Button look="primary" icon="check" disabled={!name} onClick={first.sentByHand}>
                 I sent it
               </Button>
             ) : null}
           </>
         ) : (
           <>
-            <Button look="primary" icon="send" disabled={stuck} onClick={() => first.send("now")}>
+            <Button look="primary" icon="send" disabled={stuck} onClick={() => first.send()}>
               Send {draftWord}
             </Button>
-            <Button icon="clock" disabled={stuck} onClick={() => first.send("later")}>
+            <Button icon="clock" disabled={stuck} onClick={() => first.send(SEND_AT)}>
               Send tomorrow 09:00
             </Button>
             <Button icon="copy" onClick={() => copy(false)}>
@@ -142,9 +139,10 @@ export function Letter({
           </>
         )}
         <span className="gx" />
-        {editing && letter.edited !== null ? (
+        {editing ? (
           <Button
             look="quiet"
+            disabled={letter.edited === null}
             onClick={() => {
               const undo = first.patch({ edited: null, subject: "" });
               first.setEditing(false);

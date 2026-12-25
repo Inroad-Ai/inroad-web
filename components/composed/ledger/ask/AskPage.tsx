@@ -48,12 +48,14 @@ export function AskPage({ state }: LedgerPageProps) {
   );
   const act = useChatAction(ask);
 
-  // A question from another page starts a chat of its own.
+  // A question from another page starts a chat of its own. React may run this twice, so the
+  // question is taken out of the store before it is asked.
   useEffect(() => {
-    if (!waiting) return;
+    const next = pendingQuestion.get();
+    if (!waiting || !next) return;
     pendingQuestion.set(null);
     newChat(pipeline);
-    askQuestion(pipeline, waiting.question, waiting.about);
+    askQuestion(pipeline, next.question, next.about);
   }, [waiting, pipeline]);
 
   const count = chat?.exchanges.length ?? 0;
@@ -75,7 +77,7 @@ export function AskPage({ state }: LedgerPageProps) {
           <Button icon="clock" className="pst" aria-pressed={past} onClick={() => setPast(!past)}>
             {past ? "Back to the chat" : "Earlier chats"}
           </Button>
-          <Button icon="mic" onClick={() => openOverlay("voice")}>
+          <Button icon="mic" className="tlk" onClick={() => openOverlay("voice")}>
             Talk instead
           </Button>
         </>

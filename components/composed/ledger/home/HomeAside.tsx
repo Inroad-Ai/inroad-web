@@ -8,8 +8,11 @@ import { usePipeline } from "../shell/PipelineContext";
 import { BoneRows } from "../ui/Bone";
 import { Section } from "../ui/Section";
 
+import { useWorking } from "./use-working";
+
 export function HomeAside({ loading = false }: { loading?: boolean }) {
   const { pipeline, data } = usePipeline();
+  const { working } = useWorking();
   const router = useRouter();
   return (
     <aside>
@@ -37,9 +40,11 @@ export function HomeAside({ loading = false }: { loading?: boolean }) {
       >
         {loading ? (
           <BoneRows rows={2} widths={[62]} />
+        ) : working.length === 0 ? (
+          <p className="mu nyn">Nothing runs now. We look again tomorrow at 08:00.</p>
         ) : (
           <ul className="wn">
-            {data.working.map((entry) => (
+            {working.map((entry) => (
               <li key={entry.title}>
                 <span className="sn" />
                 <div>

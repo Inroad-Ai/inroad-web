@@ -1,9 +1,12 @@
 "use client";
 
+import { isNewAccount, setupItems } from "@/lib/ledger/account";
 import { STATES } from "@/lib/ledger/data";
 import { startPipeline } from "@/lib/ledger/session";
 import { openPanel, showToast } from "@/lib/ledger/ui-store";
+import { workStore } from "@/lib/ledger/work";
 import { saveAnswer } from "@/lib/ledger/work-home";
+import { addFound } from "@/lib/ledger/work-new";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { useLeaveState } from "../states/use-page-state";
@@ -22,6 +25,10 @@ export function NothingYet() {
   const leave = useLeaveState();
   const change = (name: string, adds: string) => {
     saveAnswer(pipeline, "What may we change?", name);
+    if (isNewAccount(workStore(pipeline).get())) {
+      const rows = info.rows.map((_, row) => row);
+      addFound(pipeline, setupItems(pipeline, rows));
+    }
     startPipeline(pipeline, true);
     leave();
     showToast(`${adds}. Your first ${info.unit} are here`);

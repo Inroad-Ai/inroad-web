@@ -47,7 +47,7 @@ export function SetPeople() {
     setEmail("");
     save(
       { people: [...people, { name: nameFromEmail(to), email: to, role: "read", waiting: true }] },
-      `Invite for ${to} is ready`,
+      `${to} is on your list`,
     );
   };
   const did = [
@@ -69,14 +69,14 @@ export function SetPeople() {
         </div>
         {people.map((person) => {
           const role = ROLES.find((entry) => entry.key === person.role) ?? ROLES[0];
-          const leave = person.waiting ? "Take back the invite" : `Remove ${person.name}`;
+          const leave = person.waiting ? "Take off the list" : `Remove ${person.name}`;
           return (
             <div key={person.email} className="str">
               <span className="f1">
                 <Face name={person.name} size={30} />
                 <span>
                   <b>{person.name}</b>
-                  <small>{person.waiting ? `Invited: ${person.email}` : role?.can}</small>
+                  <small>{person.waiting ? `Not joined yet: ${person.email}` : role?.can}</small>
                 </span>
               </span>
               <SettingMenu
@@ -120,9 +120,10 @@ export function SetPeople() {
             }}
           />
           <Button type="submit" disabled={!email.trim()}>
-            Send an invite
+            Add this person
           </Button>
         </form>
+        <p className="fn">This is an early version. It adds the person here, but sends no email.</p>
         <p className="fn" id="invite-problem" role="status">
           {problem}
         </p>

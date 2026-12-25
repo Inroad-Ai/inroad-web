@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import type { PageKey } from "@/lib/ledger/types";
 
 import type { LedgerPageProps } from "./states/page-props";
+import { useNothingYet } from "./states/use-nothing-yet";
 
 const PAGES: Record<PageKey, ComponentType<LedgerPageProps>> = {
   home: dynamic(() => import("./home/HomePage").then((m) => m.HomePage)),
@@ -40,5 +41,6 @@ const PAGES: Record<PageKey, ComponentType<LedgerPageProps>> = {
 
 export function PageSwitch({ page, state }: { page: PageKey; state: string }) {
   const Current = PAGES[page];
-  return <Current state={state} />;
+  const nothing = useNothingYet(page);
+  return <Current state={state || (nothing ? "empty" : "")} />;
 }

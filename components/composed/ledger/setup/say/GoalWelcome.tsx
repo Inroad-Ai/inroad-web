@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { INFO } from "@/lib/ledger/data";
 import { siteOfEmail } from "@/lib/ledger/setup-checks";
 import { isRunning, runs } from "@/lib/ledger/setup-run";
@@ -14,7 +16,12 @@ import { useNow } from "../use-now";
 
 import type { Goal } from "./use-goal";
 
-/** The line above the question: what we already know, or where the person left off. */
+type Kind = "second" | "site" | "returned" | "welcome" | "";
+
+/**
+ * The line above the question: what we already know, or where the person left off. Once shown it
+ * stays for the visit, so nothing moves under the mouse while the person types.
+ */
 export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
   const { setup, session, draft } = goal;
   const now = useNow(false);
@@ -26,7 +33,19 @@ export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
   const person = signature(mine, session.email, setup.name);
   const first = person.split(" ")[0] ?? "";
 
-  if (state === "second")
+  const returned = setup.current !== null && run.startedAt > 0 && run.text === draft.text.trim();
+  const found = (): Kind => {
+    if (state === "second") return "second";
+    if (state === "notme" || state === "prior") return "site";
+    if (state === "back" || state === "backrun" || (!state && returned)) return "returned";
+    if (state === "welcome" || (!state && now > 0 && cameBackLater(setup, now))) return "welcome";
+    return !state && session.email && site && !draft.text && !draft.file ? "site" : "";
+  };
+  const [kept, setKept] = useState<Kind>("");
+  const kind = kept || found();
+  if (kind !== kept) setKept(kind);
+
+  if (kind === "second")
     return (
       <div className="you">
         <Face name={person || session.email} size={34} />
@@ -42,11 +61,7 @@ export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
         <Button onClick={() => goal.openHome(mine)}>Back to my pipeline</Button>
       </div>
     );
-  if (
-    state === "notme" ||
-    (state === "prior" && setup.notMe) ||
-    (!state && setup.notMe && !draft.text && site)
-  )
+  if (kind === "site" && (state === "notme" || setup.notMe))
     return (
       <Notice
         tone="no"
@@ -68,14 +83,13 @@ export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
         Tell us yourself below.
       </Notice>
     );
-  const returned = setup.current !== null && run.startedAt > 0 && run.text === draft.text.trim();
-  if (state === "back" || state === "backrun" || (!state && returned))
+  if (kind === "returned")
     return (
       <Notice
         tone="bl"
         icon="info"
         title={
-          state === "backrun" || (returned && now > 0 && isRunning(run, now))
+          state === "backrun" || (!state && now > 0 && isRunning(run, now))
             ? "We are still working on your request"
             : "Your results are still there"
         }
@@ -88,13 +102,13 @@ export function GoalWelcome({ goal, state }: { goal: Goal; state: string }) {
         Change your words to start a new one. The old results stay. Or go forward to where you were.
       </Notice>
     );
-  if (state === "welcome" || (!state && now > 0 && cameBackLater(setup, now)))
+  if (kind === "welcome")
     return (
       <Notice tone="bl" icon="clock" title={first ? `Welcome back, ${first}` : "Welcome back"}>
         You left after typing this. Nothing was lost.
       </Notice>
     );
-  if (state === "prior" || (!state && session.email && site && !draft.text && !draft.file))
+  if (kind === "site")
     return (
       <div className="you">
         <Face name={person || email} size={34} />

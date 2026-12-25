@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { INFO } from "@/lib/ledger/data";
 import { END } from "@/lib/ledger/setup-run";
-import { stepsAt } from "@/lib/ledger/setup-view";
-import type { StepLook } from "@/lib/ledger/setup-view";
+import { stepsAt } from "@/lib/ledger/setup-steps";
+import type { StepLook } from "@/lib/ledger/setup-steps";
 
 import { Icon } from "../../ui/Icon";
 

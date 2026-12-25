@@ -13,7 +13,7 @@ import { Popover } from "../ui/Popover";
 
 type Mail = ReportChoices["mail"];
 
-/** Plans the report by email. The plan is saved here, and this preview never sends one. */
+/** Plans the report by email. */
 export function ReportMail() {
   const { pipeline } = usePipeline();
   const { mail } = useStore(reportStores.of(pipeline));
@@ -38,7 +38,7 @@ export function ReportMail() {
       time: read("time", mail.time),
       to: read("to", mail.to),
     };
-    save(next, `Planned for every ${next.day} at ${next.time}`);
+    save(next, `Saved: every ${next.day} at ${next.time}`);
   };
   return (
     <>
@@ -78,9 +78,12 @@ export function ReportMail() {
             Send it to
             <input name="to" type="email" className="in" required defaultValue={mail.to} />
           </label>
+          <p className="fn full">
+            This is an early version. It saves your choice, but sends no email yet.
+          </p>
           <div className="rw full">
             <Button small look="primary" type="submit">
-              {mail.on ? "Save the change" : "Send it every week"}
+              {mail.on ? "Save the change" : "Save this plan"}
             </Button>
             {mail.on ? (
               <Button

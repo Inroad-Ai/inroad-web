@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-import { patchSetup } from "@/lib/ledger/setup-store";
+import { signAs } from "@/lib/ledger/setup-sign";
 
 import { Button } from "../../ui/Button";
 
@@ -12,7 +12,7 @@ export function NameField({ onSave }: { onSave: () => void }) {
   const [value, setValue] = useState("");
   const save = () => {
     if (!value.trim()) return;
-    patchSetup({ name: value.trim() });
+    signAs(value.trim());
     onSave();
   };
   return (

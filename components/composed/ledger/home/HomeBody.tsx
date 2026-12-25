@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
+import { isNewAccount } from "@/lib/ledger/account";
 import { pageHref } from "@/lib/ledger/routes";
 import { approvalsFor } from "@/lib/ledger/work-approvals";
 import { greetingFor } from "@/lib/ledger/work-next";
@@ -64,7 +65,7 @@ export function HomeBody({ loading = false }: { loading?: boolean }) {
               {loading ? <BoneRows rows={3} widths={[58, 22]} /> : <Approvals list={approvals} />}
             </Section>
             <Section
-              title={NEW_TITLE[pipeline]}
+              title={isNewAccount(work) && pipeline !== "job" ? "New today" : NEW_TITLE[pipeline]}
               side={
                 <button
                   type="button"

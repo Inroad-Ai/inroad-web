@@ -1,5 +1,6 @@
 "use client";
 
+import { isNewAccount } from "@/lib/ledger/account";
 import { DATA } from "@/lib/ledger/data";
 import type { Item, PipelineKey } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
@@ -18,6 +19,9 @@ const SHOWN: Record<PipelineKey, number[]> = {
 };
 const SOON = 4;
 
+const firstOnes = (pipeline: PipelineKey, items: Item[]) =>
+  pipeline === "job" ? [...items].sort((a, b) => (a.daysLeft ?? 99) - (b.daysLeft ?? 99)) : items;
+
 /** What arrived last. Anything a new check brought in comes first. */
 export function NewSince() {
   const { pipeline } = usePipeline();
@@ -27,7 +31,8 @@ export function NewSince() {
   const usual = SHOWN[pipeline].flatMap(
     (index) => work.items.find((item) => item.index === index) ?? [],
   );
-  const list = [...fresh, ...usual].slice(0, 3);
+  const all = isNewAccount(work) ? firstOnes(pipeline, work.items) : [...fresh, ...usual];
+  const list = all.slice(0, 3);
   if (!list.length)
     return <p className="mu nyn">Nothing new yet. We look again tomorrow at 08:00.</p>;
   return (

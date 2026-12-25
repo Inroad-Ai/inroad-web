@@ -6,6 +6,9 @@ import type { RefObject } from "react";
 const FOCUSABLE =
   "a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
+const FIELD =
+  "input:not([disabled]):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']), textarea:not([disabled])";
+
 /** Keeps the keyboard inside a layer while it is open, and puts focus back when it closes. */
 export function useFocusTrap(box: RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
@@ -13,6 +16,7 @@ export function useFocusTrap(box: RefObject<HTMLElement | null>, onClose: () => 
     const self = box.current;
     const first =
       self?.querySelector<HTMLElement>("[data-autofocus]") ??
+      self?.querySelector<HTMLElement>(FIELD) ??
       self?.querySelector<HTMLElement>(FOCUSABLE);
     if (self && !self.contains(document.activeElement)) first?.focus({ preventScroll: true });
     return () => before?.focus?.({ preventScroll: true });

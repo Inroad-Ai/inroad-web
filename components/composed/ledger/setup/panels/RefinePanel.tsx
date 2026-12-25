@@ -37,7 +37,7 @@ export function RefinePanel() {
   const part: Partial<Run> = {
     first: first === any ? "" : first,
     words: words.trim(),
-    facts: { ...run.facts, [WHERE_FACT[pipeline]]: where },
+    ...(where === now ? {} : { facts: { ...run.facts, [WHERE_FACT[pipeline]]: where } }),
   };
   const before = resultRows(pipeline, run);
   const after = resultRows(pipeline, { ...run, ...part });

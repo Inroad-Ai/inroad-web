@@ -1,18 +1,25 @@
 "use client";
 
 import { copyText } from "@/lib/ledger/own-files";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { showToast } from "@/lib/ledger/ui-store";
+import { useStore } from "@/lib/ledger/use-store";
 import { answerText, editAnswer, sendAnswer, setAnswer, stopAnswer } from "@/lib/ledger/work-reply";
 import type { Answer } from "@/lib/ledger/work-reply";
+import { endText, threadReceiver } from "@/lib/ledger/work-send";
 import { threadFor } from "@/lib/ledger/work-threads";
+import { sayTime } from "@/lib/ledger/work-write";
 
 import { usePipeline } from "../shell/PipelineContext";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 
+import { MailEnd } from "./MailEnd";
 import { ProofSentence } from "./ProofSentence";
+import { SendStopNote } from "./SendStopNote";
 import { TextEditor } from "./TextEditor";
 import type { ProofPick } from "./use-proof-pick";
+import { useSendStop } from "./use-send-stop";
 
 const PLANNED = "Today 09:00";
 
@@ -26,14 +33,23 @@ interface ReplyMailProps {
 
 /** The answer itself, in the same thread as their message. */
 export function ReplyMail({ id, answer, proof, editing, onEditing }: ReplyMailProps) {
-  const { pipeline, info } = usePipeline();
-  const { who } = threadFor(pipeline, id);
+  const { pipeline } = usePipeline();
+  const settings = useStore(settingsStores.of(pipeline));
+  const { who, role } = threadFor(pipeline, id);
+  const { stop, mayGo } = useSendStop(
+    threadReceiver(id, who, role),
+    answer.status === "scheduled" ? answer.sendAt : "",
+  );
   const send = (sendAt = "") => {
+    if (!mayGo(sendAt)) return;
     const undo = sendAnswer(pipeline, id, answer, sendAt);
-    showToast(sendAt ? `Goes to ${who} today at 09:00` : `Sent to ${who}`, undo);
+    showToast(
+      sendAt ? `Goes to ${who} ${sayTime(sendAt).replace(" 0", " at 0")}` : `Sent to ${who}`,
+      undo,
+    );
   };
   const copy = async () => {
-    const done = await copyText(`${answerText(answer)}\n\n${info.person}`);
+    const done = await copyText(`${answerText(answer)}\n\n${endText(settings)}`);
     showToast(done ? "Copied" : "Your browser did not let us copy");
   };
   const head = (
@@ -49,7 +65,6 @@ export function ReplyMail({ id, answer, proof, editing, onEditing }: ReplyMailPr
     return (
       <TextEditor
         text={answerText(answer)}
-        signature={info.person}
         head={head}
         onCancel={() => onEditing(false)}
         onSave={(text) => {
@@ -73,8 +88,11 @@ export function ReplyMail({ id, answer, proof, editing, onEditing }: ReplyMailPr
             fresh={answer.added.includes(line.text)}
           />
         ))}
-        <p>{info.person}</p>
+        <MailEnd />
       </div>
+      {stop && answer.status !== "sent" ? (
+        <SendStopNote stop={stop} to={who} thing="answer" onSend={send} />
+      ) : null}
       {answer.status === "sent" ? (
         <div className="mf">
           <Chip tone="gr">Sent today</Chip>

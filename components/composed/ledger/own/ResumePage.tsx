@@ -15,6 +15,7 @@ import { OwnPage } from "./OwnPage";
 import { ResumeFile } from "./ResumeFile";
 import { ResumePaper } from "./ResumePaper";
 import { ResumeSide } from "./ResumeSide";
+import { ResumeStart } from "./ResumeStart";
 
 /** One resume, put in the best order for each job. */
 export function ResumePage({ state }: LedgerPageProps) {
@@ -34,9 +35,10 @@ export function ResumePage({ state }: LedgerPageProps) {
       icon="file"
       tip="One resume, put in the best order for each job"
       state={state}
+      start={<ResumeStart />}
       actions={
         <>
-          <ResumeFile />
+          <ResumeFile label="Add a newer resume" />
           <Button icon="dl" onClick={save}>
             Download this version
           </Button>

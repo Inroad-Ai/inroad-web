@@ -2,10 +2,11 @@
 
 import { INFO } from "@/lib/ledger/data";
 import { sessionStore } from "@/lib/ledger/session";
-import { fitsExample } from "@/lib/ledger/setup-guess";
+import { isExample } from "@/lib/ledger/setup-facts";
 import { hasRun, swapRequests } from "@/lib/ledger/setup-run";
-import { setupStore } from "@/lib/ledger/setup-store";
-import { doneTitle } from "@/lib/ledger/setup-view";
+import { stepName } from "@/lib/ledger/setup-steps";
+import { setupStore, signature } from "@/lib/ledger/setup-store";
+import { doneTitle, workTitle } from "@/lib/ledger/setup-view";
 import type { LiveKind } from "@/lib/ledger/setup-view";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -35,11 +36,11 @@ const PAUSED: Partial<Record<LiveKind, string>> = {
   failed: "Paused",
 };
 
-function statusLine({ pipeline, kind, at, done }: Live): string {
+function statusLine({ pipeline, run, kind, at, done }: Live): string {
   const { draftWord, logs } = INFO[pipeline];
   if (done) return `Your first ${draftWord} is written.`;
-  const step = kind === "slow" ? logs[2] : logs.findLast((log) => at >= log.at);
-  return PAUSED[kind] ?? step?.text ?? "";
+  const step = kind === "slow" ? 2 : logs.findLastIndex((log) => at >= log.at);
+  return PAUSED[kind] ?? stepName(pipeline, run, Math.max(0, step));
 }
 
 function FirstMessageNote({ live: { pipeline, at } }: { live: Live }) {
@@ -65,22 +66,16 @@ export function LiveResults({ pipeline: asked, state }: SetupPageProps) {
   const pipeline = asked ?? setup.current ?? "find";
   const live = useLive(pipeline, state);
   const { run, kind, working, done } = live;
-  const { person, title } = INFO[pipeline];
   const asks = kind === "blocked" || kind === "nosite";
-  const typed = hasRun(run) && !fitsExample(pipeline, run.text);
+  const sample = (hasRun(run) || state !== "") && !isExample(pipeline, run);
+  const person = signature(pipeline, email, setup.name);
   return (
     <SetupFrame pipeline={pipeline}>
       <SetupBar step="live" pipeline={pipeline} state={state} reached={done ? 2 : 1} />
       <main className="lv">
         <div className="lh">
           <div>
-            <h1>
-              {done
-                ? doneTitle(pipeline, run)
-                : typed
-                  ? title.replace(` for ${person}`, "")
-                  : title}
-            </h1>
+            <h1>{done ? doneTitle(pipeline, run) : workTitle(pipeline, run, person)}</h1>
             <p className={`ld ${working ? "wk" : ""}`} aria-live="polite">
               {working ? <span className="sn" /> : null}
               {statusLine(live)}
@@ -93,9 +88,11 @@ export function LiveResults({ pipeline: asked, state }: SetupPageProps) {
             </Button>
           ) : null}
         </div>
-        {typed || run.earlier ? (
+        {sample || run.earlier ? (
           <p className="fn lvq">
-            {typed ? `You asked “${run.text}”. This preview answers with example results. ` : ""}
+            {sample
+              ? `${run.text ? `You asked “${run.text}”. ` : ""}This preview does not search yet, so ${asks ? "you will get example results. " : "the steps and results below are an example. "}`
+              : ""}
             {run.earlier ? (
               <button type="button" className="lk" onClick={() => swapRequests(pipeline)}>
                 Open your earlier request again

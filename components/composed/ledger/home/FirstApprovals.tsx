@@ -8,8 +8,8 @@ import { usePipeline } from "../shell/PipelineContext";
 import { useWork } from "../shell/use-work";
 import { useLeaveState } from "../states/use-page-state";
 import { Button } from "../ui/Button";
-import { CompanyMark } from "../ui/CompanyMark";
 
+import { ApprovalMark } from "./ApprovalMark";
 import { Decide } from "./Decide";
 
 export function FirstApprovals({ running }: { running: boolean }) {
@@ -18,7 +18,6 @@ export function FirstApprovals({ running }: { running: boolean }) {
   const isFirstDay = useStore(sessionStore).firstDay.includes(pipeline);
   const leave = useLeaveState();
   const list = firstApprovals(pipeline, work);
-  const titles = info.firstApprovals.map((entry) => entry.title);
 
   const finish = () => {
     if (isFirstDay) startPipeline(pipeline, false);
@@ -37,7 +36,7 @@ export function FirstApprovals({ running }: { running: boolean }) {
         <ul className="ny">
           {list.map((approval, index) => (
             <li key={approval.id}>
-              <CompanyMark index={titles.indexOf(approval.title)} size={30} />
+              <ApprovalMark approval={approval} size={30} />
               <div>
                 <b>{approval.title}</b>
                 <small>{approval.why}</small>

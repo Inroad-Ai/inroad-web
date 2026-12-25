@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
 import { linesFor, moveLine, resumeStore, RESUME_PERSON } from "@/lib/ledger/own-resume";
 import type { Resume, ResumeJob } from "@/lib/ledger/own-resume";
 import { showToast } from "@/lib/ledger/ui-store";
 
+import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { IconButton } from "../ui/IconButton";
 
@@ -19,6 +22,7 @@ interface ResumePaperProps {
 
 /** The resume as paper. Every line can be typed in and moved up or down. */
 export function ResumePaper({ resume, job, editing, onEdit }: ResumePaperProps) {
+  const [tools, setTools] = useState(false);
   const lines = linesFor(resume, job);
   const change = (next: Resume, text: string) => {
     const before = resumeStore.get();
@@ -42,7 +46,15 @@ export function ResumePaper({ resume, job, editing, onEdit }: ResumePaperProps) 
       `${title} moved ${by < 0 ? "up" : "down"} for ${job.name}`,
     );
   return (
-    <article className="pap" aria-label={`Resume for ${job.name}`}>
+    <article className={tools ? "pap edi" : "pap"} aria-label={`Resume for ${job.name}`}>
+      <Button
+        small
+        icon={tools ? "check" : "edit"}
+        className="pae"
+        onClick={() => setTools(!tools)}
+      >
+        {tools ? "Done" : "Change or move parts"}
+      </Button>
       <h3>{RESUME_PERSON.name}</h3>
       <p className="mu">{RESUME_PERSON.line}</p>
       {lines.map((line, index) => (
@@ -64,7 +76,7 @@ export function ResumePaper({ resume, job, editing, onEdit }: ResumePaperProps) 
           ) : (
             <p>{line.text}</p>
           )}
-          {index === 0 ? (
+          {index === 0 && lines.length > 1 ? (
             <span className="mvd">
               <Icon name="up" size={13} />
               Moved to the top

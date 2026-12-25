@@ -53,8 +53,14 @@ export function SkillJobs({ jobs, only, onAll }: SkillJobsProps) {
                 <td>
                   <Chip tone="am">{job.missing ?? ""}</Chip>
                 </td>
-                <td>{job.skills?.replace("/", " of ")}</td>
-                <td>{job.daysLeft} days</td>
+                <td>
+                  <span className="onp">You show </span>
+                  {job.skills?.replace("/", " of ")}
+                </td>
+                <td>
+                  <span className="onp">Closes in </span>
+                  {job.daysLeft} days
+                </td>
               </tr>
             ))}
           </tbody>

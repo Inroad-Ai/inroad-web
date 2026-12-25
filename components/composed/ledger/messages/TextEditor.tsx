@@ -5,19 +5,20 @@ import type { ReactNode } from "react";
 
 import { Button } from "../ui/Button";
 
+import { MailEnd } from "./MailEnd";
+
 const LINE = 24;
 const LETTERS_IN_LINE = 72;
 
 interface TextEditorProps {
   text: string;
-  signature: string;
   head: ReactNode;
   onSave: (text: string) => void;
   onCancel: () => void;
 }
 
-/** A message as plain text to type in. The name at the end stays as it is. */
-export function TextEditor({ text: start, signature, head, onSave, onCancel }: TextEditorProps) {
+/** A message as plain text to type in. The end stays as it is. */
+export function TextEditor({ text: start, head, onSave, onCancel }: TextEditorProps) {
   const [text, setText] = useState(start);
   const rows = text
     .split("\n")
@@ -44,7 +45,7 @@ export function TextEditor({ text: start, signature, head, onSave, onCancel }: T
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) onSave(text);
           }}
         />
-        <p>{signature}</p>
+        <MailEnd />
       </div>
       <div className="mf">
         <Button look="primary" icon="check" type="submit" disabled={!text.trim()}>

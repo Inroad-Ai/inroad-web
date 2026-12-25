@@ -2,7 +2,7 @@
 
 import { INFO } from "@/lib/ledger/data";
 import { END, patchRun, SEARCH_AT } from "@/lib/ledger/setup-run";
-import { applyChange, fewText } from "@/lib/ledger/setup-view";
+import { applyChange, fewText, HALTED } from "@/lib/ledger/setup-view";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { openPanel } from "@/lib/ledger/ui-store";
 
@@ -13,7 +13,8 @@ import { Notice } from "../../ui/Notice";
 import { ResultCells } from "./ResultCells";
 import type { Live } from "./use-live";
 
-const ROW_EVERY = 0.42;
+/** Every row is in before the step that counts them is done. */
+const ROW_EVERY = 0.39;
 const HEADS: Record<PipelineKey, [string, string]> = {
   find: ["Companies", "Change who we look for"],
   job: ["Jobs", "Change which jobs we look for"],
@@ -27,6 +28,14 @@ export function LiveTable({ live }: { live: Live }) {
   const [title, change] = HEADS[pipeline];
   const start = pipeline === "map" ? 5.4 : SEARCH_AT;
   const shown = kind === "slow" ? [] : rows.filter((_, index) => at >= start + index * ROW_EVERY);
+  const halted = HALTED.includes(kind);
+  if (!shown.length && halted)
+    return (
+      <section className="bxs">
+        <h2>{title}</h2>
+        <p className="fn">Nothing found yet. The first ones show here when the work goes on.</p>
+      </section>
+    );
   if (!shown.length)
     return (
       <section className="bxs">
@@ -81,6 +90,7 @@ export function LiveTable({ live }: { live: Live }) {
                 <ResultCells
                   pipeline={pipeline}
                   row={row}
+                  halted={halted}
                   since={at >= END ? END : at - start - index * ROW_EVERY}
                 />
               </tr>

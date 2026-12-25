@@ -1,6 +1,7 @@
 "use client";
 
 import { LIMITS } from "@/lib/ledger/settings-choices";
+import { awayText } from "@/lib/ledger/live-limits";
 import { daysText, hourLabel } from "@/lib/ledger/settings-store";
 import type { PipelineKey } from "@/lib/ledger/types";
 
@@ -77,10 +78,7 @@ export function SetHours() {
             onPick={(dailyLimit) => save({ dailyLimit }, `Up to: ${dailyLimit}`)}
           />
         </SettingRow>
-        <SettingRow
-          title="Stop when I do nothing for a week"
-          about="Your list stays. We go on when you are back"
-        >
+        <SettingRow title="Stop when I do nothing for a week" about={awayText(settings)}>
           <Switch
             on={settings.stopWhenIdle}
             label="Stop when I do nothing for a week"
