@@ -21,7 +21,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Inroad",
   description:
-    "Type a company domain, get its homepage, recent news and hiring signal in one pass.",
+    "Find customers, find a job, meet people or explore a market. Nothing is sent until you say yes.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

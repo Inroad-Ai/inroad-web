@@ -1396,23 +1396,6 @@ export async function logoutNative(refreshToken: string): Promise<void> {
   await client.POST("/api/auth/logout", { body: { refresh_token: refreshToken } });
 }
 
-/** "exists" only comes back for a sign-up with an address that already has an account. */
-export async function requestMagicLink(
-  email: string,
-  mode: "signup" | "login",
-): Promise<"sent" | "exists"> {
-  const result = await client.POST("/api/auth/magic-link", { body: { email, mode } });
-
-  return unwrap(result, AUTH_UNREACHABLE).status;
-}
-
-/** A 410 with code "link_expired" means the link is too old; ask for a new one. */
-export async function verifyMagicLink(token: string): Promise<TokenPair> {
-  const result = await client.POST("/api/auth/magic-link/verify", { body: { token } });
-
-  return unwrap(result, AUTH_UNREACHABLE);
-}
-
 // --- onboarding, goals, helpers ---
 
 const ONBOARDING_UNREACHABLE = "Could not reach the setup service.";

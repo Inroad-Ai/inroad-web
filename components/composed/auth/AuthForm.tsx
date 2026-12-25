@@ -12,8 +12,6 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { ApiError, login, resendVerification, signup } from "@/lib/api-client/client";
 import { finishSignIn } from "@/lib/auth-flow";
-import { JOURNEYS } from "@/lib/journeys/suggest";
-import { TIME_PROMISE } from "@/lib/landing/landing-copy";
 import { destinationAfterSignIn, takeReturnPath } from "@/lib/return-path";
 import {
   PASSWORD_RULE,
@@ -28,13 +26,13 @@ import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
 import { CheckYourEmail } from "./CheckYourEmail";
 import { GoogleSignIn } from "./GoogleSignIn";
+import { LandingNote } from "./LandingNote";
 
 type Mode = "login" | "signup";
 
 const COPY: Record<
   Mode,
   {
-    eyebrow: string;
     heading: string;
     subheading: string;
     submitLabel: string;
@@ -44,7 +42,6 @@ const COPY: Record<
   }
 > = {
   login: {
-    eyebrow: "Welcome back",
     heading: "Sign in",
     subheading: "Pick up where your research left off.",
     submitLabel: "Sign in",
@@ -53,9 +50,8 @@ const COPY: Record<
     switchLabel: "Create an account",
   },
   signup: {
-    eyebrow: "New account",
-    heading: "Create your account",
-    subheading: `Takes ${TIME_PROMISE.toLowerCase()}. No card, no sales call.`,
+    heading: "One step, then your results",
+    subheading: "Create your account so we can save what we find.",
     submitLabel: "Create account",
     switchPrompt: "Already have an account?",
     switchHref: "/login",
@@ -160,20 +156,15 @@ export function AuthForm({
 
   return (
     <div className="grid gap-7">
-      <AuthHeading eyebrow={copy.eyebrow} title={copy.heading}>
-        {notice ?? copy.subheading}
-      </AuthHeading>
-      {path ? (
-        <p className="-mt-3 text-sm text-ink-muted">
-          Starting as: <span className="font-sans-semibold text-ink">{JOURNEYS[path].name}</span>
-        </p>
-      ) : null}
+      <AuthHeading title={copy.heading}>{notice ?? copy.subheading}</AuthHeading>
+      {mode === "signup" ? <LandingNote path={path} /> : null}
 
       <GoogleSignIn />
 
       <form onSubmit={handleSubmit} noValidate className="grid gap-4">
         <Field label="Email" htmlFor="email" error={fieldErrors.email} errorId="email-error">
           <Input
+            className="h-12"
             id="email"
             type="email"
             autoFocus

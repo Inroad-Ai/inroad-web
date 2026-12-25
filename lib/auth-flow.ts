@@ -2,7 +2,6 @@ import { fetchGoal, fetchProfile, type TokenPair } from "@/lib/api-client/client
 import { resolvePostAuthPath } from "@/lib/auth";
 import { storeTokens } from "@/lib/auth-native/browser";
 
-export const PENDING_EMAIL_KEY = "inroad:pending-email";
 const LAST_USER_KEY = "inroad:last-user";
 
 export interface LastUser {

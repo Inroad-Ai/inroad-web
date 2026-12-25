@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AuthCentered } from "@/components/composed/auth/AuthSplit";
 import { GoogleCallback } from "@/components/composed/auth/GoogleCallback";
 
-export const metadata: Metadata = { title: "Signing you in - Inroad" };
+export const metadata: Metadata = { title: "Signing you in - InRoad" };
 
 export default function GoogleCallbackPage() {
   return (

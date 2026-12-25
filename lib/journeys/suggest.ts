@@ -87,22 +87,24 @@ export const JOURNEY_ORDER: readonly JourneyId[] = [
 export const JOURNEYS: Record<JourneyId, { name: string; blurb: string; contains: string }> = {
   job_seeker: {
     name: "Find a job",
-    blurb: "Find companies hiring for your kind of role, see who to reach, get introductions.",
+    blurb:
+      "Add your resume or say the role. Get companies hiring for it, and help writing to them.",
     contains: "Companies, job posts, people, drafts",
   },
   founder: {
     name: "Find customers",
-    blurb: "Find customers, investors or partners for your product.",
+    blurb: "Tell us about your product. Get companies that need it, and help writing to them.",
     contains: "Target companies, buyers, competitors, drafts",
   },
   explore: {
     name: "Explore the market",
-    blurb: "Understand a space before making a decision.",
+    blurb: "Name an industry. See its companies, its people and what is changing.",
     contains: "Industries, companies, people, movement",
   },
   meet_people: {
     name: "Meet people",
-    blurb: "Get introduced to people who can help, or who you can help.",
+    blurb:
+      "Say who you want to know and why. Get people worth meeting, and help with a first message.",
     contains: "Helpers, requests, introductions",
   },
   // Not offered as a pick: it is what a goal becomes when none of the four fits.

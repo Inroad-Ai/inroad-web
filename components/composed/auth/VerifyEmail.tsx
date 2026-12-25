@@ -48,9 +48,7 @@ export function VerifyEmail() {
   if (error) {
     return (
       <div className="grid gap-7">
-        <AuthHeading eyebrow="Email confirmation" title="Link didn't work">
-          {error}
-        </AuthHeading>
+        <AuthHeading title="Link didn't work">{error}</AuthHeading>
         <AuthFooterNote>
           <AuthLink href="/signup">Start again</AuthLink> or{" "}
           <AuthLink href="/login">sign in</AuthLink>.
@@ -60,7 +58,7 @@ export function VerifyEmail() {
   }
 
   return (
-    <AuthHeading eyebrow="Email confirmation" isLive title="Confirming your email">
+    <AuthHeading isLive title="Confirming your email">
       This takes a second. You&apos;ll go straight in once it&apos;s done.
     </AuthHeading>
   );

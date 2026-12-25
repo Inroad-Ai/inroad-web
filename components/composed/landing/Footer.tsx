@@ -1,73 +1,25 @@
 import Link from "next/link";
 
+import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
-import { SECTION_IDS } from "@/lib/landing/sections";
-
-const PRODUCT_LINKS = [
-  { label: "Journeys", id: SECTION_IDS.journeys },
-  { label: "How it works", id: SECTION_IDS.how },
-  { label: "What you can trust", id: SECTION_IDS.trust },
-  { label: "FAQ", id: SECTION_IDS.faq },
-] as const;
-
-const ACCOUNT_LINKS = [
-  { label: "Start free", href: "/signup" },
-  { label: "Sign in", href: "/login" },
-] as const;
-
-const LINK_CLASS =
-  "text-sm font-sans-semibold text-ink-muted transition-colors duration-fast hover:text-ink";
 
 export function Footer() {
   return (
-    <footer className="border-t border-line pb-9 pt-16">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-2 sm:px-8 lg:grid-cols-footer">
-        <div className="sm:col-span-2 lg:col-span-1">
-          <a
-            href={`/#${SECTION_IDS.top}`}
-            aria-label="Inroad home"
-            className="inline-block rounded-full"
-          >
-            <Logo />
-          </a>
-          <p className="mt-4 max-w-xs text-ink-muted">
-            Tell us what you want. We will find the right people.
-          </p>
-        </div>
-        <nav aria-label="Product">
-          <h2 className="utility-label mb-3.5 text-ink-muted">Product</h2>
-          <ul className="grid gap-2.5">
-            {PRODUCT_LINKS.map((link) => (
-              <li key={link.id}>
-                <a href={`/#${link.id}`} className={LINK_CLASS}>
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Get going">
-          <h2 className="utility-label mb-3.5 text-ink-muted">Get going</h2>
-          <ul className="grid gap-2.5">
-            {ACCOUNT_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className={LINK_CLASS}>
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-      <div className="mx-auto mt-14 flex max-w-6xl flex-col gap-3 px-4 text-sm font-sans-semibold text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>© {new Date().getFullYear()} Inroad. Free during early access.</p>
-        <div className="flex gap-5">
-          <Link href="/privacy" className="transition-colors duration-fast hover:text-ink">
+    <footer className="border-t border-line">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-6 sm:px-8">
+        <Link href="/" aria-label="InRoad home" className="rounded-sm">
+          <Logo />
+        </Link>
+        <div className="ml-auto flex items-center gap-5 text-sm font-sans-medium text-ink-muted">
+          <Link href="/privacy" className="hover:text-ink">
             Privacy
           </Link>
-          <Link href="/terms" className="transition-colors duration-fast hover:text-ink">
+          <Link href="/terms" className="hover:text-ink">
             Terms
           </Link>
+          <Button href="/signup" size="sm">
+            Start free
+          </Button>
         </div>
       </div>
     </footer>

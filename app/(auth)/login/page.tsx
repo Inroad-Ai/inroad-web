@@ -6,7 +6,7 @@ import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { ReturnPathSync } from "@/components/composed/auth/ReturnPathSync";
 import { safeReturnPath, signInReason } from "@/lib/return-path";
 
-export const metadata: Metadata = { title: "Sign in - Inroad" };
+export const metadata: Metadata = { title: "Sign in - InRoad" };
 
 export default async function LoginPage({
   searchParams,

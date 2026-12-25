@@ -1,16 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
+import { Tabs } from "@/components/ui/Tabs";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { NAV_LINKS, SECTION_IDS } from "@/lib/landing/sections";
+import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
+import type { LandingPipeline } from "@/lib/landing/landing-copy";
 
-import { LandingMobileMenu } from "./LandingMobileMenu";
+const TABS = JOURNEY_ORDER.map((id) => ({ id, label: JOURNEYS[id].name }));
 
-/** Sticky top bar: logo, section links on wide screens, then sign in and start. */
-export function Nav() {
+/** Sticky top bar: logo, the four pipelines, then sign in and start. */
+export function Nav({
+  pipeline,
+  onPipelineChange,
+}: {
+  pipeline: LandingPipeline;
+  onPipelineChange: (next: LandingPipeline) => void;
+}) {
   const [signedIn, setSignedIn] = useState(false);
 
   // A native token is what middleware.ts admits to the app, so ask the same question here.
@@ -30,25 +39,24 @@ export function Nav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-8">
-        <a href={`#${SECTION_IDS.top}`} aria-label="Inroad home" className="rounded-sm">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 sm:px-8">
+        <Link href="/" aria-label="InRoad home" className="rounded-sm">
           <Logo />
-        </a>
-        <nav aria-label="Sections" className="ml-6 hidden gap-1 md:flex">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.id}
-              href={`#${link.id}`}
-              className="rounded-sm px-3 py-1.5 text-sm font-sans-semibold text-ink-muted transition-colors duration-fast hover:bg-ink/5 hover:text-ink"
-            >
-              {link.label}
-            </a>
-          ))}
+        </Link>
+        <nav
+          aria-label="Pipelines"
+          className="order-last w-full overflow-x-auto md:order-none md:mx-auto md:w-auto"
+        >
+          <Tabs
+            items={TABS}
+            activeId={pipeline}
+            onChange={(id) => onPipelineChange(id as LandingPipeline)}
+          />
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
           {signedIn ? (
             <Button href="/overview" size="sm">
-              Open Inroad
+              Open InRoad
             </Button>
           ) : (
             <>
@@ -60,7 +68,6 @@ export function Nav() {
               </Button>
             </>
           )}
-          <LandingMobileMenu />
         </div>
       </div>
     </header>

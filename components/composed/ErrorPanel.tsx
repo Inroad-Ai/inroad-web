@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Logo } from "@/components/ui/Logo";
 
 /**
@@ -17,8 +16,7 @@ export function ErrorPanel({ digest }: { digest?: string }) {
         <Logo />
       </header>
       <main id="main-content" className="my-auto w-full max-w-md text-center">
-        <Eyebrow>Something went wrong</Eyebrow>
-        <h1 className="mt-3 text-balance font-display text-title font-sans-semibold tracking-display text-ink">
+        <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
           This page hit an error
         </h1>
         <p className="mt-4 text-base text-ink-muted">

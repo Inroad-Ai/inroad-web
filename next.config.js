@@ -17,6 +17,8 @@ const nextConfig = {
       to("/research/results", "/research"),
       to("/contacts/keep-in-touch", "/contacts"),
       to("/contacts/requests", "/contacts"),
+      to("/auth/magic", "/login"),
+      to("/check-email", "/signup"),
     ];
   },
 };
