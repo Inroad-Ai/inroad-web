@@ -26,7 +26,7 @@ export function LiveJob() {
     <div className="grid max-w-3xl gap-4">
       {match.status === "ready" && match.data.state === "running" ? (
         <LiveSteps
-          title="Finding companies that fit you"
+          title="Finding jobs that fit you"
           steps={(match.data.steps ?? []).map((s) => ({ ...s, detail: s.detail ?? null }))}
           working
         />

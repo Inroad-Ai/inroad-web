@@ -97,7 +97,7 @@ function MatchStatus() {
           {closing.text}{" "}
           {closing.saved > 0 ? (
             <Link href="/companies" className="underline underline-offset-4">
-              See your companies
+              See your jobs
             </Link>
           ) : null}
         </p>
@@ -112,8 +112,8 @@ function MatchStatus() {
     return (
       <div className="mb-4">
         <LiveSteps
-          title="Finding companies that fit you"
-          intro="They appear on Companies as they are saved. You can leave this page."
+          title="Finding jobs that fit you"
+          intro="They appear on Jobs as they are saved. You can leave this page."
           steps={steps}
           working
         />
@@ -123,8 +123,8 @@ function MatchStatus() {
   if (state === "running") {
     return (
       <p role="status" className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-sm text-ink">
-        Finding companies that fit you. This usually takes a minute or two, and they appear on
-        Companies as they are found.
+        Finding jobs that fit you. This usually takes a minute or two, and they appear on Jobs as
+        they are found.
       </p>
     );
   }
@@ -158,7 +158,7 @@ function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
         <p className="mt-1 text-sm text-ink-muted">
           New matches and follow-ups show up here as they come in.{" "}
           <Link href="/companies" className="underline underline-offset-4">
-            See your companies
+            See your jobs
           </Link>
         </p>
       </div>

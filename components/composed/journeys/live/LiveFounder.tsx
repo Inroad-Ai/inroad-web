@@ -15,7 +15,10 @@ function Search({ target }: { target: ProductRef }) {
   const run = search.status === "ready" ? search.data : null;
   if (run && (run.status === "pending" || run.status === "running")) return <Searching run={run} />;
   return (
-    <EmptyBlock title="Nothing is running" action={<SearchAgain target={target} />}>
+    <EmptyBlock
+      title="Nothing is running"
+      action={run ? <SearchAgain target={target} /> : undefined}
+    >
       {run?.finished_at
         ? `Last search finished ${listDate(run.finished_at) ?? ""}.`
         : "Searches show here while they work."}

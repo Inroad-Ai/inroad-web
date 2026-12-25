@@ -26,6 +26,9 @@ function Product({ target }: { target: ProductRef }) {
   return (
     <>
       <Panel title="Who we look for" action={change()}>
+        {types.length === 0 ? (
+          <p className="text-sm text-ink-muted">Say who buys your product and we look for them.</p>
+        ) : null}
         <ul className="grid gap-3 text-sm">
           {types.map((type) => (
             <li key={type.id}>
@@ -38,11 +41,13 @@ function Product({ target }: { target: ProductRef }) {
           ))}
         </ul>
       </Panel>
-      <Panel title="Where">
-        <p className="text-sm text-ink">
-          {where?.scope === "worldwide" || places.length === 0 ? "Worldwide" : places.join(", ")}
-        </p>
-      </Panel>
+      {where ? (
+        <Panel title="Where">
+          <p className="text-sm text-ink">
+            {where.scope === "worldwide" || places.length === 0 ? "Worldwide" : places.join(", ")}
+          </p>
+        </Panel>
+      ) : null}
       <Panel title="Left out">
         <p className="text-sm text-ink">{leftOut.length ? leftOut.join(", ") : "Nothing"}</p>
       </Panel>

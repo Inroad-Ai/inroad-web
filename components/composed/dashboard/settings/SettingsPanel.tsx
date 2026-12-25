@@ -55,7 +55,11 @@ export function SettingsPanel() {
 
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
-      <div role="tablist" aria-label="Settings" className="grid content-start gap-1">
+      <div
+        role="tablist"
+        aria-label="Settings"
+        className="flex gap-1 overflow-x-auto md:grid md:content-start"
+      >
         {SETTINGS_TABS.map((item) => (
           <button
             key={item.id}
@@ -63,7 +67,7 @@ export function SettingsPanel() {
             role="tab"
             aria-selected={tab === item.id}
             onClick={() => choose(item.id)}
-            className={`rounded-sm px-3 py-2 text-left text-sm ${
+            className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-left text-sm ${
               tab === item.id
                 ? "bg-accent-subtle font-sans-semibold text-accent"
                 : "text-ink hover:bg-surface-raised"

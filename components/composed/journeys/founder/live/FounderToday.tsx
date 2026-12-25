@@ -198,7 +198,8 @@ function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) 
 }
 
 function Pipeline({ run }: { run: FounderRun | null }) {
-  const customers = run?.status === "completed" ? (run.customers ?? []) : [];
+  if (run?.status !== "completed") return null;
+  const customers = run.customers ?? [];
   return (
     <StatStrip
       items={[

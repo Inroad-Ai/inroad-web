@@ -19,8 +19,8 @@ const COLUMNS = [
   { key: "person", label: "Person" },
   { key: "share", label: "What you share", className: "hidden lg:table-cell" },
   { key: "match", label: "Match", className: "whitespace-nowrap" },
-  { key: "way", label: "Best way", className: "hidden md:table-cell" },
-  { key: "where", label: "Where it is" },
+  { key: "way", label: "Best way", className: "hidden xl:table-cell" },
+  { key: "where", label: "Where it is", className: "hidden sm:table-cell" },
   { key: "menu", label: "" },
 ];
 
