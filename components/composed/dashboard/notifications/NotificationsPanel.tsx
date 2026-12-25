@@ -25,11 +25,11 @@ export function NotificationsPanel() {
   const shown = tab === "unread" ? unread : items;
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="min-w-0 space-y-6">
       {alertsOff ? (
         <Notice size="xs">
           Opportunity alerts are off, so nothing new will arrive. Turn them on in{" "}
-          <TextLink href="/settings">Settings</TextLink>.
+          <TextLink href="/settings#alerts">Settings</TextLink>.
         </Notice>
       ) : null}
 

@@ -16,7 +16,7 @@ const CATEGORY_TITLES: Record<string, string> = {
   "Contact data": "Contact email: sources",
 };
 
-export function IntegrationsBoard() {
+export function IntegrationsBoard({ only }: { only?: "ai" | "accounts" }) {
   const { connections, setConnections, loading, error } = useConnections();
   const redirectNotice = useOAuthRedirectNotice();
 
@@ -48,44 +48,48 @@ export function IntegrationsBoard() {
         </Notice>
       ) : null}
 
-      <p className="text-sm text-ink-muted">
-        <span className="font-sans-semibold text-ink">
-          {connectedCount} of {KNOWN_PROVIDERS.length}
-        </span>{" "}
-        connected. Each connection is optional, private to your account, and used only when you
-        start research or draft outreach.
-      </p>
+      {only === "ai" ? null : (
+        <p className="text-sm text-ink-muted">
+          <span className="font-sans-semibold text-ink">
+            {connectedCount} of {KNOWN_PROVIDERS.length}
+          </span>{" "}
+          connected. Each connection is optional, private to your account, and used only when you
+          start research or draft outreach.
+        </p>
+      )}
 
-      {providersByCategory().map(([category, providers]) => (
-        <DashboardPanel
-          key={category}
-          id={`integrations-${category.toLowerCase().replace(/\s+/g, "-")}`}
-          title={CATEGORY_TITLES[category] ?? category}
-          description={CATEGORY_DESCRIPTIONS[category] ?? ""}
-        >
-          <ul className="divide-y divide-line border-y border-line">
-            {providers.map((entry) => (
-              <ConnectorCard
-                key={entry.provider}
-                provider={entry.provider}
-                label={entry.label}
-                eyebrow={entry.eyebrow}
-                description={entry.description}
-                logoSrc={entry.logoSrc}
-                authMode={entry.authMode}
-                keyNote={entry.keyNote}
-                connection={
-                  connections.find((connection) => connection.provider === entry.provider) ?? null
-                }
-                onConnected={handleConnected}
-                onDisconnected={handleDisconnected}
-              />
-            ))}
-          </ul>
+      {providersByCategory()
+        .filter(([category]) => !only || (category === "AI models") === (only === "ai"))
+        .map(([category, providers]) => (
+          <DashboardPanel
+            key={category}
+            id={`integrations-${category.toLowerCase().replace(/\s+/g, "-")}`}
+            title={CATEGORY_TITLES[category] ?? category}
+            description={CATEGORY_DESCRIPTIONS[category] ?? ""}
+          >
+            <ul className="divide-y divide-line border-y border-line">
+              {providers.map((entry) => (
+                <ConnectorCard
+                  key={entry.provider}
+                  provider={entry.provider}
+                  label={entry.label}
+                  eyebrow={entry.eyebrow}
+                  description={entry.description}
+                  logoSrc={entry.logoSrc}
+                  authMode={entry.authMode}
+                  keyNote={entry.keyNote}
+                  connection={
+                    connections.find((connection) => connection.provider === entry.provider) ?? null
+                  }
+                  onConnected={handleConnected}
+                  onDisconnected={handleDisconnected}
+                />
+              ))}
+            </ul>
 
-          {category === "AI models" ? <AiModelsSection connections={connections} /> : null}
-        </DashboardPanel>
-      ))}
+            {category === "AI models" ? <AiModelsSection connections={connections} /> : null}
+          </DashboardPanel>
+        ))}
     </div>
   );
 }

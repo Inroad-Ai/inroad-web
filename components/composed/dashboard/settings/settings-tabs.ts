@@ -1,0 +1,34 @@
+export const SETTINGS_TABS = [
+  { id: "you", label: "You" },
+  { id: "when", label: "When we work" },
+  { id: "sending", label: "Sending" },
+  { id: "ai", label: "AI model" },
+  { id: "pipelines", label: "Pipelines" },
+  { id: "connections", label: "Connections" },
+] as const;
+
+export type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
+
+/** Old in-page anchors still land on the right tab, so links from other screens keep working. */
+const HASH_TO_TAB: Record<string, SettingsTabId> = {
+  general: "you",
+  account: "you",
+  appearance: "you",
+  routine: "when",
+  notifications: "when",
+  alerts: "when",
+  "daily-review": "when",
+  outreach: "sending",
+  sending: "sending",
+  cadence: "sending",
+  "sending-log": "sending",
+  ai: "ai",
+  goals: "pipelines",
+  pipelines: "pipelines",
+  connections: "connections",
+};
+
+export function tabForHash(hash: string): SettingsTabId {
+  const key = hash.replace(/^#/, "");
+  return Object.hasOwn(HASH_TO_TAB, key) ? HASH_TO_TAB[key] : "you";
+}

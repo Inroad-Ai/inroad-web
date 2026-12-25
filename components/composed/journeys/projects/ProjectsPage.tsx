@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { FilterChip } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { DataTable } from "@/components/ui/DataTable";
 import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
 import { progressOf, STATUS_LABEL, type Progress } from "@/lib/projects/projects";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -33,7 +36,14 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "done", label: "Done" },
 ];
 
+const COLUMNS = [
+  { key: "project", label: "Project" },
+  { key: "progress", label: "Progress", className: "hidden md:table-cell" },
+  { key: "status", label: "Status" },
+];
+
 function ProjectsBody() {
+  const router = useRouter();
   const now = useNow();
   const { journey } = useGoals();
   const { projects, add } = useProjects();
@@ -58,12 +68,13 @@ function ProjectsBody() {
 
   return (
     <div>
-      <PageTitle
+      <PageHeader
         title="Projects"
-        sub="Ask for a result. Inroad plans the steps and waits for you before anything is sent."
+        icon="rocket"
+        info="Ask for a result. InRoad plans the steps and waits for you before anything is sent."
       />
 
-      <section className="rounded-md border border-line-strong bg-surface p-4">
+      <Panel tone="accent">
         <form
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {
@@ -102,7 +113,7 @@ function ProjectsBody() {
             />
           </div>
         ) : null}
-      </section>
+      </Panel>
 
       <div className="mb-3 mt-8 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
@@ -129,27 +140,33 @@ function ProjectsBody() {
             : "Clear the search or pick another filter."}
         </EmptyBlock>
       ) : (
-        <ul className="divide-y divide-line rounded-md border border-line bg-surface">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Link
-                href={`/projects/${r.id}`}
-                className="flex flex-wrap items-center gap-4 px-4 py-3.5 transition-colors duration-fast hover:bg-surface-raised"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-sans-semibold text-ink">{r.name}</p>
-                  <p className="mt-0.5 truncate text-sm text-ink-muted">{r.sentence}</p>
-                  <div className="mt-2 max-w-xs">
-                    <RouteLine progress={r.progress} />
-                  </div>
+        <DataTable
+          columns={COLUMNS}
+          rows={rows.map((r) => ({
+            id: r.id,
+            onOpen: () => router.push(`/projects/${r.id}`),
+            cells: {
+              project: (
+                <div className="min-w-0">
+                  <Link href={`/projects/${r.id}`} className="font-sans-semibold text-ink">
+                    {r.name}
+                  </Link>
+                  <p className="mt-0.5 line-clamp-1 text-ink-muted">{r.sentence}</p>
                 </div>
+              ),
+              progress: (
+                <div className="w-40">
+                  <RouteLine progress={r.progress} />
+                </div>
+              ),
+              status: (
                 <Badge tone={STATUS_TONE[r.progress.status]} dot>
                   {STATUS_LABEL[r.progress.status]}
                 </Badge>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              ),
+            },
+          }))}
+        />
       )}
     </div>
   );

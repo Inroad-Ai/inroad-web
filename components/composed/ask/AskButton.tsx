@@ -12,7 +12,7 @@ export function AskButton() {
       type="button"
       onClick={() => show()}
       aria-label="Ask InRoad"
-      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border border-line-strong bg-surface px-3 text-sm font-sans-semibold text-ink shadow-sm transition duration-fast ease-standard hover:bg-surface-raised"
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border border-line bg-surface px-3 text-sm font-sans-semibold text-ink shadow-sm transition duration-fast ease-standard hover:bg-surface-raised"
     >
       <Logo variant="mark" size="sm" />
       <span className="sm:hidden">Ask</span>

@@ -225,7 +225,7 @@ export function GoalsSection() {
       <p className="text-sm text-ink-muted">
         {activeGoals(goals).length} of {MAX_ACTIVE_GOALS} active. Pausing or finishing a pipeline
         frees a slot. Your profile and everything you saved are shared by all pipelines. Drag to
-        reorder: the top goal gets the most of the daily work.
+        reorder: the top pipeline gets the most of the daily work.
       </p>
       {goals.length === 0 ? (
         <p className="mt-4 text-sm text-ink">

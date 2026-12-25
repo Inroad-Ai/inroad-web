@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+
+import { tabForHash } from "./settings-tabs";
+
+describe("tabForHash", () => {
+  it("defaults to you", () => {
+    expect(tabForHash("")).toBe("you");
+  });
+
+  it("old goals hash opens pipelines", () => {
+    expect(tabForHash("#goals")).toBe("pipelines");
+  });
+
+  it("cadence opens sending", () => {
+    expect(tabForHash("#cadence")).toBe("sending");
+  });
+
+  it("routine opens when", () => {
+    expect(tabForHash("#routine")).toBe("when");
+  });
+
+  it("connections stays connections", () => {
+    expect(tabForHash("#connections")).toBe("connections");
+  });
+
+  it("unknown hash opens you", () => {
+    expect(tabForHash("#constructor")).toBe("you");
+  });
+});

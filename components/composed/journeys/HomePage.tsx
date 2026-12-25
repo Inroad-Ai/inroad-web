@@ -12,8 +12,13 @@ import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
+import { messageWords } from "@/components/composed/journeys/messages/words";
+import { NeedsYou } from "@/components/composed/journeys/NeedsYou";
+import { WorkingNow } from "@/components/composed/journeys/WorkingNow";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
 import { Field } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
@@ -139,33 +144,6 @@ function MatchStatus() {
   return null;
 }
 
-/** Drafts written for this goal (by a project, Ask or the daily review) that wait to be read. */
-function WaitingInReview() {
-  const review = useLiveReview();
-  const count = review.items.length;
-  if (count === 0) return null;
-  const names = review.items
-    .slice(0, 3)
-    .map((d) => d.person_name)
-    .join(", ");
-  return (
-    <div className="mb-4 flex items-center justify-between gap-4 rounded-md border border-line-strong p-4">
-      <div className="min-w-0 flex-1">
-        <p className="font-sans-semibold text-ink">
-          {count === 1 ? "1 message waits" : `${count} messages wait`} for you in Review
-        </p>
-        <p className="mt-1 text-sm text-ink-muted">
-          To {names}
-          {count > 3 ? ` and ${count - 3} more` : ""}.
-        </p>
-      </div>
-      <Button href="/messages" size="sm" className="shrink-0">
-        Read them
-      </Button>
-    </div>
-  );
-}
-
 function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
   const waiting = useLiveReview().items.length;
   if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
@@ -214,6 +192,8 @@ function HomeBody() {
   const cfg = JOURNEY_CONFIG[journey];
   const founder = active?.journey === "founder";
   const today = useToday();
+  const waiting = useLiveReview().items.length;
+  const words = messageWords(journey);
   // A founder already sees their next step, so the fixed reminder would repeat or contradict it.
   const nudge = founder ? null : NUDGES[journey];
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
@@ -225,7 +205,11 @@ function HomeBody() {
   if (goalsLoaded && !active && params.get("goal") !== "new") {
     return (
       <div>
-        <PageTitle title="What next?" sub="Add a pipeline and we set up a workspace for it." />
+        <PageHeader title="Home" icon="home" />
+        <h1 className="text-xl font-sans-semibold text-ink">What next?</h1>
+        <p className="mb-4 mt-1 text-sm text-ink-muted">
+          Add a pipeline and we set up a workspace for it.
+        </p>
         <AddGoalCard />
       </div>
     );
@@ -259,21 +243,43 @@ function HomeBody() {
       ) : null}
       {showAdd ? <AddGoalCard /> : null}
 
-      <PageTitle
-        title={founder ? cfg.homeTitle : "Today"}
-        sub={active ? cfg.homeSub(active.text) : "Add a pipeline to get started."}
-      />
+      <PageHeader title="Home" icon="home" />
+      <div className="mb-5">
+        <h1 className="text-xl font-sans-semibold text-ink">
+          {greetingFor(new Date())}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          {waiting > 0
+            ? `${waiting} ${waiting === 1 ? `${words.one} waits` : `${words.one}s wait`} for you.`
+            : active
+              ? cfg.homeSub(active.text)
+              : "Add a pipeline to get started."}
+        </p>
+      </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {founder ? (
-          <FounderHome key={active.id} goalId={active.id} lead={<WaitingInReview />} />
+          <FounderHome
+            key={active.id}
+            goalId={active.id}
+            lead={<NeedsYou />}
+            side={<WorkingNow />}
+          />
         ) : (
-          <div>
-            <MatchStatus />
-            <WaitingInReview />
-            <ProfileNudges />
-            <TodayList state={today} />
-          </div>
+          <>
+            <div className="min-w-0 space-y-4">
+              <MatchStatus />
+              <NeedsYou />
+              <ProfileNudges />
+              <Panel title="Today">
+                <TodayList state={today} />
+              </Panel>
+            </div>
+            <aside>
+              <WorkingNow />
+            </aside>
+          </>
         )}
       </div>
 

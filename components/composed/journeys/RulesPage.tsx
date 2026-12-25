@@ -1,0 +1,42 @@
+"use client";
+
+import { Screen } from "@/components/composed/screen/Screen";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { TextLink } from "@/components/ui/TextLink";
+import { useGoals } from "@/lib/workspace/goals";
+
+import { AlwaysLeaveOut } from "./rules/AlwaysLeaveOut";
+import { FounderRules } from "./rules/FounderRules";
+import { JobRules } from "./rules/JobRules";
+import { MeetRules } from "./rules/MeetRules";
+
+function ForPipeline() {
+  const { active, goalsLoaded, goalsFailed } = useGoals();
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48" />;
+  if (!active) return null;
+  if (active.journey === "job_seeker") return <JobRules />;
+  if (active.journey === "founder") return <FounderRules goalId={active.id} />;
+  if (active.journey === "meet_people") return <MeetRules goal={active} />;
+  return (
+    <Panel title="Your industry">
+      <p className="text-sm text-ink">
+        {String(active.intent?.industry ?? active.text)}{" "}
+        <TextLink href="/settings#pipelines">Change</TextLink>
+      </p>
+    </Panel>
+  );
+}
+
+export function RulesPage() {
+  return (
+    <Screen>
+      <PageHeader title="How we choose" icon="target" />
+      <div className="grid max-w-3xl gap-4">
+        <ForPipeline />
+        <AlwaysLeaveOut />
+      </div>
+    </Screen>
+  );
+}

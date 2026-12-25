@@ -1,14 +1,11 @@
 import { Screen } from "@/components/composed/screen/Screen";
 import { SettingsPanel } from "@/components/composed/dashboard/settings/SettingsPanel";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export default function SettingsPage() {
   return (
     <Screen>
-      <PageTitle
-        title="Settings"
-        sub="Your account, your connections and how Inroad follows up. Profile details live on Profile."
-      />
+      <PageHeader title="Settings" icon="sliders" />
       <SettingsPanel />
     </Screen>
   );

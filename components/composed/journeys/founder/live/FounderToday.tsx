@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
+import { DataTable } from "@/components/ui/DataTable";
+import { Panel } from "@/components/ui/Panel";
+import { StatStrip } from "@/components/ui/StatStrip";
 import { Notice } from "@/components/ui/Notice";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import type { FounderRun } from "@/lib/api-client/client";
@@ -150,7 +153,7 @@ function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) 
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="font-display text-xl text-ink">Your best customers so far</h2>
+        <h2 className="text-base font-sans-semibold text-ink">Your best customers so far</h2>
         <div className="flex items-center gap-3">
           <TextLink href="/companies">See all {run.customers?.length ?? 0}</TextLink>
           <SearchAgain target={target} />
@@ -196,25 +199,21 @@ function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) 
 
 function Pipeline({ run }: { run: FounderRun | null }) {
   const customers = run?.status === "completed" ? (run.customers ?? []) : [];
-  const counts = [
-    { label: "Customers found", value: customers.length },
-    { label: "Buyers named", value: customers.filter((c) => c.contact.person).length },
-    { label: "Emails found", value: customers.filter((c) => c.contact.email?.value).length },
-  ];
   return (
-    <section className="rounded-md border border-line p-4">
-      <h2 className="font-sans-semibold text-ink">Pipeline</h2>
-      <dl className="mt-3 space-y-2 text-sm">
-        {counts.map((count) => (
-          <div key={count.label} className="flex justify-between gap-3">
-            <dt className="text-ink-muted">{count.label}</dt>
-            <dd className="tabular-nums text-ink">{count.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <StatStrip
+      items={[
+        { label: "Customers found", value: customers.length },
+        { label: "Buyers named", value: customers.filter((c) => c.contact.person).length },
+        { label: "Emails found", value: customers.filter((c) => c.contact.email?.value).length },
+      ]}
+    />
   );
 }
+
+const ACTIVITY_COLUMNS = [
+  { key: "when", label: "When" },
+  { key: "what", label: "What" },
+];
 
 function RecentActivity({ run }: { run: FounderRun | null }) {
   if (!run) return null;
@@ -231,34 +230,31 @@ function RecentActivity({ run }: { run: FounderRun | null }) {
     { when: run.created_at, what: `Search started for ${run.product.name}` },
   ].filter((row): row is { when: string; what: string } => row !== null);
   return (
-    <section>
-      <h2 className="font-display text-xl text-ink">Recent activity</h2>
-      <div className="mt-3 overflow-x-auto rounded-md border border-line">
-        <table className="w-full text-left text-sm">
-          <thead className="text-2xs uppercase tracking-wide text-ink-muted">
-            <tr>
-              <th className="px-4 py-2 font-sans-medium">When</th>
-              <th className="px-4 py-2 font-sans-medium">What</th>
-              <th className="px-4 py-2 font-sans-medium">Source</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {rows.map((row) => (
-              <tr key={row.what}>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{listDate(row.when)}</td>
-                <td className="px-4 py-3 text-ink">{row.what}</td>
-                <td className="px-4 py-3 text-ink-muted">Your search</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <Panel title="Recent activity">
+      <DataTable
+        columns={ACTIVITY_COLUMNS}
+        rows={rows.map((row) => ({
+          id: row.what,
+          cells: {
+            when: <span className="whitespace-nowrap text-ink-muted">{listDate(row.when)}</span>,
+            what: <span className="text-ink">{row.what}</span>,
+          },
+        }))}
+      />
+    </Panel>
   );
 }
 
 /** Home for the product on screen; a goal saved before any product asks for one. */
-export function FounderHome({ goalId, lead }: { goalId: string; lead?: ReactNode }) {
+export function FounderHome({
+  goalId,
+  lead,
+  side,
+}: {
+  goalId: string;
+  lead?: ReactNode;
+  side?: ReactNode;
+}) {
   const { list, current } = useProductChoice(goalId);
   if (list.status === "error") {
     return <ErrorBlock what="your products" message={list.message} onRetry={list.reload} />;
@@ -282,11 +278,26 @@ export function FounderHome({ goalId, lead }: { goalId: string; lead?: ReactNode
       </div>
     );
   }
-  return <FounderToday key={current.id} target={{ goalId, productId: current.id }} lead={lead} />;
+  return (
+    <FounderToday
+      key={current.id}
+      target={{ goalId, productId: current.id }}
+      lead={lead}
+      side={side}
+    />
+  );
 }
 
 /** The founder's Home: next step, best customers, recent activity, and the pipeline beside them. */
-export function FounderToday({ target, lead }: { target: ProductRef; lead?: ReactNode }) {
+export function FounderToday({
+  target,
+  lead,
+  side,
+}: {
+  target: ProductRef;
+  lead?: ReactNode;
+  side?: ReactNode;
+}) {
   const product = useFounderProduct(target);
   const search = useFounderSearch(target);
   const first = useFirstSearch(target);
@@ -347,6 +358,7 @@ export function FounderToday({ target, lead }: { target: ProductRef; lead?: Reac
         <RecentActivity run={run} />
       </div>
       <aside className="h-fit space-y-5">
+        {side}
         <Pipeline run={run} />
       </aside>
     </>

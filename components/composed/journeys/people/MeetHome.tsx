@@ -6,8 +6,12 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useLiveReview } from "@/lib/data/review";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
+import { NeedsYou } from "@/components/composed/journeys/NeedsYou";
 import { inTouchPeople, nextUp } from "@/lib/data/meet-people-view";
+import { useCurrentUser } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
 import { PeopleList } from "./MeetPeople";
@@ -15,52 +19,8 @@ import { GoalBar, SearchStatus } from "./MeetTop";
 import { PreviewList } from "./PreviewList";
 import { useMeetFrame } from "./useMeetFrame";
 
-function Section({
-  title,
-  sub,
-  action,
-  children,
-}: {
-  title: string;
-  sub?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="font-display text-xl text-ink">{title}</h2>
-          {sub ? <p className="text-sm text-ink-muted">{sub}</p> : null}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** Drafts written and not sent yet. */
-function WaitingInReview() {
-  const review = useLiveReview();
-  const count = review.items.length;
-  if (count === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line-strong px-4 py-3">
-      <p className="text-sm text-ink">
-        <span className="font-sans-semibold">
-          {count === 1 ? "1 message waits" : `${count} messages wait`}
-        </span>{" "}
-        for you to read.
-      </p>
-      <Button href="/messages" size="sm">
-        Read them
-      </Button>
-    </div>
-  );
-}
-
 function Home({ goal }: { goal: Goal }) {
+  const { firstName } = useCurrentUser();
   const frame = useMeetFrame(goal);
   if (frame.loading) return <Skeleton className="h-48" />;
 
@@ -69,24 +29,30 @@ function Home({ goal }: { goal: Goal }) {
   const total = frame.everyone.length;
   return (
     <div className="grid gap-6">
-      <h1 className="sr-only">People worth meeting</h1>
+      <PageHeader title="Home" icon="home" />
+      <div>
+        <h1 className="text-xl font-sans-semibold text-ink">
+          {greetingFor(new Date())}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">People worth meeting.</p>
+      </div>
       <GoalBar goal={goal} frame={frame} />
       <SearchStatus goal={goal} frame={frame} />
-      <WaitingInReview />
+      <NeedsYou />
 
       {frame.arriving.length || frame.preview.length ? (
-        <Section title="Found so far" sub="Fit and emails are still being checked.">
+        <Panel title="Found so far">
           <div className="grid gap-3">
             {frame.arriving.length ? <PeopleList people={frame.arriving} goalId={goal.id} /> : null}
             {frame.preview.length ? <PreviewList people={frame.preview} /> : null}
           </div>
-        </Section>
+        </Panel>
       ) : null}
 
       {next.length ? (
-        <Section
+        <Panel
           title="Write to these first"
-          sub="Your strongest matches you have not written to."
           action={
             total > next.length ? (
               <Button href="/contacts" variant="quiet" size="sm">
@@ -96,11 +62,11 @@ function Home({ goal }: { goal: Goal }) {
           }
         >
           <PeopleList people={next} goalId={goal.id} />
-        </Section>
+        </Panel>
       ) : null}
 
       {waiting.length ? (
-        <Section
+        <Panel
           title="Waiting for a reply"
           action={
             waiting.length > 3 ? (
@@ -132,7 +98,7 @@ function Home({ goal }: { goal: Goal }) {
               </li>
             ))}
           </ul>
-        </Section>
+        </Panel>
       ) : null}
 
       {total > 0 && !next.length && !waiting.length ? (

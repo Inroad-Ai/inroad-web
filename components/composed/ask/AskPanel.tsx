@@ -176,7 +176,7 @@ function ConfirmCard({
   busy?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-ink bg-surface p-4">
+    <div className="rounded-md border border-accent-line bg-surface p-4">
       <p className="text-sm font-sans-semibold text-ink">{confirm.title}</p>
       {confirm.detail ? <p className="mt-1 text-sm text-ink-muted">{confirm.detail}</p> : null}
       {confirm.decided ? (
@@ -267,7 +267,7 @@ function AnswerView({
             />
           )
         ) : block.kind === "approval" ? (
-          <div key={i} className="rounded-md border border-ink bg-surface p-4">
+          <div key={i} className="rounded-md border border-accent-line bg-surface p-4">
             <p className="flex items-center gap-2 text-sm font-sans-semibold text-ink">
               <Ic n="send" size="s" />
               Message to {block.approval.personName}
@@ -303,7 +303,7 @@ function AnswerView({
             key={i}
             href={`/projects/${block.projectId}`}
             onClick={onClose}
-            className="flex items-center gap-3 rounded-md border border-ink bg-surface p-4 transition-colors duration-fast hover:bg-surface-raised"
+            className="flex items-center gap-3 rounded-md border border-accent-line bg-surface p-4 transition-colors duration-fast hover:bg-surface-raised"
           >
             <span className="grid h-8 w-8 place-items-center rounded-full bg-signal-amber-subtle text-amber-ink">
               <Ic n="clock" size="s" />
@@ -709,7 +709,7 @@ export function AskPanel({
                   ))}
                 </ul>
               ) : null}
-              <div className="flex items-end gap-2 rounded-md border border-line-strong bg-surface p-2 focus-within:border-ink">
+              <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface p-2 shadow-sm focus-within:border-accent">
                 <input
                   ref={fileInput}
                   type="file"

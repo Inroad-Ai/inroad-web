@@ -1,0 +1,71 @@
+"use client";
+
+import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
+import { Button } from "@/components/ui/Button";
+import { Panel } from "@/components/ui/Panel";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useFounderProduct, useProductChoice, type ProductRef } from "@/lib/data/founder";
+
+function change() {
+  return (
+    <Button href="/product" variant="quiet" size="xs">
+      Change
+    </Button>
+  );
+}
+
+function Product({ target }: { target: ProductRef }) {
+  const product = useFounderProduct(target);
+  if (product.status === "loading") return <Skeleton className="h-48" />;
+  if (product.status === "error") {
+    return <ErrorBlock what="your product" message={product.message} onRetry={product.reload} />;
+  }
+  const { customer_types: types, where, exclude } = product.data;
+  const places = [...(where?.countries ?? []), ...(where?.cities ?? [])];
+  const leftOut = [...exclude.companies, ...exclude.kinds];
+  return (
+    <>
+      <Panel title="Who we look for" action={change()}>
+        <ul className="grid gap-3 text-sm">
+          {types.map((type) => (
+            <li key={type.id}>
+              <p className="font-sans-semibold text-ink">{type.name}</p>
+              <p className="text-ink-muted">{type.description}</p>
+              {type.buyer_titles.length ? (
+                <p className="text-ink">{type.buyer_titles.join(", ")}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <Panel title="Where">
+        <p className="text-sm text-ink">
+          {where?.scope === "worldwide" || places.length === 0 ? "Worldwide" : places.join(", ")}
+        </p>
+      </Panel>
+      <Panel title="Left out">
+        <p className="text-sm text-ink">{leftOut.length ? leftOut.join(", ") : "Nothing"}</p>
+      </Panel>
+    </>
+  );
+}
+
+export function FounderRules({ goalId }: { goalId: string }) {
+  const { list, current } = useProductChoice(goalId);
+  if (list.status === "loading") return <Skeleton className="h-48" />;
+  if (!current) {
+    return (
+      <EmptyBlock
+        title="No product yet"
+        action={
+          <Button href="/product/new" size="sm">
+            Add a product
+          </Button>
+        }
+      >
+        Customers are found for one product at a time.
+      </EmptyBlock>
+    );
+  }
+  return <Product target={{ goalId, productId: current.id }} />;
+}
