@@ -21,6 +21,7 @@ const nextConfig = {
       to("/check-email", "/signup"),
       to("/onboarding/connect", "/onboarding"),
       to("/companies/pipeline", "/applications"),
+      to("/messages/review", "/messages"),
       to("/companies/:id/tailor", "/resume?company=:id"),
     ];
   },

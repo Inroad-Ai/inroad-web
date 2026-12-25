@@ -769,6 +769,22 @@ export async function fetchOutreachDrafts(
   return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft[];
 }
 
+export type EvidencePack = components["schemas"]["EvidencePack"];
+
+/** The facts about a person that a draft to them may use. */
+export async function fetchOutreachEvidence(
+  personId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<EvidencePack> {
+  const result = await client.GET("/api/people/{person_id}/outreach-evidence", {
+    params: { path: { person_id: personId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 export type WaitingDraft = components["schemas"]["WaitingDraft"];
 
 /** Every unsent draft for the current goal, with its person and company. */

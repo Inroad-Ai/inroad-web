@@ -31,9 +31,9 @@ function ToggleChip({
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={`h-9 rounded-full border px-3.5 text-sm transition duration-fast ease-standard ${
+      className={`h-9 rounded-md border px-3.5 text-sm transition duration-fast ease-standard ${
         on
-          ? "border-accent bg-accent text-on-ink"
+          ? "border-accent-line bg-accent-subtle text-accent"
           : "border-line-strong bg-surface text-ink-muted hover:text-ink"
       }`}
     >
@@ -63,10 +63,10 @@ export function MeetToolbar({
 }) {
   const set = (patch: Partial<MeetFilters>) => onChange({ ...filters, ...patch });
   const tabs: TabItem[] = [
-    { id: "all", label: "Everyone", count: counts.all },
-    { id: "to_contact", label: "To contact", count: counts.to_contact },
+    { id: "to_contact", label: "Write to these", count: counts.to_contact },
     { id: "in_touch", label: "In touch", count: counts.in_touch },
     { id: "not_relevant", label: "Not relevant", count: counts.not_relevant },
+    { id: "all", label: "All", count: counts.all },
   ];
   const on = activeFilters(filters);
   const bothSources = facets.web > 0 && facets.github > 0;

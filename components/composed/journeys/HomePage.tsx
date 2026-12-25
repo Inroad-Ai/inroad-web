@@ -159,7 +159,7 @@ function WaitingInReview() {
           {count > 3 ? ` and ${count - 3} more` : ""}.
         </p>
       </div>
-      <Button href="/messages/review" size="sm" className="shrink-0">
+      <Button href="/messages" size="sm" className="shrink-0">
         Read them
       </Button>
     </div>

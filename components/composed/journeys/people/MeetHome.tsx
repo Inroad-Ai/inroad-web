@@ -53,7 +53,7 @@ function WaitingInReview() {
         </span>{" "}
         for you to read.
       </p>
-      <Button href="/messages/review" size="sm">
+      <Button href="/messages" size="sm">
         Read them
       </Button>
     </div>

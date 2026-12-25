@@ -47,9 +47,11 @@ function useGmail(): GmailState {
 export function FounderDraftEditor({
   personId,
   compact = false,
+  sequence = 0,
 }: {
   personId: string;
   compact?: boolean;
+  sequence?: number;
 }) {
   const { active } = useGoals();
   const goalId = active?.id ?? null;
@@ -59,7 +61,9 @@ export function FounderDraftEditor({
   if (contacts.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
   const contact =
     contacts.status === "ready" ? contacts.data.find((c) => c.person_id === personId) : undefined;
-  if (!contact || !goalId) return <LiveDraftEditor personId={personId} compact={compact} />;
+  if (!contact || !goalId) {
+    return <LiveDraftEditor personId={personId} compact={compact} sequence={sequence} />;
+  }
   const recipient = recipientOf(contact);
   const actions = (context: EditorContext) => (
     <ReachActions contact={contact} context={context} gmail={gmail} />

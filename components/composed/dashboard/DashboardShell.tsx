@@ -13,7 +13,6 @@ import { ResearchRunsProvider } from "@/lib/research-runs";
 
 import { FEATURES } from "@/lib/features";
 import { AskButton } from "@/components/composed/ask/AskButton";
-import { WriteProvider } from "@/components/composed/journeys/messages/WriteDrawer";
 import { AskProvider } from "@/components/composed/ask/AskProvider";
 import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/ReadinessNotice";
 import { CommandPalette } from "./command-palette/CommandPalette";
@@ -81,101 +80,99 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <ResearchRunsProvider>
-      <WriteProvider>
-        <AskProvider>
-          <div className="dash">
-            <div className="shell">
-              {navOpen ? (
-                <button
-                  type="button"
-                  aria-label="Close menu"
-                  className="scrim"
-                  onClick={() => setNavOpen(false)}
-                />
-              ) : null}
-              <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
-                <Link href="/overview" className="brand" aria-label="InRoad home">
-                  <Logo />
+      <AskProvider>
+        <div className="dash">
+          <div className="shell">
+            {navOpen ? (
+              <button
+                type="button"
+                aria-label="Close menu"
+                className="scrim"
+                onClick={() => setNavOpen(false)}
+              />
+            ) : null}
+            <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
+              <Link href="/overview" className="brand" aria-label="InRoad home">
+                <Logo />
+              </Link>
+              <button
+                type="button"
+                className="quick"
+                onClick={() => {
+                  closeNav();
+                  palette.openPalette();
+                }}
+              >
+                <Ic n="zap" size="s" />
+                Quick actions
+                <span className="kbd">Ctrl K</span>
+              </button>
+              <GoalSwitcher onNavigate={closeNav} />
+              <nav>
+                {nav ? (
+                  <SideNav
+                    groups={nav}
+                    path={path}
+                    query={query}
+                    unread={unread}
+                    onNavigate={closeNav}
+                  />
+                ) : (
+                  <div className="ni-wait" aria-hidden>
+                    {[0, 1, 2, 3].map((row) => (
+                      <span key={row} />
+                    ))}
+                  </div>
+                )}
+              </nav>
+              <div className="me">
+                <Avatar name={fullName || "You"} size="sm" />
+                <Link href="/profile" className="sm m" onClick={closeNav}>
+                  {fullName || "Your profile"}
+                </Link>
+                <Link href="/settings" aria-label="Settings" className="iconb" onClick={closeNav}>
+                  <Ic n="sliders" />
                 </Link>
                 <button
                   type="button"
-                  className="quick"
-                  onClick={() => {
-                    closeNav();
-                    palette.openPalette();
-                  }}
+                  className="xs faint"
+                  onClick={signOut}
+                  disabled={signingOut}
+                  style={{ cursor: "pointer" }}
                 >
-                  <Ic n="zap" size="s" />
-                  Quick actions
-                  <span className="kbd">Ctrl K</span>
+                  {signingOut ? "Signing out..." : "Sign out"}
                 </button>
-                <GoalSwitcher onNavigate={closeNav} />
-                <nav>
-                  {nav ? (
-                    <SideNav
-                      groups={nav}
-                      path={path}
-                      query={query}
-                      unread={unread}
-                      onNavigate={closeNav}
-                    />
-                  ) : (
-                    <div className="ni-wait" aria-hidden>
-                      {[0, 1, 2, 3].map((row) => (
-                        <span key={row} />
-                      ))}
-                    </div>
-                  )}
-                </nav>
-                <div className="me">
-                  <Avatar name={fullName || "You"} size="sm" />
-                  <Link href="/profile" className="sm m" onClick={closeNav}>
-                    {fullName || "Your profile"}
-                  </Link>
-                  <Link href="/settings" aria-label="Settings" className="iconb" onClick={closeNav}>
-                    <Ic n="sliders" />
-                  </Link>
-                  <button
-                    type="button"
-                    className="xs faint"
-                    onClick={signOut}
-                    disabled={signingOut}
-                    style={{ cursor: "pointer" }}
-                  >
-                    {signingOut ? "Signing out..." : "Sign out"}
-                  </button>
-                </div>
-              </aside>
-
-              <div className="main">
-                <header className="top">
-                  <button
-                    type="button"
-                    className="iconb menu"
-                    aria-label="Open menu"
-                    onClick={() => setNavOpen(true)}
-                  >
-                    <MenuIcon className="h-[18px] w-[18px]" />
-                  </button>
-                  <div className="crumb">
-                    {current ? <Ic n={current.icon} size="s" /> : null}
-                    <b>{title}</b>
-                  </div>
-                  <div ref={setSlot} className="page-slot" />
-                  <span className="sp" />
-                  {productNav ? <ProductMenu /> : null}
-                  {FEATURES.askInroad ? <AskButton /> : null}
-                </header>
-                <main id="main-content" className="content">
-                  <ReadinessNotice />
-                  <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
-                </main>
               </div>
+            </aside>
+
+            <div className="main">
+              <header className="top">
+                <button
+                  type="button"
+                  className="iconb menu"
+                  aria-label="Open menu"
+                  onClick={() => setNavOpen(true)}
+                >
+                  <MenuIcon className="h-[18px] w-[18px]" />
+                </button>
+                <div className="crumb">
+                  {current ? <Ic n={current.icon} size="s" /> : null}
+                  <b>{title}</b>
+                </div>
+                <div ref={setSlot} className="page-slot" />
+                <span className="sp" />
+                {productNav ? <ProductMenu /> : null}
+                {FEATURES.askInroad ? <AskButton /> : null}
+              </header>
+              <main id="main-content" className="content">
+                <ReadinessNotice />
+                <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
+              </main>
             </div>
           </div>
-          <CommandPalette open={palette.open} onClose={palette.closePalette} />
-        </AskProvider>
-      </WriteProvider>
+        </div>
+        <CommandPalette open={palette.open} onClose={palette.closePalette} />
+      </AskProvider>
     </ResearchRunsProvider>
   );
 }

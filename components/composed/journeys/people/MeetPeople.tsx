@@ -1,17 +1,17 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
+import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePagination } from "@/hooks/usePagination";
 import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
-import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import {
   NO_FILTERS,
   activeFilters,
@@ -22,7 +22,6 @@ import {
   needsAccounts,
   shownNotes,
   sortPeople,
-  uniquePeople,
   type MeetFilters,
   type MeetStatus,
 } from "@/lib/data/meet-people-view";
@@ -30,26 +29,15 @@ import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
 import { GoalBar, SearchStatus } from "./MeetTop";
-import { MeetPersonCard } from "./MeetPersonCard";
+import { MeetPeopleTable } from "./MeetPeopleTable";
 import { useMeetFrame } from "./useMeetFrame";
 import { MeetToolbar } from "./MeetToolbar";
 import { PreviewList } from "./PreviewList";
 
 const PAGE_SIZE = 10;
 
-function useMeetGoalId(): string | undefined {
-  const { active } = useGoals();
-  return active?.journey === "meet_people" ? active.id : undefined;
-}
-
 export function PeopleList({ people, goalId }: { people: MeetPerson[]; goalId?: string }) {
-  return (
-    <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
-      {people.map((person) => (
-        <MeetPersonCard key={person.id} person={person} goalId={goalId} />
-      ))}
-    </ul>
-  );
+  return <MeetPeopleTable people={people} goalId={goalId} />;
 }
 
 export function Group({
@@ -67,7 +55,7 @@ export function Group({
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl text-ink">{title}</h2>
+          <h2 className="text-base font-sans-semibold text-ink">{title}</h2>
           {sub ? <p className="mt-1 text-sm text-ink-muted">{sub}</p> : null}
         </div>
         {action}
@@ -95,6 +83,10 @@ export function PeopleBrowser({ everyone, goalId }: { everyone: MeetPerson[]; go
     ...NO_FILTERS,
     status: STATUSES.includes(asked as MeetStatus) ? (asked as MeetStatus) : "all",
   });
+  useEffect(() => {
+    const status = STATUSES.includes(asked as MeetStatus) ? (asked as MeetStatus) : "all";
+    setFilters((now) => ({ ...now, status }));
+  }, [asked]);
   const facets = useMemo(() => facetsOf(everyone), [everyone]);
   const counts = useMemo(() => statusCounts(everyone), [everyone]);
   const shown = useMemo(
@@ -169,17 +161,14 @@ export function MeetPeopleList() {
 }
 
 function PeopleScreen({ goal }: { goal: Goal }) {
+  const asked = useSearchParams().get("status");
   const frame = useMeetFrame(goal);
   if (frame.loading) return <Skeleton className="h-64" />;
   const count = frame.everyone.length;
   return (
     <div className="grid gap-5">
-      <div>
-        <h1 className="font-display text-2xl text-ink">People</h1>
-        <p className="text-sm text-ink-muted">
-          {count ? `${count} found so far, each with the page that names them.` : "Nobody yet."}
-        </p>
-      </div>
+      <PageHeader title={asked === "in_touch" ? "Conversations" : "People"} />
+      {count ? null : <p className="text-sm text-ink-muted">Nobody yet.</p>}
       <GoalBar goal={goal} frame={frame} />
       <SearchStatus goal={goal} frame={frame} />
       {frame.preview.length ? (
@@ -195,50 +184,6 @@ function PeopleScreen({ goal }: { goal: Goal }) {
         </Notice>
       ) : null}
       {frame.run && !frame.running ? <SearchNotes run={frame.run} /> : null}
-    </div>
-  );
-}
-
-/** One person from any of the goal's searches, with every page that names them. */
-export function MeetPersonDetail({ id }: { id: string }) {
-  const goalId = useMeetGoalId();
-  const state = useMeetGoalPeople(goalId);
-  if (state.status === "loading") return <Skeleton className="h-64" />;
-  if (state.status === "error") {
-    return (
-      <ErrorBlock
-        what="this person"
-        message={state.message}
-        onRetry={state.reload}
-        back={{ href: "/contacts", label: "Back to people" }}
-      />
-    );
-  }
-  const person = uniquePeople(state.data).find((p) => p.id === id);
-  if (!person) {
-    return (
-      <EmptyBlock
-        title="We could not find that person"
-        action={
-          <Button href="/contacts" variant="quiet" size="sm">
-            Back to people
-          </Button>
-        }
-      >
-        They may have been removed from this pipeline.
-      </EmptyBlock>
-    );
-  }
-  return (
-    <div className="grid gap-4">
-      <div>
-        <Button href="/contacts" variant="ghost" size="xs">
-          Back to people
-        </Button>
-      </div>
-      <ul className="overflow-hidden rounded-md border border-line bg-surface">
-        <MeetPersonCard person={person} goalId={goalId} detail />
-      </ul>
     </div>
   );
 }

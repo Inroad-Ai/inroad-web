@@ -4,23 +4,22 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EvidenceChip } from "@/components/composed/outreach/EvidenceChip";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { approveBatch, type WaitingDraft } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { invalidate } from "@/lib/data/use-live";
 import { useLiveReview } from "@/lib/data/review";
+import { invalidate } from "@/lib/data/use-live";
 import { draftKey, groupBySequence, summarize, type BatchSummary } from "@/lib/outreach/batch";
 
-/** The drafts the agents and the person made. Each opens on its person's page, where it is
- * edited and sent; ticked ones can be approved together, which schedules them spread out. */
-function LiveReview() {
-  const { items, loaded } = useLiveReview();
+/** Ticked drafts are approved together, which schedules them spread out. */
+export function ApproveMany({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { items } = useLiveReview();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<BatchSummary | null>(null);
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
 
   const toggle = (d: WaitingDraft) =>
     setChosen((now) => {
@@ -34,6 +33,7 @@ function LiveReview() {
   const approve = async () => {
     setBusy(true);
     setFailed(false);
+    setNames(new Map(items.map((d) => [d.person_id, d.person_name])));
     try {
       const token = await requireAccessToken();
       const results = [];
@@ -43,6 +43,7 @@ function LiveReview() {
       setDone(summarize(results));
       setChosen(new Set());
       invalidate("review");
+      invalidate("threads");
     } catch {
       setFailed(true);
     } finally {
@@ -50,24 +51,8 @@ function LiveReview() {
     }
   };
 
-  if (!loaded) return <p className="text-sm text-ink-muted">Loading your drafts…</p>;
-  if (items.length === 0 && !done) {
-    return (
-      <EmptyBlock
-        title="Nothing is waiting for you"
-        action={
-          <Button href="/messages" variant="quiet" size="sm">
-            Open messages
-          </Button>
-        }
-      >
-        Drafts appear here when Inroad writes them for you.
-      </EmptyBlock>
-    );
-  }
-  const names = new Map(items.map((d) => [d.person_id, d.person_name]));
   return (
-    <div>
+    <Modal open={open} onClose={onClose} title="Approve several">
       {done ? (
         <div role="status" className="mb-4 rounded-md border border-line p-4 text-sm">
           <p className="text-ink">
@@ -99,9 +84,9 @@ function LiveReview() {
           </Button>
         </div>
       ) : null}
-      <ul className="divide-y divide-line rounded-md border border-line bg-surface">
+      <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto rounded-md border border-line">
         {items.map((d) => (
-          <li key={draftKey(d)} className="flex gap-3 p-4">
+          <li key={draftKey(d)} className="flex gap-3 p-3">
             <input
               type="checkbox"
               className="mt-1 h-4 w-4 shrink-0"
@@ -109,56 +94,30 @@ function LiveReview() {
               onChange={() => toggle(d)}
               aria-label={`Approve the message to ${d.person_name}`}
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm text-ink">
-                  <span className="font-sans-semibold">{d.person_name}</span>
-                  {d.person_title ? (
-                    <span className="text-ink-muted">, {d.person_title}</span>
-                  ) : null}
-                  {d.company_name || d.company_domain ? (
-                    <span className="text-ink-muted"> at {d.company_name || d.company_domain}</span>
-                  ) : null}
-                </p>
-                <span className="flex items-center gap-2 text-xs text-ink-muted">
-                  <EvidenceChip evidence={d.evidence} />
-                  {d.sequence_index === 0 ? "First message" : `Follow-up ${d.sequence_index}`}
-                </span>
-              </div>
-              {d.subject ? (
-                <p className="mt-2 text-sm font-sans-semibold text-ink">{d.subject}</p>
-              ) : null}
-              <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-ink-muted">
-                {d.body}
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="text-ink">
+                <span className="font-sans-semibold">{d.person_name}</span>
+                {d.company_name || d.company_domain ? (
+                  <span className="text-ink-muted"> at {d.company_name || d.company_domain}</span>
+                ) : null}
               </p>
-              <div className="mt-3">
-                <Button href={`/messages/${d.person_id}`} size="sm">
-                  Read and send
-                </Button>
-              </div>
+              <p className="flex items-center gap-2 text-xs text-ink-muted">
+                <EvidenceChip evidence={d.evidence} />
+                {d.sequence_index === 0 ? "First message" : `Follow-up ${d.sequence_index}`}
+              </p>
+              {d.subject ? <p className="mt-1 font-sans-semibold text-ink">{d.subject}</p> : null}
+              <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-ink-muted">{d.body}</p>
+              <Link
+                href={`/messages/new?person=${d.person_id}`}
+                className="mt-1 inline-block underline underline-offset-4"
+                onClick={onClose}
+              >
+                Read it
+              </Link>
             </div>
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function ReviewPage() {
-  return (
-    <Screen>
-      <PageTitle
-        title="Review"
-        sub={
-          <>
-            Read each message before it goes. Approving schedules the ones you tick.{" "}
-            <Link href="/messages" className="underline underline-offset-4">
-              All messages
-            </Link>
-          </>
-        }
-      />
-      <LiveReview />
-    </Screen>
+    </Modal>
   );
 }

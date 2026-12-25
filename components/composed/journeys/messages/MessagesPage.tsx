@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { FounderMessagesList } from "@/components/composed/journeys/founder/live/FounderMessagesList";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
 import { usePagination } from "@/hooks/usePagination";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
+import { useLiveReview } from "@/lib/data/review";
 import { withoutFounderContacts } from "@/lib/founder/outreach";
 import { useGoals } from "@/lib/workspace/goals";
 import { ago } from "@/lib/workspace/dates";
@@ -20,6 +22,8 @@ import { useMessages } from "@/lib/workspace/messages";
 import { matchesFilter, sortThreads, type ThreadFilter } from "@/lib/workspace/messages-machine";
 
 import { StatusTag } from "./StatusTag";
+import { messageWords } from "./words";
+import { Writer } from "./Writer";
 
 const FILTERS: ThreadFilter[] = ["All", "Needs you", "Scheduled", "Sent", "Replied"];
 
@@ -64,8 +68,6 @@ function MessagesBody() {
     );
   }
 
-  const review = allThreads.filter((t) => t.status === "Ready for review").length;
-
   // A founder's own messages have their own tabs above; these are only for anyone else.
   if (threads.length === 0) return <FounderMessagesList contacts={founder} />;
 
@@ -73,7 +75,7 @@ function MessagesBody() {
     <div>
       <FounderMessagesList contacts={founder} />
       {founder.length > 0 ? (
-        <h2 className="mb-3 font-display text-xl text-ink">Other messages</h2>
+        <h2 className="mb-3 text-base font-sans-semibold text-ink">Other messages</h2>
       ) : null}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs
@@ -85,11 +87,6 @@ function MessagesBody() {
           activeId={filter}
           onChange={(id) => setFilter(id as ThreadFilter)}
         />
-        {review > 0 ? (
-          <Button href="/messages/review" variant="quiet" size="sm">
-            Review {review} waiting
-          </Button>
-        ) : null}
       </div>
       {stats ? (
         <p className="mb-3 text-sm text-ink-muted">
@@ -170,24 +167,12 @@ function MessagesBody() {
                             Open their reply in Gmail
                           </a>
                         ) : null}
-                        <Link
-                          href={`/messages/${t.personId}?do=times`}
-                          className="underline underline-offset-4"
-                        >
-                          Suggest times
-                        </Link>
-                        <Link
-                          href={`/messages/${t.personId}?do=reply`}
-                          className="underline underline-offset-4"
-                        >
-                          Write my own reply
-                        </Link>
                       </span>
                     ) : (
                       <Link
                         href={
                           t.status === "Ready for review"
-                            ? "/messages/review"
+                            ? `/messages/new?person=${t.personId}`
                             : `/messages/${t.personId}`
                         }
                         className="text-sm underline underline-offset-4"
@@ -212,18 +197,34 @@ function MessagesBody() {
 }
 
 export function MessagesPage() {
+  const router = useRouter();
+  const view = useSearchParams().get("view") === "all" ? "all" : "write";
+  const { journey } = useGoals();
+  const { items } = useLiveReview();
   return (
     <Screen>
-      <PageTitle
-        title="Messages"
-        sub="Every message you started. Inroad checks your Gmail for replies every 30 minutes."
+      <PageHeader
+        title={messageWords(journey).title}
+        icon="mail"
+        info="InRoad checks your Gmail for replies every 30 minutes."
         actions={
-          <Button href="/messages/new" size="sm">
-            Write
+          <Button href="/settings#sending" variant="quiet" size="sm">
+            How we write
           </Button>
         }
       />
-      <MessagesBody />
+      <div className="mb-5">
+        <Tabs
+          variant="underline"
+          items={[
+            { id: "write", label: "To read", count: items.length },
+            { id: "all", label: "All messages" },
+          ]}
+          activeId={view}
+          onChange={(id) => router.replace(id === "all" ? "/messages?view=all" : "/messages")}
+        />
+      </div>
+      {view === "all" ? <MessagesBody /> : <Writer />}
     </Screen>
   );
 }

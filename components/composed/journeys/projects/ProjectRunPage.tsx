@@ -106,7 +106,7 @@ function RunBody() {
             <Button size="sm" onClick={() => approve(project)}>
               Approve drafts
             </Button>
-            <Button size="sm" variant="quiet" href="/messages/review">
+            <Button size="sm" variant="quiet" href="/messages">
               Open Review
             </Button>
           </div>
@@ -186,7 +186,7 @@ function RunBody() {
           {progress.status === "done" ? (
             <p role="status" className="mt-4 text-sm text-ink">
               Drafts approved. Send them from{" "}
-              <Link href="/messages/review" className="underline underline-offset-4">
+              <Link href="/messages" className="underline underline-offset-4">
                 Review
               </Link>
               .

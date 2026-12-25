@@ -1,6 +1,6 @@
 "use client";
 
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 import { BuyersTable } from "./BuyersTable";
 import { SearchGate } from "./SearchGate";
@@ -10,10 +10,10 @@ export function LivePeoplePage() {
     <SearchGate title="People" bySearch>
       {({ run, target, searchPicker }) => (
         <div className="space-y-5">
-          <PageTitle
-            title="People"
-            sub={`The buyers at your leads to talk to about ${run.product.name}.`}
-          />
+          <PageHeader title="People" icon="users" />
+          <p className="text-sm text-ink-muted">
+            The buyers at your leads to talk to about {run.product.name}.
+          </p>
           {searchPicker}
           <BuyersTable target={target} runId={run.run_id} customers={run.customers ?? []} />
         </div>

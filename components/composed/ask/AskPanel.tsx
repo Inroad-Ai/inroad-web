@@ -1,11 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
-import { useWrite } from "@/components/composed/journeys/messages/WriteDrawer";
 import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
@@ -222,7 +222,7 @@ function AnswerView({
 }) {
   const { journey } = useGoals();
   const { add } = useProjects();
-  const { open: openWrite } = useWrite();
+  const router = useRouter();
   // Which plans were started here, by block index, so the card can say so without leaving the chat.
   const [started, setStarted] = useState<Record<number, { id: string; name: string }>>({});
   return (
@@ -274,7 +274,13 @@ function AnswerView({
             </p>
             <p className="mt-2 text-sm text-ink-muted">{block.approval.preview}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => openWrite(block.approval.personId)}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  router.push(`/messages/new?person=${block.approval.personId}`);
+                }}
+              >
                 Open the draft
               </Button>
             </div>
