@@ -317,7 +317,7 @@ export const BOARD_COPY: Record<
       "Moves on when they write back",
       "Moves on when a time is set",
       "Moves on when they decide",
-      "Next: say yes, or ask for time",
+      "If you say yes, it starts on 1 June",
     ],
     lost: "See why they said no",
     lostTitle: "Who said no, and why",

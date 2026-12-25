@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { MORE } from "@/lib/ledger/list-more";
 import { checkFinds, searchPool } from "@/lib/ledger/list-pool";
+import { orderLine } from "@/lib/ledger/rules-market";
 import {
   fromItem,
   lastName,
@@ -154,7 +155,7 @@ export function RulePreview({ saved, next, changed }: RulePreviewProps) {
               {changed
                 ? "Nobody comes in and nobody leaves. Only the order can change"
                 : pipeline === "map"
-                  ? "The order comes from new companies and open jobs"
+                  ? orderLine(saved.values)
                   : first.count
                     ? `${first.count} of ${first.all} ${UNITS[pipeline]} get in because of the first two`
                     : "The other rules alone bring in all of them"}

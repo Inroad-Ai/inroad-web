@@ -68,7 +68,7 @@ const MORE_ZONES: Record<string, string> = Object.fromEntries(
     "Australia/Melbourne": "Melbourne",
   }).flatMap(([zone, cities]) => cities.split(", ").map((city) => [city, zone] as const)),
 );
-const zoneOf = (city: string): string | undefined => ZONES[city] ?? MORE_ZONES[city];
+export const zoneOf = (city: string): string | undefined => ZONES[city] ?? MORE_ZONES[city];
 
 /** Old names that some computers still give. */
 const OLD_NAMES: Record<string, string> = { Calcutta: "Kolkata", Katmandu: "Kathmandu" };
@@ -94,6 +94,3 @@ export const clockIn = (city: string, now: Date): string =>
 
 /** The person's own time, from the city in Settings. Every page that writes a time down uses it. */
 export const myClock = (now: Date): string => clockIn(settingsStores.of("find").get().city, now);
-
-/** "Today at 14:05". Only for use after a press, never while a page is drawn. */
-export const clockNow = (): string => `today at ${myClock(new Date())}`;

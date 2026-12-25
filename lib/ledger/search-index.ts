@@ -10,6 +10,7 @@ import type { Changes } from "./own-changes";
 import type { Resume } from "./own-resume";
 import { around, rank } from "./search-rank";
 import type { PipelineKey } from "./types";
+import { shownTime } from "./shown-time";
 import type { Work } from "./work";
 
 export interface SearchRow {
@@ -37,6 +38,8 @@ export interface SearchData {
   changes: Changes;
   resume: Resume;
   brief: Brief;
+  /** The city whose time the person sees. */
+  city: string;
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -148,7 +151,7 @@ function everything(
             message.from === thread.who
               ? `${thread.who} wrote to you`
               : `You wrote to ${thread.who}`,
-          body: [message.text, thread.about, message.time],
+          body: [message.text, thread.about, shownTime(message.time, data.city)],
           icon: "mail",
           action: page("reply"),
         })),

@@ -9,6 +9,7 @@ import { nextStep } from "@/lib/ledger/work-next";
 import type { NextStep } from "@/lib/ledger/work-next";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useShownTime } from "../shell/use-shown-time";
 import { useWork } from "../shell/use-work";
 import { AreaChart } from "../ui/AreaChart";
 import { AskMenu } from "../ui/AskMenu";
@@ -53,6 +54,7 @@ function HeroStep({ step, loading }: { step: NextStep; loading: boolean }) {
   const { pipeline } = usePipeline();
   const router = useRouter();
   const openMessage = useOpenMessage();
+  const shown = useShownTime();
   const go = () => {
     const { target } = step;
     if (target.kind === "message") return openMessage(target.id);
@@ -64,7 +66,7 @@ function HeroStep({ step, loading }: { step: NextStep; loading: boolean }) {
       <div className="hrl">
         <p className="tagl">
           <Icon name={step.chart ? "bars" : "chat"} size={15} />
-          {step.tag}
+          {shown(step.tag)}
         </p>
         <h2>{step.title}</h2>
         {step.chart ? (

@@ -9,6 +9,7 @@ import { openPanel } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
 import { usePipeline } from "../shell/PipelineContext";
+import { useShownTime } from "../shell/use-shown-time";
 import { useWork } from "../shell/use-work";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -32,6 +33,7 @@ function whyNow(pipeline: PipelineKey, name: string, why: string, items: Item[])
 export function BestApps() {
   const { pipeline, extras } = usePipeline();
   const { items } = useWork();
+  const shown = useShownTime();
   const connections = useStore(connectionStores.of(pipeline));
   return (
     <>
@@ -49,7 +51,7 @@ export function BestApps() {
               <h3 className="x3h">
                 {best.name} {on ? "helps you now" : "would help now"}
               </h3>
-              <p>{whyNow(pipeline, best.name, best.why, items)}</p>
+              <p>{shown(whyNow(pipeline, best.name, best.why, items))}</p>
               <div className="rw">
                 <Button
                   small

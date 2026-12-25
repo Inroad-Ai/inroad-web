@@ -22,6 +22,7 @@ import { CheckButton } from "../shell/CheckButton";
 import { Page } from "../shell/Page";
 import { usePipeline } from "../shell/PipelineContext";
 import { useRunText } from "../shell/use-run-text";
+import { useShownTime } from "../shell/use-shown-time";
 import { useWork } from "../shell/use-work";
 import { usePageState } from "../states/PageStates";
 import type { LedgerPageProps } from "../states/page-props";
@@ -50,6 +51,7 @@ export function ListPage({ state }: LedgerPageProps) {
   const { pipeline, info, data } = usePipeline();
   const { items } = useWork();
   const runText = useRunText();
+  const shown = useShownTime();
   const query = useSearchParams();
   const { view, retry, leave } = usePageState(state);
   const list = useStore(listViews.of(pipeline));
@@ -166,7 +168,7 @@ export function ListPage({ state }: LedgerPageProps) {
                 pipeline={pipeline}
                 rows={rows}
                 total={items.length}
-                updated={runText(data.verbs.updated)}
+                updated={runText(shown(data.verbs.updated))}
               />
             </>
           ) : (

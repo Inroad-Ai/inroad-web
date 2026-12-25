@@ -16,6 +16,8 @@ import type { AskFacts } from "./chat-facts";
 import type { Answer, ChatButton } from "./chat-types";
 import { COMPARE_STORIES } from "./list-compare-stories";
 import { MARKET } from "./own-market";
+import { settingsStores } from "./settings-store";
+import { shownEntry } from "./shown-time";
 import { openTasks } from "./work";
 
 /** One thing on a page, with an answer to each of the three questions every Ask button has. */
@@ -112,6 +114,7 @@ const shownAny = (skills: { shown: boolean }[]) => skills.some((skill) => skill.
 
 function pageThings({ data, pipeline, work, fresh }: AskFacts): Thing[] {
   const skills = skillsOf({ work, fresh });
+  const { city } = settingsStores.of("find").get();
   const links = skills.find((skill) => skill.name === "Portfolio link" && !skill.shown)?.jobs ?? 0;
   const noResume = !shownAny(skills);
   const story = COMPARE_STORIES[pipeline];
@@ -121,7 +124,7 @@ function pageThings({ data, pipeline, work, fresh }: AskFacts): Thing[] {
   return [
     ...work.history.map((entry) => ({
       names: [entry.title],
-      simple: `${bold(entry.title)}. ${entry.detail}. ${entry.by === "You" ? "You" : `The ${small(entry.by)}`} did this, ${entry.time}.`,
+      simple: `${bold(entry.title)}. ${entry.detail}. ${entry.by === "You" ? "You" : `The ${small(entry.by)}`} did this, ${shownEntry(entry, city).time}.`,
       next:
         / answered$/.test(entry.title) && !entry.time.includes(" ")
           ? "Read what they wrote. An answer from us is ready, and you can change it."

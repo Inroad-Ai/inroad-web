@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { FOUND_AT, LIVE_SCRIPT, RUN_LENGTH, SECOND_PART_AT } from "./live-script";
 import { perPipeline } from "./per-pipeline";
-import { myClock } from "./rules-clock";
+import { clockIn, myClock } from "./rules-clock";
+import { shownClock } from "./shown-time";
 import type { Helper, PipelineData, PipelineKey } from "./types";
 import { changeWork, log } from "./work";
 
@@ -10,6 +11,8 @@ const runSchema = z.object({
   status: z.enum(["running", "paused", "stopped", "done"]),
   /** Clock time of the start, "08:10". */
   startedAt: z.string(),
+  /** The moment of the start, when the person started it. */
+  began: z.number().optional(),
   /** Seconds done when the clock was last started, and that moment. Zero means not started here yet. */
   base: z.number(),
   since: z.number(),
@@ -26,6 +29,10 @@ export const liveRuns = perPipeline<LiveRun>("live", runSchema, () => ({
   since: 0,
   orders: [],
 }));
+
+/** When the run started, in the time of the chosen city. */
+export const startShown = ({ startedAt, began }: LiveRun, city: string): string =>
+  began ? clockIn(city, new Date(began)) : shownClock(startedAt, city);
 
 export function secondsDone(run: LiveRun, now: number): number {
   if (run.status !== "running" || run.since === 0) return run.base;
@@ -49,6 +56,7 @@ export function startRun(pipeline: PipelineKey, now: Date): void {
     ...run,
     status: "running",
     startedAt,
+    began: now.getTime(),
     base: 0,
     since: now.getTime(),
   }));

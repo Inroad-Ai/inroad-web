@@ -6,7 +6,7 @@ import type { Message, Work } from "./work";
 import { threadOfCard } from "./work-keep";
 import { ANSWER, REMINDER } from "./work-letters";
 import { goesAt, laterDay, letterState } from "./work-links";
-import { MAIN_CALL_WITH, callOver, callTold, offerSaid, offerSettled } from "./work-settled";
+import { MAIN_CALL_WITH, callOver, callTold, offerSaid } from "./work-settled";
 import { MAIN } from "./work-threads";
 
 const timeOf = (work: Work, id: string) =>
@@ -94,12 +94,9 @@ export function autosNow(pipeline: PipelineKey, work: Work): AutoTask[] {
   });
 }
 
-/** The line under the board, for what is settled and which reminders still go out. */
+/** The line under the board, as long as the reminders it counts still go out. */
 export function boardNoteNow(pipeline: PipelineKey, work: Work, shipped: string): string {
-  if (isNewAccount(work)) return shipped;
-  if (pipeline === "job" && offerSaid(work)?.id === "offer-yes") return "Next: get ready to start.";
-  if (pipeline === "job" && offerSettled(work)) return "Next: give your answer by 15 January.";
-  if (pipeline !== "map") return shipped;
+  if (pipeline !== "map" || isNewAccount(work)) return shipped;
   const reminders = autosNow(pipeline, work).filter(({ title }) => title.startsWith("Remind "));
   if (reminders.length === 2 && reminders.every(({ planned }) => !planned)) return shipped;
   const each = reminders.map(
@@ -111,7 +108,7 @@ export function boardNoteNow(pipeline: PipelineKey, work: Work, shipped: string)
 interface DayLink {
   item?: string;
   /** Its words, when the day holds more than one thing. */
-  text?: string;
+  text?: string | ((work: Work) => string);
   /** What stands there once it is done. */
   done?: (work: Work) => string;
 }
@@ -138,9 +135,22 @@ const offerDay = (work: Work): string => {
   return letterState(work, "offer-yes") === "sent" ? "You said yes to Beacon Maps" : said.text;
 };
 
+const DUE_TOMORROW = ["larkspur-hotels", "crestline-cars"];
+/** A reminder that got its own time, went out or was dropped is not one of these any more. */
+const remindersOut = (work: Work): string => {
+  const due = DUE_TOMORROW.filter(
+    (id) =>
+      work.board[1]?.cards.some((card) => card.id === id) &&
+      letterState(work, `${REMINDER}${id}`) === "open",
+  ).length;
+  if (!due) return "";
+  return due === 1 ? "1 reminder goes out" : `${due} reminders go out`;
+};
+
 const DAYS: Record<PipelineKey, Record<string, DayLink[]>> = {
   find: {
     Mon: [{ item: "Harbor Health", done: replied("Priya") }],
+    Tue: [{ text: remindersOut }],
     Wed: [{ item: "Kestrel Travel", done: talked(MAIN_CALL_WITH.find, "Ada") }],
   },
   job: {
@@ -179,7 +189,10 @@ export function weekNow(pipeline: PipelineKey, work: Work, week = DATA[pipeline]
     const links = (fresh ? undefined : DAYS[pipeline][day]) ?? [{}];
     const parts = links
       .filter(({ item }) => !item || work.items.some(({ name }) => name === item))
-      .map((link) => ({ done: link.done?.(work) ?? "", text: link.text ?? entry.text }));
+      .map(({ done, text = entry.text }) => ({
+        done: done?.(work) ?? "",
+        text: typeof text === "string" ? text : text(work),
+      }));
     const open = parts.some(({ done }) => !done);
     const planned = work.messages
       .filter((message) => message.status === "scheduled" && dayOf(message.sendAt) === day)

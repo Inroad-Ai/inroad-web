@@ -13,7 +13,7 @@ import { workStore } from "./work";
  */
 export function openRow(pipeline: PipelineKey, run: Run): number {
   const rows = resultRows(pipeline, run);
-  if (pipeline === "map" && run.at === 0 && !run.out.includes(0)) return 0;
+  if (pipeline === "map" && run.at <= 0 && !run.out.includes(0)) return 0;
   return rows.includes(run.at) ? run.at : (rows[0] ?? run.at);
 }
 

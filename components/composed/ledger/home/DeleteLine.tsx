@@ -15,7 +15,7 @@ export function DeleteLine() {
   const { deleteOn } = useStore(settingsStores.of(pipeline));
   if (!deleteOn) return null;
   return (
-    <div className="dln" role="status">
+    <div className="dlnote" role="status">
       <Icon name="clock" size={15} />
       <span>Your account will be deleted on {deleteOn}.</span>
       <Button

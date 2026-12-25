@@ -32,7 +32,7 @@ export function LinkField({ about }: { about: string }) {
         type="text"
         inputMode="url"
         value={link}
-        placeholder="hamza.example/work"
+        placeholder="name.example/work"
         aria-invalid={wrong}
         aria-describedby={wrong ? `${id}-wrong` : undefined}
         onChange={(event) => {
@@ -46,7 +46,7 @@ export function LinkField({ about }: { about: string }) {
         </small>
       ) : null}
       <div className="rw">
-        <Button small look="primary" type="submit" disabled={!link.trim()}>
+        <Button small look="primary" type="submit">
           Save the link
         </Button>
         <Button small onClick={() => ask("Write my portfolio page with me", about)}>

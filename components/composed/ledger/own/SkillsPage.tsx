@@ -16,6 +16,7 @@ import { useStore } from "@/lib/ledger/use-store";
 import { PORTFOLIO, linkAdded } from "@/lib/ledger/work-settled";
 
 import { useFirstDay } from "../shell/use-first-day";
+import { useShownTime } from "../shell/use-shown-time";
 import { useWork } from "../shell/use-work";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
@@ -31,6 +32,7 @@ import { useRun } from "./use-run";
 export function SkillsPage({ state }: LedgerPageProps) {
   const work = useWork();
   const { items } = work;
+  const shown = useShownTime();
   const { fresh } = useFirstDay();
   const hasResume = useStore(resumeStore).lines.length > 0;
   const { added: marked, counted } = useStore(skillsStore);
@@ -56,7 +58,7 @@ export function SkillsPage({ state }: LedgerPageProps) {
       page="asks"
       title="What jobs ask for"
       icon="bars"
-      tip={`Counted in your ${total} jobs, compared with your resume. ${counted}`}
+      tip={`Counted in your ${total} jobs, compared with your resume. ${shown(counted)}`}
       state={state}
       isEmpty={total === 0}
       actions={

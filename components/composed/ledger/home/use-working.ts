@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 
 import { isNewAccount } from "@/lib/ledger/account";
 import { INFO } from "@/lib/ledger/data";
-import { liveRuns, secondsDone } from "@/lib/ledger/live-run";
+import { liveRuns, secondsDone, startShown } from "@/lib/ledger/live-run";
 import { RUN_LENGTH } from "@/lib/ledger/live-script";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { finishLater } from "@/lib/ledger/setup-finish";
 import { isRunning, runs } from "@/lib/ledger/setup-run";
 import { useStore } from "@/lib/ledger/use-store";
@@ -26,6 +27,7 @@ export function useWorking() {
   const fresh = isNewAccount(useWork());
   const live = useStore(liveRuns.of(pipeline));
   const run = useStore(runs.of(pipeline));
+  const { city } = useStore(settingsStores.of("find"));
   const [going, setGoing] = useState<Going | null>(null);
 
   useEffect(() => {
@@ -57,7 +59,9 @@ export function useWorking() {
             },
           ]
         : []),
-      ...(going?.live ? [{ title: data.live.title, detail: `Since ${live.startedAt}` }] : []),
+      ...(going?.live
+        ? [{ title: data.live.title, detail: `Since ${startShown(live, city)}` }]
+        : []),
     ],
   };
 }

@@ -1,5 +1,5 @@
 import { INFO } from "./data";
-import { nextRow } from "./setup-finish";
+import { nextRow, openRow } from "./setup-finish";
 import { rowDraft, rowFacts } from "./setup-letters";
 import { TRAITS } from "./setup-rows";
 import { patchRun, resultRows, runs } from "./setup-run";
@@ -87,7 +87,7 @@ export function takeOut(pipeline: PipelineKey, row: number, reason?: Reason): bo
   const undoRun = patchRun(pipeline, {
     out: rest.out,
     kept: rest.kept,
-    ...(next === null || run.at !== row ? {} : { at: next }),
+    ...(next === null || openRow(pipeline, run) !== row ? {} : { at: next }),
   });
   const { about } = rowFacts(pipeline, row);
   const more = gone.length - 1;

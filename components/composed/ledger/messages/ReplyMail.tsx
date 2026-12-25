@@ -89,6 +89,7 @@ export function ReplyMail({ id, answer, proof, editing, onEditing }: ReplyMailPr
             line={line}
             proof={proof}
             fresh={answer.added.includes(line.text)}
+            sent={answer.status === "sent"}
           />
         ))}
         <MailEnd />

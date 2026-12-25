@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 
 import { waitingOnes } from "@/lib/ledger/live-limits";
-import { finishRun, foundAt, liveRuns, secondsDone, wakeRun } from "@/lib/ledger/live-run";
+import {
+  finishRun,
+  foundAt,
+  liveRuns,
+  secondsDone,
+  startShown,
+  wakeRun,
+} from "@/lib/ledger/live-run";
 import type { LiveRun } from "@/lib/ledger/live-run";
 import { RUN_LENGTH } from "@/lib/ledger/live-script";
 import { settingsStores } from "@/lib/ledger/settings-store";
@@ -17,6 +24,7 @@ const TICK = 500;
 export function useLiveRun(): { run: LiveRun; seconds: number } {
   const { pipeline, data } = usePipeline();
   const run = useStore(liveRuns.of(pipeline));
+  const { city } = useStore(settingsStores.of("find"));
   const [now, setNow] = useState(0);
   const running = run.status === "running";
 
@@ -39,5 +47,8 @@ export function useLiveRun(): { run: LiveRun; seconds: number } {
     return () => window.clearInterval(timer);
   }, [pipeline, data, running]);
 
-  return { run, seconds: now ? secondsDone(run, now) : run.base };
+  return {
+    run: { ...run, startedAt: startShown(run, city) },
+    seconds: now ? secondsDone(run, now) : run.base,
+  };
 }

@@ -101,6 +101,7 @@ export function MailDesk({ message, onSend }: MailDeskProps) {
                   line={line}
                   proof={proof}
                   fresh={added.includes(line.text)}
+                  sent={message.status === "sent"}
                 />
               ))}
               <MailEnd />

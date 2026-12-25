@@ -14,7 +14,7 @@ import { callFor, tellHowItWent } from "./work-prep";
 import { firstAnswer, sendAnswer } from "./work-reply";
 import { MAIN_CALL_WITH, PORTFOLIO, nextIsOver } from "./work-settled";
 import { MAIN, threadFor } from "./work-threads";
-import { boardNoteNow, cardNow, weekNow } from "./work-truth";
+import { cardNow, weekNow } from "./work-truth";
 
 /** What a person reads about their work on Home, Tasks, the board and History. */
 function everywhere(pipeline: PipelineKey) {
@@ -91,7 +91,6 @@ describe("one thing done closes the line everywhere", () => {
     expect(after.tasks).toContain(`Answer the offer, ${said}, 15 January`);
     expect(after.board).toContain(`Beacon Maps: ${said}`);
     expect(after.history).toContain("Iris Holt");
-    expect(boardNoteNow("job", workStore("job").get(), "shipped")).toContain("15 January");
     expect(nextIsOver(workStore("job").get(), "Beacon Maps waits for your answer")).toBe(true);
     undo();
     expect(everywhere("job").asks).toContain("Beacon Maps");

@@ -67,9 +67,9 @@ const THANKS: Words = {
 const AFTER: Words = {
   subject: "Thank you for the call",
   body: [
-    "Thank you for your time. It helped me a lot to hear how you do it.",
+    "Thank you for your time in our call.",
     "I will send you what I promised this week, so you do not have to ask for it.",
-    "If a question comes up before then, write to me. I answer the same day.",
+    "If a question comes up, write to me.",
   ],
   short: ["Thank you for your time.", "What I promised comes this week."],
 };

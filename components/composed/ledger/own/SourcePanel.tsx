@@ -12,6 +12,7 @@ import { changeWork, log } from "@/lib/ledger/work";
 import type { LayerProps } from "../overlays/OverlayHost";
 import { SidePanel } from "../overlays/SidePanel";
 import { usePipeline } from "../shell/PipelineContext";
+import { useShownTime } from "../shell/use-shown-time";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 
@@ -21,7 +22,11 @@ const FORM = "source-wrong";
 export function SourcePanel({ arg }: LayerProps) {
   const { pipeline } = usePipeline();
   const page = usePathname().split("/").at(-1) ?? "";
-  const sources = sourcesFor(pipeline, page, arg);
+  const shown = useShownTime();
+  const sources = sourcesFor(pipeline, page, arg).map((source) => ({
+    ...source,
+    when: shown(source.when),
+  }));
   const [open, setOpen] = useState(arg && sources.length === 1 ? (sources[0]?.name ?? "") : "");
   const [wrong, setWrong] = useState(false);
   const report = (event: React.FormEvent<HTMLFormElement>) => {

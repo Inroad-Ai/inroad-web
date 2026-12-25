@@ -425,7 +425,7 @@
   text-overflow: ellipsis;
 }
 /* A planned delete, said once above Home. */
-.ledger .dln {
+.ledger .dlnote {
   display: flex;
   align-items: center;
   flex-wrap: wrap;

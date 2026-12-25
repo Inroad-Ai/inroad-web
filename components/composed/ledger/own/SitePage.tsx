@@ -14,6 +14,7 @@ import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
 
 import { useFirstDay } from "../shell/use-first-day";
+import { useShownTime } from "../shell/use-shown-time";
 import type { LedgerPageProps } from "../states/page-props";
 import { Button } from "../ui/Button";
 
@@ -28,6 +29,7 @@ import { useRun } from "./use-run";
 /** What a buyer sees on the website, and four lines that would make it clearer. */
 export function SitePage({ state }: LedgerPageProps) {
   const site = useStore(siteStore);
+  const shown = useShownTime();
   const { fresh, own } = useFirstDay();
   const fixes = own ? OWN_FIXES : SITE_FIXES;
   const [open, setOpen] = useState<string | null>(SITE_FIXES[0]?.id ?? null);
@@ -60,7 +62,7 @@ export function SitePage({ state }: LedgerPageProps) {
       {run.running ? (
         <RunLine
           text={`Reading page ${run.step + 1} of ${SITE_PAGES.length}: ${SITE_PAGES[run.step]}`}
-          detail={`Last read ${site.readAt}`}
+          detail={`Last read ${shown(site.readAt)}`}
           onStop={run.stop}
         />
       ) : null}

@@ -473,3 +473,7 @@
     margin-right: -10px;
   }
 }
+
+.ledger .mpp > .fn {
+  margin: 4px 0 10px;
+}

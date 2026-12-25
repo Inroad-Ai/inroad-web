@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { pageHref } from "@/lib/ledger/routes";
 import { planDelete } from "@/lib/ledger/settings-account";
@@ -35,7 +35,6 @@ const PARTS = [
 ];
 
 export function SettingsPage({ state }: LedgerPageProps) {
-  const router = useRouter();
   const { pipeline } = usePipeline();
   const { settings } = useSettings();
   const { view, retry, leave } = usePageState(state);
@@ -82,7 +81,7 @@ export function SettingsPage({ state }: LedgerPageProps) {
                   className={index === part ? "on" : ""}
                   aria-current={index === part ? "page" : undefined}
                   onClick={() =>
-                    router.push(`${pageHref(pipeline, "set")}?part=${index}`, { scroll: false })
+                    window.history.pushState(null, "", `${pageHref(pipeline, "set")}?part=${index}`)
                   }
                 >
                   <Icon name={entry.icon} size={16} />

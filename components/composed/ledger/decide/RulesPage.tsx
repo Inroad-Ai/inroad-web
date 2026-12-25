@@ -1,11 +1,11 @@
 "use client";
 
 import { matchNever } from "@/lib/ledger/facts-link";
-import { clockNow } from "@/lib/ledger/rules-clock";
 import { comingLine, marketWith } from "@/lib/ledger/rules-market";
 import type { Rules } from "@/lib/ledger/rules-preview";
 import { applyRules, dropDraft, rulesStores } from "@/lib/ledger/rules-store";
 import { settingsStores } from "@/lib/ledger/settings-store";
+import { momentNow } from "@/lib/ledger/shown-time";
 import type { PipelineKey } from "@/lib/ledger/types";
 import { showToast } from "@/lib/ledger/ui-store";
 import { useStore } from "@/lib/ledger/use-store";
@@ -54,7 +54,7 @@ export function RulesPage({ state }: LedgerPageProps) {
   const next = draft ?? saved;
 
   const use = () => {
-    const undoRules = applyRules(pipeline, next, items, clockNow());
+    const undoRules = applyRules(pipeline, next, items, momentNow());
     const undoFacts = matchNever(pipeline);
     showToast(savedText(pipeline, next), () => {
       undoFacts();

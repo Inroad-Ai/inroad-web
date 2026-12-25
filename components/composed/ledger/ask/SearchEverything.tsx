@@ -9,6 +9,7 @@ import { briefStore } from "@/lib/ledger/own-brief";
 import { changesStore } from "@/lib/ledger/own-changes";
 import { resumeStore } from "@/lib/ledger/own-resume";
 import { searchEverything } from "@/lib/ledger/search-index";
+import { settingsStores } from "@/lib/ledger/settings-store";
 import { forgetSearches, keepSearch, recentSearches } from "@/lib/ledger/search-recent";
 import { useStore } from "@/lib/ledger/use-store";
 
@@ -43,6 +44,7 @@ export function SearchEverything() {
   const changes = useStore(changesStore);
   const resume = useStore(resumeStore);
   const brief = useStore(briefStore);
+  const { city } = useStore(settingsStores.of("find"));
   const recent = useStore(recentSearches.of(pipeline));
   const run = useRunAction();
   const [typed, setTyped] = useState("");
@@ -52,7 +54,7 @@ export function SearchEverything() {
     keepSearch(pipeline, asked);
     run(action);
   };
-  const found = searchEverything(pipeline, { work, chats, changes, resume, brief }, asked);
+  const found = searchEverything(pipeline, { work, chats, changes, resume, brief, city }, asked);
   const groups: { title: string; rows: Row[] }[] = asked
     ? [
         ...found.map((group, index) => ({

@@ -53,7 +53,7 @@ const runSchema = requestSchema.extend({
   halt: z
     .object({ why: z.enum(["stopped", "offline", "nosite", "blocked"]), at: z.number() })
     .nullable(),
-  /** The row whose message is open. */
+  /** The row whose message the person opened. Below zero the first result is open. */
   at: z.number(),
   letters: z.record(z.string(), letterSchema),
   /** The person answered two questions because there was nothing we could read. */
@@ -80,7 +80,7 @@ const EMPTY: Run = {
   startedAt: 0,
   base: 0,
   halt: null,
-  at: 0,
+  at: -1,
   letters: {},
   told: false,
   enough: false,

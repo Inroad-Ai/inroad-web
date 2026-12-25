@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { APPS, MAIL_APPS } from "./connections-data";
 import type { AppInfo } from "./connections-data";
-import { clockNow } from "./rules-clock";
+import { momentNow } from "./shown-time";
 import { perPipeline } from "./per-pipeline";
 import type { PipelineKey } from "./types";
 import { changeWork, log } from "./work";
@@ -85,7 +85,7 @@ export const connect = (pipeline: PipelineKey, app: AppInfo, allowed: string[], 
       ...connections,
       links: {
         ...linksBeside(connections, app.name),
-        [app.name]: { allowed, waitingSince: app.waitsFor ? now : 0, checked: clockNow() },
+        [app.name]: { allowed, waitingSince: app.waitsFor ? now : 0, checked: momentNow() },
       },
     }),
   );

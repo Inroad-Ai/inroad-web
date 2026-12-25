@@ -11,7 +11,7 @@ import { usePipeline } from "../shell/PipelineContext";
 import { Icon } from "../ui/Icon";
 
 /** Stands under a line that uses something the person marked as wrong. */
-export function WrongFactNote({ text }: { text: string }) {
+export function WrongFactNote({ text, sent = false }: { text: string; sent?: boolean }) {
   const { pipeline } = usePipeline();
   const fact = wrongFact(text, useStore(knowsStores.of(pipeline)));
   if (!fact) return null;
@@ -19,7 +19,9 @@ export function WrongFactNote({ text }: { text: string }) {
     <span className="wfn" role="note">
       <Icon name="q" size={14} />
       <span>
-        You said this is wrong: “{fact}”. Change this line before you send it.{" "}
+        {sent
+          ? `This line went out with a ${fact.includes("$") ? "price" : "fact"} you marked as wrong: “${fact}”.`
+          : `You said this is wrong: “${fact}”. Change this line before you send it.`}{" "}
         <Link href={pageHref(pipeline, "knows")}>See what we know</Link>
       </span>
     </span>

@@ -13,6 +13,7 @@ import { Switch } from "../daily/Switch";
 import type { LayerProps } from "../overlays/OverlayHost";
 import { SidePanel } from "../overlays/SidePanel";
 import { usePipeline } from "../shell/PipelineContext";
+import { useShownTime } from "../shell/use-shown-time";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Notice } from "../ui/Notice";
@@ -25,6 +26,7 @@ export function AppPanel({ arg }: LayerProps) {
 
 function AppPermissions({ app }: { app: AppInfo }) {
   const { pipeline } = usePipeline();
+  const shown = useShownTime();
   const link = useStore(connectionStores.of(pipeline)).links[app.name];
   const [allowed, setAllowed] = useState(() => link?.allowed ?? app.uses.map((use) => use.id));
   const times = link && app.name === "Google Calendar" ? firstTimes(pipeline) : "";
@@ -84,7 +86,7 @@ function AppPermissions({ app }: { app: AppInfo }) {
         </i>
         <p>
           {app.does}
-          {link ? <small>Last checked {link.checked}</small> : null}
+          {link ? <small>Last checked {shown(link.checked)}</small> : null}
         </p>
       </div>
       {times ? (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MARKET } from "./own-market";
-import { comingLine, marketWith } from "./rules-market";
+import { comingLine, marketWith, orderLine } from "./rules-market";
 import { firstRules } from "./rules-store";
 import { settingsStores } from "./settings-store";
 
@@ -25,6 +25,14 @@ describe("the market follows the rules in use", () => {
     expect(comingLine(coming, { ...settings, days: settings.days.map(() => false) })).toContain(
       "when we count again",
     );
+  });
+
+  it("says which rules count the most, and never one that is ignored", () => {
+    expect(orderLine([5, 5, 1, 2, 1])).toBe(
+      "What counts most: new companies this year and money raised",
+    );
+    expect(orderLine([3, 5, 1, 2, 1])).toBe("What counts most: money raised");
+    expect(orderLine([1, 1, 1, 1, 1])).toContain("on ignore");
   });
 
   it("drops a part that is left out, and keeps the order of the rules", () => {

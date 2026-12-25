@@ -10,6 +10,7 @@ import { closePanel, showToast } from "@/lib/ledger/ui-store";
 import type { LayerProps } from "../overlays/OverlayHost";
 import { SidePanel } from "../overlays/SidePanel";
 import { usePipeline } from "../shell/PipelineContext";
+import { useShownTime } from "../shell/use-shown-time";
 import { useWork } from "../shell/use-work";
 import { AskMenu } from "../ui/AskMenu";
 import { Button } from "../ui/Button";
@@ -44,6 +45,7 @@ export function ItemPanel({ arg }: LayerProps) {
 function ItemDetail({ item }: { item: Item }) {
   const { pipeline } = usePipeline();
   const fresh = isNewAccount(useWork());
+  const shown = useShownTime();
   const detail = detailOf(pipeline, item, fresh);
   const step = useItemStep(item);
   const isMap = pipeline === "map";
@@ -144,7 +146,7 @@ function ItemDetail({ item }: { item: Item }) {
           <li key={entry.text}>
             <i />
             <b>{entry.text}</b>
-            <small>{entry.time}</small>
+            <small>{shown(entry.time)}</small>
           </li>
         ))}
       </ol>

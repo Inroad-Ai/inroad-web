@@ -1,3 +1,4 @@
+import { DATA } from "./data";
 import { MARKET } from "./own-market";
 import type { MarketPart } from "./own-market";
 import { inList, inOrder, marketParts, missedOnes } from "./rules-preview";
@@ -35,4 +36,15 @@ export function comingLine(coming: string[], settings: Parameters<typeof nextRun
     return `${start} when we count again. Every day is off in your settings.`;
   const when = /^(Today|Tomorrow)/.test(next) ? next.toLowerCase() : `on ${next}`;
   return `${start} after the next count, ${when}.`;
+}
+
+/** Which sliders count the most now, in their own words. */
+export function orderLine(values: number[]): string {
+  const top = Math.max(...values);
+  const names = DATA.map.rules.sliders.map((slider) => slider.name.toLowerCase());
+  const most = names.filter((_, index) => values[index] === top);
+  if (top <= 1) return "Every rule is on ignore, so the order says nothing";
+  if (most.length === names.length) return "Every rule counts the same";
+  const last = most.at(-1) ?? "";
+  return `What counts most: ${most.length > 1 ? `${most.slice(0, -1).join(", ")} and ${last}` : last}`;
 }

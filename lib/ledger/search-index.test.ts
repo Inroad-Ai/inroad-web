@@ -19,6 +19,7 @@ const search = (pipeline: PipelineKey, word: string) =>
       changes: changesStore.get(),
       resume: resumeStore.get(),
       brief: briefStore.get(),
+      city: "Karachi",
     },
     word,
   );
