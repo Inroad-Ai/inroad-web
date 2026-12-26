@@ -48,12 +48,12 @@ function SavedBody() {
             </div>
           ) : items.length ? (
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full min-w-[28rem] text-left text-sm">
+              <table className="w-full text-left text-sm sm:min-w-[28rem]">
                 <thead className="text-xs text-ink-muted">
                   <tr className="border-b border-line-strong">
                     <th className="py-2 pr-3 font-sans-medium">Item</th>
                     <th className="py-2 pr-3 font-sans-medium">Kind</th>
-                    <th className="py-2 pr-3 font-sans-medium">Saved</th>
+                    <th className="hidden py-2 pr-3 font-sans-medium sm:table-cell">Saved</th>
                     <th className="py-2 font-sans-medium">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -76,7 +76,7 @@ function SavedBody() {
                         ) : null}
                       </td>
                       <td className="py-2.5 pr-3 text-ink-muted">{i.kind}</td>
-                      <td className="whitespace-nowrap py-2.5 pr-3 text-ink-muted">
+                      <td className="hidden whitespace-nowrap py-2.5 pr-3 text-ink-muted sm:table-cell">
                         {dateOf(i.savedAt)}
                       </td>
                       <td className="py-2 text-right">

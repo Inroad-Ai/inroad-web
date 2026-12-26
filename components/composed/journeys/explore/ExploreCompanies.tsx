@@ -2,24 +2,17 @@
 
 import Link from "next/link";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
-import { Av } from "@/components/ui/kit";
+import { Avatar } from "@/components/ui/Avatar";
 import { safeHref } from "@/lib/safe-href";
 
 import { useSaved } from "./hooks";
 
 const dateOf = (ms: number) =>
   new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
 
 /** "company:viz.ai" -> "viz.ai"; a site only when the key is a domain. */
 const domainOf = (id: string): string | null => {
@@ -29,21 +22,29 @@ const domainOf = (id: string): string | null => {
 
 /** Companies for an explore goal: the ones saved while exploring. */
 export function ExploreCompanies() {
-  const { items, remove } = useSaved();
+  const { items, remove, status, message, reload } = useSaved();
   const companies = items.filter((i) => i.kind === "Company");
 
   return (
     <Screen>
       <PageTitle
         title="Companies"
-        sub={`${companies.length} saved while exploring. Press Save on any company in Explore to keep it here.`}
+        sub={
+          status === "ready"
+            ? `${companies.length} saved while exploring. Press Save on any company in Explore to keep it here.`
+            : "Press Save on any company in Explore to keep it here."
+        }
         actions={
           <Button href="/explore" variant="quiet" size="sm">
             Find more in Explore
           </Button>
         }
       />
-      {companies.length === 0 ? (
+      {status === "loading" ? (
+        <Skeleton className="h-40 rounded-md" />
+      ) : status === "error" ? (
+        <ErrorBlock what="your saved companies" message={message} onRetry={reload} />
+      ) : companies.length === 0 ? (
         <EmptyBlock
           title="No companies saved yet"
           action={
@@ -62,7 +63,7 @@ export function ExploreCompanies() {
             const site = domain ? safeHref(`https://${domain}`) : null;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 p-4">
-                <Av i={initials(c.label)} c={(n % 6) + 1} />
+                <Avatar name={c.label} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="font-sans-semibold text-ink">{c.label}</p>
                   <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-ink-muted">

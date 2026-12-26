@@ -72,9 +72,11 @@ export function SaveButton({
     <div className="flex flex-col items-end gap-1">
       {button}
       <Notice size="xs">
-        {failed === "save"
-          ? `${follow ? "Could not follow" : "Could not save"} ${item.label}. Try again.`
-          : `${follow ? "Could not unfollow" : "Could not remove"} ${item.label}. Try again.`}
+        {failed === "full"
+          ? "Your saved list is full. Remove some to save more."
+          : failed === "save"
+            ? `${follow ? "Could not follow" : "Could not save"} ${item.label}. Try again.`
+            : `${follow ? "Could not unfollow" : "Could not remove"} ${item.label}. Try again.`}
       </Notice>
     </div>
   );

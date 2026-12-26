@@ -31,7 +31,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 export function HomeSide({ goalSlug }: { goalSlug?: string }) {
   const industries = useExploreIndustries();
   const { last, forget } = useLastVisited();
-  const { counts } = useSaved();
+  const { counts, status } = useSaved();
 
   return (
     <aside className="grid content-start gap-8">
@@ -92,9 +92,13 @@ export function HomeSide({ goalSlug }: { goalSlug?: string }) {
       <Block title="Saved">
         <div className={ROW}>
           <span className="text-ink">
-            {counts.total
-              ? `${counts.companies} companies, ${counts.people} people`
-              : "Nothing saved yet"}
+            {status === "loading"
+              ? "Loading your saved list"
+              : status === "error"
+                ? "Could not load your saved list"
+                : counts.total
+                  ? `${counts.companies} companies, ${counts.people} people`
+                  : "Nothing saved yet"}
           </span>
           <Link
             href="/saved"

@@ -118,7 +118,7 @@ function ReadyBand({ industry }: { industry: ExploreIndustry }) {
 
 export function askText(words: string, ask: DataState<IndustryAsk> | null): string {
   if (!ask || ask.status === "loading") return `Looking for ${words}…`;
-  if (ask.status === "error") return `No current news about ${words}.`;
+  if (ask.status === "error") return `Could not check on ${words} just now. Reload to try again.`;
   const name = ask.data.name ?? words;
   switch (ask.data.state) {
     case "ready":

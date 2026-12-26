@@ -63,7 +63,7 @@ export interface ExploreIndustry {
   subAreas: ExploreSubArea[];
   companiesTotal: number;
   problems: ExploreProblemCard[];
-  /** "In one paragraph", written by InRoad; null until it is written. */
+  /** "In one paragraph", written by Inroad; null until it is written. */
   paragraph: string | null;
   countsCaption: Sourced;
   primerReady: boolean;
@@ -573,6 +573,9 @@ const GOAL_FILLER = new Set([
  * Inroad to build one for "Understand an industry" or "Explore something new". */
 export function namesIndustry(said: string | undefined): boolean {
   if (!said?.trim()) return false;
+  // "space" and "software" are filler in a goal unless they are the industry itself.
+  if (/^\s*(software|space)\s*$|\b(software|space) (industry|sector|market)\b/i.test(said))
+    return true;
   return said
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -585,6 +588,8 @@ export type IndustryProgress = NonNullable<ApiIndustryAsk["progress"]>;
 const RECHECK_MS = 4_000;
 
 const stillBuilding = (a: IndustryAsk) => a.state === "building" || a.state === "collecting";
+
+const UNAVAILABLE_ASKS = 4;
 
 /** Asks for an industry Inroad does not list yet; asked again while it is
  * being built, and the industry list is reloaded once it is ready. A failed
@@ -599,8 +604,14 @@ export function useIndustryAsk(
     if (!live) return;
     setState({ status: "loading" });
     const controller = new AbortController();
-    void pollAsk(async () => askForIndustry(words ?? "", await requireAccessToken(), location), {
-      pending: stillBuilding,
+    const ask = async () => askForIndustry(words ?? "", await requireAccessToken(), location);
+    // Sourcing being briefly away is answered with a 200: say so at once, and
+    // ask a few more times in case it comes back.
+    let unavailable = 0;
+    void pollAsk(ask, {
+      pending: (answer) =>
+        stillBuilding(answer) ||
+        (answer.state === "unavailable" && ++unavailable < UNAVAILABLE_ASKS),
       onAnswer: (data) => setState({ status: "ready", data }),
       onFail: (message) => setState({ status: "error", message }),
       signal: controller.signal,

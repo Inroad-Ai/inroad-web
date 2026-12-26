@@ -344,5 +344,7 @@ describe("namesIndustry", () => {
     expect(namesIndustry("climate tech")).toBe(true);
     expect(namesIndustry("Understand grid storage")).toBe(true);
     expect(namesIndustry("AI video")).toBe(true);
+    expect(namesIndustry("Software")).toBe(true);
+    expect(namesIndustry("Understand the space industry")).toBe(true);
   });
 });

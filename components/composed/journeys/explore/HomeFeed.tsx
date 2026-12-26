@@ -7,7 +7,8 @@ import { FilterChip } from "@/components/composed/journeys/company/parts";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Av, Ic } from "@/components/ui/kit";
+import { Avatar } from "@/components/ui/Avatar";
+import { Ic } from "@/components/ui/kit";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { safeHref } from "@/lib/safe-href";
 import { useExploreFeed, useExploreMoves, type ExploreFeedMove } from "@/lib/data/explore";
@@ -30,15 +31,6 @@ const dayOf = (daysAgo: number) =>
           month: "short",
         });
 
-const initials = (name: string) =>
-  name
-    .replace(/,?\s+(inc|llc|ltd)\.?$/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
-
 /** "GridPoint, Inc. raised …" -> "GridPoint, Inc." when the headline starts with it. */
 const companyOf = (m: ExploreFeedMove) => {
   const host = m.domain?.replace(/^www\./, "") ?? "";
@@ -48,8 +40,6 @@ const companyOf = (m: ExploreFeedMove) => {
 };
 
 /** One colour per company, so it looks the same on every row. */
-const colourOf = (name: string) =>
-  ([...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 6) + 1;
 
 function Row({ move, industry }: { move: ExploreFeedMove; industry: boolean }) {
   const company = companyOf(move);
@@ -73,7 +63,7 @@ function Row({ move, industry }: { move: ExploreFeedMove; industry: boolean }) {
       <span className="hidden w-16 shrink-0 pt-1 text-xs text-ink-muted sm:block">
         {dayOf(move.daysAgo)}
       </span>
-      <Av i={initials(company) || "?"} c={colourOf(company)} size="xs" />
+      <Avatar name={company} size="xs" />
       <div className="min-w-0 flex-1">
         <p className="text-sm text-ink">
           {lead ? (

@@ -53,8 +53,15 @@ describe("navFor", () => {
     expect(onItems("founder", "/companies/abc")).toEqual(["Companies"]);
   });
 
-  it("gives explore its discover, companies and messages", () => {
-    expect(pipeline("explore")).toEqual(["Discover", "Companies", "Messages"]);
+  it("gives explore its own areas", () => {
+    expect(pipeline("explore")).toEqual(["Discover", "Saved", "People", "Learn", "Messages"]);
+  });
+
+  it("files the industry map under Discover and the people pages under People", () => {
+    expect(onItems("explore", "/explore/map")).toEqual(["Discover"]);
+    expect(onItems("explore", "/explore/climate-tech/people")).toEqual(["People"]);
+    expect(onItems("explore", "/explore/primer")).toEqual(["Learn"]);
+    expect(onItems("explore", "/saved")).toEqual(["Saved"]);
   });
 
   it("gives a general pipeline its research page and no rules page", () => {

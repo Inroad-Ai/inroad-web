@@ -101,6 +101,15 @@ describe("createSavedStore", () => {
     expect(store.getSnapshot().failed).toEqual({});
   });
 
+  it("says when a save was refused because the list is full", async () => {
+    const full = Object.assign(new Error("full"), { code: "saved_limit" });
+    const { store } = setup({ put: vi.fn(async () => Promise.reject(full)) });
+    store.subscribe(() => {});
+    await flush();
+    await store.write(input("globex"), true);
+    expect(Object.values(store.getSnapshot().failed)).toEqual(["full"]);
+  });
+
   it("shows a failed first read as an error, and Try again reads it", async () => {
     const list = vi.fn(async (): Promise<ApiSavedItem[]> => {
       throw new Error("down");

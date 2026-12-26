@@ -18,10 +18,13 @@ export interface SavedApi {
   remove: (row: SavedRowRef) => Promise<void>;
 }
 
+/** "full" is a save refused because the account holds as many as it can. */
+export type SaveFailure = "save" | "remove" | "full";
+
 export interface SavedSnapshot {
   rows: DataState<ApiSavedItem[]>;
   /** Writes that did not go through, by `rowId`, so the button can say so. */
-  failed: Readonly<Record<string, "save" | "remove">>;
+  failed: Readonly<Record<string, SaveFailure>>;
 }
 
 export interface SavedStore {
@@ -78,7 +81,7 @@ export function createSavedStore(api: SavedApi): SavedStore {
     set({ ...snapshot, rows: { status: "ready", data: row ? [...rest, row] : rest } });
   };
 
-  const setFailed = (id: string, what: "save" | "remove" | null) => {
+  const setFailed = (id: string, what: SaveFailure | null) => {
     const { [id]: _, ...rest } = snapshot.failed;
     set({ ...snapshot, failed: what ? { ...rest, [id]: what } : rest });
   };
@@ -121,11 +124,12 @@ export function createSavedStore(api: SavedApi): SavedStore {
         }
         if (before === undefined) load();
         return true;
-      } catch {
+      } catch (caught) {
         // A newer click on the same item owns what is on screen now.
         if (latest.get(id) !== mine) return false;
         if (before !== undefined) replace(id, before);
-        setFailed(id, on ? "save" : "remove");
+        const full = (caught as { code?: unknown } | null)?.code === "saved_limit";
+        setFailed(id, full ? "full" : on ? "save" : "remove");
         return false;
       }
     },

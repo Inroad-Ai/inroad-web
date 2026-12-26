@@ -33,29 +33,54 @@ async function orNull<T>(load: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/** The most the API returns in one page. */
+const COMPANY_PAGE = 500;
+
 export async function fetchIndustries(
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<ApiIndustryCard[]> {
-  const result = await apiClient.GET("/api/explore", { headers: authHeaders(accessToken), signal });
-  return unwrap(result, UNREACHABLE).industries;
+  const all: ApiIndustryCard[] = [];
+  for (;;) {
+    const result = await apiClient.GET("/api/explore", {
+      params: { query: { offset: all.length } },
+      headers: authHeaders(accessToken),
+      signal,
+    });
+    const page = unwrap(result, UNREACHABLE);
+    all.push(...page.industries);
+    if (page.industries.length === 0 || all.length >= page.total) return all;
+  }
 }
 
+/** The industry with every one of its companies, read page by page. */
 export function fetchIndustry(
   slug: string,
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<ApiIndustry | null> {
-  return orNull(async () =>
-    unwrap(
-      await apiClient.GET("/api/explore/{industry}", {
-        params: { path: { industry: slug } },
-        headers: authHeaders(accessToken),
-        signal,
-      }),
-      UNREACHABLE,
-    ),
-  );
+  return orNull(async () => {
+    const page = async (offset: number) =>
+      unwrap(
+        await apiClient.GET("/api/explore/{industry}", {
+          params: {
+            path: { industry: slug },
+            query: { companies_limit: COMPANY_PAGE, companies_offset: offset },
+          },
+          headers: authHeaders(accessToken),
+          signal,
+        }),
+        UNREACHABLE,
+      );
+    const industry = await page(0);
+    let more = industry.companies_has_more;
+    while (more) {
+      const next = await page(industry.companies.length);
+      industry.companies.push(...next.companies);
+      more = next.companies_has_more && next.companies.length > 0;
+    }
+    return industry;
+  });
 }
 
 export function fetchProblem(

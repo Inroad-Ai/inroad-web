@@ -7,7 +7,7 @@ import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Badge } from "@/components/ui/Badge";
-import { Av } from "@/components/ui/kit";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
@@ -23,14 +23,6 @@ import { useRememberVisit } from "./hooks";
 import { Loaded } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
-
 /** One company under an approach: a letter mark, its name and line, and Save. */
 function CompanyItem({
   company,
@@ -44,7 +36,7 @@ function CompanyItem({
   const nameClass = "font-sans-semibold text-ink hover:underline hover:underline-offset-4";
   return (
     <li className="flex items-start gap-3 py-3">
-      <Av i={initials(company.name)} c={(n % 6) + 1} size="xs" />
+      <Avatar name={company.name} size="xs" />
       <div className="min-w-0 flex-1">
         {!company.href ? (
           <p className="font-sans-semibold text-ink">{company.name}</p>

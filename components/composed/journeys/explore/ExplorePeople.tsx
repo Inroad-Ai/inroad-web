@@ -58,7 +58,9 @@ function FollowButton({
     <div className="flex flex-col items-end gap-1">
       {button}
       <Notice size="xs">
-        {failed === "save" ? `Could not follow ${name}.` : `Could not unfollow ${name}.`} Try again.
+        {failed === "full"
+          ? "Your saved list is full. Remove some to follow more."
+          : `Could not ${failed === "save" ? "follow" : "unfollow"} ${name}. Try again.`}
       </Notice>
     </div>
   );
@@ -204,46 +206,48 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
                   No community picked for this industry yet.
                 </p>
               ) : (
-                <table className="mt-2 w-full text-left text-sm">
-                  <thead className="text-xs text-ink-muted">
-                    <tr className="border-b border-line-strong">
-                      <th className="py-2 pr-3 font-sans-medium">Community</th>
-                      <th className="py-2 pr-3 font-sans-medium">Why join</th>
-                      <th className="py-2 font-sans-medium">
-                        <span className="sr-only">Follow</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {communities.map((c) => (
-                      <tr key={c.id} className="align-top">
-                        <td className="py-2.5 pr-3">
-                          {safeHref(c.url) ? (
-                            <a
-                              href={safeHref(c.url) ?? undefined}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              className="text-ink underline underline-offset-4"
-                            >
-                              {c.name}
-                            </a>
-                          ) : (
-                            <span className="text-ink">{c.name}</span>
-                          )}
-                        </td>
-                        <td className="py-2.5 pr-3 text-ink">{c.why.text}</td>
-                        <td className="py-2 text-right">
-                          <FollowButton
-                            id={c.id}
-                            name={c.name}
-                            kind="community"
-                            href={`/explore/${slug}/people`}
-                          />
-                        </td>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs text-ink-muted">
+                      <tr className="border-b border-line-strong">
+                        <th className="py-2 pr-3 font-sans-medium">Community</th>
+                        <th className="py-2 pr-3 font-sans-medium">Why join</th>
+                        <th className="py-2 font-sans-medium">
+                          <span className="sr-only">Follow</span>
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {communities.map((c) => (
+                        <tr key={c.id} className="align-top">
+                          <td className="py-2.5 pr-3">
+                            {safeHref(c.url) ? (
+                              <a
+                                href={safeHref(c.url) ?? undefined}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="text-ink underline underline-offset-4"
+                              >
+                                {c.name}
+                              </a>
+                            ) : (
+                              <span className="text-ink">{c.name}</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3 text-ink">{c.why.text}</td>
+                          <td className="py-2 text-right">
+                            <FollowButton
+                              id={c.id}
+                              name={c.name}
+                              kind="community"
+                              href={`/explore/${slug}/people`}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
             <p className="rounded-md border border-line bg-surface-raised p-4 text-sm text-ink">
