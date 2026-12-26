@@ -14,7 +14,6 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import { usesCompetitors, type CompetitorUse } from "@/lib/founder/competitors";
 import {
-  customerHref,
   domainOf,
   findCustomer,
   foundThrough,
@@ -26,6 +25,7 @@ import {
   webLink,
   whatsAppLink,
 } from "@/lib/founder/customers";
+import { liveCustomerHref } from "@/lib/founder/live";
 import { contactFor, statusLabel } from "@/lib/founder/outreach";
 import { useNeverContact } from "@/lib/data/do-not-contact";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -190,9 +190,9 @@ function Replaced() {
 
 export function CustomerView({ target, run, product, rank }: FinishedSearch & { rank: string }) {
   const router = useRouter();
-  const runParam = useSearchParams().get("run");
+  const params = useSearchParams();
   const contacts = useFounderContacts(target.goalId);
-  const customer = findCustomer(run, rank, runParam);
+  const customer = findCustomer(run, rank, params.get("run"), params.get("company"));
   if (customer === "replaced") return <Replaced />;
 
   const { place, total, previous, next } = positionOf(run, customer);
@@ -201,7 +201,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
   const uses = usesCompetitors(customer, run.competitors ?? []);
   const contact =
     contacts.status === "ready" ? contactFor(contacts.data, target.productId, customer) : null;
-  const open = (to: number) => router.push(customerHref(run.run_id, to), { scroll: false });
+  const open = (to: FounderCustomer) => router.push(liveCustomerHref(run, to), { scroll: false });
 
   return (
     <div className="flex h-full flex-col">
@@ -274,16 +274,11 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
             size="sm"
             variant="quiet"
             disabled={!previous}
-            onClick={() => previous && open(previous.rank)}
+            onClick={() => previous && open(previous)}
           >
             Previous
           </Button>
-          <Button
-            size="sm"
-            variant="quiet"
-            disabled={!next}
-            onClick={() => next && open(next.rank)}
-          >
+          <Button size="sm" variant="quiet" disabled={!next} onClick={() => next && open(next)}>
             Next
           </Button>
         </div>
@@ -302,7 +297,7 @@ export function LiveCustomerPage({ rank }: { rank: string }) {
       label="Company"
       onClose={() => router.push("/companies", { scroll: false })}
     >
-      <SearchGate title="Companies">
+      <SearchGate title="Companies" whileRunning>
         {(search) => <CustomerView key={search.run.run_id} {...search} rank={rank} />}
       </SearchGate>
     </Drawer>

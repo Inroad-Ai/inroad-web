@@ -1,4 +1,4 @@
-import type { FounderRun } from "@/lib/api-client/client";
+import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
 import { isComplete, type FounderIntent } from "./product";
 
@@ -15,4 +15,12 @@ export function homeCard(
   if (run?.status === "pending" || run?.status === "running") return "searching";
   if (!isComplete(product)) return "product-step";
   return run ? "failed" : "ready";
+}
+
+/** The best customers first, by the API's rank. */
+export function bestCustomers(
+  run: Pick<FounderRun, "customers">,
+  count: number,
+): FounderCustomer[] {
+  return [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank).slice(0, count);
 }

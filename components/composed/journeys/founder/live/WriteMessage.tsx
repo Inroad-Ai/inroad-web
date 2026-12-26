@@ -49,7 +49,13 @@ export function WriteMessage({
     if (contact) return router.push(`/messages/new?person=${contact.person_id}`);
     setBusy(true);
     try {
-      const started = await startContact(target.goalId, target.productId, runId, customer.rank);
+      const started = await startContact(
+        target.goalId,
+        target.productId,
+        runId,
+        customer.rank,
+        customer.name,
+      );
       router.push(`/messages/new?person=${started.person_id}`);
     } catch (caught) {
       setError(

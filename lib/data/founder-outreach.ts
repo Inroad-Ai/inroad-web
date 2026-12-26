@@ -32,11 +32,13 @@ export async function startContact(
   productId: string,
   runId: string,
   rank: number,
+  name: string,
 ): Promise<FounderContact> {
+  // Ranks move while a search runs; the name lets the server find the same company.
   const contact = await startFounderContact(
     goalId,
     productId,
-    { runId, rank },
+    { runId, rank, name },
     await requireAccessToken(),
   );
   invalidate(CONTACTS_KEY);

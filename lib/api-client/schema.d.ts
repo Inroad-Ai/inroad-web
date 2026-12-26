@@ -4959,6 +4959,8 @@ export interface components {
             run_id: string;
             /** Rank */
             rank: number;
+            /** Name */
+            name?: string | null;
         };
         /** FounderContactOut */
         FounderContactOut: {
