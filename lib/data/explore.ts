@@ -31,7 +31,7 @@ import { safeHref } from "@/lib/safe-href";
 import type { Company, Sourced } from "@/lib/workspace/types";
 
 import { pollAsk } from "./ask-poll";
-import type { DataState } from "./types";
+import type { DataState, Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
 export const PEOPLE_TABS = ["Founders", "Investors", "Researchers", "Communities"] as const;
@@ -325,7 +325,7 @@ export function livePrimer(p: ApiPrimer): ExplorePrimer | null {
 
 /* ---- hooks -------------------------------------------------------------- */
 
-export function useExploreIndustries(): DataState<ExploreIndustry[]> {
+export function useExploreIndustries(): Reloadable<ExploreIndustry[]> {
   return useLive(async (token, signal) => {
     const cards = await fetchIndustries(token, signal);
     return cards.map<ExploreIndustry>((c) => ({
@@ -343,7 +343,7 @@ export function useExploreIndustries(): DataState<ExploreIndustry[]> {
 }
 
 /** Null data: we do not cover that industry (yet). */
-export function useExploreIndustry(slug: string): DataState<ExploreIndustry | null> {
+export function useExploreIndustry(slug: string): Reloadable<ExploreIndustry | null> {
   return useLive(async (token, signal) => {
     const a = await fetchIndustry(slug, token, signal);
     return a ? liveIndustry(a) : null;
@@ -353,7 +353,7 @@ export function useExploreIndustry(slug: string): DataState<ExploreIndustry | nu
 export function useExploreProblem(
   slug: string,
   problemSlug: string,
-): DataState<ExploreProblem | null> {
+): Reloadable<ExploreProblem | null> {
   return useLive(async (token, signal) => {
     const p = await fetchProblem(slug, problemSlug, token, signal);
     return p ? liveProblem(p) : null;
@@ -384,14 +384,14 @@ export function liveFeed(f: ApiFeed): ExploreFeed {
 }
 
 /** The Home feed. `version` changes when follows or saves change, so it reads again. */
-export function useExploreFeed(version: string): DataState<ExploreFeed> {
+export function useExploreFeed(version: string): Reloadable<ExploreFeed> {
   return useLive(
     async (token, signal) => liveFeed(await fetchFeed(token, signal)),
     `explore:feed:${version}`,
   );
 }
 
-export function useExploreMoves(slug: string): DataState<ExploreMove[] | null> {
+export function useExploreMoves(slug: string): Reloadable<ExploreMove[] | null> {
   return useLive(async (token, signal) => {
     const m = await fetchMoving(slug, token, signal);
     return m ? liveMoves(m) : null;
@@ -400,7 +400,7 @@ export function useExploreMoves(slug: string): DataState<ExploreMove[] | null> {
 
 export function useExplorePeople(
   slug: string,
-): DataState<{ people: ExplorePerson[]; communities: ExploreCommunity[] } | null> {
+): Reloadable<{ people: ExplorePerson[]; communities: ExploreCommunity[] } | null> {
   return useLive(async (token, signal) => {
     const p = await fetchIndustryPeople(slug, token, signal);
     return p ? livePeople(p) : null;
@@ -408,11 +408,35 @@ export function useExplorePeople(
 }
 
 /** The primer, or null value when none is written yet for this industry. */
-export function useExplorePrimer(slug: string): DataState<ExplorePrimer | null> {
+export function useExplorePrimer(slug: string): Reloadable<ExplorePrimer | null> {
   return useLive(async (token, signal) => {
     const p = await fetchPrimer(slug, token, signal);
     return p ? livePrimer(p) : null;
   }, `explore:primer:${slug}`);
+}
+
+export const MOVING_FILTERS = [
+  "All",
+  "Funding",
+  "Hiring",
+  "Launches",
+  "People you follow",
+] as const;
+export type MovingFilter = (typeof MOVING_FILTERS)[number];
+
+const KIND_FILTER: Record<string, MovingFilter> = {
+  funding: "Funding",
+  hiring: "Hiring",
+  launch: "Launches",
+  launches: "Launches",
+  following: "People you follow",
+};
+
+/** The What is moving filter a link asks for with `?kind=` (the question box
+ * sends hiring, funding or launch). Anything else shows everything. */
+export function movingFilterOf(kind: string | null | undefined): MovingFilter {
+  const key = kind?.trim().toLowerCase() ?? "";
+  return Object.hasOwn(KIND_FILTER, key) ? KIND_FILTER[key] : "All";
 }
 
 export type AskAnswer = { href: string } | { covered: string[] };
@@ -474,6 +498,87 @@ export function industryNamed<T extends { slug: string; name: string }>(
   return best?.industry;
 }
 
+/** Words a goal sentence uses around an industry without naming one. */
+const GOAL_FILLER = new Set([
+  ...GENERIC_WORDS,
+  "a",
+  "an",
+  "of",
+  "to",
+  "on",
+  "at",
+  "about",
+  "into",
+  "with",
+  "my",
+  "me",
+  "some",
+  "any",
+  "new",
+  "industries",
+  "sectors",
+  "market",
+  "markets",
+  "space",
+  "field",
+  "area",
+  "areas",
+  "understand",
+  "explore",
+  "exploring",
+  "learn",
+  "learning",
+  "know",
+  "find",
+  "look",
+  "see",
+  "get",
+  "pick",
+  "choose",
+  "more",
+  "one",
+  "different",
+  "interesting",
+  "good",
+  "best",
+  "role",
+  "roles",
+  "job",
+  "jobs",
+  "work",
+  "working",
+  "software",
+  "startup",
+  "startups",
+  "something",
+  "anything",
+  "else",
+  "things",
+  "which",
+  "what",
+  "where",
+  "how",
+  "want",
+  "like",
+  "would",
+  "is",
+  "are",
+  "that",
+  "this",
+  "from",
+  "help",
+]);
+
+/** Whether a goal's words name an industry at all, so Home does not ask
+ * Inroad to build one for "Understand an industry" or "Explore something new". */
+export function namesIndustry(said: string | undefined): boolean {
+  if (!said?.trim()) return false;
+  return said
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .some((w) => w.length >= 2 && !GOAL_FILLER.has(w));
+}
+
 export type IndustryAsk = ApiIndustryAsk;
 export type IndustryProgress = NonNullable<ApiIndustryAsk["progress"]>;
 
@@ -517,7 +622,7 @@ export type ExploreSearch = ApiExploreSearch;
 export type RelatedIndustry = ApiRelatedIndustry;
 
 /** The industries this person searched for, newest first. */
-export function useExploreSearches(): DataState<ExploreSearch[]> & { reload: () => void } {
+export function useExploreSearches(): Reloadable<ExploreSearch[]> {
   return useLive(async (token, signal) => fetchSearches(token, signal), "explore:searches");
 }
 

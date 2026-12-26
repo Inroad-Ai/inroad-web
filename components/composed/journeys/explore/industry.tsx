@@ -4,42 +4,91 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { industryNamed, useExploreIndustries, type ExploreIndustry } from "@/lib/data/explore";
-import type { DataState } from "@/lib/data/types";
+import {
+  industryNamed,
+  namesIndustry,
+  useExploreIndustries,
+  type ExploreIndustry,
+} from "@/lib/data/explore";
+import type { Reloadable } from "@/lib/data/types";
 import { useGoals } from "@/lib/workspace/goals";
 
 /** The industry the active Explore goal names: one in the database when the
- * person's words match it, otherwise just their words. */
+ * person's words match it, otherwise just their words. `words` is left out when
+ * the goal names no industry ("Understand an industry"), so nothing is built for it. */
 export function useGoalIndustry():
   | { status: "loading" }
+  | { status: "error"; message: string; reload: () => void }
   | { status: "ready"; industry?: ExploreIndustry; words?: string; first?: ExploreIndustry } {
   const { active } = useGoals();
   const industries = useExploreIndustries();
+  if (industries.status === "error")
+    return { status: "error", message: industries.message, reload: industries.reload };
   if (industries.status !== "ready") return { status: "loading" };
   const answer = active?.journey === "explore" ? active.intent?.industry : undefined;
-  const words = typeof answer === "string" && answer.trim() ? answer.trim() : undefined;
+  const said = typeof answer === "string" && answer.trim() ? answer.trim() : undefined;
+  const industry = industryNamed(said, industries.data);
   return {
     status: "ready",
-    industry: industryNamed(words, industries.data),
-    words,
+    industry,
+    words: industry || namesIndustry(said) ? said : undefined,
     first: industries.data[0],
   };
 }
 
 /** The industry in the URL; on the short routes (/explore/people, /moving,
- * /primer) the goal's industry, else the first one in the database. Null while
- * that is still loading. */
-export function useIndustrySlug(prop?: string): string | null {
+ * /primer) the goal's industry, else the first one in the database. A null
+ * slug means there is no industry to show yet. */
+export function useIndustrySlug(
+  prop?: string,
+):
+  | { status: "loading" }
+  | { status: "error"; message: string; reload: () => void }
+  | { status: "ready"; slug: string | null } {
   const params = useParams<{ industry?: string }>();
   const goal = useGoalIndustry();
   const fixed = prop ?? params?.industry;
-  if (fixed) return fixed;
-  if (goal.status === "loading") return null;
-  return goal.industry?.slug ?? goal.first?.slug ?? "";
+  if (fixed) return { status: "ready", slug: fixed };
+  if (goal.status !== "ready") return goal;
+  return { status: "ready", slug: goal.industry?.slug ?? goal.first?.slug ?? null };
+}
+
+/** The pages of one industry, for a route that may name it or not. */
+export function IndustryRoute({
+  industry,
+  what,
+  children,
+}: {
+  industry?: string;
+  /** Said in the error, for example "the people in this industry". */
+  what: string;
+  children: (slug: string) => ReactNode;
+}) {
+  const slug = useIndustrySlug(industry);
+  if (slug.status === "loading") return <Skeleton className="h-64 rounded-md" />;
+  if (slug.status === "error")
+    return <ErrorBlock what={what} message={slug.message} onRetry={slug.reload} />;
+  if (slug.slug === null) return <NoIndustryYet />;
+  return <>{children(slug.slug)}</>;
+}
+
+export function NoIndustryYet() {
+  return (
+    <EmptyBlock
+      title="No industry to show yet"
+      action={
+        <Button href="/explore" variant="quiet" size="sm">
+          Go to Explore
+        </Button>
+      }
+    >
+      Search for an industry on the Explore page. Its people, news and primer show here once it is
+      ready.
+    </EmptyBlock>
+  );
 }
 
 export function UnknownIndustry() {
@@ -61,14 +110,24 @@ export function UnknownIndustry() {
 export function Loaded<T>({
   state,
   children,
+  what = "this industry",
   missing = <UnknownIndustry />,
 }: {
-  state: DataState<T | null>;
+  state: Reloadable<T | null>;
   children: (data: T) => ReactNode;
+  what?: string;
   missing?: ReactNode;
 }) {
   if (state.status === "loading") return <Skeleton className="h-64 rounded-md" />;
-  if (state.status === "error") return <Notice>{state.message}</Notice>;
+  if (state.status === "error")
+    return (
+      <ErrorBlock
+        what={what}
+        message={state.message}
+        onRetry={state.reload}
+        back={{ href: "/explore", label: "Back to Explore" }}
+      />
+    );
   if (state.data === null) return <>{missing}</>;
   return <>{children(state.data)}</>;
 }

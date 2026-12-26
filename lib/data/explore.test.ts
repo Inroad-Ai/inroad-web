@@ -15,6 +15,8 @@ import {
   livePrimer,
   liveProblem,
   industryNamed,
+  movingFilterOf,
+  namesIndustry,
 } from "./explore";
 
 const industry: ApiIndustry = {
@@ -244,5 +246,100 @@ describe("industryNamed", () => {
     expect(industryNamed("climate finance", all)).toBeUndefined();
     expect(industryNamed("", all)).toBeUndefined();
     expect(industryNamed(undefined, all)).toBeUndefined();
+  });
+});
+
+describe("unsafe links from published data", () => {
+  it("drops a source or profile link that is not http(s)", () => {
+    const moving: ApiMoving = {
+      industry_slug: "climate-tech",
+      since: "2026-11-18",
+      before: null,
+      items: [
+        {
+          key: "x",
+          kind: "funding",
+          title: "x",
+          domain: "a.example",
+          company_name: "A",
+          happened_on: "2026-12-18",
+          proof: "p",
+          source_url: "javascript:alert(1)",
+          source_name: "a",
+        },
+      ],
+      older_before: null,
+    };
+    const [move] = liveMoves(moving);
+    expect(move.sourceUrl).toBeUndefined();
+    expect(move.companyHref).toBe("https://a.example");
+
+    const { people, communities } = livePeople({
+      industry_slug: "climate-tech",
+      people: [
+        {
+          key: "p",
+          name: "Pat Example",
+          role: "Founder",
+          kind: "founder",
+          why: "Named on the team page.",
+          source_url: "data:text/html,hi",
+          source: "site",
+        },
+      ],
+      communities: [
+        { name: "Club", url: "javascript:void(0)", why_join: "Members build storage." },
+        { name: "Forum", url: "https://forum.example", why_join: "Weekly calls." },
+      ],
+    });
+    expect(people[0].href).toBeUndefined();
+    expect(people[0].why[0].sourceUrl).toBeUndefined();
+    expect(communities.map((c) => c.url)).toEqual([undefined, "https://forum.example"]);
+  });
+
+  it("keeps a primer source with no safe link as plain text", () => {
+    const view = livePrimer({
+      industry_slug: "x",
+      industry_name: "X",
+      status: "ready",
+      audience: "software",
+      written_on: null,
+      sections: [{ heading: "h", sentences: [{ text: "t", sources: [1] }] }],
+      sources: [{ n: 1, title: "Alpha", url: "javascript:alert(1)", on: null }],
+      courses: [],
+    });
+    expect(view?.sources[0]).toMatchObject({ name: "Alpha", url: undefined });
+  });
+});
+
+describe("movingFilterOf", () => {
+  it("reads the kinds the question box sends", () => {
+    expect(movingFilterOf("hiring")).toBe("Hiring");
+    expect(movingFilterOf("funding")).toBe("Funding");
+    expect(movingFilterOf("launch")).toBe("Launches");
+    expect(movingFilterOf("Launches")).toBe("Launches");
+  });
+  it("shows everything for a missing or unknown kind", () => {
+    expect(movingFilterOf(null)).toBe("All");
+    expect(movingFilterOf(undefined)).toBe("All");
+    expect(movingFilterOf("")).toBe("All");
+    expect(movingFilterOf("toString")).toBe("All");
+    expect(movingFilterOf("constructor")).toBe("All");
+    expect(movingFilterOf("<script>")).toBe("All");
+  });
+});
+
+describe("namesIndustry", () => {
+  it("is false for a goal that names no industry", () => {
+    expect(namesIndustry("Understand an industry")).toBe(false);
+    expect(namesIndustry("Explore something new")).toBe(false);
+    expect(namesIndustry("Find a software role at a company")).toBe(false);
+    expect(namesIndustry("  ")).toBe(false);
+    expect(namesIndustry(undefined)).toBe(false);
+  });
+  it("is true when the words name one", () => {
+    expect(namesIndustry("climate tech")).toBe(true);
+    expect(namesIndustry("Understand grid storage")).toBe(true);
+    expect(namesIndustry("AI video")).toBe(true);
   });
 });

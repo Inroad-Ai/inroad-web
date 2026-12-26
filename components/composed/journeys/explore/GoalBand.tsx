@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -21,6 +22,7 @@ import { useGoalIndustry } from "./industry";
 export type HomeGoal =
   | { kind: "none" }
   | { kind: "loading" }
+  | { kind: "error"; message: string; reload: () => void }
   | { kind: "ready"; industry: ExploreIndustry }
   | { kind: "asking"; words: string; ask: DataState<IndustryAsk> | null };
 
@@ -31,6 +33,7 @@ export function useHomeGoal(): HomeGoal {
   const words = goal.status === "ready" && !goal.industry ? goal.words : undefined;
   const ask = useIndustryAsk(words);
   if (goal.status === "loading") return { kind: "loading" };
+  if (goal.status === "error") return { kind: "error", message: goal.message, reload: goal.reload };
   if (goal.industry) return { kind: "ready", industry: goal.industry };
   if (!words) return { kind: "none" };
   const slug = ask?.status === "ready" && ask.data.state === "ready" ? ask.data.slug : undefined;
@@ -44,6 +47,8 @@ export function useHomeGoal(): HomeGoal {
 export function GoalBand({ goal }: { goal: HomeGoal }) {
   if (goal.kind === "none") return null;
   if (goal.kind === "loading") return <Skeleton className="h-44 rounded-lg" />;
+  if (goal.kind === "error")
+    return <ErrorBlock what="your goal" message={goal.message} onRetry={goal.reload} />;
   if (goal.kind === "ready") return <ReadyBand industry={goal.industry} />;
   const { ask, words } = goal;
   const name = (ask?.status === "ready" ? ask.data.name : undefined) ?? words;

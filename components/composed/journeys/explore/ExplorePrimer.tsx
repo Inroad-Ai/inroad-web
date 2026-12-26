@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { Badge } from "@/components/ui/Badge";
@@ -14,7 +14,7 @@ import { useExploreIndustry, useExplorePrimer, type ExploreIndustry } from "@/li
 import { useRememberVisit } from "./hooks";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
+import { IndustryNav, IndustryRoute, Loaded } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
 /** Turns [1] markers into links to the source list. */
@@ -71,7 +71,11 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
       />
       <IndustryNav slug={slug} current="primer" />
 
-      {state.status === "loading" ? null : primer ? (
+      {state.status === "loading" ? (
+        <Skeleton className="h-64 rounded-md" />
+      ) : state.status === "error" ? (
+        <ErrorBlock what="this primer" message={state.message} onRetry={state.reload} />
+      ) : primer ? (
         <article className="max-w-2xl">
           <p className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             <Badge>Primer</Badge>
@@ -100,9 +104,21 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
                   id={`source-${i + 1}`}
                   className="flex flex-wrap items-center gap-2"
                 >
-                  <span>
+                  <span className="min-w-0 break-words">
                     [{i + 1}] {s.name}
-                    {s.url ? `, ${s.url}` : ""}
+                    {s.url ? (
+                      <>
+                        ,{" "}
+                        <a
+                          href={s.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all underline underline-offset-2"
+                        >
+                          {s.url}
+                        </a>
+                      </>
+                    ) : null}
                   </span>
                   <Provenance kind="public" />
                   <span className="text-xs text-ink-faint">Read {ago(s.readDaysAgo)}</span>
@@ -140,10 +156,11 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
 }
 
 export function ExplorePrimer({ industry }: { industry?: string }) {
-  const slug = useIndustrySlug(industry);
   return (
     <Screen>
-      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <PrimerBody slug={slug} />}
+      <IndustryRoute industry={industry} what="this primer">
+        {(slug) => <PrimerBody slug={slug} />}
+      </IndustryRoute>
     </Screen>
   );
 }

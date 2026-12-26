@@ -256,7 +256,7 @@ function ProblemBody({ slug, problemSlug }: { slug: string; problemSlug: string 
       : null,
   );
   return (
-    <Loaded state={state} missing={<NoProblem slug={slug} />}>
+    <Loaded state={state} what="this problem" missing={<NoProblem slug={slug} />}>
       {(p) => <ProblemView slug={slug} problem={p} />}
     </Loaded>
   );

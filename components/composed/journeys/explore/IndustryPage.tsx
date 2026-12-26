@@ -14,9 +14,8 @@ import { useExploreIndustry, type ExploreIndustry } from "@/lib/data/explore";
 
 import { GoalMaker } from "./GoalMaker";
 import { useRememberVisit } from "./hooks";
-import { Skeleton } from "@/components/ui/Skeleton";
 
-import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
+import { IndustryNav, IndustryRoute, Loaded } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
 /** A count that was not read shows as "not known yet", never as 0. */
@@ -196,10 +195,11 @@ function IndustryView({ slug, industry }: { slug: string; industry: ExploreIndus
 }
 
 export function IndustryPage({ industry }: { industry?: string }) {
-  const slug = useIndustrySlug(industry);
   return (
     <Screen>
-      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <IndustryBody slug={slug} />}
+      <IndustryRoute industry={industry} what="this industry">
+        {(slug) => <IndustryBody slug={slug} />}
+      </IndustryRoute>
     </Screen>
   );
 }

@@ -1,27 +1,31 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { FilterChip } from "@/components/composed/journeys/company/parts";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
+import { safeHref } from "@/lib/safe-href";
 import { ago } from "@/lib/workspace/dates";
 import {
+  MOVING_FILTERS,
+  movingFilterOf,
   useExploreIndustry,
   useExploreMoves,
   useExplorePeople,
   type ExploreIndustry,
   type ExploreMove,
+  type MovingFilter,
 } from "@/lib/data/explore";
 
 import { useFollows, useRememberVisit } from "./hooks";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
+import { IndustryNav, IndustryRoute, Loaded } from "./industry";
 import { Trail } from "./Trail";
 
 const KIND_TONE: Partial<Record<string, BadgeTone>> = {
@@ -39,10 +43,8 @@ const dayOf = (daysAgo: number) =>
 const sourceLabel = (name: string) =>
   ({ first_party: "Company site", gdelt: "News", "funding index": "Funding report" })[name] ?? name;
 
-const FILTERS = ["All", "Funding", "Hiring", "Launches", "People you follow"] as const;
-type Filter = (typeof FILTERS)[number];
-
 function MovingBody({ slug }: { slug: string }) {
+  const kind = useSearchParams()?.get("kind");
   const state = useExploreIndustry(slug);
   const industry = state.status === "ready" ? state.data : null;
   useRememberVisit(
@@ -50,11 +52,25 @@ function MovingBody({ slug }: { slug: string }) {
       ? { href: `/explore/${slug}/moving`, label: `${industry.name}: what is moving` }
       : null,
   );
-  return <Loaded state={state}>{(i) => <MovingView slug={slug} industry={i} />}</Loaded>;
+  return (
+    <Loaded state={state}>
+      {(i) => (
+        <MovingView key={kind ?? ""} slug={slug} industry={i} initial={movingFilterOf(kind)} />
+      )}
+    </Loaded>
+  );
 }
 
-function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustry }) {
-  const [filter, setFilter] = useState<Filter>("All");
+function MovingView({
+  slug,
+  industry,
+  initial,
+}: {
+  slug: string;
+  industry: ExploreIndustry;
+  initial: MovingFilter;
+}) {
+  const [filter, setFilter] = useState<MovingFilter>(initial);
   const state = useExploreMoves(slug);
   const { follows } = useFollows();
   const peopleState = useExplorePeople(slug);
@@ -89,7 +105,7 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by kind">
-          {FILTERS.map((f) => (
+          {MOVING_FILTERS.map((f) => (
             <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)}>
               {f}
             </FilterChip>
@@ -99,53 +115,58 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
       </div>
 
       <div>
-        {shown.length ? (
+        {state.status === "loading" ? (
+          <Skeleton className="h-64 rounded-md" />
+        ) : state.status === "error" ? (
+          <ErrorBlock
+            what="what is moving in this industry"
+            message={state.message}
+            onRetry={state.reload}
+          />
+        ) : shown.length ? (
           <ul className="divide-y divide-line border-b border-line">
-            {shown.map((m) => (
-              <li key={m.id} className="flex items-start gap-4 py-4">
-                <span className="w-16 shrink-0 text-xs text-ink-muted" title={ago(m.daysAgo)}>
-                  {dayOf(m.daysAgo)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  {m.companyHref?.startsWith("https://") ? (
-                    <a
-                      href={m.companyHref}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="font-sans-semibold text-ink hover:underline hover:underline-offset-4"
-                    >
-                      {m.text}
-                    </a>
-                  ) : m.companyHref ? (
-                    <Link
-                      href={m.companyHref}
-                      className="font-sans-semibold text-ink hover:underline hover:underline-offset-4"
-                    >
-                      {m.text}
-                    </Link>
-                  ) : (
-                    <p className="font-sans-semibold text-ink">{m.text}</p>
-                  )}
-                  {m.note ? <p className="mt-0.5 text-sm text-ink-muted">{m.note}</p> : null}
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                    <Provenance kind={m.source} />
-                    {m.sourceUrl ? (
+            {shown.map((m) => {
+              const companyLink = safeHref(m.companyHref);
+              const sourceLink = safeHref(m.sourceUrl);
+              return (
+                <li key={m.id} className="flex items-start gap-4 py-4">
+                  <span className="w-16 shrink-0 text-xs text-ink-muted" title={ago(m.daysAgo)}>
+                    {dayOf(m.daysAgo)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    {companyLink ? (
                       <a
-                        href={m.sourceUrl}
+                        href={companyLink}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="underline underline-offset-2"
+                        className="font-sans-semibold text-ink hover:underline hover:underline-offset-4"
                       >
-                        {sourceLabel(m.sourceName)}
+                        {m.text}
                       </a>
                     ) : (
-                      <span>{sourceLabel(m.sourceName)}</span>
+                      <p className="font-sans-semibold text-ink">{m.text}</p>
                     )}
-                  </p>
-                </div>
-                <Badge tone={KIND_TONE[m.kind] ?? "neutral"}>{m.kind}</Badge>
-              </li>
-            ))}
+                    {m.note ? <p className="mt-0.5 text-sm text-ink-muted">{m.note}</p> : null}
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                      <Provenance kind={m.source} />
+                      {sourceLink ? (
+                        <a
+                          href={sourceLink}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="underline underline-offset-2"
+                        >
+                          {sourceLabel(m.sourceName)}
+                        </a>
+                      ) : (
+                        <span>{sourceLabel(m.sourceName)}</span>
+                      )}
+                    </p>
+                  </div>
+                  <Badge tone={KIND_TONE[m.kind] ?? "neutral"}>{m.kind}</Badge>
+                </li>
+              );
+            })}
           </ul>
         ) : filter === "People you follow" ? (
           <EmptyBlock
@@ -188,10 +209,15 @@ function MovingView({ slug, industry }: { slug: string; industry: ExploreIndustr
 }
 
 export function ExploreMoving({ industry }: { industry?: string }) {
-  const slug = useIndustrySlug(industry);
   return (
     <Screen>
-      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <MovingBody slug={slug} />}
+      <IndustryRoute industry={industry} what="what is moving in this industry">
+        {(slug) => (
+          <Suspense fallback={<Skeleton className="h-64 rounded-md" />}>
+            <MovingBody slug={slug} />
+          </Suspense>
+        )}
+      </IndustryRoute>
     </Screen>
   );
 }

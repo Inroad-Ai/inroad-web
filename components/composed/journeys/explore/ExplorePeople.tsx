@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
+import { Notice } from "@/components/ui/Notice";
 import { Tabs } from "@/components/ui/Tabs";
+import { safeHref } from "@/lib/safe-href";
 import {
   PEOPLE_TABS,
   useExploreIndustry,
@@ -22,7 +24,7 @@ import {
 import { useFollows, useRememberVisit } from "./hooks";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-import { IndustryNav, Loaded, useIndustrySlug } from "./industry";
+import { IndustryNav, IndustryRoute, Loaded } from "./industry";
 import { SaveButton, Trail } from "./Trail";
 
 function FollowButton({
@@ -36,9 +38,10 @@ function FollowButton({
   kind?: "person" | "community";
   href: string;
 }) {
-  const { isFollowing, toggle } = useFollows();
+  const { isFollowing, toggle, failedFor } = useFollows();
   const on = isFollowing(id);
-  return (
+  const failed = failedFor(id, kind);
+  const button = (
     <Button
       variant={on ? "quiet" : "primary"}
       size="xs"
@@ -50,13 +53,24 @@ function FollowButton({
       {on ? "Following" : "Follow"}
     </Button>
   );
+  if (!failed) return button;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {button}
+      <Notice size="xs">
+        {failed === "save" ? `Could not follow ${name}.` : `Could not unfollow ${name}.`} Try again.
+      </Notice>
+    </div>
+  );
 }
 
 function PersonName({ person }: { person: ExplorePerson }) {
   const className = "font-sans-semibold text-ink underline underline-offset-4";
-  if (!person.href) return <p className="font-sans-semibold text-ink">{person.name}</p>;
-  return person.external ? (
-    <a href={person.href} target="_blank" rel="noreferrer noopener" className={className}>
+  const external = person.external ? safeHref(person.href) : null;
+  if (!person.href || (person.external && !external))
+    return <p className="font-sans-semibold text-ink">{person.name}</p>;
+  return external ? (
+    <a href={external} target="_blank" rel="noreferrer noopener" className={className}>
       {person.name}
     </a>
   ) : (
@@ -93,7 +107,15 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
       />
       <IndustryNav slug={slug} current="people" />
 
-      {state.status === "loading" ? null : everyone.length === 0 && communities.length === 0 ? (
+      {state.status === "loading" ? (
+        <Skeleton className="h-64 rounded-md" />
+      ) : state.status === "error" ? (
+        <ErrorBlock
+          what="the people in this industry"
+          message={state.message}
+          onRetry={state.reload}
+        />
+      ) : everyone.length === 0 && communities.length === 0 ? (
         <EmptyBlock
           title={`People in ${industry.name} are not read yet`}
           action={
@@ -196,9 +218,9 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
                     {communities.map((c) => (
                       <tr key={c.id} className="align-top">
                         <td className="py-2.5 pr-3">
-                          {c.url ? (
+                          {safeHref(c.url) ? (
                             <a
-                              href={c.url}
+                              href={safeHref(c.url) ?? undefined}
                               target="_blank"
                               rel="noreferrer noopener"
                               className="text-ink underline underline-offset-4"
@@ -236,10 +258,11 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
 }
 
 export function ExplorePeople({ industry }: { industry?: string }) {
-  const slug = useIndustrySlug(industry);
   return (
     <Screen>
-      {slug === null ? <Skeleton className="h-64 rounded-md" /> : <PeopleBody slug={slug} />}
+      <IndustryRoute industry={industry} what="the people in this industry">
+        {(slug) => <PeopleBody slug={slug} />}
+      </IndustryRoute>
     </Screen>
   );
 }
