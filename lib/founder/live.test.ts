@@ -4,6 +4,7 @@ import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
 import { companyKey, customerHref, findCustomer } from "./customers";
 import { bestCustomers } from "./home";
+import { shownRun } from "./searches";
 import { foundSoFar, inOrder, liveCustomerHref, liveRun, sameOrder, steadyOrder } from "./live";
 
 const customer = (name: string, rank: number, url: string | null = null): FounderCustomer => ({
@@ -33,11 +34,29 @@ describe("liveRun", () => {
     expect(liveRun(null)).toBeNull();
   });
 
-  it("leaves finished searches and newer searches over an earlier list alone", () => {
+  it("leaves finished searches alone", () => {
     expect(liveRun(run({ status: "completed", customers: [customer("Acme", 1)] }))).toBeNull();
     expect(liveRun(run({ status: "failed", customers: [customer("Acme", 1)] }))).toBeNull();
+  });
+
+  it("shows only what a new search found so far, not the earlier list", () => {
     const rerun = run({
-      customers: [customer("Acme", 1)],
+      customers: [
+        { ...customer("New", 1), found_in: ["run-1"] },
+        { ...customer("Both", 2), found_in: ["run-1", "run-0"] },
+        { ...customer("Old", 3), found_in: ["run-0"] },
+      ],
+      searches: [{ run_id: "run-0", customers: 2, competitors: 0, investors: 0 }],
+    } as Partial<FounderRun>);
+    expect(liveRun(rerun)?.customers?.map((c) => c.name)).toEqual(["New", "Both"]);
+    expect(foundSoFar(liveRun(rerun)?.customers?.length ?? 0)).toBe(
+      "Still searching. 2 companies found so far.",
+    );
+  });
+
+  it("keeps the progress view while a new search has found nothing new yet", () => {
+    const rerun = run({
+      customers: [{ ...customer("Old", 1), found_in: ["run-0"] }],
       searches: [{ run_id: "run-0", customers: 1, competitors: 0, investors: 0 }],
     } as Partial<FounderRun>);
     expect(liveRun(rerun)).toBeNull();
@@ -118,6 +137,31 @@ describe("customer addresses while a search runs", () => {
       "/companies/customers/2?run=run-1&company=acme.example",
     );
     expect(liveCustomerHref(run({ status: "completed" }), acme)).toBe(customerHref("run-1", 2));
+  });
+
+  it("opens a new search's company in the earlier list the page shows meanwhile", () => {
+    const rerun = run({
+      searches: [{ run_id: "run-0", customers: 1, competitors: 0, investors: 0 }],
+    } as Partial<FounderRun>);
+    expect(liveCustomerHref(rerun, acme)).toBe(
+      "/companies/customers/2?run=run-0&company=acme.example",
+    );
+    const standIn = shownRun({
+      ...rerun,
+      customers: [customer("Beta", 1), acme],
+    });
+    expect(standIn).not.toBeNull();
+    if (!standIn) return;
+    const found = findCustomer(standIn, "2", "run-0", "acme.example");
+    expect(found !== "replaced" && found.name).toBe("Acme");
+  });
+
+  it("names the company in the earlier list while a new search moves its numbers", () => {
+    const standIn = run({ run_id: "run-0", status: "completed" });
+    expect(liveCustomerHref(standIn, acme, true)).toBe(
+      "/companies/customers/2?run=run-0&company=acme.example",
+    );
+    expect(liveCustomerHref(standIn, acme, false)).toBe(customerHref("run-0", 2));
   });
 
   it("opens the same company after its number changed, or when the search ended", () => {

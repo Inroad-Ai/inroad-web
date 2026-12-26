@@ -17,7 +17,7 @@ import {
   useFounderSearch,
   type ProductRef,
 } from "@/lib/data/founder";
-import { liveRun } from "@/lib/founder/live";
+import { isSearching, liveRun } from "@/lib/founder/live";
 import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
 import { ALL_SEARCHES, chosenSearch, forSearch, shownRun } from "@/lib/founder/searches";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
@@ -40,6 +40,9 @@ export interface FinishedSearch {
   /** The first search is still running and `run` holds what it found so far. The list can
    * grow and change order until it ends. Only pages that ask with `whileRunning` get this. */
   searching: boolean;
+  /** A search is running, first or not, so numbers can change between two looks at the list.
+   * Links then name the company. */
+  moving: boolean;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
@@ -177,7 +180,7 @@ function LatestSearch({ run }: { run: FounderRun }) {
       <Spinner />
       <p role="status" className="text-ink">
         A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        ). New companies join this list when it ends; nothing here is removed.
+        ). New companies join this list as they are found; nothing here is removed.
       </p>
     </div>
   );
@@ -217,6 +220,7 @@ function Finished({
         oneSearch: which !== ALL_SEARCHES,
         showAll: () => choose(ALL_SEARCHES),
         searching,
+        moving: isSearching(latest),
       })}
     </>
   );

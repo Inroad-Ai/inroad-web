@@ -1,4 +1,4 @@
-/** A first search that is still running, shown with the customers it has found so far. The
+/** A search that is still running, shown with the customers it has found so far. The
  * API sends them in the same shape as the final list, ranked, and they can grow and change
  * order between two looks at the run. */
 
@@ -9,12 +9,18 @@ import { companyKey, customerHref } from "./customers";
 export const isSearching = (run: Pick<FounderRun, "status">): boolean =>
   run.status === "pending" || run.status === "running";
 
-/** The run to show as a growing list: a search still running that has found someone, with no
- * earlier finished search (those show their own list while a new one runs). Null otherwise. */
+/** A search still running, with only the customers it has found so far. After an earlier
+ * search the API reads the earlier lists in too, so those are left out here. Null until it
+ * has found someone. */
 export function liveRun(latest: FounderRun | null): FounderRun | null {
   if (!latest || !isSearching(latest)) return null;
-  if ((latest.searches ?? []).length > 0) return null;
-  return (latest.customers ?? []).length > 0 ? latest : null;
+  const all = latest.customers ?? [];
+  const customers =
+    (latest.searches ?? []).length > 0
+      ? all.filter((customer) => (customer.found_in ?? []).includes(latest.run_id))
+      : all;
+  if (customers.length === 0) return null;
+  return customers.length === all.length ? latest : { ...latest, customers };
 }
 
 /** "Still searching. 6 companies found so far." */
@@ -48,9 +54,15 @@ export function inOrder<T>(items: T[], keys: readonly string[], keyOf: (item: T)
 export const sameOrder = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((key, index) => key === b[index]);
 
-/** A customer's page. While the search runs the address names the company, not only its
- * number, so it still opens the same company after the list changes. */
-export const liveCustomerHref = (run: FounderRun, customer: FounderCustomer): string =>
-  isSearching(run)
-    ? customerHref(run.run_id, customer.rank, companyKey(customer))
-    : customerHref(run.run_id, customer.rank);
+/** A customer's page. While a search runs (`moving`) the address names the company, not only
+ * its number, so it still opens the same company after the list changes. A new search over an
+ * earlier list is opened in that list, which is the one the customer page shows meanwhile. */
+export function liveCustomerHref(
+  run: FounderRun,
+  customer: FounderCustomer,
+  moving: boolean = isSearching(run),
+): string {
+  if (!moving) return customerHref(run.run_id, customer.rank);
+  const list = isSearching(run) ? ((run.searches ?? [])[0]?.run_id ?? run.run_id) : run.run_id;
+  return customerHref(list, customer.rank, companyKey(customer));
+}

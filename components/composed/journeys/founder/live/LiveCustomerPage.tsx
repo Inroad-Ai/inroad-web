@@ -188,7 +188,13 @@ function Replaced() {
   );
 }
 
-export function CustomerView({ target, run, product, rank }: FinishedSearch & { rank: string }) {
+export function CustomerView({
+  target,
+  run,
+  product,
+  moving,
+  rank,
+}: FinishedSearch & { rank: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const contacts = useFounderContacts(target.goalId);
@@ -201,7 +207,8 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
   const uses = usesCompetitors(customer, run.competitors ?? []);
   const contact =
     contacts.status === "ready" ? contactFor(contacts.data, target.productId, customer) : null;
-  const open = (to: FounderCustomer) => router.push(liveCustomerHref(run, to), { scroll: false });
+  const open = (to: FounderCustomer) =>
+    router.push(liveCustomerHref(run, to, moving), { scroll: false });
 
   return (
     <div className="flex h-full flex-col">

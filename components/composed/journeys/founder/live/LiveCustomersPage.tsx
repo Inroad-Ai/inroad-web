@@ -59,6 +59,7 @@ function Customers({
   oneSearch,
   showAll,
   searching,
+  moving,
 }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
@@ -223,11 +224,11 @@ function Customers({
 
           {shown.length > 0 ? (
             <CustomersTable
-              hrefOf={(lead) => liveCustomerHref(run, lead.customer)}
+              hrefOf={(lead) => liveCustomerHref(run, lead.customer, moving)}
               leads={shown}
               fresh={fresh}
               onOpen={(lead) =>
-                router.push(liveCustomerHref(run, lead.customer), { scroll: false })
+                router.push(liveCustomerHref(run, lead.customer, moving), { scroll: false })
               }
             />
           ) : customers.length > 0 ? (
