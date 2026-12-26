@@ -11,6 +11,7 @@ import { IntegrationsSkeleton } from "../integrations/IntegrationsSkeleton";
 import { AutoSendLog } from "./AutoSendLog";
 import { CadenceOptions } from "./CadenceOptions";
 import { DailyReviewToggle } from "./DailyReviewToggle";
+import { DeleteAccount } from "./DeleteAccount";
 import { GoalsSection } from "./GoalsSection";
 import { NightlyRoutine } from "./NightlyRoutine";
 import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
@@ -21,17 +22,20 @@ import type { SettingsTabId } from "./settings-tabs";
 export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: string }) {
   if (tab === "you") {
     return (
-      <DashboardPanel id="account" title="Account">
-        <SettingRow
-          label="Email"
-          hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
-        >
-          <p className="break-all font-mono text-sm text-ink">{email}</p>
-        </SettingRow>
-        <p className="mt-3 text-sm">
-          <TextLink href="/profile">Change your name</TextLink>
-        </p>
-      </DashboardPanel>
+      <>
+        <DashboardPanel id="account" title="Account">
+          <SettingRow
+            label="Email"
+            hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
+          >
+            <p className="break-all font-mono text-sm text-ink">{email}</p>
+          </SettingRow>
+          <p className="mt-3 text-sm">
+            <TextLink href="/profile">Change your name</TextLink>
+          </p>
+        </DashboardPanel>
+        <DeleteAccount />
+      </>
     );
   }
   if (tab === "when") {
