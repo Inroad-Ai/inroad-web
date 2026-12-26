@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { FilterChip } from "@/components/composed/journeys/company/parts";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Av, Ic } from "@/components/ui/kit";
-import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { safeHref } from "@/lib/safe-href";
 import { useExploreFeed, useExploreMoves, type ExploreFeedMove } from "@/lib/data/explore";
 
 import { useFollows, useSaved } from "./hooks";
@@ -52,6 +53,7 @@ const colourOf = (name: string) =>
 
 function Row({ move, industry }: { move: ExploreFeedMove; industry: boolean }) {
   const company = companyOf(move);
+  const source = safeHref(move.sourceUrl);
   const lead = company && move.text.startsWith(company);
   const meta: ReactNode[] = [];
   if (!lead && company) meta.push(company);
@@ -97,13 +99,13 @@ function Row({ move, industry }: { move: ExploreFeedMove; industry: boolean }) {
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <Badge tone={KIND_TONE[move.kind] ?? "neutral"}>{move.kind}</Badge>
-        {move.sourceUrl ? (
+        {source ? (
           <a
-            href={move.sourceUrl}
+            href={source}
             target="_blank"
             rel="noreferrer noopener"
             aria-label={`Read: ${move.text}`}
-            className="hidden items-center gap-1 text-xs font-sans-semibold text-ink-muted hover:text-ink sm:flex"
+            className="flex min-h-6 items-center gap-1 text-xs font-sans-semibold text-ink-muted hover:text-ink"
           >
             Read
             <Ic n="arrow" size="s" />
@@ -178,7 +180,9 @@ export function HomeFeed({ goal }: { goal?: { slug: string; name: string } }) {
           <Skeleton className="h-14 rounded-md" />
         </div>
       ) : feed.status === "error" ? (
-        <Notice className="mt-6">{feed.message}</Notice>
+        <div className="mt-6">
+          <ErrorBlock what="the news" message={feed.message} onRetry={feed.reload} />
+        </div>
       ) : (
         (() => {
           const items = feed.data.items.filter(keep);
@@ -253,6 +257,16 @@ function GoalNews({
 }) {
   const moves = useExploreMoves(industry.slug);
   if (moves.status === "loading") return <Skeleton className="mt-6 h-28 rounded-md" />;
+  if (moves.status === "error")
+    return (
+      <Group dot="teal" title={`In ${industry.name}`} note="your goal">
+        <ErrorBlock
+          what={`the news about ${industry.name}`}
+          message={moves.message}
+          onRetry={moves.reload}
+        />
+      </Group>
+    );
   const items = (moves.status === "ready" ? (moves.data ?? []) : [])
     .map<ExploreFeedMove>((m) => ({
       ...m,
