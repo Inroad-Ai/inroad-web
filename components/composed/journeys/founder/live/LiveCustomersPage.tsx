@@ -32,6 +32,7 @@ import { isNew } from "@/lib/founder/searches";
 
 import { CustomersTable } from "./CustomersTable";
 import { LeadFilters } from "./LeadFilters";
+import { LeftOutByYou } from "./LeftOutByYou";
 import { MarketBrief } from "./MarketBrief";
 import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
@@ -48,7 +49,7 @@ function download(name: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
-function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSearch) {
+function Customers({ target, run, product, searchPicker, oneSearch, showAll }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
@@ -203,9 +204,33 @@ function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSe
               }
             />
           ) : customers.length > 0 ? (
-            <EmptyBlock title="No companies match">Try another word, tab or filter.</EmptyBlock>
+            <EmptyBlock
+              title="No companies match"
+              action={
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  onClick={() => {
+                    setTab(ALL);
+                    setQuery("");
+                    setFilter("any");
+                  }}
+                >
+                  Clear search and filters
+                </Button>
+              }
+            >
+              Try another word, tab or filter.
+            </EmptyBlock>
           ) : oneSearch ? (
-            <EmptyBlock title="This search found none">
+            <EmptyBlock
+              title="This search found none"
+              action={
+                <Button size="sm" variant="quiet" onClick={showAll}>
+                  Show all searches
+                </Button>
+              }
+            >
               Pick All searches under Show to see every company.
             </EmptyBlock>
           ) : (
@@ -232,6 +257,7 @@ function Customers({ target, run, product, searchPicker, oneSearch }: FinishedSe
               />
             </div>
           ) : null}
+          <LeftOutByYou target={target} companies={run.left_out ?? []} />
           {removed.length > 0 ? (
             <div className="mt-6 max-w-2xl">
               <Panel title="Left out of the list">

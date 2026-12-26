@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { actionError, setContacted, setNotRelevant } from "@/lib/data/meet-people";
-import { isInTouch, isNotRelevant } from "@/lib/data/meet-people-view";
+import { isInTouch, isNotRelevant, wayIn } from "@/lib/data/meet-people-view";
 
 /** The one thing to do with this person, and the rest behind a menu. */
 export function MeetPersonActions({
@@ -72,6 +72,10 @@ export function MeetPersonActions({
             Bring back
           </Button>
         ) : null
+      ) : !inTouch && wayIn(person).kind === "none" ? (
+        <Button href={`/contacts/${person.id}`} size="xs" variant="quiet">
+          Find a way to reach them
+        </Button>
       ) : (
         <Button
           href={inTouch ? `/messages/${person.id}` : `/messages/new?person=${person.id}`}

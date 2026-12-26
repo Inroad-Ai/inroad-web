@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import type { ReactNode } from "react";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Badge } from "@/components/ui/Badge";
@@ -54,10 +55,12 @@ export function InvestorsList({
   run,
   searchPicker = null,
   oneSearch = false,
+  showAll,
 }: {
   run: FounderRun;
   searchPicker?: ReactNode;
   oneSearch?: boolean;
+  showAll?: () => void;
 }) {
   const investors = run.investors ?? [];
   const readOn = listDate(run.finished_at ?? run.created_at);
@@ -71,11 +74,25 @@ export function InvestorsList({
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
       {investors.length === 0 && oneSearch ? (
-        <EmptyBlock title="This search found none">
+        <EmptyBlock
+          title="This search found none"
+          action={
+            <Button size="sm" variant="quiet" onClick={showAll}>
+              Show all searches
+            </Button>
+          }
+        >
           Pick All searches under Show to see what every search found.
         </EmptyBlock>
       ) : investors.length === 0 ? (
-        <EmptyBlock title="No investors found yet">
+        <EmptyBlock
+          title="No investors found yet"
+          action={
+            <Button href="/companies/competitors" size="sm" variant="quiet">
+              See your competitors
+            </Button>
+          }
+        >
           No funding news or portfolio page named an investor in your competitors. Searches made
           before this feature did not look for investors; search again to look now.
         </EmptyBlock>

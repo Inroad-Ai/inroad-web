@@ -34,6 +34,8 @@ export interface FinishedSearch {
   searchPicker: ReactNode;
   /** One search is picked, so an empty list may only mean that search found nothing. */
   oneSearch: boolean;
+  /** Back to every search together. */
+  showAll: () => void;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
@@ -201,7 +203,14 @@ function Finished({
   return (
     <>
       {latest.status === "completed" ? null : <LatestSearch run={latest} />}
-      {children({ target, run, product, searchPicker, oneSearch: which !== ALL_SEARCHES })}
+      {children({
+        target,
+        run,
+        product,
+        searchPicker,
+        oneSearch: which !== ALL_SEARCHES,
+        showAll: () => choose(ALL_SEARCHES),
+      })}
     </>
   );
 }

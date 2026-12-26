@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
@@ -50,10 +51,12 @@ export function CompetitorsList({
   run,
   searchPicker = null,
   oneSearch = false,
+  showAll,
 }: {
   run: FounderRun;
   searchPicker?: ReactNode;
   oneSearch?: boolean;
+  showAll?: () => void;
 }) {
   const competitors = run.competitors ?? [];
   const customers = run.customers ?? [];
@@ -72,11 +75,25 @@ export function CompetitorsList({
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
       {competitors.length === 0 && oneSearch ? (
-        <EmptyBlock title="This search found none">
+        <EmptyBlock
+          title="This search found none"
+          action={
+            <Button size="sm" variant="quiet" onClick={showAll}>
+              Show all searches
+            </Button>
+          }
+        >
           Pick All searches under Show to see what every search found.
         </EmptyBlock>
       ) : competitors.length === 0 ? (
-        <EmptyBlock title="No competitors found">
+        <EmptyBlock
+          title="No competitors found"
+          action={
+            <Button href="/product" size="sm" variant="quiet">
+              Edit your product
+            </Button>
+          }
+        >
           Check that your product&apos;s category uses the words a buyer would search for.
         </EmptyBlock>
       ) : (

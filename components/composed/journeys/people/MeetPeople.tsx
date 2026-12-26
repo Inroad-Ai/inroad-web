@@ -124,11 +124,16 @@ export function PeopleBrowser({ everyone, goalId }: { everyone: MeetPerson[]; go
               <Button size="sm" variant="quiet" onClick={clear}>
                 Clear filters
               </Button>
-            ) : undefined
+            ) : (
+              <Button href="/overview" size="sm" variant="quiet">
+                Go to your search
+              </Button>
+            )
           }
         >
-          These filters only narrow the people already found. To look for different people, change
-          who or where in your search.
+          {activeFilters(filters)
+            ? "These filters only narrow the people already found. To look for different people, change who or where in your search."
+            : "Your search has not added anyone yet. Check how it is going, or change who and where it looks."}
         </EmptyBlock>
       )}
     </div>

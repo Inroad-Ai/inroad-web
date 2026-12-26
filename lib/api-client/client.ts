@@ -2105,6 +2105,39 @@ export async function saveFounderProductRow(
   return unwrap(result, FOUNDER_UNREACHABLE);
 }
 
+export type NotAFit = components["schemas"]["NotAFit"];
+export type NotAFitBody = components["schemas"]["NotAFitIn"];
+
+export async function markNotAFit(
+  goalId: string,
+  productId: string,
+  body: NotAFitBody,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.PUT("/api/goals/{goal_id}/founder/products/{product_id}/not-a-fit", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    body,
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function putBackCompany(
+  goalId: string,
+  productId: string,
+  name: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE(
+    "/api/goals/{goal_id}/founder/products/{product_id}/not-a-fit",
+    {
+      params: { path: { goal_id: goalId, product_id: productId }, query: { name } },
+      headers: authHeaders(accessToken),
+    },
+  );
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
 export async function deleteFounderProductRow(
   goalId: string,
   productId: string,

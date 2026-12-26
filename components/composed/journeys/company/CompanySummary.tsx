@@ -1,3 +1,6 @@
+import { NoWayYet } from "@/components/composed/journeys/people/NoWayYet";
+import { findEmailFor } from "@/lib/data/people";
+import { reachableRow } from "@/lib/outreach/reachable";
 import type { ReactNode } from "react";
 
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
@@ -116,7 +119,15 @@ export function CompanySummary({ detail, company }: { detail: CompanyDetail; com
                 <span className="text-ink-muted">{person.title}</span>
                 {person.email ? <EmailStatusBadge status={person.email_status} /> : null}
                 <span className="ml-auto">
-                  <TextLink href={`/messages/new?person=${person.id}`}>Write</TextLink>
+                  {reachableRow(person) ? (
+                    <TextLink href={`/messages/new?person=${person.id}`}>Write</TextLink>
+                  ) : (
+                    <NoWayYet
+                      name={person.name}
+                      company={company.name}
+                      look={() => findEmailFor(person.id)}
+                    />
+                  )}
                 </span>
               </li>
             ))}

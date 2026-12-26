@@ -183,7 +183,24 @@ function RunBody() {
               ))}
             </ul>
           ) : null}
-          {progress.status === "done" ? (
+          {!companies.length && (progress.status === "done" || progress.status === "failed") ? (
+            <div className="mt-3 rounded-md border border-line p-4 text-sm">
+              <p className="text-ink">
+                This project found no companies. Try again, or describe what you want in other
+                words.
+              </p>
+              <Button
+                size="sm"
+                className="mt-3"
+                onClick={() =>
+                  void retry(project).then((next) => next && router.push(`/projects/${next}`))
+                }
+              >
+                Try again
+              </Button>
+            </div>
+          ) : null}
+          {progress.status === "done" && companies.length ? (
             <p role="status" className="mt-4 text-sm text-ink">
               Drafts approved. Send them from{" "}
               <Link href="/messages" className="underline underline-offset-4">

@@ -13,7 +13,7 @@ import {
   setNotRelevant,
   useMeetGoalPeople,
 } from "@/lib/data/meet-people";
-import { isInTouch, isNotRelevant, uniquePeople } from "@/lib/data/meet-people-view";
+import { isInTouch, isNotRelevant, uniquePeople, wayIn } from "@/lib/data/meet-people-view";
 
 import { DrawerFrame } from "./DrawerFrame";
 import { MeetPersonBody } from "./MeetPersonBody";
@@ -36,12 +36,14 @@ function Actions({ person, goalId }: { person: MeetPerson; goalId: string }) {
   };
   return (
     <>
-      <Button
-        size="sm"
-        href={inTouch ? `/messages/${person.id}` : `/messages/new?person=${person.id}`}
-      >
-        {inTouch ? "Open conversation" : "Read the message"}
-      </Button>
+      {inTouch || wayIn(person).kind !== "none" ? (
+        <Button
+          size="sm"
+          href={inTouch ? `/messages/${person.id}` : `/messages/new?person=${person.id}`}
+        >
+          {inTouch ? "Open conversation" : "Read the message"}
+        </Button>
+      ) : null}
       {!inTouch && !turnedDown ? (
         <Button
           size="sm"
@@ -90,7 +92,14 @@ export function MeetPersonDrawer({
       ) : person ? (
         <MeetPersonBody person={person} goalId={goalId} />
       ) : (
-        <EmptyBlock title="We could not find that person">
+        <EmptyBlock
+          title="We could not find that person"
+          action={
+            <Button size="sm" variant="quiet" onClick={onClose}>
+              Back to people
+            </Button>
+          }
+        >
           They may have been removed from this pipeline.
         </EmptyBlock>
       )}

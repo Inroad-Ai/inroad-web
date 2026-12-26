@@ -84,6 +84,7 @@ function ProjectsBody() {
         >
           <div className="min-w-0 flex-1 basis-72">
             <Input
+              id="new-project"
               aria-label="What should Inroad do?"
               placeholder="For example: find 10 more companies like Ledgerline and the right person at each"
               value={sentence}
@@ -134,7 +135,31 @@ function ProjectsBody() {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyBlock title={projects.length === 0 ? "No projects yet" : "No projects match"}>
+        <EmptyBlock
+          title={projects.length === 0 ? "No projects yet" : "No projects match"}
+          action={
+            projects.length === 0 ? (
+              <Button
+                size="sm"
+                variant="quiet"
+                onClick={() => document.getElementById("new-project")?.focus()}
+              >
+                Describe your first project
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="quiet"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              >
+                Clear search and filter
+              </Button>
+            )
+          }
+        >
           {projects.length === 0
             ? "Describe an outcome above, or ask in Ask InRoad. Larger requests become projects."
             : "Clear the search or pick another filter."}

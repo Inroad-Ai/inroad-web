@@ -59,7 +59,15 @@ const SURE: Record<Company["hiring"]["level"], string> = {
   unknown: "Nothing was found. Unknown does not mean they are not hiring.",
 };
 
-export function HiringTab({ company, roles }: { company: Company; roles: Role[] }) {
+export function HiringTab({
+  company,
+  roles,
+  onRefresh,
+}: {
+  company: Company;
+  roles: Role[];
+  onRefresh: () => void;
+}) {
   const events = company.signals.filter((s) => s.kind === "Hiring" || s.kind === "People");
   return (
     <div className="space-y-6">
@@ -69,7 +77,14 @@ export function HiringTab({ company, roles }: { company: Company; roles: Role[] 
       </p>
       <Block title="Roles">
         {roles.length === 0 ? (
-          <EmptyBlock title="No opening found">
+          <EmptyBlock
+            title="No opening found"
+            action={
+              <Button variant="quiet" size="sm" onClick={onRefresh}>
+                Read the company again
+              </Button>
+            }
+          >
             Unknown is not the same as not hiring. Write to someone on the team to ask, or check
             again after the next refresh.
           </EmptyBlock>
@@ -328,9 +343,15 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
             Ask {selected.warmPaths[0].viaName} for an introduction
           </Button>
         ) : null}
-        <Button href={`/messages/new?person=${selected.id}`} size="sm">
-          Write directly
-        </Button>
+        {selected.email || selected.profileUrl ? (
+          <Button href={`/messages/new?person=${selected.id}`} size="sm">
+            Write directly
+          </Button>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            No email or profile yet. Look up their email below to write to them.
+          </p>
+        )}
       </div>
       <Block title="Email" className="mt-5">
         {email ? (

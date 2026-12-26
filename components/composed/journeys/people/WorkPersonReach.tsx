@@ -29,7 +29,9 @@ export function WorkPersonReach({ person }: { person: Person }) {
       <Block title="Warm paths">
         {paths.length === 0 ? (
           <p className="text-sm text-ink-muted">
-            We found no one who connects you. You can write to them directly.
+            {person.email || person.profileUrl
+              ? "We found no one who connects you. You can write to them directly."
+              : "We found no one who connects you."}
           </p>
         ) : (
           <>

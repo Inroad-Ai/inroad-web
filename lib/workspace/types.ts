@@ -132,6 +132,8 @@ export interface Person {
   why: Sourced[];
   talksAbout: { daysAgo: number; text: string; source: ProvenanceKind }[];
   warmPaths: WarmPath[];
+  /** Their public profile, when one was found. */
+  profileUrl?: string;
   /** Only set after the user's own lookup. */
   email?: {
     address: string;
