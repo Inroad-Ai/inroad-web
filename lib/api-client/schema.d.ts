@@ -1163,6 +1163,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/outreach/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scheduled
+         * @description Every email queued to go out, across goals, soonest first.
+         */
+        get: operations["list_scheduled_api_outreach_scheduled_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outreach/scheduled/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel Scheduled */
+        delete: operations["cancel_scheduled_api_outreach_scheduled__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/job-seeker/outreach/approve-batch": {
         parameters: {
             query?: never;
@@ -1179,6 +1216,43 @@ export interface paths {
          */
         post: operations["approve_batch_api_goals__goal_id__job_seeker_outreach_approve_batch_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/outreach/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scheduled
+         * @description Every email queued to go out, across goals, soonest first.
+         */
+        get: operations["list_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/outreach/scheduled/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel Scheduled */
+        delete: operations["cancel_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled__draft_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1440,6 +1514,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Removes the account and everything held for it. Cannot be undone.
+         */
+        post: operations["delete_account_api_auth_delete_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/refresh": {
         parameters: {
             query?: never;
@@ -1678,6 +1772,26 @@ export interface paths {
         };
         /** List Connections */
         get: operations["list_connections_api_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/gmail/mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gmail Mailbox
+         * @description The account email goes out from, so it can be shown before a send.
+         */
+        get: operations["gmail_mailbox_api_connections_gmail_mailbox_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4392,6 +4506,13 @@ export interface components {
             /** Buyer Titles */
             buyer_titles?: string[];
         };
+        /** DeleteAccountRequest */
+        DeleteAccountRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password?: string | null;
+        };
         /** DiscoverQueryOut */
         DiscoverQueryOut: {
             /** Slug */
@@ -4774,6 +4895,8 @@ export interface components {
             match: components["schemas"]["RoleMatchOut"];
             /** Reason */
             reason: string;
+            /** Posted At */
+            posted_at?: string | null;
         };
         /**
          * FollowUpCadence
@@ -5304,6 +5427,14 @@ export interface components {
         IndustryList: {
             /** Industries */
             industries: components["schemas"]["IndustryCard"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
         };
         /** IndustryOut */
         IndustryOut: {
@@ -5336,6 +5467,12 @@ export interface components {
             problems_shown_first: number;
             /** Companies */
             companies: components["schemas"]["CompanyCard"][];
+            /** Companies Limit */
+            companies_limit: number;
+            /** Companies Offset */
+            companies_offset: number;
+            /** Companies Has More */
+            companies_has_more: boolean;
             /** Primer Ready */
             primer_ready: boolean;
             /** Missing */
@@ -5366,6 +5503,12 @@ export interface components {
             found_search?: number | null;
             /** Found Wikidata */
             found_wikidata?: number | null;
+            /** News Done */
+            news_done?: number | null;
+            /** News Total */
+            news_total?: number | null;
+            /** News Found */
+            news_found?: number | null;
             /** Candidates */
             candidates?: number | null;
             /** Sites Read */
@@ -5709,6 +5852,11 @@ export interface components {
         LogoutRequest: {
             /** Refresh Token */
             refresh_token: string;
+        };
+        /** MailboxOut */
+        MailboxOut: {
+            /** Email */
+            email?: string | null;
         };
         /** MatchPartOut */
         MatchPartOut: {
@@ -7983,6 +8131,10 @@ export interface components {
         SavedList: {
             /** Items */
             items: components["schemas"]["SavedItemOut"][];
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
         };
         /** ScheduleSendIn */
         ScheduleSendIn: {
@@ -7991,6 +8143,44 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /**
+         * ScheduledEmail
+         * @description An email queued to go out on its own.
+         */
+        ScheduledEmail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Company Name */
+            company_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Sequence Index */
+            sequence_index: number;
+            /** Subject */
+            subject?: string | null;
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
+            /** Automatic */
+            automatic: boolean;
+        };
+        /** ScheduledEmailList */
+        ScheduledEmailList: {
+            /** Items */
+            items: components["schemas"]["ScheduledEmail"][];
         };
         /**
          * SearchSummary
@@ -8030,6 +8220,10 @@ export interface components {
              * Format: uuid
              */
             person_id: string;
+            /** Person Name */
+            person_name?: string | null;
+            /** Email */
+            email?: string | null;
             /** Sequence Index */
             sequence_index: number;
             /** Action */
@@ -8507,6 +8701,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Email */
+            email?: string | null;
             evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /** WeeklyCompanyCount */
@@ -10895,6 +11091,68 @@ export interface operations {
             };
         };
     };
+    list_scheduled_api_outreach_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledEmailList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_api_outreach_scheduled__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     approve_batch_api_goals__goal_id__job_seeker_outreach_approve_batch_post: {
         parameters: {
             query?: never;
@@ -10918,6 +11176,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BatchApproveOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledEmailList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11379,6 +11699,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_api_auth_delete_account_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
                 };
             };
             /** @description Validation Error */
@@ -11977,6 +12332,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gmail_mailbox_api_connections_gmail_mailbox_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
                 };
             };
             /** @description Validation Error */
@@ -15280,7 +15666,10 @@ export interface operations {
     };
     list_industries_api_explore_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -15540,7 +15929,10 @@ export interface operations {
     };
     get_industry_api_explore__industry__get: {
         parameters: {
-            query?: never;
+            query?: {
+                companies_limit?: number;
+                companies_offset?: number;
+            };
             header?: {
                 authorization?: string | null;
             };
