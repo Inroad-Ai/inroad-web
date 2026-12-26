@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Provenance } from "@/components/ui/Provenance";
 import { readIndustry, startIndustry, type IndustryMap } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { safeHref } from "@/lib/safe-href";
 
 const POLL_MS = 2_500;
 
@@ -24,6 +25,21 @@ function List({ title, children }: { title: string; children: React.ReactNode })
 
 function Nothing({ children }: { children: React.ReactNode }) {
   return <p className="rounded-md border border-line p-4 text-sm text-ink-muted">{children}</p>;
+}
+
+function CompanySite({ name, domain }: { name: string; domain: string }) {
+  const href = safeHref(`https://${domain}`);
+  if (!href) return <span className="text-ink">{name}</span>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-ink underline underline-offset-4"
+    >
+      {name}
+    </a>
+  );
 }
 
 function Result({ map }: { map: IndustryMap }) {
@@ -76,14 +92,7 @@ function Result({ map }: { map: IndustryMap }) {
         <ul className="divide-y divide-line rounded-md border border-line">
           {map.companies.slice(0, 15).map((c) => (
             <li key={c.domain} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
-              <a
-                href={`https://${c.domain}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ink underline underline-offset-4"
-              >
-                {c.name}
-              </a>
+              <CompanySite name={c.name} domain={c.domain} />
               <span className="text-ink-muted">
                 {[c.country, c.open_jobs ? `${c.open_jobs} open roles` : null]
                   .filter(Boolean)

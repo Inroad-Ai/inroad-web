@@ -46,7 +46,9 @@ function CompanyItem({
     <li className="flex items-start gap-3 py-3">
       <Av i={initials(company.name)} c={(n % 6) + 1} size="xs" />
       <div className="min-w-0 flex-1">
-        {company.external ? (
+        {!company.href ? (
+          <p className="font-sans-semibold text-ink">{company.name}</p>
+        ) : company.external ? (
           <a href={company.href} target="_blank" rel="noreferrer noopener" className={nameClass}>
             {company.name}
           </a>
@@ -180,22 +182,26 @@ function ProblemView({ slug, problem }: { slug: string; problem: ExploreProblem 
                       Seen on its job board {ago(r.daysAgo)}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                      <a
-                        href={r.postingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-sans-semibold text-ink underline underline-offset-4"
-                      >
-                        Open posting
-                      </a>
-                      <a
-                        href={r.companyHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-ink-muted underline underline-offset-4"
-                      >
-                        Company site
-                      </a>
+                      {r.postingUrl ? (
+                        <a
+                          href={r.postingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-sans-semibold text-ink underline underline-offset-4"
+                        >
+                          Open posting
+                        </a>
+                      ) : null}
+                      {r.companyHref ? (
+                        <a
+                          href={r.companyHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-ink-muted underline underline-offset-4"
+                        >
+                          Company site
+                        </a>
+                      ) : null}
                       <Provenance kind="public" />
                     </div>
                   </li>

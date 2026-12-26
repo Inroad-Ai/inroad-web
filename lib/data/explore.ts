@@ -27,6 +27,7 @@ import {
   type ApiProblem,
 } from "@/lib/api-client/explore";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { safeHref } from "@/lib/safe-href";
 import type { Company, Sourced } from "@/lib/workspace/types";
 
 import { pollAsk } from "./ask-poll";
@@ -73,7 +74,8 @@ export interface ExploreIndustry {
 export interface ExploreCompanyLink {
   key: string;
   name: string;
-  href: string;
+  /** Undefined when there is no safe link: the name shows as plain text. */
+  href?: string;
   external: boolean;
   line?: string;
 }
@@ -89,8 +91,8 @@ export interface ExploreApproach {
 export interface ExploreRole {
   title: string;
   companyName: string;
-  companyHref: string;
-  postingUrl: string;
+  companyHref?: string;
+  postingUrl?: string;
   daysAgo: number;
 }
 
@@ -150,7 +152,7 @@ export interface ExplorePrimer {
   readMinutes: number;
   readDaysAgo: number;
   sections: { heading: string; paragraphs: string[] }[];
-  sources: { name: string; url: string; readDaysAgo: number }[];
+  sources: { name: string; url?: string; readDaysAgo: number }[];
 }
 
 export interface WithIndustry<T> {
@@ -168,11 +170,15 @@ function daysSince(isoDate: string | null | undefined): number {
   return Number.isNaN(then) ? 0 : Math.max(0, Math.floor((Date.now() - then) / DAY_MS));
 }
 
+/** A company's own site, or undefined when its domain does not make a safe link. */
+const siteOf = (domain: string | null | undefined) =>
+  domain ? (safeHref(`https://${domain}`) ?? undefined) : undefined;
+
 function siteLink(c: ApiCompanyCard): ExploreCompanyLink {
   return {
     key: c.domain,
     name: c.name,
-    href: `https://${c.domain}`,
+    href: siteOf(c.domain),
     external: true,
     line: c.one_line ?? c.quote,
   };
@@ -225,8 +231,8 @@ export function liveProblem(p: ApiProblem): ExploreProblem {
     softwareRoles: (p.software_roles ?? []).map((r) => ({
       title: r.title,
       companyName: r.company_name,
-      companyHref: `https://${r.domain}`,
-      postingUrl: r.url,
+      companyHref: siteOf(r.domain),
+      postingUrl: safeHref(r.url) ?? undefined,
       daysAgo: daysSince(r.seen_on),
     })),
     researched: [],
@@ -254,8 +260,8 @@ function liveMove(e: ApiMoving["items"][number]): ExploreMove {
     note: e.proof,
     source: "public",
     sourceName: e.source_name,
-    sourceUrl: e.source_url ?? undefined,
-    companyHref: `https://${e.domain}`,
+    sourceUrl: safeHref(e.source_url) ?? undefined,
+    companyHref: siteOf(e.domain),
     domain: e.domain,
   };
 }
@@ -277,8 +283,8 @@ export function livePeople(p: ApiPeople): {
       name: x.name,
       headline: x.company_name ? `${x.role}, ${x.company_name}` : x.role,
       tab: PERSON_TAB_OF[x.kind] ?? "Founders",
-      why: [{ text: x.why, source: "public", sourceUrl: x.source_url ?? undefined }],
-      href: x.source_url ?? undefined,
+      why: [{ text: x.why, source: "public", sourceUrl: safeHref(x.source_url) ?? undefined }],
+      href: safeHref(x.source_url) ?? undefined,
       external: true,
       canWrite: false,
       domains: x.domain ? [x.domain] : (x.backs ?? []),
@@ -286,7 +292,7 @@ export function livePeople(p: ApiPeople): {
     communities: p.communities.map((c) => ({
       id: c.url,
       name: c.name,
-      url: c.url,
+      url: safeHref(c.url) ?? undefined,
       why: { text: c.why_join, source: "public" },
     })),
   };
@@ -309,7 +315,11 @@ export function livePrimer(p: ApiPrimer): ExplorePrimer | null {
     })),
     sources: [...p.sources]
       .sort((a, b) => a.n - b.n)
-      .map((s) => ({ name: s.title, url: s.url ?? "", readDaysAgo: daysSince(s.on) })),
+      .map((s) => ({
+        name: s.title,
+        url: safeHref(s.url) ?? undefined,
+        readDaysAgo: daysSince(s.on),
+      })),
   };
 }
 

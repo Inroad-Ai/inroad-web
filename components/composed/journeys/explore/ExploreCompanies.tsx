@@ -6,6 +6,7 @@ import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Av } from "@/components/ui/kit";
+import { safeHref } from "@/lib/safe-href";
 
 import { useSaved } from "./hooks";
 
@@ -58,18 +59,19 @@ export function ExploreCompanies() {
         <ul className="divide-y divide-line rounded-md border border-line">
           {companies.map((c, n) => {
             const domain = domainOf(c.id);
+            const site = domain ? safeHref(`https://${domain}`) : null;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 p-4">
                 <Av i={initials(c.label)} c={(n % 6) + 1} />
                 <div className="min-w-0 flex-1">
                   <p className="font-sans-semibold text-ink">{c.label}</p>
                   <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-ink-muted">
-                    {domain ? (
+                    {site ? (
                       <a
-                        href={`https://${domain}`}
+                        href={site}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline underline-offset-4 hover:text-ink"
+                        className="break-all underline underline-offset-4 hover:text-ink"
                       >
                         {domain}
                       </a>
