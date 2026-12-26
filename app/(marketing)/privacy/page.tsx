@@ -213,11 +213,11 @@ const SECTIONS: readonly LegalSection[] = [
     title: "How long we keep it",
     body: (
       <p>
-        We keep your information while your account exists. When you ask us to delete your account,
-        we delete your account, profile, pipelines, saved companies and people, notes, drafts, send
-        records and connected account credentials within 30 days. Public company research is not
-        personal to you and may be kept. Verification links last 24 hours, password reset links one
-        hour, and sign-in sessions up to 7 days.
+        We keep your information while your account exists. You can delete your account in Settings,
+        or ask us to. We then delete your account, profile, pipelines, saved companies and people,
+        notes, drafts, send records and connected account credentials within 30 days. Public company
+        research is not personal to you and may be kept. Verification links last 24 hours, password
+        reset links one hour, and sign-in sessions up to 7 days.
       </p>
     ),
   },

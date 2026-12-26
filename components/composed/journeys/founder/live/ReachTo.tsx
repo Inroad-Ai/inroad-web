@@ -73,8 +73,9 @@ export function ReachTo({
 
       {gmail === "missing" ? (
         <Notice tone="neutral" boxed>
-          Connect Gmail to send from Inroad. It sends from your own address, and only when you press
-          Send. <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink>
+          Connect Gmail to send from Inroad. It sends from your own address, when you press Send or
+          under automatic sending if you turn that on.{" "}
+          <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink>
         </Notice>
       ) : gmail === "connected" && contact.email ? (
         <p className="text-xs text-ink-muted">Sends from your connected Gmail.</p>

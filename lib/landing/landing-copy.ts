@@ -2,7 +2,8 @@ import type { JourneyId } from "@/lib/api-client/pending-paths";
 
 export type LandingPipeline = Exclude<JourneyId, "general">;
 
-export const HERO_NOTE = "Free to start. No card. Nothing is sent until you say yes.";
+export const HERO_NOTE =
+  "Free to start. No card. Nothing is sent unless you approve it or turn on automatic sending.";
 
 interface PipelineCopy {
   hero: { title: string; lede: string; placeholder: string; cta: string };
