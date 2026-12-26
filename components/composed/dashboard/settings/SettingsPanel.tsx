@@ -63,7 +63,7 @@ export function SettingsPanel() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
       <div
         role="tablist"
         aria-label="Settings"

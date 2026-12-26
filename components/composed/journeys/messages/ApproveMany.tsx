@@ -9,12 +9,14 @@ import { Modal } from "@/components/ui/Modal";
 import { approveBatch, type WaitingDraft } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { useLiveReview } from "@/lib/data/review";
+import { useFromAccount } from "@/lib/data/sending";
 import { invalidate } from "@/lib/data/use-live";
 import { draftKey, groupBySequence, summarize, type BatchSummary } from "@/lib/outreach/batch";
 
 /** Ticked drafts are approved together, which schedules them spread out. */
 export function ApproveMany({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { items } = useLiveReview();
+  const from = useFromAccount();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -44,6 +46,7 @@ export function ApproveMany({ open, onClose }: { open: boolean; onClose: () => v
       setChosen(new Set());
       invalidate("review");
       invalidate("threads");
+      invalidate("scheduled-sends");
     } catch {
       setFailed(true);
     } finally {
@@ -56,7 +59,12 @@ export function ApproveMany({ open, onClose }: { open: boolean; onClose: () => v
       {done ? (
         <div role="status" className="mb-4 rounded-md border border-line p-4 text-sm">
           <p className="text-ink">
-            {done.scheduled} scheduled, spread out so they do not leave all at once.
+            {done.scheduled} scheduled, spread out so they do not leave all at once. You can cancel
+            them under{" "}
+            <Link href="/settings#sending" className="underline" onClick={onClose}>
+              Waiting to go out
+            </Link>
+            .
           </p>
           {done.skipped.length ? (
             <ul className="mt-2 list-disc pl-5 text-ink-muted">
@@ -77,7 +85,9 @@ export function ApproveMany({ open, onClose }: { open: boolean; onClose: () => v
       {items.length ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-ink-muted">
-            {chosen.size ? `${chosen.size} ticked` : "Tick the ones you have read and agree with."}
+            {chosen.size
+              ? `${chosen.size} ticked. They go ${from}.`
+              : "Tick the ones you have read and agree with."}
           </p>
           <Button size="sm" disabled={!chosen.size || busy} onClick={() => void approve()}>
             {busy ? "Scheduling" : "Approve ticked"}
@@ -101,12 +111,15 @@ export function ApproveMany({ open, onClose }: { open: boolean; onClose: () => v
                   <span className="text-ink-muted"> at {d.company_name || d.company_domain}</span>
                 ) : null}
               </p>
+              <p className="break-all text-xs text-ink-muted">
+                {d.email ? `To ${d.email}` : "No email address yet"}
+              </p>
               <p className="flex items-center gap-2 text-xs text-ink-muted">
                 <EvidenceChip evidence={d.evidence} />
                 {d.sequence_index === 0 ? "First message" : `Follow-up ${d.sequence_index}`}
               </p>
               {d.subject ? <p className="mt-1 font-sans-semibold text-ink">{d.subject}</p> : null}
-              <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-ink-muted">{d.body}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-ink-muted">{d.body}</p>
               <Link
                 href={`/messages/new?person=${d.person_id}`}
                 className="mt-1 inline-block underline underline-offset-4"

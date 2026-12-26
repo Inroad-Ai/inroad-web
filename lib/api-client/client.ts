@@ -35,7 +35,7 @@ import type { IntakeTurn } from "@/lib/onboarding/types";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
-import { withSelectedGoal } from "./selected-goal";
+import { GOAL_HEADER, withSelectedGoal } from "./selected-goal";
 
 export type TokenPair = components["schemas"]["TokenPair"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
@@ -919,17 +919,51 @@ export async function sendOutreachEmail(
   accessToken: string,
   signal?: AbortSignal,
   allowRisky = false,
+  /** The goal the send was made in, when the person may have switched since. */
+  goalId?: string | null,
 ): Promise<GmailSend> {
   const result = await client.POST("/api/people/{person_id}/outreach/send/{sequence_index}", {
     params: {
       path: { person_id: personId, sequence_index: sequenceIndex },
       query: allowRisky ? { allow_risky: true } : undefined,
     },
-    headers: authHeaders(accessToken),
+    headers: { ...authHeaders(accessToken), ...(goalId ? { [GOAL_HEADER]: goalId } : {}) },
     signal,
   });
 
   return unwrap(result, OUTREACH_UNREACHABLE) as GmailSend;
+}
+
+export type Mailbox = components["schemas"]["MailboxOut"];
+export type ScheduledSend = components["schemas"]["ScheduledEmail"];
+
+/** The Gmail account email goes out from. */
+export async function fetchMailbox(accessToken: string, signal?: AbortSignal): Promise<Mailbox> {
+  const result = await client.GET("/api/connections/gmail/mailbox", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+/** Every email waiting to go out, across goals, soonest first. */
+export async function fetchScheduledSends(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ScheduledSend[]> {
+  const result = await client.GET("/api/outreach/scheduled", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE).items;
+}
+
+export async function cancelScheduledSend(draftId: string, accessToken: string): Promise<void> {
+  const result = await client.DELETE("/api/outreach/scheduled/{draft_id}", {
+    params: { path: { draft_id: draftId } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.response.status !== 204) unwrap(result, OUTREACH_UNREACHABLE);
 }
 
 /** Sends the saved email draft at `sendAt`; an edit or redraft takes it back. */

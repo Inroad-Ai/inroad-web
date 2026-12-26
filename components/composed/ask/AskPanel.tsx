@@ -36,6 +36,9 @@ import {
   type AskEvent,
   type LiveAnswer,
 } from "@/lib/ask/live";
+import { useHeldSends } from "@/lib/data/held-sends";
+import { useFromAccount } from "@/lib/data/sending";
+import { dropSend, holdSend } from "@/lib/outreach/held-sends";
 import { ASK_STARTERS } from "@/lib/ask/starters";
 import type { AskAnswer, AskConfirm, AskMessage, AskThread, AskToolStep } from "@/lib/ask/types";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
@@ -175,6 +178,21 @@ function ConfirmCard({
   onDecide?: (confirm: AskConfirm, decision: "approve" | "reject") => void;
   busy?: boolean;
 }) {
+  const from = useFromAccount();
+  const key = `ask:${confirm.approvalId}`;
+  const held = useHeldSends().find((s) => s.key === key);
+  const sends = confirm.action === "send_message";
+
+  function approve() {
+    if (!sends) return onDecide?.(confirm, "approve");
+    holdSend({
+      key,
+      waiting: "Approving the send",
+      done: "Approved. Ask is sending it.",
+      run: async () => onDecide?.(confirm, "approve"),
+    });
+  }
+
   return (
     <div className="rounded-md border border-accent-line bg-surface p-4">
       <p className="text-sm font-sans-semibold text-ink">{confirm.title}</p>
@@ -189,10 +207,22 @@ function ConfirmCard({
               ? "This expired before it was answered. Ask again to redo it."
               : "Left as it was."}
         </p>
+      ) : held?.status === "holding" ? (
+        <p className="mt-3 text-sm text-ink">
+          Waiting a few seconds before it goes.{" "}
+          <button
+            type="button"
+            className="font-sans-semibold underline underline-offset-4"
+            onClick={() => dropSend(key)}
+          >
+            Undo
+          </button>
+        </p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button size="sm" disabled={busy} onClick={() => onDecide?.(confirm, "approve")}>
-            {confirm.action === "send_message" ? "Send it" : "Approve"}
+          {sends ? <p className="w-full text-sm text-ink">It goes {from}.</p> : null}
+          <Button size="sm" disabled={busy} onClick={approve}>
+            {sends ? "Send it" : "Approve"}
           </Button>
           <Button
             size="sm"
@@ -381,6 +411,8 @@ export function AskPanel({
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
+  // A held approval starts its own turn when it goes, so no other may start before it.
+  const holding = useHeldSends().some((s) => s.key.startsWith("ask:") && s.status === "holding");
   const [railOpen, setRailOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -392,7 +424,7 @@ export function AskPanel({
   const ask = useCallback(
     (question: string, attached: string[] = []) => {
       const text = question.trim();
-      if (!text || thinking) return;
+      if (!text || thinking || holding) return;
       const id = activeId ?? uid();
       const user: AskMessage = {
         id: uid(),
@@ -417,7 +449,7 @@ export function AskPanel({
     },
     // streamReply is stable for the panel's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeId, active, setThreads, thinking],
+    [activeId, active, setThreads, thinking, holding],
   );
 
   /** Streams one live turn into a new assistant message, event by event. */
@@ -661,7 +693,7 @@ export function AskPanel({
                           answer={m.answer}
                           onClose={onClose}
                           onDecide={(confirm, decision) => decide(thread.id, confirm, decision)}
-                          busy={thinking}
+                          busy={thinking || holding}
                         />
                         <Chips items={m.answer.followUps} onPick={(q) => ask(q)} />
                       </div>
@@ -747,7 +779,7 @@ export function AskPanel({
                 <Button
                   type="submit"
                   size="xs"
-                  disabled={!draft.trim() || thinking}
+                  disabled={!draft.trim() || thinking || holding}
                   icon={<Ic n="send" size="s" />}
                 >
                   Ask

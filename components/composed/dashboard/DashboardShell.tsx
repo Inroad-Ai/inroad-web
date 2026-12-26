@@ -1,5 +1,6 @@
 "use client";
 
+import { HeldSendsBar } from "@/components/composed/outreach/HeldSendsBar";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -184,6 +185,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
+        <HeldSendsBar />
         <CommandPalette open={palette.open} onClose={palette.closePalette} />
       </AskProvider>
     </ResearchRunsProvider>

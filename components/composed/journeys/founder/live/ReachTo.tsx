@@ -1,5 +1,6 @@
 "use client";
 
+import { useFromAccount } from "@/lib/data/sending";
 import { useState } from "react";
 
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
@@ -25,6 +26,7 @@ export function ReachTo({
   goalId: string;
   gmail: GmailState;
 }) {
+  const from = useFromAccount();
   const [editing, setEditing] = useState(false);
   const company = contact.customer.name;
   const who = contact.named_buyer
@@ -78,7 +80,7 @@ export function ReachTo({
           <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink>
         </Notice>
       ) : gmail === "connected" && contact.email ? (
-        <p className="text-xs text-ink-muted">Sends from your connected Gmail.</p>
+        <p className="break-all text-xs text-ink-muted">Sends {from}.</p>
       ) : null}
     </section>
   );
