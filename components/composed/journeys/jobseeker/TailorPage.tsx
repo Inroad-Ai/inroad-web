@@ -124,12 +124,17 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
                         </Badge>
                       </td>
                       <td className="py-2 text-ink-muted">
-                        {r.you === "Missing" && gap === "used"
-                          ? "You told us you have used it."
-                          : r.evidence}{" "}
-                        <Provenance
-                          kind={r.you === "Missing" && gap === "used" ? "told" : r.source}
-                        />
+                        {r.you !== "Missing" ? (
+                          <>
+                            {r.evidence} <Provenance kind={r.source} />
+                          </>
+                        ) : gap === "used" ? (
+                          <>
+                            You told us you have used it. <Provenance kind="told" />
+                          </>
+                        ) : (
+                          "Not on your resume"
+                        )}
                       </td>
                     </tr>
                   );

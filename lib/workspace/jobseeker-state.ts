@@ -75,7 +75,7 @@ export function rolesFor(company: Company, extra: NewRole[]): Role[] {
 }
 
 /** Roles over 90 days old are not recommended. */
-export const isStale = (role: Role) => role.postedDaysAgo > 90;
+export const isStale = (role: Role) => (role.postedDaysAgo ?? 0) > 90;
 
 /** The only hiring wording allowed. A verified opening names the role. */
 export function hiringLabel(company: Company, roles: Role[] = company.roles): string {

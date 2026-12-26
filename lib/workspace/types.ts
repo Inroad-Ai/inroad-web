@@ -33,7 +33,8 @@ export interface Role {
   id: string;
   title: string;
   where: string;
-  postedDaysAgo: number;
+  /** Absent when the source gives no posting date. */
+  postedDaysAgo?: number;
   evidence: string;
   /** 0 to 100, or null when it cannot be scored. */
   fit: number | null;

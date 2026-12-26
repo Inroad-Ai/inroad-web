@@ -378,6 +378,8 @@ export interface FittingRole {
   /** What a rating names this role by. */
   key: string;
   match: RoleMatch;
+  /** When the board says it was posted; null when it does not say. */
+  posted_at?: string | null;
 }
 
 /** 0 to 100 with every part that made it; see inroad-api match_score.py. */

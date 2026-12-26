@@ -4365,6 +4365,8 @@ export interface components {
             match: components["schemas"]["RoleMatchOut"];
             /** Reason */
             reason: string;
+            /** Posted At */
+            posted_at?: string | null;
         };
         /**
          * FollowUpCadence
