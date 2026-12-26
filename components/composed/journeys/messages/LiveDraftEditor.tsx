@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSettings } from "@/hooks/useSettings";
+import { useNeverContact } from "@/lib/data/do-not-contact";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { describeEmailStatus } from "@/lib/email-trust";
 import { usePeople } from "@/lib/data/people";
@@ -21,7 +22,14 @@ import type { Person } from "@/lib/workspace/types";
 
 /** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
  * wrote, the details the waiting draft carries. */
-export type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
+export type Recipient = {
+  id: string;
+  name: string;
+  headline: string;
+  email?: Person["email"];
+  /** Their company's site, so a never-contact domain covers them without an address. */
+  website?: string | null;
+};
 
 /** What a journey's own actions need to work on the message being edited. */
 export interface EditorContext {
@@ -107,6 +115,7 @@ export function LiveDraftEditor({
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const never = useNeverContact();
   const { settings, loading: settingsLoading } = useSettings();
   const automatic = settings?.sending_mode === "automatic";
 
@@ -125,7 +134,7 @@ export function LiveDraftEditor({
   }, [autoWrite, settingsLoading, automatic, phase, draft, generate]);
 
   const waitingForLists = !recipient && (people.status === "loading" || !review.loaded);
-  if (waitingForLists || phase === "loading") {
+  if (waitingForLists || never.loading || phase === "loading") {
     return <p className="text-sm text-ink-muted">Loading.</p>;
   }
   if (!person) {
@@ -146,6 +155,8 @@ export function LiveDraftEditor({
   const sent = Boolean(draft?.sentAt);
   const busy = phase === "writing" || phase === "saving" || phase === "sending";
   const address = person.email?.address;
+  // Nothing that could reach them is offered: no send, Gmail draft, copy or mail app.
+  const blocked = !sent && never.blocked(address, person.website);
 
   return (
     <div
@@ -197,6 +208,15 @@ export function LiveDraftEditor({
             .
           </Notice>
         ) : null}
+        {blocked ? (
+          <Notice tone="neutral" boxed>
+            {person.name} is on your never-contact list, so there is nothing to send or copy.{" "}
+            <Link href="/rules" className="underline underline-offset-4">
+              Change the list
+            </Link>
+            .
+          </Notice>
+        ) : null}
         {!draft ? (
           <div>
             <Button size="sm" onClick={generate} disabled={busy || settingsLoading}>
@@ -233,7 +253,7 @@ export function LiveDraftEditor({
                   }}
                 />
               </Field>
-              {!actions && !sent ? (
+              {!actions && !sent && !blocked ? (
                 <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
                   {confirming ? (
                     <>
@@ -313,7 +333,7 @@ export function LiveDraftEditor({
                   </Button>
                 </div>
               ) : null}
-              {!actions && confirming ? (
+              {!actions && confirming && !blocked ? (
                 <p className="text-sm text-ink-muted">
                   This sends from your own Gmail to {address}. It cannot be unsent.
                 </p>
@@ -324,7 +344,7 @@ export function LiveDraftEditor({
                 </p>
               ) : null}
             </div>
-            {actions
+            {actions && !blocked
               ? actions({
                   subject,
                   body,

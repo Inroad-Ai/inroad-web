@@ -3,6 +3,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Panel } from "@/components/ui/Panel";
 import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
+import { useNeverContact } from "@/lib/data/do-not-contact";
 import {
   NO_FIT_DETAILS,
   cleanQuote,
@@ -16,6 +17,7 @@ import { FindEmail } from "./FindEmail";
 import { FitMark } from "./FitMark";
 
 export function MeetPersonBody({ person, goalId }: { person: MeetPerson; goalId: string }) {
+  const never = useNeverContact();
   const rows = fitRows(person);
   const way = wayIn(person);
   const sources = person.sources ?? [];
@@ -73,7 +75,11 @@ export function MeetPersonBody({ person, goalId }: { person: MeetPerson; goalId:
         <div className="grid gap-2 text-sm">
           {way.kind === "email" ? (
             <p className="flex flex-wrap items-center gap-2 text-ink">
-              <TextLink href={`mailto:${way.value}`}>{way.value}</TextLink>
+              {never.blocked(way.value) ? (
+                <span>{way.value} (never contact)</span>
+              ) : (
+                <TextLink href={`mailto:${way.value}`}>{way.value}</TextLink>
+              )}
               <EmailStatusBadge status={way.status} provider={way.provider} />
             </p>
           ) : null}
