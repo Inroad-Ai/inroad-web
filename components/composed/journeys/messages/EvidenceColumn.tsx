@@ -14,7 +14,7 @@ export function EvidenceColumn({ personId, name }: { personId: string; name?: st
   return (
     <section className="grid content-start gap-3">
       <h2 className="text-base font-sans-semibold text-ink">
-        {first ? `What ${first} said` : "What we found"}
+        {first ? `What we know about ${first}` : "What we found"}
       </h2>
       {state.status === "loading" ? (
         <>

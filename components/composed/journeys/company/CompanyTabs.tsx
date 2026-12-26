@@ -97,7 +97,9 @@ export function HiringTab({ company, roles }: { company: Company; roles: Role[] 
                       ) : null}
                     </td>
                     <td className="py-2 pr-3 text-ink-muted">{r.where}</td>
-                    <td className="py-2 pr-3 text-ink-muted">{ago(r.postedDaysAgo)}</td>
+                    <td className="py-2 pr-3 text-ink-muted">
+                      {r.postedDaysAgo === undefined ? "Not given" : ago(r.postedDaysAgo)}
+                    </td>
                     <td className="py-2 pr-3 text-ink-muted">
                       <Provenance kind={r.evidenceKind === "post" ? "public" : "verified"} />
                       <span className="mt-1 block text-xs">{r.evidence}</span>
