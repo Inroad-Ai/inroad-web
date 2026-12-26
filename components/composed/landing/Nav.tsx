@@ -3,72 +3,95 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
-import { Tabs } from "@/components/ui/Tabs";
-import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
-import type { LandingPipeline } from "@/lib/landing/landing-copy";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { NAV_LINKS } from "@/lib/landing/landing-copy";
 
-const TABS = JOURNEY_ORDER.map((id) => ({ id, label: JOURNEYS[id].name }));
+/** Floating pill bar: logo, section links, then sign in and start. */
+export function Nav({ signedIn }: { signedIn: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEscapeKey(open, () => setOpen(false));
 
-/** Sticky top bar: logo, the four pipelines, then sign in and start. */
-export function Nav({
-  pipeline,
-  onPipelineChange,
-}: {
-  pipeline: LandingPipeline;
-  onPipelineChange: (next: LandingPipeline) => void;
-}) {
-  const [signedIn, setSignedIn] = useState(false);
-
-  // A native token is what middleware.ts admits to the app, so ask the same question here.
   useEffect(() => {
-    let cancelled = false;
-    ensureValidAccessToken()
-      .then((token) => {
-        if (!cancelled) setSignedIn(token !== null);
-      })
-      .catch(() => {
-        // The bar falls back to "Start free"; the route guards own session state.
-      });
-    return () => {
-      cancelled = true;
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 sm:px-8">
-        <Link href="/" aria-label="InRoad home" className="rounded-sm">
-          <Logo />
-        </Link>
-        <nav
-          aria-label="Pipelines"
-          className="order-last w-full overflow-x-auto md:order-none md:mx-auto md:w-auto"
-        >
-          <Tabs
-            items={TABS}
-            activeId={pipeline}
-            onChange={(id) => onPipelineChange(id as LandingPipeline)}
-          />
-        </nav>
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
-          {signedIn ? (
-            <Button href="/overview" size="sm">
-              Open InRoad
-            </Button>
-          ) : (
-            <>
-              <Button href="/login" variant="ghost" size="sm">
-                Sign in
-              </Button>
-              <Button href="/signup" size="sm">
-                Start free
-              </Button>
-            </>
-          )}
+    <header className="lp-nav" data-scrolled={scrolled || open}>
+      <div className="lp-nav-bar lp-light text-night">
+        <div className="flex items-center gap-2 py-2 pl-3 pr-2">
+          <Link href="/" aria-label="InRoad home" className="rounded-sm">
+            <Logo />
+          </Link>
+          <nav aria-label="Page sections" className="mx-auto hidden gap-1 lg:flex">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="rounded-full px-3 py-2 text-sm text-ink-muted hover:bg-ink/5 hover:text-night"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-1 lg:ml-0">
+            {signedIn ? (
+              <Link href="/overview" className="lp-btn lp-btn-blue">
+                Open InRoad
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden rounded-full px-3 py-2 text-sm font-sans-medium text-ink-muted hover:text-night sm:block"
+                >
+                  Sign in
+                </Link>
+                <Link href="/signup" className="lp-btn lp-btn-blue">
+                  Start free
+                </Link>
+              </>
+            )}
+            <button
+              type="button"
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5 lg:hidden"
+              aria-expanded={open}
+              aria-controls="lp-menu"
+              aria-label={open ? "Close menu" : "Open menu"}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <Ic n={open ? "x" : "more"} />
+            </button>
+          </div>
         </div>
+        {open ? (
+          <nav
+            id="lp-menu"
+            aria-label="Page sections"
+            className="grid border-t border-line p-2 lg:hidden"
+          >
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="rounded-md px-3 py-3 text-sm font-sans-medium hover:bg-ink/5"
+              >
+                {link.label}
+              </a>
+            ))}
+            {signedIn ? null : (
+              <Link href="/login" className="rounded-md px-3 py-3 text-sm font-sans-medium">
+                Sign in
+              </Link>
+            )}
+          </nav>
+        ) : null}
       </div>
     </header>
   );

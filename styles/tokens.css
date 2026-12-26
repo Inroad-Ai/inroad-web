@@ -54,6 +54,14 @@
   --color-signal-teal-hover: var(--color-accent-hover);
   --color-signal-teal-subtle: var(--color-accent-subtle);
 
+  /* Landing page: the blue sky behind the hero and footer, the pale page
+     below it, and the navy used for large headlines. */
+  --color-sky-deep: 29 78 201;
+  --color-sky: 52 108 238;
+  --color-sky-light: 132 172 250;
+  --color-mist: 244 247 252;
+  --color-night: 15 30 58;
+
   /* risk */
   --color-muted-rose: 179 38 30;
   --color-muted-rose-subtle: 253 236 234;

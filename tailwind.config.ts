@@ -57,6 +57,11 @@ const config: Config = {
         "monogram-5": withOpacity("--color-monogram-5"),
         "monogram-6": withOpacity("--color-monogram-6"),
         scrim: withOpacity("--color-scrim"),
+        "sky-deep": withOpacity("--color-sky-deep"),
+        sky: withOpacity("--color-sky"),
+        "sky-light": withOpacity("--color-sky-light"),
+        mist: withOpacity("--color-mist"),
+        night: withOpacity("--color-night"),
         line: withOpacity("--color-line"),
         // Semantic aliases — same values as above, named by role.
         error: withOpacity("--color-error"),
