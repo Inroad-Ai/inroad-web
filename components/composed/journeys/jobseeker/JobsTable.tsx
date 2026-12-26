@@ -22,7 +22,7 @@ const COLUMNS = [
 
 function openRoles(row: Company): string {
   if (row.open_roles != null) return `${row.open_roles} open`;
-  return row.is_hiring ? "Hiring" : "Unknown";
+  return row.is_hiring ? "Hiring" : "None listed";
 }
 
 /** Rows in the order the server sent them. */
@@ -65,7 +65,11 @@ export function JobsTable({
             "Not read yet"}
         </p>
       ),
-      fit: <span className="tabular-nums text-ink">{row.fit_score ?? "Unknown"}</span>,
+      fit: (
+        <span className="whitespace-nowrap tabular-nums text-ink">
+          {row.fit_score == null ? "Not scored" : `${row.fit_score} of 100`}
+        </span>
+      ),
       open: <span className="text-ink-muted">{openRoles(row)}</span>,
       stage: <Badge tone={STAGE_TONES[row.stage]}>{STAGE_WORDS[row.stage]}</Badge>,
       updated: <span className="text-ink-muted">{listDate(row.updated_at) ?? ""}</span>,

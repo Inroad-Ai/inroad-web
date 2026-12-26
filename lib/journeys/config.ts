@@ -7,6 +7,8 @@ export interface NavItem {
   icon: string;
   match: (path: string, query?: URLSearchParams) => boolean;
   action?: "ask";
+  /** Shows a live count beside the label. */
+  count?: "saved" | "follows";
 }
 
 export interface NavGroup {
@@ -54,6 +56,9 @@ const isMarket = under("/companies/competitors", "/companies/investors");
 const isInTouch = (path: string, query?: URLSearchParams) =>
   path.startsWith("/contacts") && query?.get("status") === "in_touch";
 
+const isIndustryPeople = (path: string) => /^\/explore(\/[^/]+)?\/people/.test(path);
+const isPrimer = (path: string) => /^\/explore(\/[^/]+)?\/primer/.test(path);
+
 const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
   founder: [
     item("Companies", "/companies", "building", (p) => p.startsWith("/companies") && !isMarket(p)),
@@ -77,8 +82,15 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("Conversations", "/contacts?status=in_touch", "kanban", isInTouch),
   ],
   explore: [
-    item("Discover", "/explore", "compass", under("/explore", "/research", "/saved")),
-    item("Companies", "/companies", "building"),
+    item(
+      "Discover",
+      "/explore",
+      "compass",
+      (p) => under("/explore", "/research")(p) && !isIndustryPeople(p) && !isPrimer(p),
+    ),
+    { ...item("Saved", "/saved", "star"), count: "saved" },
+    { ...item("People", "/explore/people", "users", isIndustryPeople), count: "follows" },
+    item("Learn", "/explore/primer", "book", isPrimer),
     item("Messages", "/messages", "mail"),
   ],
   general: [item("Discover", "/goal", "compass"), item("Messages", "/messages", "mail")],
@@ -96,7 +108,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
 
   const top: NavItem[] = [item("Home", "/overview", "home")];
   if (FEATURES.askInroad) {
-    top.push({ label: "Ask InRoad", href: "", icon: "spark", match: () => false, action: "ask" });
+    top.push({ label: "Ask Inroad", href: "", icon: "spark", match: () => false, action: "ask" });
   }
   if (jobSeeker) top.push(item("Notifications", "/notifications", "bell"));
 
@@ -108,7 +120,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
 
   const decide: NavItem[] = [];
   if (journey !== "general") decide.push(item("How we choose", "/rules", "filter"));
-  decide.push(item("What InRoad knows", "/profile", "db"));
+  decide.push(item("What Inroad knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
 
   return [

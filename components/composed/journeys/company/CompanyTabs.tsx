@@ -56,7 +56,7 @@ const SURE: Record<Company["hiring"]["level"], string> = {
   post: "Medium. A company or founder post, not a careers page.",
   signal: "Low. Funding, expansion or a launch is a possible signal, never shown as hiring.",
   growth: "Low. Headcount or traffic changed. This is context only.",
-  unknown: "Nothing was found. Unknown does not mean they are not hiring.",
+  unknown: "Nothing was found. That does not mean they are not hiring.",
 };
 
 export function HiringTab({
@@ -85,7 +85,7 @@ export function HiringTab({
               </Button>
             }
           >
-            Unknown is not the same as not hiring. Write to someone on the team to ask, or check
+            That does not mean they are not hiring. Write to someone on the team to ask, or check
             again after the next refresh.
           </EmptyBlock>
         ) : (
@@ -129,10 +129,8 @@ export function HiringTab({
           </div>
         )}
       </Block>
-      <Block title="Momentum">
-        {events.length === 0 ? (
-          <p className="text-sm text-ink-muted">No dated hiring events. Unknown.</p>
-        ) : (
+      {events.length > 0 ? (
+        <Block title="Momentum">
           <ul className="space-y-2 text-sm text-ink">
             {events.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-2">
@@ -142,8 +140,8 @@ export function HiringTab({
               </li>
             ))}
           </ul>
-        )}
-      </Block>
+        </Block>
+      ) : null}
       <Block title="How sure is this?">
         <p className="text-sm text-ink">{SURE[company.hiring.level]}</p>
       </Block>
@@ -157,10 +155,11 @@ export function ProductTab({ company }: { company: Company }) {
     <div className="space-y-6">
       <Block title="Product and pricing">
         <p className="max-w-prose text-sm text-ink">{p.description}</p>
-        <p className="mt-2 text-sm text-ink-muted">
-          Pricing: {p.pricing ?? "Unknown"}{" "}
-          {p.pricing ? <Provenance kind="public" /> : <Provenance kind="unknown" />}
-        </p>
+        {p.pricing ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            Pricing: {p.pricing} <Provenance kind="public" />
+          </p>
+        ) : null}
       </Block>
       <Block title="Customers they name">
         <ul className="flex flex-wrap gap-2 text-sm">
@@ -171,15 +170,13 @@ export function ProductTab({ company }: { company: Company }) {
           ))}
         </ul>
       </Block>
-      <Block title="Biggest challenge">
-        {p.challenge ? (
+      {p.challenge ? (
+        <Block title="Biggest challenge">
           <p className="text-sm text-ink">
             <Claim claim={{ ...p.challenge, source: "inferred" }} />
           </p>
-        ) : (
-          <p className="text-sm text-ink-muted">Unknown. Not enough was read to say.</p>
-        )}
-      </Block>
+        </Block>
+      ) : null}
       <Block title="Similar companies">
         {company.similar.length === 0 ? (
           <p className="text-sm text-ink-muted">None found yet.</p>
@@ -332,9 +329,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
             })}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">
-            No warm path found. <Provenance kind="unknown" />
-          </p>
+          <p className="text-sm text-ink-muted">No warm path found.</p>
         )}
       </Block>
       <div className="mt-5 flex flex-wrap gap-2">
@@ -369,7 +364,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
             <span className="text-sm text-ink-muted">
               {noEmail === selected.id
                 ? "No address found. Connect an email finder in Settings to look again."
-                : "Not looked up. Unknown."}
+                : "Not looked up yet."}
             </span>
             <Button
               variant="quiet"
@@ -425,7 +420,7 @@ export function SignalsTab({ company }: { company: Company }) {
               </Button>
             }
           >
-            Nothing of this kind was read. Unknown does not mean nothing happened.
+            Nothing of this kind was read. That does not mean nothing happened.
           </EmptyBlock>
         </div>
       ) : (

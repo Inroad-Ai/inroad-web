@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useMounted } from "@/hooks/useMounted";
 import { useRestoreFocus } from "@/hooks/useRestoreFocus";
-
-const neverChanges = () => () => undefined;
 
 /**
  * Backdrop + panel pinned to one edge. Same close behaviour as Modal
@@ -33,23 +32,17 @@ export function Drawer({
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  // A page that opens with the drawer already open (a shared link) renders on the server first,
-  // where there is no document to put the panel in.
-  const inBrowser = useSyncExternalStore(
-    neverChanges,
-    () => true,
-    () => false,
-  );
+  const mounted = useMounted();
 
   useEscapeKey(open, onClose);
   useBodyScrollLock(open);
   useRestoreFocus(open);
 
   useEffect(() => {
-    if (open) panelRef.current?.focus();
-  }, [open]);
+    if (open && mounted) panelRef.current?.focus();
+  }, [open, mounted]);
 
-  if (!open || !inBrowser) return null;
+  if (!open || !mounted) return null;
 
   const right = side === "right";
 

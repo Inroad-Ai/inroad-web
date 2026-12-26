@@ -30,7 +30,7 @@ export function PickPerson() {
           </Button>
         }
       >
-        Drafts appear here when InRoad writes them for you.
+        Drafts appear here when Inroad writes them for you.
       </EmptyBlock>
     );
   }

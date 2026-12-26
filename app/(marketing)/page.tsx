@@ -4,7 +4,7 @@ import { LandingView } from "@/components/composed/landing/LandingView";
 import { HERO, LANDING } from "@/lib/landing/landing-copy";
 
 export const metadata: Metadata = {
-  title: `${HERO.titleTop} ${HERO.titleBottom.replace(/\.$/, "")} - InRoad`,
+  title: `${HERO.titleTop} ${HERO.titleBottom.replace(/\.$/, "")} - Inroad`,
   description: LANDING.founder.hero.lede,
 };
 

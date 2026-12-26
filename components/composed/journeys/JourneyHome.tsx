@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import type { Goal } from "@/lib/workspace/types";
 
+import { ExploreHome } from "./explore/ExploreHome";
 import { MeetHome } from "./people/MeetHome";
 
 const text = (goal: Goal | undefined, key: string): string => {
@@ -24,28 +24,15 @@ export function JourneyHome({
   const answer = text(goal, "industry");
   return (
     <div>
-      <PageTitle title="Your industry" sub={goal?.text ?? ""} />
-      <section className="rounded-md border border-line p-5">
-        <p className="text-xs font-sans-semibold uppercase tracking-wide text-ink-muted">
-          Industry
-        </p>
-        <p className="mt-1 text-lg text-ink">{answer || "Not set"}</p>
-      </section>
+      <ExploreHome withFeed />
       <p className="mt-5 text-sm text-ink">
         <Link
-          href={answer ? `/explore?q=${encodeURIComponent(answer)}` : "/explore"}
+          href={answer ? `/explore/map?q=${encodeURIComponent(answer)}` : "/explore/map"}
           className="underline underline-offset-4"
         >
           See the map of this industry
         </Link>
         : companies, roles they hire for, funding and investors from our data.
-      </p>
-      <p className="mt-4 text-sm text-ink-muted">
-        Meanwhile you can{" "}
-        <Link href="/profile" className="underline underline-offset-4">
-          complete your profile
-        </Link>
-        .
       </p>
     </div>
   );
