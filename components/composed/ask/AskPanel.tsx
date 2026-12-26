@@ -594,7 +594,7 @@ export function AskPanel({
   const starters = ASK_STARTERS[journey];
 
   return (
-    <Drawer open={open} onClose={onClose} label="Ask InRoad" side="right" wide>
+    <Drawer open={open} onClose={onClose} label="Ask Inroad" side="right" wide>
       <div className="flex h-full min-h-0">
         <aside
           className={`${railOpen ? "flex" : "hidden"} w-56 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex`}
@@ -647,7 +647,7 @@ export function AskPanel({
             >
               <Ic n="history" />
             </button>
-            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask InRoad</h2>
+            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask Inroad</h2>
             <span className="hidden truncate text-xs text-ink-muted sm:inline">
               Answers use what is in your workspace.
             </span>

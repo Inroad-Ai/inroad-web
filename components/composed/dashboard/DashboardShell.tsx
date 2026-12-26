@@ -27,6 +27,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
+import { Menu } from "@/components/ui/Menu";
 import { PageHeaderSlot } from "@/components/ui/PageHeader";
 
 /** Longer prefixes first: the first match names the page when no menu item does. */
@@ -48,7 +49,7 @@ const TITLES: [string, string][] = [
   ["/reports", "Reports"],
   ["/rules", "How we choose"],
   ["/projects", "Projects"],
-  ["/profile", "What InRoad knows"],
+  ["/profile", "What Inroad knows"],
   ["/settings", "Settings"],
   ["/integrations", "Connections"],
   ["/notifications", "Notifications"],
@@ -100,7 +101,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               />
             ) : null}
             <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
-              <Link href="/overview" className="brand" aria-label="InRoad home">
+              <Link href="/overview" className="brand" aria-label="Inroad home">
                 <Logo />
               </Link>
               <button
@@ -141,15 +142,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <Link href="/settings" aria-label="Settings" className="iconb" onClick={closeNav}>
                   <Ic n="sliders" />
                 </Link>
-                <button
-                  type="button"
-                  className="xs faint"
-                  onClick={signOut}
-                  disabled={signingOut}
-                  style={{ cursor: "pointer" }}
-                >
-                  {signingOut ? "Signing out..." : "Sign out"}
-                </button>
+                <Menu
+                  label="Account"
+                  size="compact"
+                  trigger={<span aria-hidden>...</span>}
+                  items={[
+                    {
+                      key: "sign-out",
+                      label: signingOut ? "Signing out..." : "Sign out",
+                      disabled: signingOut,
+                      onSelect: signOut,
+                    },
+                  ]}
+                />
               </div>
             </aside>
 

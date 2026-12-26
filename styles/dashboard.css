@@ -394,7 +394,20 @@ svg.i.l {
     padding: 20px 20px 64px;
   }
   .dash .top {
-    padding: 0 16px;
+    padding: 8px 16px;
+    height: auto;
+    min-height: var(--size-topbar);
+  }
+  /* A title with buttons gets its own line, or both are cut off. */
+  .dash .top:has([data-page-actions]) {
+    flex-wrap: wrap;
+  }
+  .dash .top:has([data-page-actions]) .page-slot {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .dash .top:has([data-page-actions]) > .menu {
+    margin-right: auto;
   }
 }
 

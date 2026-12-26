@@ -206,7 +206,7 @@ export function MessagesPage() {
       <PageHeader
         title={messageWords(journey).title}
         icon="mail"
-        info="InRoad checks your Gmail for replies every 30 minutes."
+        info="Inroad checks your Gmail for replies every 30 minutes."
         actions={
           <Button href="/settings#sending" variant="quiet" size="sm">
             How we write

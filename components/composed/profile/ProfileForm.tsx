@@ -126,10 +126,12 @@ export function ProfileForm() {
         <Button variant="quiet" size="sm" onClick={() => setPreviewing((on) => !on)}>
           {previewing ? "Back to editing" : "Preview profile"}
         </Button>
-        <div className="w-48">
-          <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
-          <ProgressBar value={completion / 100} label="Profile completeness" />
-        </div>
+        {active?.journey === "job_seeker" ? null : (
+          <div className="w-48">
+            <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
+            <ProgressBar value={completion / 100} label="Profile completeness" />
+          </div>
+        )}
       </div>
 
       {previewing ? (

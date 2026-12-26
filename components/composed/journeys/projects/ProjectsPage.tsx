@@ -71,7 +71,7 @@ function ProjectsBody() {
       <PageHeader
         title="Projects"
         icon="rocket"
-        info="Ask for a result. InRoad plans the steps and waits for you before anything is sent."
+        info="Ask for a result. Inroad plans the steps and waits for you before anything is sent."
       />
 
       <Panel tone="accent">
@@ -161,7 +161,7 @@ function ProjectsBody() {
           }
         >
           {projects.length === 0
-            ? "Describe an outcome above, or ask in Ask InRoad. Larger requests become projects."
+            ? "Describe an outcome above, or ask in Ask Inroad. Larger requests become projects."
             : "Clear the search or pick another filter."}
         </EmptyBlock>
       ) : (

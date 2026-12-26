@@ -26,7 +26,7 @@ export const HIRING_TEXT: Record<HiringLevel, string> = {
   post: "Posted that they are hiring",
   signal: "Possible signal",
   growth: "Growth signal",
-  unknown: "Unknown",
+  unknown: "No opening found",
 };
 
 export interface Role {

@@ -26,7 +26,7 @@ export function SentMails({ thread }: { thread: Thread }) {
       ) : null}
       {thread.status === "Replied" ? (
         <p className="text-ink">
-          They replied. InRoad does not show their reply here.{" "}
+          They replied. Inroad does not show their reply here.{" "}
           {thread.gmailThreadId ? (
             <TextLink href={gmailThreadLink(thread.gmailThreadId)} external>
               Open their reply in Gmail

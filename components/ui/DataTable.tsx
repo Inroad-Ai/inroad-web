@@ -19,6 +19,9 @@ export interface DataRow {
 // Clicks on these act on their own and must not also open the row.
 const INTERACTIVE = "a,button,input,select,textarea,label,[role=menu]";
 
+/** Columns a page already hides at some width keep their own display rules. */
+const stacks = (column: DataColumn) => !column.className?.includes("hidden");
+
 export function DataTable({
   columns,
   rows,
@@ -34,8 +37,8 @@ export function DataTable({
 
   return (
     <div className="overflow-x-auto rounded-card border border-line bg-surface">
-      <table className="w-full text-sm">
-        <thead className="bg-side">
+      <table className="w-full text-sm max-sm:block">
+        <thead className="bg-side max-sm:hidden">
           <tr>
             {columns.map((column) => (
               <th
@@ -48,11 +51,11 @@ export function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-sm:block">
           {rows.map((row) => (
             <tr
               key={row.id}
-              className={`h-14 border-t border-line ${row.onOpen ? "cursor-pointer hover:bg-surface-raised" : ""}`}
+              className={`h-14 border-t border-line max-sm:block max-sm:h-auto max-sm:py-2 max-sm:first:border-t-0 ${row.onOpen ? "cursor-pointer hover:bg-surface-raised" : ""}`}
               tabIndex={row.onOpen ? 0 : undefined}
               onClick={(event) => {
                 if (!(event.target as Element).closest(INTERACTIVE)) row.onOpen?.();
@@ -61,8 +64,16 @@ export function DataTable({
                 if (event.target === event.currentTarget && event.key === "Enter") row.onOpen?.();
               }}
             >
-              {columns.map((column) => (
-                <td key={column.key} className={`px-3 py-2 ${column.className ?? ""}`}>
+              {columns.map((column, index) => (
+                <td
+                  key={column.key}
+                  className={`px-3 py-2 ${stacks(column) ? "max-sm:block max-sm:break-words max-sm:py-1" : ""} ${column.className ?? ""}`}
+                >
+                  {index > 0 && column.label && stacks(column) ? (
+                    <span aria-hidden className="block text-xs text-ink-muted sm:hidden">
+                      {column.label}
+                    </span>
+                  ) : null}
                   {row.cells[column.key]}
                 </td>
               ))}

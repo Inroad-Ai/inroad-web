@@ -96,7 +96,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
 
   const top: NavItem[] = [item("Home", "/overview", "home")];
   if (FEATURES.askInroad) {
-    top.push({ label: "Ask InRoad", href: "", icon: "spark", match: () => false, action: "ask" });
+    top.push({ label: "Ask Inroad", href: "", icon: "spark", match: () => false, action: "ask" });
   }
   if (jobSeeker) top.push(item("Notifications", "/notifications", "bell"));
 
@@ -108,7 +108,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
 
   const decide: NavItem[] = [];
   if (journey !== "general") decide.push(item("How we choose", "/rules", "filter"));
-  decide.push(item("What InRoad knows", "/profile", "db"));
+  decide.push(item("What Inroad knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
 
   return [
