@@ -38,6 +38,7 @@ import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const ALL = "all";
+const FIRST_SHOWN = 10;
 
 function download(name: string, csv: string) {
   // The mark at the start tells Excel the file is UTF-8, so names keep their accents.
@@ -55,6 +56,7 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ContactFilter>("any");
   const [sort, setSort] = useState<LeadSort>("ready");
+  const [expanded, setExpanded] = useState(false);
   const router = useRouter();
   const view = useSearchParams().get("tab") === "brief" ? "brief" : "list";
 
@@ -85,6 +87,9 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
   const shown = sortLeads(filterLeads(inView, filter), sort);
+  // The best few first, so the list reads as a short to-do. A search or filter shows every match.
+  const narrowed = needle !== "" || filter !== "any" || tab !== ALL;
+  const visible = expanded || narrowed ? shown : shown.slice(0, FIRST_SHOWN);
   const fresh = new Set(customers.filter((c) => isNew(c, run)).map((c) => c.rank));
   const removed = leftOut(run);
 
@@ -195,14 +200,24 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
           ) : null}
 
           {shown.length > 0 ? (
-            <CustomersTable
-              runId={run.run_id}
-              leads={shown}
-              fresh={fresh}
-              onOpen={(lead) =>
-                router.push(customerHref(run.run_id, lead.customer.rank), { scroll: false })
-              }
-            />
+            <>
+              <CustomersTable
+                target={target}
+                runId={run.run_id}
+                leads={visible}
+                fresh={fresh}
+                onOpen={(lead) =>
+                  router.push(customerHref(run.run_id, lead.customer.rank), { scroll: false })
+                }
+              />
+              {visible.length < shown.length ? (
+                <div className="mt-3 flex justify-center">
+                  <Button size="sm" variant="quiet" onClick={() => setExpanded(true)}>
+                    {`Show all ${shown.length} companies`}
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : customers.length > 0 ? (
             <EmptyBlock
               title="No companies match"

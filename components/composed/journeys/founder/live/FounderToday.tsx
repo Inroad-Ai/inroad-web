@@ -20,7 +20,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { customerHref, listDate } from "@/lib/founder/customers";
-import { homeCard } from "@/lib/founder/home";
+import { bestCustomers, homeCard } from "@/lib/founder/home";
 import { isComplete, type FounderIntent, missingWords } from "@/lib/founder/product";
 
 import { SearchAgain } from "./SearchAgain";
@@ -151,7 +151,7 @@ function NoCustomers({ target }: { target: ProductRef }) {
 }
 
 function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) {
-  const top = [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank).slice(0, 3);
+  const top = bestCustomers(run.customers ?? [], 3);
   if (top.length === 0) return null;
   return (
     <section>
@@ -174,13 +174,15 @@ function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) 
                   {person ? (
                     <>
                       <Avatar name={person.name} size="xs" />
-                      {person.name}
-                      {person.title ? (
-                        <span className="text-ink-muted">, {person.title}</span>
-                      ) : null}
+                      <span className="min-w-0">
+                        {person.name}
+                        {person.title ? (
+                          <span className="text-ink-muted">, {person.title}</span>
+                        ) : null}
+                      </span>
                     </>
                   ) : (
-                    <span className="text-ink-muted">Buyer not found</span>
+                    <span className="text-ink-muted">Nobody found yet</span>
                   )}
                 </p>
               </div>

@@ -241,7 +241,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
             ) : undefined
           }
         >
-          <p className="text-sm text-ink">{customer.why || "Not found"}</p>
+          <p className="text-sm text-ink">{customer.why || "No reason read yet"}</p>
         </Panel>
         <section>
           <Heading>What they said</Heading>
