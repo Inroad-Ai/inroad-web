@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-
-import { LiveExplore } from "@/components/composed/journeys/explore/LiveExplore";
+import { ExploreHome } from "@/components/composed/journeys/explore/ExploreHome";
 
 export default function Page() {
-  return (
-    <Suspense>
-      <LiveExplore />
-    </Suspense>
-  );
+  return <ExploreHome />;
 }

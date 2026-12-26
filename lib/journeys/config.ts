@@ -7,6 +7,8 @@ export interface NavItem {
   icon: string;
   match: (path: string, query?: URLSearchParams) => boolean;
   action?: "ask";
+  /** Shows a live count beside the label. */
+  count?: "saved" | "follows";
 }
 
 export interface NavGroup {
@@ -54,6 +56,9 @@ const isMarket = under("/companies/competitors", "/companies/investors");
 const isInTouch = (path: string, query?: URLSearchParams) =>
   path.startsWith("/contacts") && query?.get("status") === "in_touch";
 
+const isIndustryPeople = (path: string) => /^\/explore(\/[^/]+)?\/people/.test(path);
+const isPrimer = (path: string) => /^\/explore(\/[^/]+)?\/primer/.test(path);
+
 const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
   founder: [
     item("Companies", "/companies", "building", (p) => p.startsWith("/companies") && !isMarket(p)),
@@ -77,8 +82,15 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("Conversations", "/contacts?status=in_touch", "kanban", isInTouch),
   ],
   explore: [
-    item("Discover", "/explore", "compass", under("/explore", "/research", "/saved")),
-    item("Companies", "/companies", "building"),
+    item(
+      "Discover",
+      "/explore",
+      "compass",
+      (p) => under("/explore", "/research")(p) && !isIndustryPeople(p) && !isPrimer(p),
+    ),
+    { ...item("Saved", "/saved", "star"), count: "saved" },
+    { ...item("People", "/explore/people", "users", isIndustryPeople), count: "follows" },
+    item("Learn", "/explore/primer", "book", isPrimer),
     item("Messages", "/messages", "mail"),
   ],
   general: [item("Discover", "/goal", "compass"), item("Messages", "/messages", "mail")],
