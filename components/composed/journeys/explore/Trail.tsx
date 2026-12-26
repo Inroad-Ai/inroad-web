@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
+import { Notice } from "@/components/ui/Notice";
 
 import { useSaved, type SaveInput } from "./hooks";
 
@@ -51,10 +52,11 @@ export function SaveButton({
   /** Problems and industries: saving one puts its news on Home. */
   follow?: boolean;
 }) {
-  const { isSaved, toggle } = useSaved();
+  const { isSaved, toggle, failedFor } = useSaved();
   const saved = isSaved(item.id);
+  const failed = failedFor(item.id, item.kind);
   const label = follow ? (saved ? "Following" : "Follow") : saved ? "Saved" : "Save";
-  return (
+  const button = (
     <Button
       variant="quiet"
       size={size}
@@ -64,6 +66,17 @@ export function SaveButton({
     >
       {label}
     </Button>
+  );
+  if (!failed) return button;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {button}
+      <Notice size="xs">
+        {failed === "save"
+          ? `${follow ? "Could not follow" : "Could not save"} ${item.label}. Try again.`
+          : `${follow ? "Could not unfollow" : "Could not remove"} ${item.label}. Try again.`}
+      </Notice>
+    </div>
   );
 }
 

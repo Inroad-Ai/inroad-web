@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 import { GoalMaker } from "./GoalMaker";
 import { useSaved } from "./hooks";
@@ -14,7 +16,7 @@ const dateOf = (ms: number) =>
   new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 function SavedBody() {
-  const { items, remove } = useSaved();
+  const { items, remove, status, message, reload, failedFor } = useSaved();
 
   const industry = items.find((i) => i.kind === "Industry")?.label;
   const problem = items.find((i) => i.kind === "Problem")?.label;
@@ -38,47 +40,60 @@ function SavedBody() {
           <h2 className="text-sm font-sans-semibold text-ink-muted">
             Saved{industry ? `, ${industry.toLowerCase()}` : ""}
           </h2>
-          {items.length ? (
-            <table className="mt-2 w-full text-left text-sm">
-              <thead className="text-xs text-ink-muted">
-                <tr className="border-b border-line-strong">
-                  <th className="py-2 pr-3 font-sans-medium">Item</th>
-                  <th className="py-2 pr-3 font-sans-medium">Kind</th>
-                  <th className="py-2 pr-3 font-sans-medium">Saved</th>
-                  <th className="py-2 font-sans-medium">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {items.map((i) => (
-                  <tr key={i.id}>
-                    <td className="py-2.5 pr-3">
-                      <Link
-                        href={i.href}
-                        className="text-ink hover:underline hover:underline-offset-4"
-                      >
-                        {i.label}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 pr-3 text-ink-muted">{i.kind}</td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 text-ink-muted">
-                      {dateOf(i.savedAt)}
-                    </td>
-                    <td className="py-2 text-right">
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        aria-label={`Remove ${i.label} from saved`}
-                        onClick={() => remove(i.id)}
-                      >
-                        Remove
-                      </Button>
-                    </td>
+          {status === "loading" ? (
+            <Skeleton className="mt-2 h-40 rounded-md" />
+          ) : status === "error" ? (
+            <div className="mt-2">
+              <ErrorBlock what="your saved items" message={message} onRetry={reload} />
+            </div>
+          ) : items.length ? (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[28rem] text-left text-sm">
+                <thead className="text-xs text-ink-muted">
+                  <tr className="border-b border-line-strong">
+                    <th className="py-2 pr-3 font-sans-medium">Item</th>
+                    <th className="py-2 pr-3 font-sans-medium">Kind</th>
+                    <th className="py-2 pr-3 font-sans-medium">Saved</th>
+                    <th className="py-2 font-sans-medium">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {items.map((i) => (
+                    <tr key={i.id}>
+                      <td className="break-words py-2.5 pr-3">
+                        <Link
+                          href={i.href}
+                          className="text-ink hover:underline hover:underline-offset-4"
+                        >
+                          {i.label}
+                        </Link>
+                        {failedFor(i.id, i.kind) ? (
+                          <Notice size="xs" className="mt-1">
+                            Could not remove {i.label}. Try again.
+                          </Notice>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 pr-3 text-ink-muted">{i.kind}</td>
+                      <td className="whitespace-nowrap py-2.5 pr-3 text-ink-muted">
+                        {dateOf(i.savedAt)}
+                      </td>
+                      <td className="py-2 text-right">
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          aria-label={`Remove ${i.label} from saved`}
+                          onClick={() => remove(i.id)}
+                        >
+                          Remove
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <div className="mt-2">
               <EmptyBlock
