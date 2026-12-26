@@ -27,7 +27,9 @@ export function DrawerFrame({
           <Ic n="x" />
         </button>
       </header>
-      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-5">{children}</div>
+      <div className="grid min-h-0 flex-1 auto-rows-max content-start gap-4 overflow-y-auto p-5">
+        {children}
+      </div>
       {footer ? (
         <footer className="flex flex-wrap items-center gap-2 border-t border-line p-4">
           {footer}

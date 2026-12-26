@@ -20,7 +20,9 @@ export function ResumePage() {
         info="Your resume, your career story, and a version for each job."
       />
       <JobGoalGate>
-        <div className={`grid gap-6 ${FEATURES.tailor ? "lg:grid-cols-[16rem_1fr]" : ""}`}>
+        <div
+          className={`grid grid-cols-1 gap-6 ${FEATURES.tailor ? "lg:grid-cols-[16rem_1fr]" : ""}`}
+        >
           {FEATURES.tailor ? <ResumeRail current={id} /> : null}
           <div className="min-w-0">
             {id && FEATURES.tailor ? <TailorPanel key={id} id={id} /> : <MainResume />}

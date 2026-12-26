@@ -18,7 +18,7 @@ export function ResumeRail({ current }: { current: string | null }) {
     "companies-resume-rail",
   );
   return (
-    <nav aria-label="Your version for" className="grid content-start gap-1">
+    <nav aria-label="Your version for" className="grid min-w-0 grid-cols-1 content-start gap-1">
       <h2 className="px-2 text-sm font-sans-semibold text-ink">Your version for</h2>
       <Link
         href="/resume"
