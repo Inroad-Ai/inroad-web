@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSettings } from "@/hooks/useSettings";
+import { useNeverContact } from "@/lib/data/do-not-contact";
+import { useFromAccount } from "@/lib/data/sending";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { describeEmailStatus } from "@/lib/email-trust";
 import { usePeople } from "@/lib/data/people";
@@ -21,7 +23,14 @@ import type { Person } from "@/lib/workspace/types";
 
 /** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
  * wrote, the details the waiting draft carries. */
-export type Recipient = { id: string; name: string; headline: string; email?: Person["email"] };
+export type Recipient = {
+  id: string;
+  name: string;
+  headline: string;
+  email?: Person["email"];
+  /** Their company's site, so a never-contact domain covers them without an address. */
+  website?: string | null;
+};
 
 /** What a journey's own actions need to work on the message being edited. */
 export interface EditorContext {
@@ -30,6 +39,8 @@ export interface EditorContext {
   draft: EmailDraft;
   busy: boolean;
   address: string | undefined;
+  /** An approved send is waiting out the time to undo it. */
+  holding: boolean;
   note: string | null;
   setNote: (note: string | null) => void;
   failure: Failure | null;
@@ -37,7 +48,7 @@ export interface EditorContext {
   saveText: () => Promise<boolean>;
   writeAgain: () => Promise<void>;
   toGmailDrafts: () => Promise<boolean>;
-  send: (allowRisky?: boolean) => Promise<boolean>;
+  send: (to: string, allowRisky?: boolean) => boolean;
   schedule: (when: Date) => Promise<boolean>;
   cancelSchedule: () => Promise<void>;
 }
@@ -100,6 +111,7 @@ export function LiveDraftEditor({
     save,
     toGmailDrafts,
     send,
+    holding,
     schedule,
     cancelSchedule,
   } = useEmailDraft(personId, sequence);
@@ -107,6 +119,8 @@ export function LiveDraftEditor({
   const [body, setBody] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const never = useNeverContact();
+  const from = useFromAccount();
   const { settings, loading: settingsLoading } = useSettings();
   const automatic = settings?.sending_mode === "automatic";
 
@@ -125,7 +139,7 @@ export function LiveDraftEditor({
   }, [autoWrite, settingsLoading, automatic, phase, draft, generate]);
 
   const waitingForLists = !recipient && (people.status === "loading" || !review.loaded);
-  if (waitingForLists || phase === "loading") {
+  if (waitingForLists || never.loading || phase === "loading") {
     return <p className="text-sm text-ink-muted">Loading.</p>;
   }
   if (!person) {
@@ -146,6 +160,8 @@ export function LiveDraftEditor({
   const sent = Boolean(draft?.sentAt);
   const busy = phase === "writing" || phase === "saving" || phase === "sending";
   const address = person.email?.address;
+  // Nothing that could reach them is offered: no send, Gmail draft, copy or mail app.
+  const blocked = !sent && never.blocked(address, person.website);
 
   return (
     <div
@@ -191,8 +207,17 @@ export function LiveDraftEditor({
           <Notice tone="neutral" boxed>
             Automatic sending is on. If a new draft passes the checks it is sent a few minutes after
             it is written, and you can cancel or edit it before then.{" "}
-            <Link href="/settings#outreach" className="underline underline-offset-4">
+            <Link href="/settings#sending" className="underline underline-offset-4">
               Change this in Settings
+            </Link>
+            .
+          </Notice>
+        ) : null}
+        {blocked ? (
+          <Notice tone="neutral" boxed>
+            {person.name} is on your never-contact list, so there is nothing to send or copy.{" "}
+            <Link href="/rules" className="underline underline-offset-4">
+              Change the list
             </Link>
             .
           </Notice>
@@ -212,33 +237,127 @@ export function LiveDraftEditor({
           </div>
         ) : (
           <>
-            <Field label="Subject" htmlFor="msg-subject">
-              <Input
-                id="msg-subject"
-                value={subject}
-                disabled={sent}
-                onChange={(e) => setSubject(e.target.value)}
-              />
-            </Field>
-            <Field label="Message" htmlFor="msg-body">
-              <Textarea
-                id="msg-body"
-                className="min-h-64"
-                value={body}
-                disabled={sent}
-                onChange={(e) => {
-                  setNote(null);
-                  setBody(e.target.value);
-                }}
-              />
-            </Field>
-            {actions
+            <div className="grid gap-3 rounded-lg border border-line p-4 shadow-sm">
+              <Field label="Subject" htmlFor="msg-subject">
+                <Input
+                  id="msg-subject"
+                  value={subject}
+                  disabled={sent || holding}
+                  onChange={(e) => setSubject(e.target.value)}
+                />
+              </Field>
+              <Field label="Message" htmlFor="msg-body">
+                <Textarea
+                  id="msg-body"
+                  className="min-h-64"
+                  value={body}
+                  disabled={sent || holding}
+                  onChange={(e) => {
+                    setNote(null);
+                    setBody(e.target.value);
+                  }}
+                />
+              </Field>
+              {!actions && !sent && !blocked && !holding ? (
+                <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+                  {confirming ? (
+                    <>
+                      <Button
+                        size="sm"
+                        disabled={busy || !address || !subject.trim() || !body.trim()}
+                        onClick={async () => {
+                          setConfirming(false);
+                          if (!(await save({ subject, body })) || !address) return;
+                          send(address);
+                        }}
+                      >
+                        Yes, send it
+                      </Button>
+                      <Button variant="quiet" size="sm" onClick={() => setConfirming(false)}>
+                        Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      disabled={busy || !address}
+                      onClick={() => setConfirming(true)}
+                    >
+                      Send email
+                    </Button>
+                  )}
+                  {address ? (
+                    <SendLater
+                      scheduledFor={draft.scheduledFor}
+                      disabled={busy || !subject.trim() || !body.trim()}
+                      onSchedule={async (when) => {
+                        if (!(await save({ subject, body }))) return;
+                        if (await schedule(when)) setNote(null);
+                      }}
+                      onCancel={cancelSchedule}
+                    />
+                  ) : null}
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    disabled={!body.trim()}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(body);
+                        setNote("Copied.");
+                      } catch {
+                        setNote("Could not copy. Select the message and copy it yourself.");
+                      }
+                    }}
+                  >
+                    Copy
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!(await save({ subject, body }))) return;
+                      setNote((await toGmailDrafts()) ? "Saved to your Gmail drafts." : null);
+                    }}
+                  >
+                    Save to Gmail drafts
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    disabled={busy}
+                    onClick={async () =>
+                      setNote((await save({ subject, body })) ? "Draft saved." : null)
+                    }
+                  >
+                    Save draft
+                  </Button>
+                  <Button variant="quiet" size="sm" disabled={busy} onClick={generate}>
+                    Write it again
+                  </Button>
+                </div>
+              ) : null}
+              {!actions && confirming && !blocked && !holding ? (
+                <p className="text-sm text-ink-muted">
+                  Send this to <b className="break-all">{address}</b> {from}? You have a few seconds
+                  to undo it.
+                </p>
+              ) : null}
+              {!actions && note ? (
+                <p role="status" className="text-sm text-ink-muted">
+                  {note}
+                </p>
+              ) : null}
+            </div>
+            {actions && !blocked
               ? actions({
                   subject,
                   body,
                   draft,
                   busy,
                   address,
+                  holding,
                   note,
                   setNote,
                   failure,
@@ -251,88 +370,17 @@ export function LiveDraftEditor({
                 })
               : null}
             {below}
-            {!actions && !sent ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  disabled={busy}
-                  onClick={async () =>
-                    setNote((await save({ subject, body })) ? "Draft saved." : null)
-                  }
-                >
-                  Save draft
-                </Button>
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!(await save({ subject, body }))) return;
-                    setNote((await toGmailDrafts()) ? "Saved to your Gmail drafts." : null);
-                  }}
-                >
-                  Save to Gmail drafts
-                </Button>
-                {confirming ? (
-                  <>
-                    <Button
-                      size="sm"
-                      disabled={busy || !address || !subject.trim() || !body.trim()}
-                      onClick={async () => {
-                        setConfirming(false);
-                        if (!(await save({ subject, body }))) return;
-                        setNote((await send()) ? "Sent." : null);
-                      }}
-                    >
-                      Yes, send it
-                    </Button>
-                    <Button variant="quiet" size="sm" onClick={() => setConfirming(false)}>
-                      Cancel
-                    </Button>
-                  </>
-                ) : (
-                  <Button size="sm" disabled={busy || !address} onClick={() => setConfirming(true)}>
-                    Send
-                  </Button>
-                )}
-                <Button variant="quiet" size="sm" disabled={busy} onClick={generate}>
-                  Write it again
-                </Button>
-                {note ? (
-                  <span role="status" className="text-sm text-success">
-                    {note}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-            {!actions && confirming ? (
-              <p className="text-sm text-ink-muted">
-                This sends from your own Gmail to {address}. It cannot be unsent.
-              </p>
-            ) : null}
             {draft.sendError ? (
               <Notice tone={draft.scheduledFor ? "neutral" : "error"} boxed>
                 {draft.sendError}
               </Notice>
-            ) : null}
-            {!actions && !sent && address ? (
-              <SendLater
-                scheduledFor={draft.scheduledFor}
-                disabled={busy || !subject.trim() || !body.trim()}
-                onSchedule={async (when) => {
-                  if (!(await save({ subject, body }))) return;
-                  if (await schedule(when)) setNote(null);
-                }}
-                onCancel={cancelSchedule}
-              />
             ) : null}
           </>
         )}
       </div>
       {actions ? null : (
         <aside className="space-y-4 rounded-md border border-line p-4">
-          <h2 className="font-serif text-lg text-ink">Before you send</h2>
+          <h2 className="font-display text-lg text-ink">Before you send</h2>
           <p className="text-sm text-ink-muted">
             {person.email
               ? `${describeEmailStatus(person.email.status).hint} Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
@@ -357,12 +405,12 @@ export function SendLater({
   onCancel: () => void;
 }) {
   const [when, setWhen] = useState("");
+  const from = useFromAccount();
   if (scheduledFor) {
     return (
       <div className="space-y-3">
         <Notice tone="neutral" boxed>
-          Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes
-          this back.{" "}
+          Goes out {from} on {new Date(scheduledFor).toLocaleString()}. Editing it takes this back.{" "}
           <button type="button" className="underline underline-offset-4" onClick={onCancel}>
             Cancel the send
           </button>

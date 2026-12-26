@@ -51,11 +51,11 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          Inroad helps with four kinds of goal: finding a job, finding customers, investors or
-          partners for your product, exploring an industry, and meeting people who can help. For
-          each one it finds companies and people from public sources, researches them, and helps you
-          draft messages to them. It is free during early access, and features may change, be added
-          or be removed as it develops.
+          Inroad helps with four pipelines: Find a job, Find customers (including investors or
+          partners for your product), Explore the market, and Meet people. For each one it finds
+          companies and people from public sources, researches them, and helps you draft messages to
+          them. It is free during early access, and features may change, be added or be removed as
+          it develops.
         </p>
         <p>
           Inroad is a tool to help your search. It does not promise you a reply, an interview, a
@@ -89,8 +89,8 @@ const SECTIONS: readonly LegalSection[] = [
         <p>You agree to:</p>
         <ul>
           <li>
-            use that information only to write to a person about the goal you have in Inroad, and
-            not to build lists, profile people, or pass it on or sell it;
+            use that information only to write to a person about the pipeline you have in Inroad,
+            and not to build lists, profile people, or pass it on or sell it;
           </li>
           <li>
             check an address before you rely on it, and accept the risk if you choose to write to
@@ -128,7 +128,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>send spam, bulk unsolicited messages, harassment or threats;</li>
           <li>impersonate anyone or misrepresent who you are or why you are writing;</li>
           <li>
-            collect or sell people&apos;s contact details for purposes other than your own goal;
+            collect or sell people&apos;s contact details for purposes other than your own pipeline;
           </li>
           <li>
             contact people who have asked you not to, or write to them about something unrelated;
@@ -180,9 +180,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Ending your use",
     body: (
       <p>
-        You can stop using Inroad at any time and ask us to delete your account by writing to {mail}
-        . We may suspend or close an account that breaks these terms or puts other people or the
-        service at risk, and we will tell you why where we can.
+        You can stop using Inroad at any time and delete your account in Settings, or ask us to by
+        writing to {mail}. We may suspend or close an account that breaks these terms or puts other
+        people or the service at risk, and we will tell you why where we can.
       </p>
     ),
   },
@@ -243,7 +243,7 @@ export default function TermsPage() {
       title="Terms of Service"
       intro={
         <p>
-          The short version: use Inroad for your own goal, whether that is a job, customers,
+          The short version: use Inroad for your own pipeline, whether that is a job, customers,
           learning an industry or meeting people. Send only messages you would be happy to sign,
           respect anyone who asks you to stop, and check what it tells you. The details are below.
         </p>

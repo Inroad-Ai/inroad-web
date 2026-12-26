@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 
-import { WritePage } from "@/components/composed/journeys/messages/WritePage";
+import { MessagesPage } from "@/components/composed/journeys/messages/MessagesPage";
 
 export default function Page() {
   return (
     <Suspense>
-      <WritePage />
+      <MessagesPage />
     </Suspense>
   );
 }

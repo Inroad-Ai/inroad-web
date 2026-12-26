@@ -8,17 +8,17 @@ type Size = "xs" | "sm" | "md" | "lg";
 type IconPosition = "start" | "end";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-ink text-on-ink hover:bg-ink/85",
-  quiet: "border border-line-strong bg-surface text-ink hover:bg-surface-raised",
+  primary: "bg-accent text-on-ink shadow-sm hover:bg-accent-hover",
+  quiet: "border border-line-strong bg-surface text-ink shadow-sm hover:bg-surface-raised",
   ghost: "text-ink-muted hover:bg-ink/5 hover:text-ink",
 };
 
 const SIZES: Record<Size, string> = {
   /** Matches Menu's `sm` trigger, for inline actions beside one. */
-  xs: "h-8 gap-1.5 px-3 text-xs",
-  sm: "h-9 gap-1.5 px-4 text-sm",
-  md: "h-11 gap-2 px-5 text-sm",
-  lg: "h-12 gap-2 px-6 text-base",
+  xs: "h-7 gap-1.5 px-2.5 text-xs",
+  sm: "h-8 gap-1.5 px-3 text-sm",
+  md: "h-9 gap-2 px-4 text-sm",
+  lg: "h-11 gap-2 px-5 text-base",
 };
 
 const BASE_CLASSES =

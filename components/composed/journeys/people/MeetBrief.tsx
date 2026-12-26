@@ -89,17 +89,18 @@ export function BriefForm({
 
   if (asking) {
     return (
-      <div className="grid gap-4" role="group" aria-label="This looks like a different goal">
+      <div className="grid gap-4" role="group" aria-label="This looks like a different pipeline">
         <p className="text-sm text-ink">
-          This looks like a different goal. Start a new one so the people you have found for &ldquo;
+          This looks like a different pipeline. Start a new one so the people you have found for
+          &ldquo;
           {intent.who}&rdquo; stay in their own list?
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button size="sm" loading={busy} onClick={() => void startNew()}>
-            Start a new goal
+            Start a new pipeline
           </Button>
           <Button size="sm" variant="quiet" disabled={busy} onClick={keep}>
-            Keep it in this goal
+            Keep it in this pipeline
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(false)}>
             Back to editing

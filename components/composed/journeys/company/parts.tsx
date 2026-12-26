@@ -23,14 +23,18 @@ export function HiringTag({ company, roles }: { company: Company; roles?: Role[]
   );
 }
 
-/** A fit score out of 100. Unknown is labelled, never zero. */
+/** A fit score out of 100. A missing score is labelled, never zero. */
 export function Fit({ value }: { value: number | null | undefined }) {
   if (value === null || value === undefined) {
-    return <span className="text-xs text-ink-faint">Unknown</span>;
+    return <span className="text-xs text-ink-faint">Not scored</span>;
   }
   return (
     <span className="font-sans-semibold text-ink" aria-label={`Fit ${value} out of 100`}>
       {value}
+      <span className="font-sans text-ink-muted" aria-hidden>
+        {" "}
+        of 100
+      </span>
     </span>
   );
 }
@@ -51,7 +55,7 @@ export function FilterChip({
       onClick={onClick}
       className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-sans-semibold transition-colors duration-fast ${
         active
-          ? "border-ink bg-ink text-on-ink"
+          ? "border-accent bg-accent text-on-ink"
           : "border-line-strong bg-surface text-ink-muted hover:text-ink"
       }`}
     >
@@ -71,7 +75,7 @@ export function Block({
 }) {
   return (
     <section className={className}>
-      <h2 className="font-serif text-lg text-ink">{title}</h2>
+      <h2 className="font-display text-lg text-ink">{title}</h2>
       <div className="mt-2">{children}</div>
     </section>
   );

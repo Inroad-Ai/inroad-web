@@ -3091,6 +3091,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/not-a-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Not A Fit
+         * @description Leaves one company out of this product's list and later searches.
+         */
+        put: operations["mark_not_a_fit_api_goals__goal_id__founder_products__product_id__not_a_fit_put"];
+        post?: never;
+        /** Put Back */
+        delete: operations["put_back_api_goals__goal_id__founder_products__product_id__not_a_fit_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/founder/products/{product_id}/customers": {
         parameters: {
             query?: never;
@@ -4998,6 +5019,8 @@ export interface components {
             customer_types?: components["schemas"]["CustomerType"][];
             where?: components["schemas"]["Where"] | null;
             exclude?: components["schemas"]["Exclude"];
+            /** Not A Fit */
+            not_a_fit?: components["schemas"]["NotAFit"][];
         };
         /** FounderProduct */
         FounderProduct: {
@@ -5096,6 +5119,8 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
             product: components["schemas"]["FounderRunProduct"];
+            /** Left Out */
+            left_out?: components["schemas"]["NotAFit"][];
             /** Progress */
             progress?: {
                 [key: string]: unknown;
@@ -6346,6 +6371,34 @@ export interface components {
             has_email: boolean;
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * NotAFit
+         * @description A company the founder said is wrong, and why.
+         */
+        NotAFit: {
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "too_big" | "chain" | "agency" | "competitor" | "government" | "already_customer" | "wrong_kind" | "wrong_place" | "other";
+        };
+        /** NotAFitIn */
+        NotAFitIn: {
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "too_big" | "chain" | "agency" | "competitor" | "government" | "already_customer" | "wrong_kind" | "wrong_place" | "other";
+            /**
+             * Leave Out Kind
+             * @default false
+             */
+            leave_out_kind: boolean;
         };
         /**
          * NotificationAction
@@ -15368,6 +15421,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_not_a_fit_api_goals__goal_id__founder_products__product_id__not_a_fit_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotAFitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_back_api_goals__goal_id__founder_products__product_id__not_a_fit_delete: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
             };
             /** @description Validation Error */
             422: {

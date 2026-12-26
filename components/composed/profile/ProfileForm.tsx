@@ -118,17 +118,20 @@ export function ProfileForm() {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={name || "You"} size="xl" />
         <div className="min-w-0">
-          <h1 className="font-serif text-3xl text-ink">{name || "Your profile"}</h1>
+          <h2 className="text-xl font-sans-semibold text-ink">{name || "Your profile"}</h2>
+          <p className="mt-1 text-sm text-ink-muted">We use these to choose and to write.</p>
           {subtitle ? <p className="mt-1 text-sm text-ink-muted">{subtitle}</p> : null}
         </div>
         <span className="flex-1" />
         <Button variant="quiet" size="sm" onClick={() => setPreviewing((on) => !on)}>
           {previewing ? "Back to editing" : "Preview profile"}
         </Button>
-        <div className="w-48">
-          <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
-          <ProgressBar value={completion / 100} label="Profile completeness" />
-        </div>
+        {active?.journey === "job_seeker" ? null : (
+          <div className="w-48">
+            <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
+            <ProgressBar value={completion / 100} label="Profile completeness" />
+          </div>
+        )}
       </div>
 
       {previewing ? (

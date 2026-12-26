@@ -51,184 +51,23 @@ function QualityBlock({ company }: { company: Company }) {
   );
 }
 
-export function YouAndThemTab({ company, roles }: { company: Company; roles: Role[] }) {
-  return (
-    <div className="space-y-6">
-      <Block title="Why this company, for you">
-        <ul className="space-y-2 text-sm text-ink">
-          {company.reasons.map((r, i) => (
-            <li key={`${r.text}-${i}`}>
-              <Claim claim={r} />
-            </li>
-          ))}
-        </ul>
-      </Block>
-      <Block title="Things worth mentioning">
-        <ul className="space-y-2 text-sm text-ink">
-          {company.mentions.map((m, i) => (
-            <li key={`${m}-${i}`} className="flex flex-wrap items-center gap-2">
-              <span>{m}</span>
-              <Provenance kind="public" />
-            </li>
-          ))}
-        </ul>
-      </Block>
-      <Block title="Fitting roles">
-        {roles.length === 0 ? (
-          <p className="text-sm text-ink-muted">
-            No opening found. That is Unknown, not a statement that they are not hiring.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line rounded-md border border-line">
-            {roles.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-sans-semibold text-ink">{r.title}</p>
-                  <p className="text-xs text-ink-muted">
-                    {r.where}. {r.evidence}.
-                  </p>
-                  {isStale(r) ? (
-                    <p className="text-xs text-warning">
-                      Listed over 90 days ago. Not recommended.
-                    </p>
-                  ) : null}
-                </div>
-                <Fit value={r.fit} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {FEATURES.tailor || FEATURES.prep ? (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {FEATURES.tailor ? (
-              <Button href={`/companies/${company.id}/tailor`} variant="quiet" size="sm">
-                Tailor your resume
-              </Button>
-            ) : null}
-            {FEATURES.prep ? (
-              <Button href={`/companies/${company.id}/prep`} variant="quiet" size="sm">
-                Prepare for a call
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </Block>
-      <QualityBlock company={company} />
-    </div>
-  );
-}
-
-export function OverviewTab({ company }: { company: Company }) {
-  const everyone = usePeople();
-  const people = (everyone.status === "ready" ? everyone.data : []).filter((p) =>
-    company.peopleIds.includes(p.id),
-  );
-  const warm = people.flatMap((p) => p.warmPaths.map((w) => ({ p, w })));
-  const labels = new Set(company.facts.map((f) => f.label));
-  const disagree = (label: string) => company.facts.filter((f) => f.label === label).length > 1;
-  const heading =
-    company.context === "customer"
-      ? "Why they could buy"
-      : company.context === "competitor"
-        ? "Why they matter to you"
-        : company.context === "explore"
-          ? "Why it is on your list"
-          : "Why this company, for you";
-
-  return (
-    <div className="space-y-6">
-      <Block title="In short">
-        <p className="max-w-prose font-serif text-base leading-relaxed text-ink">
-          {company.inShort}
-        </p>
-      </Block>
-      <Block title="Facts">
-        <table className="w-full text-sm">
-          <tbody className="divide-y divide-line">
-            {company.facts.map((f, i) => (
-              <tr key={`${f.label}-${i}`} title={factTitle(f)} className="align-top">
-                <th
-                  scope="row"
-                  className="w-28 py-2 pr-3 text-left font-sans-semibold text-ink-muted"
-                >
-                  {f.label}
-                </th>
-                <td className="py-2 text-ink">
-                  <Claim claim={f} />
-                  {disagree(f.label) &&
-                  i === company.facts.findIndex((x) => x.label === f.label) ? (
-                    <span className="mt-1 block text-xs text-warning">
-                      Two sources disagree. Both are shown.
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {labels.has("Backed by") ? (
-          <p className="mt-2 text-xs text-ink-muted">
-            Backed by never changes how a company is ranked.
-          </p>
-        ) : null}
-      </Block>
-      <Block title="Hiring">
-        <p className="text-sm text-ink">
-          {hiringLabel(company)}
-          {company.hiring.detail ? `. ${company.hiring.detail}.` : "."}
-        </p>
-      </Block>
-      {company.context !== "job" ? (
-        <Block title={heading}>
-          <ul className="space-y-2 text-sm text-ink">
-            {company.reasons.map((r, i) => (
-              <li key={`${r.text}-${i}`}>
-                <Claim claim={r} />
-              </li>
-            ))}
-          </ul>
-          {company.product.challenge ? (
-            <p className="mt-3 text-sm text-ink">
-              <span className="font-sans-semibold">Problem we found: </span>
-              <Claim claim={company.product.challenge} />
-            </p>
-          ) : null}
-        </Block>
-      ) : null}
-      <QualityBlock company={company} />
-      <Block title="Your relationship">
-        {warm.length ? (
-          <ul className="space-y-1 text-sm text-ink">
-            {warm.map(({ p, w }) => (
-              <li key={`${p.id}-${w.viaName}`}>
-                <Claim
-                  claim={{
-                    text: `${w.viaName} is a ${w.strength.toLowerCase()} path to ${p.name}.`,
-                    source: w.source,
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-ink-muted">
-            You do not know anyone here yet. <Provenance kind="unknown" />
-          </p>
-        )}
-      </Block>
-    </div>
-  );
-}
-
 const SURE: Record<Company["hiring"]["level"], string> = {
   verified: "High. A careers page was read within 7 days.",
   post: "Medium. A company or founder post, not a careers page.",
   signal: "Low. Funding, expansion or a launch is a possible signal, never shown as hiring.",
   growth: "Low. Headcount or traffic changed. This is context only.",
-  unknown: "Nothing was found. Unknown does not mean they are not hiring.",
+  unknown: "Nothing was found. That does not mean they are not hiring.",
 };
 
-export function HiringTab({ company, roles }: { company: Company; roles: Role[] }) {
+export function HiringTab({
+  company,
+  roles,
+  onRefresh,
+}: {
+  company: Company;
+  roles: Role[];
+  onRefresh: () => void;
+}) {
   const events = company.signals.filter((s) => s.kind === "Hiring" || s.kind === "People");
   return (
     <div className="space-y-6">
@@ -238,8 +77,15 @@ export function HiringTab({ company, roles }: { company: Company; roles: Role[] 
       </p>
       <Block title="Roles">
         {roles.length === 0 ? (
-          <EmptyBlock title="No opening found">
-            Unknown is not the same as not hiring. Write to someone on the team to ask, or check
+          <EmptyBlock
+            title="No opening found"
+            action={
+              <Button variant="quiet" size="sm" onClick={onRefresh}>
+                Read the company again
+              </Button>
+            }
+          >
+            That does not mean they are not hiring. Write to someone on the team to ask, or check
             again after the next refresh.
           </EmptyBlock>
         ) : (
@@ -266,7 +112,9 @@ export function HiringTab({ company, roles }: { company: Company; roles: Role[] 
                       ) : null}
                     </td>
                     <td className="py-2 pr-3 text-ink-muted">{r.where}</td>
-                    <td className="py-2 pr-3 text-ink-muted">{ago(r.postedDaysAgo)}</td>
+                    <td className="py-2 pr-3 text-ink-muted">
+                      {r.postedDaysAgo === undefined ? "Not given" : ago(r.postedDaysAgo)}
+                    </td>
                     <td className="py-2 pr-3 text-ink-muted">
                       <Provenance kind={r.evidenceKind === "post" ? "public" : "verified"} />
                       <span className="mt-1 block text-xs">{r.evidence}</span>
@@ -281,10 +129,8 @@ export function HiringTab({ company, roles }: { company: Company; roles: Role[] 
           </div>
         )}
       </Block>
-      <Block title="Momentum">
-        {events.length === 0 ? (
-          <p className="text-sm text-ink-muted">No dated hiring events. Unknown.</p>
-        ) : (
+      {events.length > 0 ? (
+        <Block title="Momentum">
           <ul className="space-y-2 text-sm text-ink">
             {events.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-2">
@@ -294,8 +140,8 @@ export function HiringTab({ company, roles }: { company: Company; roles: Role[] 
               </li>
             ))}
           </ul>
-        )}
-      </Block>
+        </Block>
+      ) : null}
       <Block title="How sure is this?">
         <p className="text-sm text-ink">{SURE[company.hiring.level]}</p>
       </Block>
@@ -309,10 +155,11 @@ export function ProductTab({ company }: { company: Company }) {
     <div className="space-y-6">
       <Block title="Product and pricing">
         <p className="max-w-prose text-sm text-ink">{p.description}</p>
-        <p className="mt-2 text-sm text-ink-muted">
-          Pricing: {p.pricing ?? "Unknown"}{" "}
-          {p.pricing ? <Provenance kind="public" /> : <Provenance kind="unknown" />}
-        </p>
+        {p.pricing ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            Pricing: {p.pricing} <Provenance kind="public" />
+          </p>
+        ) : null}
       </Block>
       <Block title="Customers they name">
         <ul className="flex flex-wrap gap-2 text-sm">
@@ -323,15 +170,13 @@ export function ProductTab({ company }: { company: Company }) {
           ))}
         </ul>
       </Block>
-      <Block title="Biggest challenge">
-        {p.challenge ? (
+      {p.challenge ? (
+        <Block title="Biggest challenge">
           <p className="text-sm text-ink">
             <Claim claim={{ ...p.challenge, source: "inferred" }} />
           </p>
-        ) : (
-          <p className="text-sm text-ink-muted">Unknown. Not enough was read to say.</p>
-        )}
-      </Block>
+        </Block>
+      ) : null}
       <Block title="Similar companies">
         {company.similar.length === 0 ? (
           <p className="text-sm text-ink-muted">None found yet.</p>
@@ -431,7 +276,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
       >
         Back to people
       </button>
-      <h2 className="font-serif text-2xl text-ink">
+      <h2 className="font-display text-2xl text-ink">
         <Link href={`/contacts/${selected.id}`} className="underline-offset-4 hover:underline">
           {selected.name}
         </Link>
@@ -484,9 +329,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
             })}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">
-            No warm path found. <Provenance kind="unknown" />
-          </p>
+          <p className="text-sm text-ink-muted">No warm path found.</p>
         )}
       </Block>
       <div className="mt-5 flex flex-wrap gap-2">
@@ -495,9 +338,15 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
             Ask {selected.warmPaths[0].viaName} for an introduction
           </Button>
         ) : null}
-        <Button href={`/messages/new?person=${selected.id}`} size="sm">
-          Write directly
-        </Button>
+        {selected.email || selected.profileUrl ? (
+          <Button href={`/messages/new?person=${selected.id}`} size="sm">
+            Write directly
+          </Button>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            No email or profile yet. Look up their email below to write to them.
+          </p>
+        )}
       </div>
       <Block title="Email" className="mt-5">
         {email ? (
@@ -515,7 +364,7 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
             <span className="text-sm text-ink-muted">
               {noEmail === selected.id
                 ? "No address found. Connect an email finder in Settings to look again."
-                : "Not looked up. Unknown."}
+                : "Not looked up yet."}
             </span>
             <Button
               variant="quiet"
@@ -571,7 +420,7 @@ export function SignalsTab({ company }: { company: Company }) {
               </Button>
             }
           >
-            Nothing of this kind was read. Unknown does not mean nothing happened.
+            Nothing of this kind was read. That does not mean nothing happened.
           </EmptyBlock>
         </div>
       ) : (
@@ -660,6 +509,7 @@ export function SourcesTab({ company }: { company: Company }) {
             ))}
         </ul>
       </Block>
+      <QualityBlock company={company} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { resendVerification } from "@/lib/api-client/client";
 
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
+import { LandingNote } from "./LandingNote";
 
 /** Shown after signup instead of a session: the account isn't usable until
  * the link in the email is clicked. */
@@ -26,10 +27,12 @@ export function CheckYourEmail({ email }: { email: string }) {
 
   return (
     <div className="grid gap-7">
-      <AuthHeading eyebrow="One more step" title="Check your email">
+      <AuthHeading title="Check your email">
         We sent a confirmation link to <span className="font-sans-semibold text-ink">{email}</span>.
         Click it to finish setting up your account.
       </AuthHeading>
+
+      <LandingNote kept />
 
       <Button
         type="button"

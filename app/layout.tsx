@@ -1,23 +1,13 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 
 import { SkipLink } from "@/components/composed/SkipLink";
-import { ThemeSync } from "@/components/composed/ThemeSync";
-import { THEME_INIT_SCRIPT } from "@/lib/theme/theme-init-script";
 
 import "./globals.css";
 
-const newsreader = Newsreader({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const schibsted = Schibsted_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-schibsted",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -31,25 +21,16 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Inroad",
   description:
-    "Type a company domain, get its homepage, recent news and hiring signal in one pass.",
+    "Find customers, find a job, meet people or explore a market. Nothing is sent unless you approve it or turn on automatic sending.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: the init script sets data-theme before React hydrates.
-    <html
-      lang="en"
-      className={`${newsreader.variable} ${schibsted.variable} ${plexMono.variable}`}
-      suppressHydrationWarning
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
+    <html lang="en" className={`${inter.variable} ${plexMono.variable}`}>
       {/* Browser extensions (ColorZilla's cz-shortcut-listen, Grammarly) add
           attributes to body before React hydrates. Covers this element only. */}
       <body className="min-h-screen bg-paper text-ink antialiased" suppressHydrationWarning>
         <SkipLink />
-        <ThemeSync />
         {children}
       </body>
     </html>

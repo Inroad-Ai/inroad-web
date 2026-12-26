@@ -55,7 +55,7 @@ export function NotificationItem({
     <li className="flex gap-4 border-t border-line py-5 first:border-0 first:pt-0">
       <span aria-hidden className="w-2 pt-3">
         {notification.unread ? (
-          <span className="block h-[7px] w-[7px] rounded-full bg-ink" />
+          <span className="block h-[7px] w-[7px] rounded-full bg-accent" />
         ) : null}
       </span>
       <CompanyLogo logoUrl={null} seed={notification.domain} size="sm" />
@@ -145,8 +145,7 @@ export function NotificationItem({
         </div>
         {notification.researched_at ? (
           <p className="mt-3 text-xs text-ink-muted" role="status">
-            Research requested. Follow it on <TextLink href="/research">Research</TextLink>; the
-            brief lands in Companies.
+            Research requested. The brief lands in <TextLink href="/companies">Jobs</TextLink>.
           </p>
         ) : null}
       </div>

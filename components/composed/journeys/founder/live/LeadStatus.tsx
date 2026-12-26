@@ -26,7 +26,12 @@ export function LeadStatus({ lead }: { lead: Lead }) {
       </Badge>
     );
   }
-  const state = STATE[lead.state];
+  // With nobody named, "Ready" would read as if a person were: it is the company
+  // that can be reached, by its page or phone.
+  const state =
+    lead.state === "ready" && !lead.customer.contact.person && !lead.contact
+      ? { label: "Company contact", tone: STATE.ready.tone }
+      : STATE[lead.state];
   return (
     <Badge tone={state.tone} dot>
       {state.label}

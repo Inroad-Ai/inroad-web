@@ -25,9 +25,12 @@ export function StepTell({
 }) {
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
-        Two questions, then you are in.
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
+        Two questions about you.
       </h1>
+      <p className="mt-3 text-sm text-ink-muted">
+        Then you check what we understood and pick where to start.
+      </p>
       <div className="mt-8 grid gap-8">
         <div>
           <label htmlFor="about" className="text-base font-sans-semibold text-ink">
@@ -70,7 +73,7 @@ export function StepTell({
                 key={starter.label}
                 type="button"
                 onClick={() => onChange({ goal: starter.goal })}
-                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-raised"
+                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:border-accent-line"
               >
                 {starter.label}
               </button>

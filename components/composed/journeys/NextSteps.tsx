@@ -58,7 +58,7 @@ export function NextSteps({
   const busy = researchIsBusy(research?.plan.status) || starting;
   return (
     <section className="mb-8 mt-8">
-      <h2 className="font-serif text-xl text-ink">What to look into next</h2>
+      <h2 className="font-display text-xl text-ink">What to look into next</h2>
       {failed ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           That step could not start. The list may have changed; refresh and try again.

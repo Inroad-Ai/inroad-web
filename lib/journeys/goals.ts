@@ -54,7 +54,7 @@ export function checkGoal(text: string, goals: Goal[], ignoreId?: string): GoalC
     return {
       ok: false,
       reason: "short",
-      message: "Write a little more, so we can find the right path.",
+      message: "Write a little more, so we can find the right pipeline.",
     };
   }
   if (trimmed.length > MAX_GOAL_LENGTH) {
@@ -71,7 +71,7 @@ export function checkGoal(text: string, goals: Goal[], ignoreId?: string): GoalC
     return {
       ok: false,
       reason: "duplicate",
-      message: "You already have this goal.",
+      message: "You already have this pipeline.",
       existing: same,
     };
   }
@@ -138,7 +138,7 @@ export function hasRoom(goals: Goal[]): boolean {
   return activeGoals(goals).length < MAX_ACTIVE_GOALS;
 }
 
-export const LIMIT_MESSAGE = `You have ${MAX_ACTIVE_GOALS} active goals. Pause or finish one to add another.`;
+export const LIMIT_MESSAGE = `You have ${MAX_ACTIVE_GOALS} active pipelines. Pause or finish one to add another.`;
 
 /** Goal ids with one moved from `from` to `to`, most important first. A move
  * off either end changes nothing. */

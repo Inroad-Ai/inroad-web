@@ -1,75 +1,68 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Logo } from "@/components/ui/Logo";
-import { SECTION_IDS } from "@/lib/landing/sections";
+import { NAV_LINKS, REPO_URL } from "@/lib/landing/landing-copy";
 
-const PRODUCT_LINKS = [
-  { label: "Journeys", id: SECTION_IDS.journeys },
-  { label: "How it works", id: SECTION_IDS.how },
-  { label: "What you can trust", id: SECTION_IDS.trust },
-  { label: "FAQ", id: SECTION_IDS.faq },
-] as const;
+const COLUMNS = [
+  { title: "Product", links: NAV_LINKS },
+  {
+    title: "Account",
+    links: [
+      { href: "/signup", label: "Start free" },
+      { href: "/login", label: "Sign in" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+      { href: REPO_URL, label: "GitHub" },
+    ],
+  },
+];
 
-const ACCOUNT_LINKS = [
-  { label: "Start free", href: "/signup" },
-  { label: "Sign in", href: "/login" },
-] as const;
-
-const LINK_CLASS =
-  "text-sm font-sans-semibold text-ink-muted transition-colors duration-fast hover:text-ink";
-
-export function Footer() {
+/** `children` sits on top of the blue band, above the link columns. */
+export function Footer({ children }: { children?: ReactNode }) {
   return (
-    <footer className="border-t border-line pb-9 pt-16">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-2 sm:px-8 lg:grid-cols-footer">
-        <div className="sm:col-span-2 lg:col-span-1">
-          <a
-            href={`/#${SECTION_IDS.top}`}
+    <footer className="lp-footer pt-16">
+      {children}
+      <div className="lp-wrap mt-16 grid grid-cols-2 gap-10 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="col-span-2 sm:col-span-3 lg:col-span-2">
+          <Link
+            href="/"
             aria-label="Inroad home"
-            className="inline-block rounded-full"
+            className="inline-block rounded-md bg-paper px-3 py-2"
           >
             <Logo />
-          </a>
-          <p className="mt-4 max-w-xs text-ink-muted">
-            Tell us what you want. We will find the right people.
+          </Link>
+          <p className="mt-4 max-w-xs text-sm">
+            Find the right companies and people, read what matters and send a message worth
+            answering.
           </p>
         </div>
-        <nav aria-label="Product">
-          <h2 className="utility-label mb-3.5 text-ink-muted">Product</h2>
-          <ul className="grid gap-2.5">
-            {PRODUCT_LINKS.map((link) => (
-              <li key={link.id}>
-                <a href={`/#${link.id}`} className={LINK_CLASS}>
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Get going">
-          <h2 className="utility-label mb-3.5 text-ink-muted">Get going</h2>
-          <ul className="grid gap-2.5">
-            {ACCOUNT_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className={LINK_CLASS}>
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <p className="text-sm font-sans-semibold">{column.title}</p>
+            <ul className="mt-3 grid gap-1">
+              {column.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="inline-block py-1 text-sm hover:underline">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
-      <div className="mx-auto mt-14 flex max-w-6xl flex-col gap-3 px-4 text-sm font-sans-semibold text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>© {new Date().getFullYear()} Inroad. Free during early access.</p>
-        <div className="flex gap-5">
-          <Link href="/privacy" className="transition-colors duration-fast hover:text-ink">
-            Privacy
-          </Link>
-          <Link href="/terms" className="transition-colors duration-fast hover:text-ink">
-            Terms
-          </Link>
-        </div>
-      </div>
+      <p aria-hidden="true" className="lp-wordmark mt-12">
+        Inroad
+      </p>
+      <p className="lp-wrap border-t border-on-ink/20 py-5 text-xs">
+        Open source, MIT license. A Dev Weekends Open Source Initiative project.
+      </p>
     </footer>
   );
 }

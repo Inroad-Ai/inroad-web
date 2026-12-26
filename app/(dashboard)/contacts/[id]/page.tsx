@@ -1,5 +1,11 @@
-import { PersonPage } from "@/components/composed/journeys/people/PersonPage";
+import { Suspense } from "react";
 
-export default function Page() {
-  return <PersonPage />;
+import { PersonDrawer } from "@/components/composed/journeys/people/PersonDrawer";
+
+export default function PersonRoute() {
+  return (
+    <Suspense>
+      <PersonDrawer />
+    </Suspense>
+  );
 }

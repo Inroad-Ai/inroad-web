@@ -8,8 +8,10 @@ import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
-import { activeGoals, statusOf } from "@/lib/journeys/goals";
+import { JOURNEY_CONFIG } from "@/lib/journeys/config";
+import { activeGoals, pathName, statusOf } from "@/lib/journeys/goals";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
+import type { Goal } from "@/lib/workspace/types";
 
 /**
  * One row at the top of the rail that shows the current goal. It opens a short list: your other
@@ -33,17 +35,23 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
 
   const paused = goals.filter((g) => statusOf(g) === "paused");
 
+  const row = (goal: Goal, name: string, on: boolean) => (
+    <>
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-sm bg-accent-subtle text-accent">
+        <Ic n={JOURNEY_CONFIG[goal.journey].icon} size="s" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-sans-medium">{name}</span>
+        <span className="block truncate text-xs text-ink-muted">{goal.text}</span>
+      </span>
+      {on ? <Ic n="check" size="s" /> : null}
+    </>
+  );
+
   const items: MenuItem[] = [
     ...activeGoals(goals).map((g) => ({
       key: g.id,
-      label: (
-        <>
-          <span className="w-4 shrink-0">
-            {g.id === active?.id ? <Ic n="check" size="s" /> : null}
-          </span>
-          <span className="min-w-0 flex-1 truncate">{g.text}</span>
-        </>
-      ),
+      label: row(g, pathName(g), g.id === active?.id),
       onSelect: () => {
         if (g.id === active?.id) return;
         setActive(g.id);
@@ -52,12 +60,7 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
     })),
     ...paused.map((g) => ({
       key: `resume-${g.id}`,
-      label: (
-        <>
-          <span className="w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-ink-muted">Resume: {g.text}</span>
-        </>
-      ),
+      label: row(g, `Resume: ${pathName(g)}`, false),
       onSelect: () => {
         const result = resume(g.id);
         if (result.ok) {
@@ -66,15 +69,21 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
         }
       },
     })),
-    { key: "new", label: <>Add a goal</>, onSelect: () => setCreating(true) },
+    { key: "new", label: <>Add a pipeline</>, onSelect: () => setCreating(true) },
     ...(active
-      ? [{ key: "edit", label: <>Rename or remove this goal</>, onSelect: () => setEditing(true) }]
+      ? [
+          {
+            key: "edit",
+            label: <>Rename or remove this pipeline</>,
+            onSelect: () => setEditing(true),
+          },
+        ]
       : []),
     ...(goals.length > 0
       ? [
           {
             key: "manage",
-            label: <>Manage goals</>,
+            label: <>Manage pipelines</>,
             onSelect: () => router.push("/settings#goals"),
           },
         ]
@@ -90,35 +99,38 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           className="flex w-full items-center gap-2 rounded-md border border-dashed border-line-strong px-3 py-2 text-left text-sm text-ink hover:border-ink-faint"
         >
           <Ic n="plus" size="s" />
-          Add your goal
+          Add a pipeline
         </button>
       ) : (
         <Menu
           block
-          label="Your goals"
+          label="Switch pipeline"
           align="left"
           items={items}
+          triggerClassName="flex w-full items-center gap-2.5 rounded-card bg-gradient-to-br from-accent to-accent-hover p-3 text-left text-on-ink shadow-pop"
           trigger={
             <>
-              <span className="min-w-0">
-                <span className="block text-2xs font-sans-medium text-ink-faint">Your goal</span>
-                <span className="line-clamp-2 text-sm font-sans-medium text-ink">
-                  {active ? active.text : "No active goal"}
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-sm bg-on-ink/20">
+                <Ic n={active ? JOURNEY_CONFIG[active.journey].icon : "plus"} size="s" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs">Pipeline</span>
+                <span className="block truncate font-sans-semibold">
+                  {active ? pathName(active) : "No active pipeline"}
                 </span>
+                {active ? <span className="block truncate text-xs">{active.text}</span> : null}
               </span>
-              <span className="shrink-0 text-ink-faint">
-                <Ic n="chevd" size="s" />
-              </span>
+              <Ic n="chevd" size="s" />
             </>
           }
         />
       )}
-      <Modal open={creating} onClose={() => setCreating(false)} title="Add a goal">
+      <Modal open={creating} onClose={() => setCreating(false)} title="Add a pipeline">
         <GoalForm
           plain
-          title="Add a goal"
-          intro="One sentence. We suggest a path and open it for you."
-          submitLabel="Add goal"
+          title="Add a pipeline"
+          intro="One sentence. We suggest one of four pipelines and open it for you."
+          submitLabel="Add pipeline"
           onAdded={() => {
             setCreating(false);
             goHome();

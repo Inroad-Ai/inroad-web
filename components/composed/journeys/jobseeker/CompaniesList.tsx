@@ -120,8 +120,8 @@ export function CompaniesList({ context }: { context?: "job" | "explore" }) {
 
       {match.status === "ready" && match.data.state === "running" ? (
         <Notice tone="neutral" boxed className="mt-4">
-          We are still looking for companies that fit your goal. New ones appear here as they are
-          researched.
+          We are still looking for companies that fit your pipeline. New ones appear here as they
+          are researched.
         </Notice>
       ) : null}
       {match.status === "ready" && match.data.state === "failed" ? (

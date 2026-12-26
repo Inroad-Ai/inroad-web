@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Notice } from "@/components/ui/Notice";
+import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Textarea } from "@/components/ui/Textarea";
 import { intakeTurn } from "@/lib/api-client/client";
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import {
@@ -94,7 +94,9 @@ export function StepIntake({
   if (talk.ending && !editing) {
     return (
       <div>
-        <h1 className="text-balance font-display text-title text-ink">We have what we need.</h1>
+        <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
+          We have what we need.
+        </h1>
         <p className="mt-2 text-sm text-ink-muted">
           Next we show how we understood you, and you can correct it.
         </p>
@@ -120,8 +122,12 @@ export function StepIntake({
   const facts = foundFacts(rows);
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
-        {editing ? "Change your answers." : question ? "One quick question." : "Tell us about you."}
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
+        {editing
+          ? "Change your answers."
+          : question
+            ? "One quick question."
+            : "What should we work on first?"}
       </h1>
       <div aria-live="polite" className="mt-6">
         <p className="text-base font-sans-semibold text-ink">
@@ -165,15 +171,24 @@ export function StepIntake({
         <label htmlFor="intake-answer" className="sr-only">
           {question ? "Your answer" : "About you"}
         </label>
-        <Textarea
-          id="intake-answer"
-          autoFocus
-          value={text}
-          maxLength={MAX_ANSWER}
-          placeholder={placeholderFor(question ? question.asks : null)}
-          disabled={busy}
-          onChange={(event) => setText(event.target.value)}
-        />
+        <div className="rounded-card border border-line-control p-3 focus-within:ring-2 focus-within:ring-accent">
+          <textarea
+            id="intake-answer"
+            autoFocus
+            rows={3}
+            value={text}
+            maxLength={MAX_ANSWER}
+            placeholder={placeholderFor(question ? question.asks : null)}
+            disabled={busy}
+            onChange={(event) => setText(event.target.value)}
+            className="block w-full resize-y border-0 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint"
+          />
+          <div className="mt-2 flex justify-end">
+            <Button type="submit" loading={busy} disabled={!text.trim() || tooLong}>
+              Continue
+            </Button>
+          </div>
+        </div>
         {opening ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {STARTERS.map((starter) => (
@@ -198,9 +213,6 @@ export function StepIntake({
           </Notice>
         ) : null}
         <div className="mt-5 flex items-center gap-3">
-          <Button type="submit" loading={busy} disabled={!text.trim() || tooLong}>
-            Continue
-          </Button>
           {editing ? (
             <Button
               type="button"
@@ -248,19 +260,18 @@ function Found({ facts, lookup }: { facts: ReturnType<typeof foundFacts>; lookup
     );
   }
   return (
-    <section className="mt-10" aria-labelledby="intake-found">
-      <h2 id="intake-found" className="text-sm font-sans-semibold text-ink">
-        What we found about you
-      </h2>
-      <ul className="mt-3 divide-y divide-line rounded-md border border-line">
-        {facts.map((fact) => (
-          <li key={`${fact.label}-${fact.value}`} className="flex flex-wrap gap-3 px-4 py-3">
-            <span className="w-24 shrink-0 text-sm text-ink-muted">{fact.label}</span>
-            <span className="min-w-0 flex-1 break-words text-sm text-ink">{fact.value}</span>
-            <span className="text-xs text-ink-muted">{basisLabel(fact.basis)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="mt-10">
+      <Panel title="What we found about you">
+        <ul className="divide-y divide-line">
+          {facts.map((fact) => (
+            <li key={`${fact.label}-${fact.value}`} className="flex flex-wrap gap-3 py-3">
+              <span className="w-24 shrink-0 text-sm text-ink-muted">{fact.label}</span>
+              <span className="min-w-0 flex-1 break-words text-sm text-ink">{fact.value}</span>
+              <span className="text-xs text-ink-muted">{basisLabel(fact.basis)}</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </div>
   );
 }

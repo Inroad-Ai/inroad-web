@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Ic } from "@/components/ui/kit";
 import { useChosenSearch } from "@/hooks/useChosenSearch";
@@ -34,6 +34,8 @@ export interface FinishedSearch {
   searchPicker: ReactNode;
   /** One search is picked, so an empty list may only mean that search found nothing. */
   oneSearch: boolean;
+  /** Back to every search together. */
+  showAll: () => void;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
@@ -152,13 +154,17 @@ function NoResults({
 }
 
 /** Above the earlier results while a new search runs, or after it failed. */
+/** An error as a whole sentence, whether or not the server ended it with a full stop. */
+const sentence = (error: string | null | undefined) =>
+  `${(error ?? "something went wrong on our side").replace(/[.\s]+$/, "")}.`;
+
 function LatestSearch({ run }: { run: FounderRun }) {
   const seconds = useElapsedSeconds(Date.parse(run.created_at));
   if (run.status === "failed") {
     return (
       <Notice boxed className="mb-5">
-        The new search did not finish: {run.error ?? "something went wrong on our side"}. Your
-        earlier results are below. Try again with Search again.
+        The new search did not finish: {sentence(run.error)} Your earlier results are below. Try
+        again with Find more companies.
       </Notice>
     );
   }
@@ -167,7 +173,7 @@ function LatestSearch({ run }: { run: FounderRun }) {
       <Spinner />
       <p role="status" className="text-ink">
         A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        ). New leads join this list when it ends; nothing here is removed.
+        ). New companies join this list when it ends; nothing here is removed.
       </p>
     </div>
   );
@@ -197,7 +203,14 @@ function Finished({
   return (
     <>
       {latest.status === "completed" ? null : <LatestSearch run={latest} />}
-      {children({ target, run, product, searchPicker, oneSearch: which !== ALL_SEARCHES })}
+      {children({
+        target,
+        run,
+        product,
+        searchPicker,
+        oneSearch: which !== ALL_SEARCHES,
+        showAll: () => choose(ALL_SEARCHES),
+      })}
     </>
   );
 }
@@ -234,7 +247,7 @@ function SearchBody({
     const isActive = search.data?.status === "pending" || search.data?.status === "running";
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         {search.data && isActive ? (
           <Searching run={search.data} />
         ) : (
@@ -246,7 +259,7 @@ function SearchBody({
   if (product.status === "error" || search.status === "error") {
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         <ErrorBlock
           what={title.toLowerCase()}
           message={product.status === "error" ? product.message : undefined}

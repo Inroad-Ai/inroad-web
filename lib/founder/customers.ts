@@ -142,6 +142,14 @@ export function waysToReach({ contact, phone }: FounderCustomer): Reach[] {
   return ways;
 }
 
+/** A WhatsApp chat with a number, only when it carries its country code: a local
+ * number would open a chat with a stranger in another country. */
+export function whatsAppLink(phone: string | null | undefined): string | null {
+  const number = (phone ?? "").trim();
+  const digits = number.replace(/\D/g, "");
+  return number.startsWith("+") && digits.length >= 8 ? `https://wa.me/${digits}` : null;
+}
+
 const COLUMNS = [
   "Name",
   "Kind",

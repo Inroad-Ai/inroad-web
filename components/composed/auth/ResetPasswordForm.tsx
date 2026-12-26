@@ -57,7 +57,7 @@ export function ResetPasswordForm() {
   if (!token) {
     return (
       <div className="grid gap-7">
-        <AuthHeading eyebrow="Account help" title="Link expired">
+        <AuthHeading title="Link expired">
           This reset link is no longer valid. Request a new one from the{" "}
           <AuthLink href="/forgot-password">forgot password</AuthLink> page.
         </AuthHeading>
@@ -70,7 +70,7 @@ export function ResetPasswordForm() {
 
   return (
     <div className="grid gap-7">
-      <AuthHeading eyebrow="Account help" title="Set a new password">
+      <AuthHeading title="Set a new password">
         Pick something at least {MIN_PASSWORD_LENGTH} characters long.
       </AuthHeading>
 

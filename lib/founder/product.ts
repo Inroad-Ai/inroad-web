@@ -201,6 +201,29 @@ export function checkForm(form: ProductForm): FormErrors {
   return errors;
 }
 
+const FIELD_WORDS: Record<string, string> = {
+  name: "the product's name",
+  oneLiner: "what it does",
+  description: "a description",
+  category: "the kind of product",
+  website: "a working website address",
+  price: "a shorter price",
+  features: "shorter features",
+  worksWith: "what it works with",
+  customerTypes: "who could buy it",
+  countries: "where your customers are",
+  cities: "which cities",
+  excludeCompanies: "who to leave out",
+};
+
+/** The rows with a problem, in plain words. */
+export function missingWords(errors: FormErrors): string[] {
+  const words = Object.keys(errors).map(
+    (field) => FIELD_WORDS[field] ?? (field.startsWith("type.") ? "a kind of customer" : field),
+  );
+  return [...new Set(words)];
+}
+
 /** Fills the parts the API needs but a founder is not asked for, from the one sentence. */
 export function withDefaults(form: ProductForm): ProductForm {
   const oneLiner = form.oneLiner.trim();

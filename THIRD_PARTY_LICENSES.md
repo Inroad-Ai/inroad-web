@@ -447,3 +447,10 @@ Notes: `CC-BY-4.0` data needs credit (this file is the credit). `LGPL-3.0-or-lat
 | yargs-parser                          | 21.1.1       | ISC               |
 | yocto-queue                           | 0.1.0        | MIT               |
 | zod                                   | 4.6.7        | MIT               |
+
+## Third-party logos
+
+The files in `public/logos/sources/` are the site icons of Greenhouse, Lever, Ashby, Workday, iCIMS,
+Workable, SmartRecruiters, Recruitee and Hacker News, taken from their own websites. They are
+trademarks of their owners, used only to name the public sources Inroad reads. They are not covered
+by this repository's license and do not imply endorsement.
