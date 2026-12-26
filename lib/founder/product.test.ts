@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkForm,
+  missingWords,
   checkRequired,
   emptyCustomerType,
   formFrom,
@@ -162,4 +163,12 @@ it("splits a pasted list into separate entries", () => {
     "Head of Engineering",
     "Founder",
   ]);
+});
+
+describe("missingWords", () => {
+  it("names each gap once, in plain words", () => {
+    expect(
+      missingWords({ name: "x", countries: "x", "type.a.name": "x", "type.b.signals": "x" }),
+    ).toEqual(["the product's name", "where your customers are", "a kind of customer"]);
+  });
 });

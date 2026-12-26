@@ -152,13 +152,17 @@ function NoResults({
 }
 
 /** Above the earlier results while a new search runs, or after it failed. */
+/** An error as a whole sentence, whether or not the server ended it with a full stop. */
+const sentence = (error: string | null | undefined) =>
+  `${(error ?? "something went wrong on our side").replace(/[.\s]+$/, "")}.`;
+
 function LatestSearch({ run }: { run: FounderRun }) {
   const seconds = useElapsedSeconds(Date.parse(run.created_at));
   if (run.status === "failed") {
     return (
       <Notice boxed className="mb-5">
-        The new search did not finish: {run.error ?? "something went wrong on our side"}. Your
-        earlier results are below. Try again with Find more companies.
+        The new search did not finish: {sentence(run.error)} Your earlier results are below. Try
+        again with Find more companies.
       </Notice>
     );
   }

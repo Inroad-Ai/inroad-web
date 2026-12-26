@@ -106,8 +106,16 @@ async function apiFetch(
   rawInit?: RequestInit,
 ): Promise<Response> {
   const [input, init] = withSelectedGoal(rawInput, rawInit);
-  return fetch(input, init);
+  try {
+    return await fetch(input, init);
+  } catch (caught) {
+    // The browser only says "Failed to fetch", which tells a person nothing.
+    if (caught instanceof TypeError) throw new ApiError(UNREACHABLE, 0, "unreachable");
+    throw caught;
+  }
 }
+
+const UNREACHABLE = "Could not reach InRoad. Check your connection and try again.";
 
 const client = createClient<ClientPaths>({
   baseUrl: BASE_URL,
