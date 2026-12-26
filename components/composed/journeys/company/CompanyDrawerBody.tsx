@@ -65,7 +65,7 @@ export function CompanyDrawerBody({
         </Button>
       </header>
 
-      <div className="grid flex-1 content-start gap-5 overflow-y-auto p-5">
+      <div className="grid flex-1 auto-rows-max content-start gap-5 overflow-y-auto p-5">
         {research.state === "running" ? (
           <p role="status" className="rounded-card border border-line p-3 text-sm text-ink">
             Reading {company.name} again. This takes a minute or two.

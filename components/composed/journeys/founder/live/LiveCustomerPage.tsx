@@ -216,7 +216,7 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
         </Button>
       </header>
 
-      <div className="grid flex-1 content-start gap-6 overflow-y-auto p-5">
+      <div className="grid flex-1 auto-rows-max content-start gap-6 overflow-y-auto p-5">
         <Panel
           tone="accent"
           title="Why now"

@@ -45,7 +45,7 @@ export function PageHeader({
           <span
             role="tooltip"
             id={infoId}
-            className="invisible absolute left-0 top-full z-30 mt-2 w-64 rounded-sm bg-surface p-3 text-xs text-ink-muted shadow-pop group-focus-within:visible group-hover:visible"
+            className="invisible absolute left-0 top-full z-30 mt-2 w-64 rounded-sm bg-surface p-3 text-xs text-ink-muted shadow-pop group-focus-within:visible group-hover:visible max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:w-auto"
           >
             {info}
           </span>

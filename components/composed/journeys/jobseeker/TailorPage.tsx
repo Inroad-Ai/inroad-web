@@ -96,7 +96,7 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
           Open job
         </Button>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section>
           <h2 className="text-base font-sans-semibold text-ink">What {name} asks for</h2>
           <div className="mt-2 overflow-x-auto">
