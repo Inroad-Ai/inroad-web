@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyFormState, missingRequiredFields, saveStatus } from "./profile-form-state";
+import {
+  emptyFormState,
+  hasResumeData,
+  missingRequiredFields,
+  saveStatus,
+} from "./profile-form-state";
 
 describe("missingRequiredFields", () => {
   it("lists every blank required field on an empty form", () => {
@@ -66,5 +71,13 @@ describe("saveStatus", () => {
     const status = saveStatus({ ...base, hasProfile: true, isDirty: true });
     expect(status.canSave).toBe(true);
     expect(status.tone).toBe("pending");
+  });
+});
+
+describe("hasResumeData", () => {
+  it("does not treat skills typed in or found during setup as a resume", () => {
+    expect(hasResumeData({ ...emptyFormState(), skills: ["Python"], summary: "Engineer" })).toBe(
+      false,
+    );
   });
 });

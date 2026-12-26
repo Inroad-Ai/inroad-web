@@ -137,9 +137,27 @@ export function StepFound({
     setResume(null);
     try {
       const parsed = await parseResume(file, token);
-      setResume(`Read ${file.name}. We use it only for this setup.`);
-      if (parsed.location && !byKey.get("location")?.value)
-        setRow("location", parsed.location, "told");
+      // Only the name and place are kept here; the rest is added on Your resume.
+      const location = byKey.get("location")?.value ? null : parsed.location;
+      const [nextFirst, nextLast] = splitFullName(parsed.full_name ?? null);
+      const named = !first.trim() && !last.trim() && Boolean(nextFirst);
+      if (named) {
+        setFirst(nextFirst);
+        setLast(nextLast);
+      }
+      if (named || location) {
+        const rows: PrefillRow[] = location
+          ? [
+              ...draft.rows.filter((row) => row.key !== "location"),
+              { key: "location", value: location, source: "told", basis: "told" },
+            ]
+          : draft.rows;
+        onChange(rows, named ? joinName(nextFirst, nextLast) : draft.name);
+      }
+      setResume(
+        `Read ${file.name}. Setup keeps only your name and location. ` +
+          "To use your roles and skills, add it on Your resume later.",
+      );
     } catch {
       setResume("We could not read that file. You can carry on without it.");
     } finally {
