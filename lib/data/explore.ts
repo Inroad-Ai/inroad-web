@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import {
   askExplore,
@@ -29,6 +29,7 @@ import {
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import type { Company, Sourced } from "@/lib/workspace/types";
 
+import { pollAsk } from "./ask-poll";
 import type { DataState } from "./types";
 import { invalidate, useLive } from "./use-live";
 
@@ -468,27 +469,30 @@ export type IndustryProgress = NonNullable<ApiIndustryAsk["progress"]>;
 
 const RECHECK_MS = 4_000;
 
+const stillBuilding = (a: IndustryAsk) => a.state === "building" || a.state === "collecting";
+
 /** Asks for an industry Inroad does not list yet; asked again while it is
- * being built, and the industry list is reloaded once it is ready. */
+ * being built, and the industry list is reloaded once it is ready. A failed
+ * ask keeps what is on screen and is tried again (ask-poll.ts). */
 export function useIndustryAsk(
   words: string | undefined,
   location?: string,
 ): DataState<IndustryAsk> | null {
   const live = Boolean(words?.trim());
-  const state = useLive(
-    async (token) => askForIndustry(words ?? "", token, location),
-    `explore:ask-industry:${words ?? ""}:${location ?? ""}`,
-    live,
-  );
-  const waiting =
-    state.status === "ready" &&
-    (state.data.state === "building" || state.data.state === "collecting");
-  const { reload } = state;
+  const [state, setState] = useState<DataState<IndustryAsk>>({ status: "loading" });
   useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(reload, RECHECK_MS);
-    return () => clearInterval(timer);
-  }, [waiting, reload]);
+    if (!live) return;
+    setState({ status: "loading" });
+    const controller = new AbortController();
+    void pollAsk(async () => askForIndustry(words ?? "", await requireAccessToken(), location), {
+      pending: stillBuilding,
+      onAnswer: (data) => setState({ status: "ready", data }),
+      onFail: (message) => setState({ status: "error", message }),
+      signal: controller.signal,
+      intervalMs: RECHECK_MS,
+    });
+    return () => controller.abort();
+  }, [live, words, location]);
   const ready = state.status === "ready" && state.data.state === "ready";
   useEffect(() => {
     if (ready) {
