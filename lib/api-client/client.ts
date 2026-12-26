@@ -1404,6 +1404,19 @@ export async function changePassword(
   return unwrap(result, AUTH_UNREACHABLE);
 }
 
+/** Removes the account and everything held for it. Cannot be undone. */
+export async function deleteAccount(
+  email: string,
+  password: string | null,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/auth/delete-account", {
+    body: { email, password },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, AUTH_UNREACHABLE);
+}
+
 /** Throws on an invalid/expired/revoked refresh token; callers treat that
  * as "sign the user out locally," not a retryable failure. */
 export async function refreshNative(refreshToken: string): Promise<string> {

@@ -26,6 +26,7 @@ import {
   webLink,
 } from "@/lib/founder/customers";
 import { contactFor, statusLabel } from "@/lib/founder/outreach";
+import { useNeverContact } from "@/lib/data/do-not-contact";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 
 import { OutLink } from "./OutLink";
@@ -102,6 +103,7 @@ function Facts({ customer }: { customer: FounderCustomer }) {
 
 function People({ customer }: { customer: FounderCustomer }) {
   const { person } = customer.contact;
+  const never = useNeverContact();
   const email = waysToReach(customer).find((way) => way.href.startsWith("mailto:"));
   if (!person && !email) return <p className="text-sm text-ink-muted">Nobody found yet</p>;
   return (
@@ -117,9 +119,13 @@ function People({ customer }: { customer: FounderCustomer }) {
       ) : null}
       {email ? (
         <p>
-          <a href={email.href} className="break-all underline underline-offset-4">
-            {email.text}
-          </a>
+          {never.blocked(customer.contact.email?.value) ? (
+            <span className="break-all">{email.text} (never contact)</span>
+          ) : (
+            <a href={email.href} className="break-all underline underline-offset-4">
+              {email.text}
+            </a>
+          )}
           {email.note ? <span className="ml-2 text-xs text-ink-muted">{email.note}</span> : null}
         </p>
       ) : null}

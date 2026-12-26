@@ -188,15 +188,14 @@ export function completionPercent(form: FormState): number {
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 
+/** Skills and a summary can come from setup or be typed in, so on their own
+ * they are not an imported resume. */
 export function hasResumeData(form: FormState): boolean {
   return Boolean(
-    form.summary.trim() ||
-    form.skills.length ||
     form.workHistory.length ||
     form.education.length ||
     form.projects.length ||
-    form.certificates.length ||
-    form.languages.length,
+    form.certificates.length,
   );
 }
 

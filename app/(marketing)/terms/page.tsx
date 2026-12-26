@@ -180,9 +180,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Ending your use",
     body: (
       <p>
-        You can stop using InRoad at any time and ask us to delete your account by writing to {mail}
-        . We may suspend or close an account that breaks these terms or puts other people or the
-        service at risk, and we will tell you why where we can.
+        You can stop using InRoad at any time and delete your account in Settings, or ask us to by
+        writing to {mail}. We may suspend or close an account that breaks these terms or puts other
+        people or the service at risk, and we will tell you why where we can.
       </p>
     ),
   },

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/hooks/useProfile";
 
 import { PageNotice, SetupNotice } from "../PageNotice";
+import { DeleteAccount } from "./DeleteAccount";
 import { SettingsContent } from "./SettingsContent";
 import { SETTINGS_TABS, tabForHash, type SettingsTabId } from "./settings-tabs";
 
@@ -51,7 +52,15 @@ export function SettingsPanel() {
     );
   }
   if (error) return <PageNotice isError>{error}</PageNotice>;
-  if (!profile) return <SetupNotice subject="account" />;
+  // Someone who never finished setup can still leave.
+  if (!profile) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <SetupNotice subject="account" />
+        <DeleteAccount />
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">

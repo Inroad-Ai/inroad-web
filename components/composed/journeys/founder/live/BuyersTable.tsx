@@ -10,6 +10,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
+import { useNeverContact } from "@/lib/data/do-not-contact";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { customerHref, domainOf, waysToReach } from "@/lib/founder/customers";
 import { leadsFrom } from "@/lib/founder/leads";
@@ -36,6 +37,7 @@ export function BuyersTable({
   customers: FounderCustomer[];
 }) {
   const router = useRouter();
+  const never = useNeverContact();
   const contacts = useFounderContacts(target.goalId);
   const named = customers.filter((customer) => customer.contact.person);
   const people = leadsFrom(
@@ -91,6 +93,8 @@ export function BuyersTable({
           ),
           way: typed ? (
             <span className="break-all text-ink">{typed}</span>
+          ) : best?.href.startsWith("mailto:") && never.blocked(best.text) ? (
+            <span className="break-all text-ink">{best.text} (never contact)</span>
           ) : best ? (
             <>
               <a

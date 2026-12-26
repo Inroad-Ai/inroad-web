@@ -23,6 +23,7 @@ export function recipientOf(contact: FounderContact): Recipient {
     headline: contact.named_buyer
       ? [contact.title, contact.customer.name].filter(Boolean).join(" at ")
       : "the customer",
+    website: contact.customer.url,
     email: contact.email
       ? {
           address: contact.email,
