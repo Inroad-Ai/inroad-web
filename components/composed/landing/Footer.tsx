@@ -1,27 +1,68 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
+import { NAV_LINKS, REPO_URL } from "@/lib/landing/landing-copy";
 
-export function Footer() {
+const COLUMNS = [
+  { title: "Product", links: NAV_LINKS },
+  {
+    title: "Account",
+    links: [
+      { href: "/signup", label: "Start free" },
+      { href: "/login", label: "Sign in" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+      { href: REPO_URL, label: "GitHub" },
+    ],
+  },
+];
+
+/** `children` sits on top of the blue band, above the link columns. */
+export function Footer({ children }: { children?: ReactNode }) {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-6 sm:px-8">
-        <Link href="/" aria-label="InRoad home" className="rounded-sm">
-          <Logo />
-        </Link>
-        <div className="ml-auto flex items-center gap-5 text-sm font-sans-medium text-ink-muted">
-          <Link href="/privacy" className="hover:text-ink">
-            Privacy
+    <footer className="lp-footer pt-16">
+      {children}
+      <div className="lp-wrap mt-16 grid grid-cols-2 gap-10 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="col-span-2 sm:col-span-3 lg:col-span-2">
+          <Link
+            href="/"
+            aria-label="InRoad home"
+            className="inline-block rounded-md bg-paper px-3 py-2"
+          >
+            <Logo />
           </Link>
-          <Link href="/terms" className="hover:text-ink">
-            Terms
-          </Link>
-          <Button href="/signup" size="sm">
-            Start free
-          </Button>
+          <p className="mt-4 max-w-xs text-sm">
+            Find the right companies and people, read what matters and send a message worth
+            answering.
+          </p>
         </div>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <p className="text-sm font-sans-semibold">{column.title}</p>
+            <ul className="mt-3 grid gap-1">
+              {column.links.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="inline-block py-1 text-sm hover:underline">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
+      <p aria-hidden="true" className="lp-wordmark mt-12">
+        InRoad
+      </p>
+      <p className="lp-wrap border-t border-on-ink/20 py-5 text-xs">
+        Open source, MIT license. A Dev Weekends Open Source Initiative project.
+      </p>
     </footer>
   );
 }

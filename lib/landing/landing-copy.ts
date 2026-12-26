@@ -202,17 +202,202 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
   },
 };
 
-export const POINTS = [
-  { icon: "clock", title: "See it happen", body: "Follow each search step by step while we read." },
-  { icon: "link", title: "Proof you can check", body: "Open the page our facts came from." },
+export const NAV_LINKS = [
+  { href: "/#how", label: "How it works" },
+  { href: "/#features", label: "Features" },
+  { href: "/#connectors", label: "Connectors" },
+  { href: "/#who", label: "Who it is for" },
+  { href: "/#faq", label: "FAQ" },
+] as const;
+
+export const REPO_URL = "https://github.com/Inroad-Ai";
+
+export const HERO = {
+  badge: "Open source",
+  badgeNote: "Free to start, no card",
+  titleTop: "Get an inroad,",
+  titleBottom: "not a rejection email.",
+};
+
+export const SEARCH: Record<LandingPipeline, { icon: string; samples: string[] }> = {
+  founder: {
+    icon: "building",
+    samples: [
+      "fernlight.example",
+      "Testing tools for AI assistants",
+      "Booking software for small clinics",
+    ],
+  },
+  job_seeker: {
+    icon: "briefcase",
+    samples: [
+      "Product design internship, remote or Lahore",
+      "Backend engineer roles at climate startups",
+      "Junior data analyst job in Dubai",
+    ],
+  },
+  meet_people: {
+    icon: "users",
+    samples: [
+      "Founders working on climate. I want to learn",
+      "Design leads at developer tool companies",
+      "A mentor who moved from support into product",
+    ],
+  },
+  explore: {
+    icon: "compass",
+    samples: ["Health tech", "Developer tools", "Logistics software in the Gulf"],
+  },
+};
+
+/** Hiring boards and threads the research reads. Marks belong to their owners. */
+export const SOURCES = [
+  { label: "Greenhouse", logo: "/logos/sources/greenhouse.png" },
+  { label: "Lever", logo: "/logos/sources/lever.png" },
+  { label: "Ashby", logo: "/logos/sources/ashby.png" },
+  { label: "Workday", logo: "/logos/sources/workday.png" },
+  { label: "iCIMS", logo: "/logos/sources/icims.png" },
+  { label: "Workable", logo: "/logos/sources/workable.svg" },
+  { label: "SmartRecruiters", logo: "/logos/sources/smartrecruiters.png" },
+  { label: "Recruitee", logo: "/logos/sources/recruitee.png" },
+  { label: "Hacker News", logo: "/logos/sources/hackernews.svg" },
+];
+
+export const STEPS = [
+  {
+    id: "profile",
+    icon: "user",
+    title: "Tell us once",
+    body: "Upload a resume or type two sentences. We turn it into rows you check before anything is saved.",
+  },
+  {
+    id: "match",
+    icon: "target",
+    title: "See who fits",
+    body: "Companies and open roles, ranked with a fit score and the reasons behind it.",
+  },
+  {
+    id: "research",
+    icon: "search",
+    title: "Read the research",
+    body: "What they do, who is hiring and what changed. Sourced facts link to the page they came from.",
+  },
+  {
+    id: "write",
+    icon: "pen",
+    title: "Review the draft",
+    body: "One short message built from a real fact. You edit it, then send it from your own Gmail.",
+  },
+  {
+    id: "track",
+    icon: "kanban",
+    title: "Keep track",
+    body: "Stages, replies and follow-ups in one place. A reply stops the follow-ups.",
+  },
+] as const;
+
+export type StepId = (typeof STEPS)[number]["id"];
+
+export const STATS = [
+  { value: "0-100", label: "Fit score worked out by plain rules, with every part shown" },
+  { value: "4", label: "Ways in: a job, customers, people or a market" },
+  {
+    value: "0",
+    label: "Emails sent before you approve them, unless you turn on automatic sending",
+  },
+];
+
+export const CONNECTORS = [
+  {
+    name: "Gmail",
+    event: "Draft saved to your Gmail, ready to send",
+    logo: "/logos/gmail.svg",
+    how: "Sign in with Google",
+    body: "Save drafts, send or schedule from your own address, and notice replies and bounces.",
+  },
+  {
+    name: "Apollo",
+    event: "3 contacts found at Larkspur Hotels",
+    logo: "/logos/apollo.svg",
+    how: "Connect your account",
+    body: "Look up contacts at a company with your own Apollo account.",
+  },
+  {
+    name: "Hunter",
+    event: "tomas@larkspur.example checked and verified",
+    logo: "/logos/hunter.png",
+    how: "Your API key",
+    body: "Find and check email addresses before you write to them.",
+  },
+  {
+    name: "Prospeo",
+    event: "Second source found the missing address",
+    logo: "/logos/prospeo.svg",
+    how: "Your API key",
+    body: "A second source for addresses when the first one has nothing.",
+  },
+];
+
+export const MODEL_PROVIDERS = ["OpenAI", "Gemini", "Groq", "ModelScope"];
+
+export const MODEL_EVENT = "Draft written on your own key";
+
+export const TRUST = [
   {
     icon: "shield",
     title: "You say yes first",
-    body: "We write drafts. You read, change and send.",
+    body: "Sending is manual unless you turn on automatic mode. It covers first messages only, under strict rules, and logs each one.",
   },
   {
-    icon: "pen",
-    title: "In your own words",
-    body: "Type what you want in a sentence or two. We ask a little more only if we need it.",
+    icon: "link",
+    title: "No made up facts",
+    body: "A checker rejects drafts with numbers or praise the evidence does not support.",
+  },
+  {
+    icon: "mail",
+    title: "Headers, not your inbox",
+    body: "To spot replies and bounces we read message headers. We do not read message bodies for tracking.",
+  },
+  {
+    icon: "x",
+    title: "Never contact list",
+    body: "Block an address or a whole domain. No goal of yours will email it.",
+  },
+  {
+    icon: "lock",
+    title: "Keys stay yours",
+    body: "Provider keys are stored encrypted, never shown again and used only for your requests.",
+  },
+  {
+    icon: "trash",
+    title: "Leave when you like",
+    body: "Delete your account from Settings. Reset what we learned from your ratings at any time.",
+  },
+];
+
+export const FAQ = [
+  {
+    q: "Will anything be sent without me?",
+    a: "No, unless you turn on automatic sending. It is off by default, covers first messages only, needs strong evidence and a trusted address, and every decision is logged in Settings.",
+  },
+  {
+    q: "Where do the facts come from?",
+    a: "Public sources: company websites, hiring boards, news and public profile pages. Sourced facts keep a link to the page, and gaps are shown as gaps.",
+  },
+  {
+    q: "Which email address do the messages come from?",
+    a: "Your own Gmail. You connect it once, and you can disconnect it at any time. Without Gmail you can still copy a draft and send it yourself.",
+  },
+  {
+    q: "What if an email address is a guess?",
+    a: "It is labelled as a guess. Each address shows whether it was published, verified, accept-all, unverified or guessed. A bounced address is not used again.",
+  },
+  {
+    q: "Do I need Apollo, Hunter or my own model key?",
+    a: "No. They are optional. They help find more addresses, or let you run drafts on your own model.",
+  },
+  {
+    q: "Is it really free to start?",
+    a: "Yes, and no card is needed. The code is public, so you can read how it works or run it yourself.",
   },
 ];

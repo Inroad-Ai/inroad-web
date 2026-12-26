@@ -2,6 +2,7 @@
    owned by styles/tokens.css, imported first per CSS's @import ordering rule. */
 @import "../styles/tokens.css";
 @import "../styles/dashboard.css";
+@import "../styles/landing.css";
 
 @tailwind base;
 @tailwind components;
