@@ -15,6 +15,7 @@ import { DeleteAccount } from "./DeleteAccount";
 import { GoalsSection } from "./GoalsSection";
 import { NightlyRoutine } from "./NightlyRoutine";
 import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
+import { ScheduledSends } from "./ScheduledSends";
 import { SendingModeOptions } from "./SendingModeOptions";
 import { SettingRow } from "./SettingRow";
 import type { SettingsTabId } from "./settings-tabs";
@@ -74,6 +75,13 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
           description="Who decides that a first message goes out. You can change this at any time."
         >
           <SendingModeOptions />
+        </DashboardPanel>
+        <DashboardPanel
+          id="waiting"
+          title="Waiting to go out"
+          description="Every email set to send on its own: who gets it and when."
+        >
+          <ScheduledSends />
         </DashboardPanel>
         <DashboardPanel
           id="cadence"

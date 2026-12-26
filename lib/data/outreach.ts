@@ -17,6 +17,10 @@ import {
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
+import { dropSend, holdSend } from "@/lib/outreach/held-sends";
+import { selectedGoal } from "@/lib/api-client/selected-goal";
+
+import { useHeldSends } from "./held-sends";
 import { invalidate } from "./use-live";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -197,39 +201,48 @@ export function useEmailDraft(personId: string, sequence = 0) {
     }
   }, [personId, sequence]);
 
+  const key = `send:${personId}:${sequence}`;
+  const held = useHeldSends().find((s) => s.key === key);
+  const holding = held?.status === "holding" || held?.status === "sending";
+
+  /** Approves a send. It leaves after the time to undo, in the goal it was approved in. */
   const send = useCallback(
-    async (allowRisky = false) => {
+    (to: string, allowRisky = false) => {
       setError(null);
       setFailure(null);
-      setPhase("sending");
-      try {
-        await sendOutreachEmail(
-          personId,
-          sequence,
-          await requireAccessToken(),
-          undefined,
-          allowRisky,
-        );
-      } catch (e) {
-        setError(sendErrorText(e));
-        setFailure(failureOf(e));
-        setPhase("idle");
-        return false;
-      }
-      // The email is out. A failed refresh must not read as a failed send.
-      try {
-        await load();
-      } catch {
-        setError("Sent. Reload the page to see it in your thread.");
-      }
-      invalidate("compan");
-      invalidate("people");
-      refreshLists();
-      setPhase("idle");
-      return true;
+      const goal = selectedGoal();
+      return holdSend({
+        key,
+        waiting: `Sending to ${to}`,
+        done: `Sent to ${to}.`,
+        run: async () => {
+          await sendOutreachEmail(
+            personId,
+            sequence,
+            await requireAccessToken(),
+            undefined,
+            allowRisky,
+            goal,
+          );
+          invalidate("compan");
+          invalidate("people");
+          refreshLists();
+        },
+      });
     },
-    [personId, sequence, load],
+    [key, personId, sequence],
   );
+
+  useEffect(() => {
+    if (held?.status === "sent") {
+      // The email is out. A failed refresh must not read as a failed send.
+      load().catch(() => setError("Sent. Reload the page to see it in your thread."));
+    }
+    if (held?.status === "failed") {
+      setError(sendErrorText(held.error));
+      setFailure(failureOf(held.error));
+    }
+  }, [held?.status, held?.error, load]);
 
   const schedule = useCallback(
     async (sendAt: Date) => {
@@ -259,7 +272,9 @@ export function useEmailDraft(personId: string, sequence = 0) {
   }, [personId, sequence, load]);
 
   return {
-    phase,
+    phase: holding ? ("sending" as const) : phase,
+    holding,
+    undo: () => dropSend(key),
     steps,
     draft,
     error,

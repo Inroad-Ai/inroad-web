@@ -1,10 +1,12 @@
 "use client";
 
-import type { SendingMode } from "@/lib/api-client/client";
+import type { SendingMode, UserSettingsUpdate } from "@/lib/api-client/client";
+import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { SelectableCard } from "@/components/ui/SelectableCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useSettings } from "@/hooks/useSettings";
+import { reloadSendLists } from "@/lib/data/sending";
 
 const OPTIONS: { value: SendingMode; label: string; description: string }[] = [
   {
@@ -23,6 +25,11 @@ const OPTIONS: { value: SendingMode; label: string; description: string }[] = [
 /** Saves on click. Manual is the default. */
 export function SendingModeOptions() {
   const { settings, loading, saving, error, update } = useSettings();
+  // Switching off also cancels queued emails, so the waiting list is read again.
+  const change = async (changes: UserSettingsUpdate) => {
+    await update(changes);
+    reloadSendLists();
+  };
 
   return (
     <div>
@@ -45,7 +52,7 @@ export function SendingModeOptions() {
             <SelectableCard
               key={option.value}
               selected={settings.sending_mode === option.value}
-              onClick={() => update({ sending_mode: option.value })}
+              onClick={() => void change({ sending_mode: option.value })}
             >
               <span className="block font-display text-lg font-sans-semibold tracking-heading">
                 {option.label}
@@ -56,13 +63,28 @@ export function SendingModeOptions() {
         </div>
       )}
       {settings?.sending_mode === "automatic" ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button
+            size="sm"
+            variant="quiet"
+            disabled={saving}
+            onClick={() => void change({ sending_mode: "manual" })}
+          >
+            Stop automatic sending
+          </Button>
+          <p className="text-xs text-ink-muted">
+            Also cancels the emails it has queued. Ones you approved stay.
+          </p>
+        </div>
+      ) : null}
+      {settings?.sending_mode === "automatic" ? (
         <label className="mt-4 flex items-start gap-3 text-sm text-ink">
           <input
             type="checkbox"
             className="mt-1 h-4 w-4 shrink-0"
             checked={settings.auto_follow_ups}
             disabled={saving}
-            onChange={(e) => update({ auto_follow_ups: e.target.checked })}
+            onChange={(e) => void change({ auto_follow_ups: e.target.checked })}
           />
           <span>
             <span className="block font-sans-semibold">Send follow-ups too</span>

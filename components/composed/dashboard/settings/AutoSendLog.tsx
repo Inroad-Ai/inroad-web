@@ -15,6 +15,7 @@ const REASONS: Record<string, string> = {
   address_not_verified: "The email address is not verified.",
   draft_needs_a_look: "The draft has a warning for you to check.",
   new_account_approves_first: "You have not yet approved five messages by hand.",
+  you_stopped_it: "You stopped it before it went out.",
 };
 
 const EMPTY: SendLogList = { items: [], total: 0 };
@@ -52,7 +53,9 @@ export function AutoSendLog() {
         <RowListItem
           key={entry.id}
           title={reasonText(entry.reason)}
-          detail={when(entry.created_at)}
+          detail={[when(entry.created_at), entry.person_name, entry.email]
+            .filter(Boolean)
+            .join(" · ")}
           trailing={
             <Badge tone={entry.action === "scheduled" ? "success" : "neutral"}>
               {entry.action === "scheduled" ? "Scheduled" : "Left for you"}

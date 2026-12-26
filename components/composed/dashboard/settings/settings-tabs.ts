@@ -22,6 +22,7 @@ const HASH_TO_TAB: Record<string, SettingsTabId> = {
   sending: "sending",
   cadence: "sending",
   "sending-log": "sending",
+  waiting: "sending",
   ai: "ai",
   goals: "pipelines",
   pipelines: "pipelines",

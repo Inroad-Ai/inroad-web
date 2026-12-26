@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
  * so there is no third click after the server asks again. */
 export function SendConfirm({
   address,
+  from,
   trusted,
   busy,
   ready,
@@ -11,6 +12,8 @@ export function SendConfirm({
   onCancel,
 }: {
   address: string;
+  /** "from sam@acme.com" */
+  from: string;
   trusted: boolean;
   busy: boolean;
   ready: boolean;
@@ -20,8 +23,8 @@ export function SendConfirm({
   return (
     <div role="group" aria-label="Check before sending" className="space-y-3">
       <p className="text-sm text-ink">
-        Send this to <b className="break-all">{address}</b> from your Gmail now? It cannot be
-        unsent.
+        Send this to <b className="break-all">{address}</b> {from}? You have a few seconds to undo
+        it.
       </p>
       {trusted ? null : (
         <p className="text-sm text-ink-muted">

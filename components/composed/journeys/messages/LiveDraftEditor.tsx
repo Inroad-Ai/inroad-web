@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSettings } from "@/hooks/useSettings";
 import { useNeverContact } from "@/lib/data/do-not-contact";
+import { useFromAccount } from "@/lib/data/sending";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { describeEmailStatus } from "@/lib/email-trust";
 import { usePeople } from "@/lib/data/people";
@@ -38,6 +39,8 @@ export interface EditorContext {
   draft: EmailDraft;
   busy: boolean;
   address: string | undefined;
+  /** An approved send is waiting out the time to undo it. */
+  holding: boolean;
   note: string | null;
   setNote: (note: string | null) => void;
   failure: Failure | null;
@@ -45,7 +48,7 @@ export interface EditorContext {
   saveText: () => Promise<boolean>;
   writeAgain: () => Promise<void>;
   toGmailDrafts: () => Promise<boolean>;
-  send: (allowRisky?: boolean) => Promise<boolean>;
+  send: (to: string, allowRisky?: boolean) => boolean;
   schedule: (when: Date) => Promise<boolean>;
   cancelSchedule: () => Promise<void>;
 }
@@ -108,6 +111,7 @@ export function LiveDraftEditor({
     save,
     toGmailDrafts,
     send,
+    holding,
     schedule,
     cancelSchedule,
   } = useEmailDraft(personId, sequence);
@@ -116,6 +120,7 @@ export function LiveDraftEditor({
   const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const never = useNeverContact();
+  const from = useFromAccount();
   const { settings, loading: settingsLoading } = useSettings();
   const automatic = settings?.sending_mode === "automatic";
 
@@ -237,7 +242,7 @@ export function LiveDraftEditor({
                 <Input
                   id="msg-subject"
                   value={subject}
-                  disabled={sent}
+                  disabled={sent || holding}
                   onChange={(e) => setSubject(e.target.value)}
                 />
               </Field>
@@ -246,14 +251,14 @@ export function LiveDraftEditor({
                   id="msg-body"
                   className="min-h-64"
                   value={body}
-                  disabled={sent}
+                  disabled={sent || holding}
                   onChange={(e) => {
                     setNote(null);
                     setBody(e.target.value);
                   }}
                 />
               </Field>
-              {!actions && !sent && !blocked ? (
+              {!actions && !sent && !blocked && !holding ? (
                 <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
                   {confirming ? (
                     <>
@@ -262,8 +267,8 @@ export function LiveDraftEditor({
                         disabled={busy || !address || !subject.trim() || !body.trim()}
                         onClick={async () => {
                           setConfirming(false);
-                          if (!(await save({ subject, body }))) return;
-                          setNote((await send()) ? "Sent." : null);
+                          if (!(await save({ subject, body })) || !address) return;
+                          send(address);
                         }}
                       >
                         Yes, send it
@@ -333,9 +338,10 @@ export function LiveDraftEditor({
                   </Button>
                 </div>
               ) : null}
-              {!actions && confirming && !blocked ? (
+              {!actions && confirming && !blocked && !holding ? (
                 <p className="text-sm text-ink-muted">
-                  This sends from your own Gmail to {address}. It cannot be unsent.
+                  Send this to <b className="break-all">{address}</b> {from}? You have a few seconds
+                  to undo it.
                 </p>
               ) : null}
               {!actions && note ? (
@@ -351,6 +357,7 @@ export function LiveDraftEditor({
                   draft,
                   busy,
                   address,
+                  holding,
                   note,
                   setNote,
                   failure,
@@ -398,12 +405,12 @@ export function SendLater({
   onCancel: () => void;
 }) {
   const [when, setWhen] = useState("");
+  const from = useFromAccount();
   if (scheduledFor) {
     return (
       <div className="space-y-3">
         <Notice tone="neutral" boxed>
-          Goes out from your Gmail on {new Date(scheduledFor).toLocaleString()}. Editing it takes
-          this back.{" "}
+          Goes out {from} on {new Date(scheduledFor).toLocaleString()}. Editing it takes this back.{" "}
           <button type="button" className="underline underline-offset-4" onClick={onCancel}>
             Cancel the send
           </button>
