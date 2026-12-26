@@ -54,12 +54,27 @@ export function NotificationsPanel() {
           </div>
         ) : shown.length === 0 ? (
           error ? null : (
-            <EmptyState className="py-8 text-center">
-              {alertsOff
-                ? "Turn on opportunity alerts and matches will show up here."
-                : tab === "unread" && items.length > 0
-                  ? "You are all caught up."
-                  : "Nothing yet. New matches show up here, usually within half an hour of a post."}
+            <EmptyState className="grid justify-items-center gap-3 py-8 text-center">
+              <span>
+                {alertsOff
+                  ? "Turn on opportunity alerts and matches will show up here."
+                  : tab === "unread" && items.length > 0
+                    ? "You are all caught up."
+                    : "Nothing yet. New matches show up here, usually within half an hour of a post."}
+              </span>
+              {alertsOff ? (
+                <Button href="/settings#alerts" size="sm" variant="quiet">
+                  Turn on alerts
+                </Button>
+              ) : tab === "unread" && items.length > 0 ? (
+                <Button size="sm" variant="quiet" onClick={() => setTab("all")}>
+                  See all
+                </Button>
+              ) : (
+                <Button href="/profile" size="sm" variant="quiet">
+                  Check your profile
+                </Button>
+              )}
             </EmptyState>
           )
         ) : (

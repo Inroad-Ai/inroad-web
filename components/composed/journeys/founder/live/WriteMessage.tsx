@@ -9,6 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { startContact, useFounderContacts } from "@/lib/data/founder-outreach";
+import { waysToReach } from "@/lib/founder/customers";
 import { contactFor, statusLabel, type ContactStatus } from "@/lib/founder/outreach";
 
 const TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
@@ -40,6 +41,8 @@ export function WriteMessage({
   const contact =
     contacts.status === "ready" ? contactFor(contacts.data, target.productId, customer) : null;
   const hasMessage = contact !== null && contact.status !== "none";
+  // No address, page or phone, and none typed since.
+  const noWay = !hasMessage && !contact?.email && waysToReach(customer).length === 0;
 
   async function open() {
     setError(null);
@@ -67,14 +70,15 @@ export function WriteMessage({
         ) : null}
         <Button
           size={compact ? "sm" : undefined}
-          variant={compact ? "quiet" : undefined}
+          variant={compact || noWay ? "quiet" : undefined}
           loading={busy}
           disabled={contacts.status === "loading"}
           onClick={() => void open()}
         >
-          {hasMessage ? "Open message" : "Write a message"}
+          {hasMessage ? "Open message" : noWay ? "Add an address and write" : "Write a message"}
         </Button>
       </div>
+      {noWay ? <p className="text-sm text-ink-muted">No way to reach them yet.</p> : null}
       {error ? (
         <Notice tone="error" boxed>
           {error}

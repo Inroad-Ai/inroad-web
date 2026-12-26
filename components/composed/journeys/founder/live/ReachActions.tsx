@@ -11,7 +11,7 @@ import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderContact } from "@/lib/api-client/client";
 import { useFromAccount } from "@/lib/data/sending";
-import { webLink } from "@/lib/founder/customers";
+import { webLink, whatsAppLink } from "@/lib/founder/customers";
 import { mailtoLink, mainAction, reachFor, type GmailState } from "@/lib/founder/outreach";
 
 import { DidYouSend } from "./DidYouSend";
@@ -191,6 +191,14 @@ export function ReachActions({
                 <a href={`tel:${contact.customer.phone}`} className="underline underline-offset-4">
                   {contact.customer.phone}
                 </a>
+                {whatsAppLink(contact.customer.phone) ? (
+                  <>
+                    {" · "}
+                    <TextLink href={whatsAppLink(contact.customer.phone)!} external>
+                      WhatsApp
+                    </TextLink>
+                  </>
+                ) : null}
               </p>
             ) : null}
           </div>

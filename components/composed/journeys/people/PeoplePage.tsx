@@ -171,7 +171,11 @@ function PeopleBody() {
               <Button variant="quiet" size="sm" onClick={() => setTab("suggested")}>
                 See suggested
               </Button>
-            ) : undefined
+            ) : (
+              <Button href="/companies" variant="quiet" size="sm">
+                Look at companies
+              </Button>
+            )
           }
         >
           {empty[1]}

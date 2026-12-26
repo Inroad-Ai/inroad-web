@@ -81,6 +81,13 @@ export async function lookupEmail(personId: string): Promise<Person["email"] | n
   return personFromRow(row).email ?? null;
 }
 
+/** Looks an address up for someone shown inside a company, and redraws it. */
+export async function findEmailFor(personId: string): Promise<boolean> {
+  const found = await lookupEmail(personId);
+  invalidate("compan");
+  return Boolean(found);
+}
+
 export function usePerson(id: string): Person | undefined {
   const state = usePeople();
   return state.status === "ready" ? state.data.find((p) => p.id === id) : undefined;

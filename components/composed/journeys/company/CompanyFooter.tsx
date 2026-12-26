@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { RateMatch } from "@/components/composed/dashboard/ratings/RateMatch";
 import { useSaved } from "@/components/composed/journeys/jobseeker/useJobseeker";
+import { NoWayYet } from "@/components/composed/journeys/people/NoWayYet";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
@@ -12,6 +13,8 @@ import { requireAccessToken } from "@/lib/auth-native/browser";
 import { invalidate } from "@/lib/data/use-live";
 import { FEATURES } from "@/lib/features";
 import type { MatchRatings } from "@/lib/match-ratings";
+import { findEmailFor } from "@/lib/data/people";
+import { reachableRow } from "@/lib/outreach/reachable";
 import type { CompanyDetail } from "@/lib/types";
 import { PIPELINE_STAGES, type PipelineStage } from "@/lib/types/company";
 import { STAGE_WORDS } from "@/lib/workspace/stage-words";
@@ -34,7 +37,8 @@ export function CompanyFooter({
 }) {
   const { isSaved, toggle } = useSaved();
   const [problem, setProblem] = useState(false);
-  const person = detail.primary_contact?.id ?? detail.people?.[0]?.id;
+  const known = [detail.primary_contact, ...(detail.people ?? [])].filter((each) => each != null);
+  const reachable = known.find(reachableRow);
 
   async function move(next: PipelineStage) {
     setProblem(false);
@@ -50,10 +54,16 @@ export function CompanyFooter({
     <footer className="grid gap-3 border-t border-line p-4">
       {problem ? <Notice boxed>Could not move that job. Try again.</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
-        {person ? (
-          <Button href={`/messages/new?person=${person}`} size="sm">
+        {reachable ? (
+          <Button href={`/messages/new?person=${reachable.id}`} size="sm">
             Write a note
           </Button>
+        ) : known[0] ? (
+          <NoWayYet
+            name={known[0].name}
+            company={company.name}
+            look={() => findEmailFor(known[0]!.id)}
+          />
         ) : (
           <Button size="sm" onClick={onFindPeople}>
             Find someone to write to

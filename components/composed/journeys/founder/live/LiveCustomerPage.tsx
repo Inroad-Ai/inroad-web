@@ -24,11 +24,13 @@ import {
   typeNamer,
   waysToReach,
   webLink,
+  whatsAppLink,
 } from "@/lib/founder/customers";
 import { contactFor, statusLabel } from "@/lib/founder/outreach";
 import { useNeverContact } from "@/lib/data/do-not-contact";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 
+import { NotAFitCompany } from "./NotAFitCompany";
 import { OutLink } from "./OutLink";
 import { WriteMessage } from "./WriteMessage";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
@@ -85,6 +87,13 @@ function Facts({ customer }: { customer: FounderCustomer }) {
           <a href={phone.href} className="underline underline-offset-4">
             {phone.text}
           </a>
+          {whatsAppLink(phone.text) ? (
+            <span className="ml-3">
+              <TextLink href={whatsAppLink(phone.text)!} external>
+                WhatsApp
+              </TextLink>
+            </span>
+          ) : null}
         </Line>
       ) : null}
       <Line label="Best way in">
@@ -254,6 +263,12 @@ export function CustomerView({ target, run, product, rank }: FinishedSearch & { 
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
         <WriteMessage target={target} runId={run.run_id} customer={customer} />
+        <NotAFitCompany
+          key={customer.name}
+          target={target}
+          name={customer.name}
+          onDone={() => router.push("/companies", { scroll: false })}
+        />
         <div className="flex gap-2">
           <Button
             size="sm"

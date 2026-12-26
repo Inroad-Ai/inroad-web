@@ -101,7 +101,9 @@ export function CompanyDrawerBody({
           />
         </div>
         {tab === "summary" ? <CompanySummary detail={detail} company={company} /> : null}
-        {tab === "openings" ? <HiringTab company={company} roles={company.roles} /> : null}
+        {tab === "openings" ? (
+          <HiringTab company={company} roles={company.roles} onRefresh={research.start} />
+        ) : null}
         {tab === "product" ? <ProductTab company={company} /> : null}
         {tab === "people" ? <PeopleTab company={company} onRefresh={research.start} /> : null}
         {tab === "news" ? <SignalsTab company={company} /> : null}

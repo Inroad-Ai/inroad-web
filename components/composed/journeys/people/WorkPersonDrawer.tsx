@@ -11,12 +11,13 @@ import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { ago } from "@/lib/workspace/dates";
-import { usePerson } from "@/lib/data/people";
+import { lookupEmail, usePerson } from "@/lib/data/people";
 import { useMessages } from "@/lib/workspace/messages";
 import type { Thread } from "@/lib/workspace/messages-machine";
 import { useNotRelevant, useNotes, useSaved } from "@/lib/workspace/people-state";
 
 import { DrawerFrame } from "./DrawerFrame";
+import { NoWayYet } from "./NoWayYet";
 import { WorkPersonBlock as Block } from "./WorkPersonBlock";
 import { WorkPersonReach } from "./WorkPersonReach";
 
@@ -68,10 +69,16 @@ export function WorkPersonDrawer({ id, onClose }: { id: string; onClose: () => v
         <Button href={`/messages/${person.id}`} size="sm">
           {thread.status === "Replied" ? "Reply" : "Open thread"}
         </Button>
-      ) : (
+      ) : person.email || person.profileUrl ? (
         <Button href={`/messages/new?person=${person.id}`} size="sm">
           Write
         </Button>
+      ) : (
+        <NoWayYet
+          name={person.name}
+          company={person.companyName}
+          look={async () => Boolean(await lookupEmail(person.id))}
+        />
       )}
       <Button size="sm" variant="quiet" onClick={() => setNoting((n) => !n)}>
         Add a note
