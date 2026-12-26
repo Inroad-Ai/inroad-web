@@ -25,7 +25,7 @@ export function PageHeader({
   const infoId = useId();
 
   const content = (
-    <div className="flex min-w-0 flex-1 items-center gap-2">
+    <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:flex-wrap">
       {icon ? (
         <span className="shrink-0 text-accent">
           {typeof icon === "string" ? <Ic n={icon} /> : icon}
@@ -51,7 +51,14 @@ export function PageHeader({
           </span>
         </span>
       ) : null}
-      {actions ? <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div
+          data-page-actions
+          className="ml-auto flex shrink-0 items-center gap-2 max-sm:max-w-full max-sm:shrink max-sm:flex-wrap"
+        >
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 

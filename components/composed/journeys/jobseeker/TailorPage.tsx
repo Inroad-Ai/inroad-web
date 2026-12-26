@@ -20,6 +20,7 @@ import { useCompany } from "@/lib/data/companies";
 import { useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 import type { ProvenanceKind } from "@/lib/workspace/types";
+import { downloadWord, printLines } from "./tailored-files";
 
 interface TailorRequirement {
   req: string;
@@ -45,15 +46,6 @@ interface TailorState {
 }
 const NO_STATE: TailorState = { accepted: {}, gaps: {} };
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 function Body({ id, name, data }: { id: string; name: string; data: TailorData }) {
   const [state, setState] = useUserState<TailorState>(`js:tailor:${id}`, NO_STATE);
   const [editing, setEditing] = useState<string | null>(null);
@@ -70,6 +62,14 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
     }));
   const changes = [...data.changes, ...usedChanges];
   const accepted = changes.filter((c) => state.accepted[c.id] !== undefined);
+
+  const fileLines = () => [
+    `Tailored resume notes for ${name}, ${data.role}`,
+    "",
+    ...accepted.map((c) => `${c.where}: ${state.accepted[c.id]}`),
+    "",
+    "Your main resume was not changed.",
+  ];
 
   function setGap(req: string, v: "used" | "left") {
     setState({ ...state, gaps: { ...state.gaps, [req]: v } });
@@ -246,26 +246,28 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
             })}
           </ul>
           <Block title="Download" className="mt-6">
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                const body = [
-                  `Tailored resume notes for ${name}, ${data.role}`,
-                  "",
-                  ...accepted.map((c) => `${c.where}: ${state.accepted[c.id]}`),
-                  "",
-                  "Your main resume was not changed.",
-                ].join("\n");
-                download(`tailored-resume-${id}.txt`, body);
-                setSaved(true);
-              }}
-            >
-              Download tailored resume
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => {
+                  downloadWord(`tailored-resume-${id}.docx`, fileLines());
+                  setSaved(true);
+                }}
+              >
+                Download Word file
+              </Button>
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => printLines(`tailored-resume-${id}`, fileLines())}
+              >
+                Save as PDF
+              </Button>
+            </div>
             <p role="status" className="mt-2 text-xs text-ink-muted">
               {saved
-                ? "Downloaded as a text file."
+                ? "Downloaded as a Word file."
                 : `${accepted.length} of ${changes.length} changes accepted. Only accepted changes are in the file.`}
             </p>
           </Block>

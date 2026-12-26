@@ -56,7 +56,7 @@ import {
 } from "@/lib/founder/product";
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 
-import { FOUNDER_STEPS, OnboardingFrame } from "./OnboardingFrame";
+import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
 import { StepCheckProduct } from "./StepCheckProduct";
 import { StepFound, splitFullName, type LookupState } from "./StepFound";
@@ -516,9 +516,7 @@ export function OnboardingFlow() {
         width="wide"
         footer={
           <>
-            <Button variant="ghost" onClick={() => go(2)} disabled={!named}>
-              Skip
-            </Button>
+            <span />
             <Button onClick={() => go(2)} disabled={!named}>
               Continue
             </Button>
@@ -678,7 +676,7 @@ export function OnboardingFlow() {
 
   if (reading) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS} stage="results">
+      <OnboardingFrame step={5} stage="results">
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
       </OnboardingFrame>
     );
@@ -686,7 +684,7 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS} stage="results">
+      <OnboardingFrame step={5} stage="results">
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
@@ -709,7 +707,6 @@ export function OnboardingFlow() {
     return (
       <OnboardingFrame
         step={5}
-        total={FOUNDER_STEPS}
         footer={
           <>
             <Button variant="ghost" disabled={busy} onClick={() => go(4)}>

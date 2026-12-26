@@ -23,14 +23,18 @@ export function HiringTag({ company, roles }: { company: Company; roles?: Role[]
   );
 }
 
-/** A fit score out of 100. Unknown is labelled, never zero. */
+/** A fit score out of 100. A missing score is labelled, never zero. */
 export function Fit({ value }: { value: number | null | undefined }) {
   if (value === null || value === undefined) {
-    return <span className="text-xs text-ink-faint">Unknown</span>;
+    return <span className="text-xs text-ink-faint">Not scored</span>;
   }
   return (
     <span className="font-sans-semibold text-ink" aria-label={`Fit ${value} out of 100`}>
       {value}
+      <span className="font-sans text-ink-muted" aria-hidden>
+        {" "}
+        of 100
+      </span>
     </span>
   );
 }

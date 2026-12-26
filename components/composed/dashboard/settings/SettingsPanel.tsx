@@ -67,7 +67,7 @@ export function SettingsPanel() {
       <div
         role="tablist"
         aria-label="Settings"
-        className="flex gap-1 overflow-x-auto md:grid md:content-start"
+        className="flex flex-wrap gap-1 md:grid md:content-start"
       >
         {SETTINGS_TABS.map((item) => (
           <button

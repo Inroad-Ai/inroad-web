@@ -18,7 +18,7 @@ export const LLM_PURPOSES: LlmPurposeMeta[] = [
   },
   {
     id: "agent_concierge",
-    label: "Ask InRoad",
+    label: "Ask Inroad",
     hint: "Answers your questions and proposes changes for you to approve.",
   },
   {

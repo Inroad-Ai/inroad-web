@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useMounted } from "@/hooks/useMounted";
 import { useRestoreFocus } from "@/hooks/useRestoreFocus";
 
 /**
@@ -31,16 +32,17 @@ export function Drawer({
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const mounted = useMounted();
 
   useEscapeKey(open, onClose);
   useBodyScrollLock(open);
   useRestoreFocus(open);
 
   useEffect(() => {
-    if (open) panelRef.current?.focus();
-  }, [open]);
+    if (open && mounted) panelRef.current?.focus();
+  }, [open, mounted]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const right = side === "right";
 

@@ -26,8 +26,11 @@ export function StepTell({
   return (
     <div>
       <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
-        Two questions, then you are in.
+        Two questions about you.
       </h1>
+      <p className="mt-3 text-sm text-ink-muted">
+        Then you check what we understood and pick where to start.
+      </p>
       <div className="mt-8 grid gap-8">
         <div>
           <label htmlFor="about" className="text-base font-sans-semibold text-ink">

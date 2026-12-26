@@ -26,7 +26,7 @@ export function LegalPage({
     <>
       <header className="border-b border-line">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-8">
-          <Link href="/" aria-label="InRoad home" className="inline-block rounded-sm">
+          <Link href="/" aria-label="Inroad home" className="inline-block rounded-sm">
             <Logo />
           </Link>
         </div>

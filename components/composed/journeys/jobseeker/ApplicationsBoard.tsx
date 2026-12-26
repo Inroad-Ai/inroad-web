@@ -21,7 +21,7 @@ export function ApplicationsBoard() {
         }
       />
       <JobGoalGate>
-        <div className="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
+        <div className="grid gap-3 md:auto-cols-[minmax(15rem,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-2">
           {PIPELINE_STAGES.map((stage) => (
             <ApplicationsColumn key={stage} stage={stage} />
           ))}

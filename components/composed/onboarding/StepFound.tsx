@@ -179,7 +179,7 @@ export function StepFound({
     lookup === "nothing"
       ? "We could not find public information for this email. Tell us about yourself."
       : lookup === "down"
-        ? "Setting up is slower than usual. You can skip this and tell us yourself."
+        ? "Setting up is slower than usual. Tell us about yourself and carry on."
         : "Here is what we found. Is this you?";
 
   return (
@@ -290,7 +290,7 @@ export function StepFound({
 
         {lookup === "down" ? (
           <Notice tone="neutral" boxed className="mt-6 max-w-xl">
-            Nothing was lost. Choose Skip below, add links on the right, or{" "}
+            Nothing was lost. Add your name and choose Continue, add links on the right, or{" "}
             <button type="button" className="underline" onClick={onRetry}>
               try the lookup again
             </button>
@@ -299,7 +299,7 @@ export function StepFound({
         ) : null}
       </section>
 
-      <aside className="grid content-start gap-7 rounded-card bg-surface-raised p-5">
+      <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-7 rounded-card bg-surface-raised p-5">
         <div>
           <h2 className="text-sm font-sans-semibold text-ink">Where this came from</h2>
           <p className="mt-2 text-sm text-ink-muted">
@@ -350,7 +350,7 @@ export function StepFound({
             accept=".pdf,.doc,.docx"
             disabled={resumeBusy || !token}
             onChange={(e) => uploadResume(e.target.files?.[0])}
-            className="text-sm text-ink-muted file:mr-3 file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
+            className="min-w-0 max-w-full text-sm text-ink-muted file:mr-3 file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
           />
           {resumeBusy ? <p className="text-xs text-ink-muted">Reading your resume.</p> : null}
           {resume ? (

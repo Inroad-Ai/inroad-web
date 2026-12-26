@@ -115,7 +115,7 @@ async function apiFetch(
   }
 }
 
-const UNREACHABLE = "Could not reach InRoad. Check your connection and try again.";
+const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
 
 const client = createClient<ClientPaths>({
   baseUrl: BASE_URL,
@@ -2218,7 +2218,7 @@ export async function fetchLatestProductRead(
   return unwrap(result, READ_UNREACHABLE);
 }
 
-/** Ask InRoad: one turn's live events (answer text, tool calls, approval cards),
+/** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),
  * streamed from /api/ask as SSE. Resolves when the stream ends. */
 async function streamAsk(
   path: string,
@@ -2240,7 +2240,7 @@ async function streamAsk(
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("Ask InRoad is unreachable right now.", 0);
+    throw new ApiError("Ask Inroad is unreachable right now.", 0);
   }
   if (!response.ok) {
     const failure: unknown = await response.json().catch(() => null);
@@ -2250,7 +2250,7 @@ async function streamAsk(
       errorEnvelope(failure)?.code,
     );
   }
-  if (!response.body) throw new ApiError("Ask InRoad sent no answer.", 0);
+  if (!response.body) throw new ApiError("Ask Inroad sent no answer.", 0);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -2347,7 +2347,7 @@ async function askJson(
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("Ask InRoad is unreachable right now.", 0);
+    throw new ApiError("Ask Inroad is unreachable right now.", 0);
   }
   const result: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {

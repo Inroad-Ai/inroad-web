@@ -5,8 +5,8 @@ import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy - InRoad",
-  description: "What InRoad collects, why, who it is shared with, and how to have it deleted.",
+  title: "Privacy Policy - Inroad",
+  description: "What Inroad collects, why, who it is shared with, and how to have it deleted.",
 };
 
 const mail = (
@@ -22,7 +22,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Who we are",
     body: (
       <p>
-        InRoad is a project of the {LEGAL.operator}. {LEGAL.operatorShort} is responsible for the
+        Inroad is a project of the {LEGAL.operator}. {LEGAL.operatorShort} is responsible for the
         personal information described here. Questions or requests about it go to {mail}.
       </p>
     ),
@@ -52,7 +52,7 @@ const SECTIONS: readonly LegalSection[] = [
           The file is not stored; only the profile fields you keep are.
         </li>
         <li>
-          <strong>What you do in InRoad:</strong> the companies and people you research and save,
+          <strong>What you do in Inroad:</strong> the companies and people you research and save,
           notes, pipeline stages, ratings, match runs, outreach drafts, your edits to them, and a
           record of what was sent and whether it was answered or bounced.
         </li>
@@ -78,7 +78,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          To help you write to someone, InRoad keeps information about people who are not InRoad
+          To help you write to someone, Inroad keeps information about people who are not Inroad
           users: their name, job title, employer, the public page it came from, and a work email
           address if one is found.
         </p>
@@ -94,7 +94,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>What we do with it:</strong> show it to you with its source, and use public
             facts about the person to draft a message you review. People found for you are saved to
-            your account and are not shared with other InRoad users.
+            your account and are not shared with other Inroad users.
           </li>
           <li>
             <strong>How long:</strong> public observations are kept for a limited time, currently
@@ -104,7 +104,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>If you are one of these people:</strong> write to {mail} and we will remove what
             we hold and stop collecting it. We keep only a one-way fingerprint so that you are not
-            collected again. If you received a message sent with InRoad, you can also reply to the
+            collected again. If you received a message sent with Inroad, you can also reply to the
             sender, who controls their own mailbox.
           </li>
         </ul>
@@ -140,14 +140,14 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          When you research a company, InRoad reads that company&apos;s own public website, its
+          When you research a company, Inroad reads that company&apos;s own public website, its
           public job board and its own news or press pages, and may use a web search provider and an
           AI model to pull out facts with the quote they came from. Facts about a company are not
           about you, so they are shared between everyone who researches the same company and are not
           linked to who asked.
         </p>
         <p>
-          To find companies for you, InRoad sends our research service only what the search needs,
+          To find companies for you, Inroad sends our research service only what the search needs,
           such as the roles, industry or kind of company you are after, a few general skills, your
           city and whether you want remote work. Your name, email, resume, profile text and saved
           companies are never sent.
@@ -165,7 +165,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          We share information only with services that help us run InRoad, and only what each one
+          We share information only with services that help us run Inroad, and only what each one
           needs:
         </p>
         <ul>
@@ -184,7 +184,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>Google:</strong> if you sign in with Google, it tells us your verified email and
             name. Our own Gmail account sends verification and password reset emails to you. If you
-            connect Gmail, InRoad can create drafts and send the messages you approve from your
+            connect Gmail, Inroad can create drafts and send the messages you approve from your
             account, and read message headers, not message bodies, to see replies and bounces.
           </li>
           <li>
@@ -198,7 +198,7 @@ const SECTIONS: readonly LegalSection[] = [
             saved.
           </li>
           <li>
-            <strong>Other InRoad users:</strong> only the helper offer you choose to make visible.
+            <strong>Other Inroad users:</strong> only the helper offer you choose to make visible.
           </li>
           <li>
             <strong>Hosting:</strong> the providers that host our website, servers and database.
@@ -243,14 +243,14 @@ const SECTIONS: readonly LegalSection[] = [
           back to manual at any time in settings.
         </li>
         <li>
-          You can add addresses or whole domains to your do-not-contact list, and InRoad will not
+          You can add addresses or whole domains to your do-not-contact list, and Inroad will not
           email them from any of your pipelines.
         </li>
         <li>
           You can disconnect Gmail, Apollo, Hunter or Prospeo at any time under Integrations, which
           deletes the stored credential, and revoke Gmail access from your Google account settings.
         </li>
-        <li>You can clear what InRoad learned from your ratings and edits in settings.</li>
+        <li>You can clear what Inroad learned from your ratings and edits in settings.</li>
         <li>
           You can ask for a copy of your information, a correction, or deletion of your account by
           writing to {mail}. We will answer within 30 days.
@@ -263,7 +263,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Children",
     body: (
       <p>
-        InRoad is not meant for anyone under 18. We do not knowingly collect information from
+        Inroad is not meant for anyone under 18. We do not knowingly collect information from
         children.
       </p>
     ),
@@ -293,7 +293,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        For anything about your privacy, write to {mail}. InRoad is operated by the {LEGAL.operator}
+        For anything about your privacy, write to {mail}. Inroad is operated by the {LEGAL.operator}
         .
       </p>
     ),
@@ -306,7 +306,7 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       intro={
         <p>
-          InRoad helps you find a job, customers, an industry to learn about or people to meet. It
+          Inroad helps you find a job, customers, an industry to learn about or people to meet. It
           researches companies and people from public sources and helps you write to them. To do
           that it needs some information about you, and it keeps some about the people you might
           write to. This page explains what we collect, why, who sees it, and how to have it

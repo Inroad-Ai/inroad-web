@@ -4,7 +4,7 @@ import { AuthCentered } from "@/components/composed/auth/AuthSplit";
 import { AuthHeading } from "@/components/composed/auth/AuthHeading";
 import { Button } from "@/components/ui/Button";
 
-export const metadata: Metadata = { title: "Page not found - InRoad" };
+export const metadata: Metadata = { title: "Page not found - Inroad" };
 
 export default function NotFound() {
   return (
