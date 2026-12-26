@@ -21,7 +21,7 @@ import {
 } from "@/lib/data/founder";
 import { customerHref, listDate } from "@/lib/founder/customers";
 import { homeCard } from "@/lib/founder/home";
-import { isComplete, type FounderIntent } from "@/lib/founder/product";
+import { isComplete, type FounderIntent, missingWords } from "@/lib/founder/product";
 
 import { SearchAgain } from "./SearchAgain";
 import { Searching, useStartSearch } from "./SearchGate";
@@ -49,13 +49,16 @@ function siteStep(first: FirstSearch): NextStep | null {
         href: "/product",
         cta: "See product",
       };
-    case "missing":
+    case "missing": {
+      const missing = missingWords(first.errors);
+      const one = missing.length === 1;
       return {
-        title: "One thing is missing before we search",
-        why: "Your site did not say everything the search needs. Add it and we start.",
+        title: `${one ? "One thing is" : `${missing.length} things are`} missing before we search`,
+        why: `Your site did not give us ${missing.join(", ")}. Add ${one ? "it" : "them"} and we start.`,
         href: "/product",
-        cta: "Add it",
+        cta: one ? "Add it" : "Add them",
       };
+    }
     case "unread":
       return {
         title: "We could not read your site",

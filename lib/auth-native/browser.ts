@@ -9,7 +9,7 @@
  * backend directly, which is a larger change than this is worth today.
  */
 
-import { logoutNative, refreshNative, type TokenPair } from "@/lib/api-client/client";
+import { ApiError, logoutNative, refreshNative, type TokenPair } from "@/lib/api-client/client";
 import {
   ACCESS_TOKEN_COOKIE,
   ACCESS_TOKEN_TTL_SECONDS,
@@ -93,7 +93,10 @@ export async function ensureValidAccessToken(): Promise<string | null> {
     const newAccessToken = await refreshNative(refreshToken);
     setCookie(ACCESS_TOKEN_COOKIE, newAccessToken, ACCESS_TOKEN_TTL_SECONDS);
     return newAccessToken;
-  } catch {
+  } catch (caught) {
+    // Only a refusal ends the session. An unreachable or failing server keeps it.
+    const refused = caught instanceof ApiError && [400, 401, 403, 422].includes(caught.status);
+    if (!refused) return accessToken ?? null;
     clearTokens();
     return null;
   }

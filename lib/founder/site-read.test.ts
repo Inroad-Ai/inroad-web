@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 
 import { checkForm, emptyCustomerType, formFrom } from "./product";
-import { fillFromSite, siteRows, siteSource } from "./site-read";
+import { fillFromSite, productName, siteRows, siteSource } from "./site-read";
 
 const URL = "https://olostep.com/";
 const FOUND: ProductSuggestion = {
@@ -105,5 +105,32 @@ describe("siteSource", () => {
   it("treats a changed or empty value as typed by the founder", () => {
     expect(siteSource(rows, "Price", "$39 a month")).toBeNull();
     expect(siteSource(rows, "Price", "")).toBeNull();
+  });
+});
+
+describe("productName", () => {
+  it("keeps a name", () => {
+    expect(productName(" Olostep ")).toBe("Olostep");
+  });
+
+  it("refuses a headline or a paragraph", () => {
+    expect(productName("Olostep is the web data API. It reads any page for your agents.")).toBe("");
+    expect(productName("The easiest way to schedule every meeting across your whole team")).toBe(
+      "",
+    );
+    expect(productName("Scheduling\nfor teams")).toBe("");
+  });
+
+  it("falls back to the site's address", () => {
+    const long = "We help every sales team book more meetings with less effort each week";
+    const form = fillFromSite(
+      empty(),
+      { ...FOUND, name: { value: long, quote: long, url: URL } },
+      URL,
+    );
+    expect(form.name).toBe("olostep.com");
+    expect(siteRows({ ...FOUND, name: { value: long, quote: long, url: URL } })).not.toContainEqual(
+      expect.objectContaining({ label: "Product name" }),
+    );
   });
 });

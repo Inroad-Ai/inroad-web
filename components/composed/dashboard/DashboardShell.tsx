@@ -6,6 +6,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { hasProductNav, navFor } from "@/lib/journeys/config";
 import { rememberJourney, useLastJourney } from "@/lib/journeys/last-journey";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { invalidate } from "@/lib/data/use-live";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
@@ -64,6 +66,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const navJourney = goalsLoaded || goalsFailed ? journey : lastJourney;
   const nav = navJourney ? navFor(navJourney) : null;
   const productNav = navJourney ? hasProductNav(navJourney) : false;
+  // Nothing under here works without the goals, so say so once rather than let each page
+  // sit on "Loading" or come up blank. A later failed reload leaves the page as it is.
+  const [everLoaded, setEverLoaded] = useState(false);
+  if (goalsLoaded && !everLoaded) setEverLoaded(true);
+  const unreachable = goalsFailed && !everLoaded;
   const activeJourney = active?.journey;
   useEffect(() => {
     if (goalsLoaded && activeJourney) rememberJourney(activeJourney);
@@ -165,8 +172,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 {FEATURES.askInroad ? <AskButton /> : null}
               </header>
               <main id="main-content" className="content">
-                <ReadinessNotice />
-                <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
+                {unreachable ? (
+                  <ErrorBlock what="your workspace" onRetry={() => invalidate("")} />
+                ) : (
+                  <>
+                    <ReadinessNotice />
+                    <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
+                  </>
+                )}
               </main>
             </div>
           </div>

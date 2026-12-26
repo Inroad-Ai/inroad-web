@@ -89,7 +89,8 @@ function ProductEditor({
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProductForm>(() => start ?? formFrom(saved));
-  const [checking, setChecking] = useState(false);
+  // A form opened from the site shows its gaps at once, not after a Save.
+  const [checking, setChecking] = useState(Boolean(start));
   const [busy, setBusy] = useState<Busy>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
