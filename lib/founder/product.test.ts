@@ -12,6 +12,7 @@ import {
   splitList,
   withDefaults,
   websiteFrom,
+  websiteIn,
   type ProductForm,
 } from "./product";
 
@@ -120,6 +121,23 @@ describe("withDefaults", () => {
 describe("websiteFrom", () => {
   it("adds https to an address typed without it", () => {
     expect(websiteFrom("labsprint.io")).toBe("https://labsprint.io/");
+  });
+});
+
+describe("websiteIn", () => {
+  it("finds the address inside a sentence", () => {
+    expect(websiteIn("I am the founder of labsprint.io, a Docker course.")).toBe(
+      "https://labsprint.io/",
+    );
+    expect(websiteIn("see https://www.example.com/pricing")).toBe(
+      "https://www.example.com/pricing",
+    );
+  });
+
+  it("ignores words that only look like addresses", () => {
+    expect(websiteIn("We build with Node.js and Next.js, e.g. dashboards")).toBeNull();
+    expect(websiteIn("write to ada@example.com")).toBeNull();
+    expect(websiteIn("")).toBeNull();
   });
 });
 

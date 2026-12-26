@@ -125,6 +125,27 @@ export function websiteFrom(typed: string): string | null {
   }
 }
 
+// Endings that a word like "Node.js" or "e.g." never has, so only real addresses match.
+const SITE_ENDINGS = new Set(
+  "com io ai co app dev net org so xyz tech me us uk pk in de fr ca au eu cloud tools sh gg".split(
+    " ",
+  ),
+);
+
+/** The first website inside free text, as in "I run olostep.com". Null when there is none. */
+export function websiteIn(text: string): string | null {
+  for (const word of text.split(/\s+/)) {
+    const bare = word.replace(/^[("'<]+|[)"'>,.;:!?]+$/g, "");
+    if (!bare.includes(".") || bare.includes("@")) continue;
+    const site = websiteFrom(bare);
+    if (!site) continue;
+    const explicit = /^(https?:\/\/|www\.)/i.test(bare);
+    const ending = new URL(site).hostname.split(".").pop() ?? "";
+    if (explicit || SITE_ENDINGS.has(ending.toLowerCase())) return site;
+  }
+  return null;
+}
+
 const lines = (text: string) =>
   text
     .split("\n")
