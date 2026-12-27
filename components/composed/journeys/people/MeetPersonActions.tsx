@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { actionError, setContacted, setNotRelevant } from "@/lib/data/meet-people";
-import { usableEmail } from "@/lib/data/email-rule";
+import { usableEmail, type Finder } from "@/lib/data/email-rule";
 import { isInTouch, isNotRelevant } from "@/lib/data/meet-people-view";
 
 import { EmailRuleBlock } from "./EmailRuleBlock";
@@ -21,7 +21,7 @@ export function MeetPersonActions({
 }: {
   person: MeetPerson;
   goalId: string | undefined;
-  finders: string[] | null;
+  finders: Finder[] | null;
   onError: (message: string | null) => void;
 }) {
   const router = useRouter();

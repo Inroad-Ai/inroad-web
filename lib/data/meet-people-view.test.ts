@@ -53,6 +53,8 @@ function person(name: string, extra: Partial<MeetPerson> = {}): MeetPerson {
     org: "Payfast",
     stage: "found",
     is_new: false,
+    has_draft: false,
+    conversation: "none",
     links: {},
     found_by: ["event"],
     sources: [
@@ -616,13 +618,12 @@ describe("why you two, open to talk and where it is", () => {
     name: id,
     stage: "new",
     is_new: false,
+    has_draft: false,
+    conversation: "none",
     ...extra,
   });
 
-  it("reads where someone stands from the stage for an answer without the new fields", () => {
-    expect(conversationOf(person("a", { stage: "replied" }))).toBe("answered");
-    expect(conversationOf(person("a", { stage: "contacted" }))).toBe("sent");
-    expect(conversationOf(person("a"))).toBe("none");
+  it("takes where someone stands from the API, not from the stage", () => {
     expect(conversationOf(person("a", { stage: "replied", conversation: "met" }))).toBe("met");
   });
 

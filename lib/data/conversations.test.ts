@@ -9,6 +9,8 @@ const person = (id: string, extra: Partial<MeetPerson> = {}): MeetPerson => ({
   name: id,
   stage: "new",
   is_new: false,
+  has_draft: false,
+  conversation: "none",
   ...extra,
 });
 
@@ -24,7 +26,7 @@ describe("boardOf", () => {
   it("files each person in one column and leaves out the ones not started or turned down", () => {
     const board = boardOf([
       person("none"),
-      person("sent", { stage: "contacted" }),
+      person("sent", { conversation: "sent" }),
       person("gone", { conversation: "answered", outcome: "wrong_person" }),
       person("met", { conversation: "met" }),
     ]);

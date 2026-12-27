@@ -5,7 +5,13 @@ import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { bestWay, whereItIs } from "./meet-row";
 
 const person = (patch: Record<string, unknown> = {}) =>
-  ({ id: "p1", name: "Ada Example", sources: [], ...patch }) as unknown as MeetPerson;
+  ({
+    id: "p1",
+    name: "Ada Example",
+    sources: [],
+    conversation: "none",
+    ...patch,
+  }) as unknown as MeetPerson;
 
 describe("bestWay", () => {
   it("uses Email when an address exists", () => {
@@ -18,12 +24,12 @@ describe("bestWay", () => {
 });
 
 describe("whereItIs", () => {
-  it("replied is Answered", () => {
-    expect(whereItIs(person({ stage: "replied" })).label).toBe("Answered");
+  it("answered is Answered", () => {
+    expect(whereItIs(person({ conversation: "answered" })).label).toBe("Answered");
   });
 
-  it("contacted is Sent", () => {
-    expect(whereItIs(person({ stage: "contacted" })).label).toBe("Sent");
+  it("sent is Sent", () => {
+    expect(whereItIs(person({ conversation: "sent" })).label).toBe("Sent");
   });
 
   it("new person is New", () => {

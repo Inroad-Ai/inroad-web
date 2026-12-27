@@ -15,8 +15,11 @@ export const PROVIDER_SITES: Record<string, string> = {
   prospeo: "https://app.prospeo.io",
 };
 
-/** What the last lookup for a person came to, in this browser. */
-export type Lookup = { result: "nothing" } | { result: "no_credit"; provider: string };
+/** A connected email finder, and when it was last connected. */
+export interface Finder {
+  id: string;
+  since: string;
+}
 
 export type EmailRule =
   | { kind: "has_email"; address: string }
@@ -26,27 +29,35 @@ export type EmailRule =
   | { kind: "nothing_found"; text: string }
   | { kind: "no_credit"; text: string; provider: string };
 
-export const usableEmail = (person: Pick<MeetPerson, "email" | "email_status">): string | null =>
-  person.email && person.email_status !== "bounced" ? person.email : null;
+type Address = Pick<MeetPerson, "email" | "email_status" | "outcome">;
+
+export const usableEmail = (person: Address): string | null =>
+  person.email && person.email_status !== "bounced" && person.outcome !== "bounced"
+    ? person.email
+    : null;
 
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
-/** The connected finders, by name, in the order the API asks them. */
-export const connectedFinders = (connections: { provider: string; status: string }[]): string[] =>
-  Object.keys(PROVIDER_NAMES).filter((id) =>
-    connections.some((row) => row.provider === id && row.status === "connected"),
-  );
+/** The connected finders, in the order the API asks them. */
+export const connectedFinders = (
+  connections: { provider: string; status: string; created_at: string }[],
+): Finder[] =>
+  Object.keys(PROVIDER_NAMES).flatMap((id) => {
+    const row = connections.find((c) => c.provider === id && c.status === "connected");
+    return row ? [{ id, since: row.created_at }] : [];
+  });
 
-const named = (ids: string[], joiner: "or" | "and"): string => {
-  const names = ids.map((id) => PROVIDER_NAMES[id] ?? id);
+const named = (finders: Finder[], joiner: "or" | "and"): string => {
+  const names = finders.map(({ id }) => PROVIDER_NAMES[id] ?? id);
   const last = names.pop() ?? "";
   return names.length ? `${names.join(", ")} ${joiner} ${last}` : last;
 };
 
+/** `outOfCredit` is the finder that just said it has no searches left. */
 export function emailRule(
-  person: Pick<MeetPerson, "name" | "email" | "email_status">,
-  finders: string[] | null,
-  lookup: Lookup | undefined,
+  person: Address & Pick<MeetPerson, "name" | "email_checked_at">,
+  finders: Finder[] | null,
+  outOfCredit: string | null = null,
 ): EmailRule {
   const address = usableEmail(person);
   if (address) return { kind: "has_email", address };
@@ -58,14 +69,17 @@ export function emailRule(
       text: `We found no public email for ${name}. Connect Apollo or Hunter and we can look there too. They do not have everyone.`,
     };
   }
-  if (lookup?.result === "no_credit") {
+  if (outOfCredit) {
     return {
       kind: "no_credit",
-      provider: lookup.provider,
-      text: `Your ${PROVIDER_NAMES[lookup.provider] ?? lookup.provider} account has no searches left.`,
+      provider: outOfCredit,
+      text: `Your ${PROVIDER_NAMES[outOfCredit] ?? outOfCredit} account has no searches left.`,
     };
   }
-  if (lookup?.result === "nothing") {
+  // An address that bounced was found, not missed, and a finder connected
+  // after the last lookup was never asked.
+  const checked = person.email ? null : person.email_checked_at;
+  if (checked && finders.every(({ since }) => Date.parse(since) <= Date.parse(checked))) {
     return {
       kind: "nothing_found",
       text: `${named(finders, "and")} ${finders.length > 1 ? "have" : "has"} no email for ${name}.`,
@@ -77,12 +91,9 @@ export function emailRule(
   };
 }
 
-/** The finder that said it has no searches left, from the API's words for a
- * rejected lookup (402 or 429). Null when the failure was something else. */
-export function outOfCredit(message: string): string | null {
-  const match = /(Apollo|Hunter|Prospeo) rejected this request \((?:402|429)\)/i.exec(message);
-  return match?.[1] ? match[1].toLowerCase() : null;
-}
+/** The finder named in the API's answer that an account has no searches left. */
+export const finderIn = (message: string): string | null =>
+  Object.keys(PROVIDER_NAMES).find((id) => message.includes(PROVIDER_NAMES[id] ?? id)) ?? null;
 
 export interface Reach {
   label: "Email" | "Contact form" | "LinkedIn" | "GitHub" | "Website" | "Not found";

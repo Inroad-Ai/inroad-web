@@ -3499,6 +3499,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/meet-people/people/{person_id}/meeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Meeting */
+        put: operations["put_meeting_api_goals__goal_id__meet_people_people__person_id__meeting_put"];
+        post?: never;
+        /** Delete Meeting */
+        delete: operations["delete_meeting_api_goals__goal_id__meet_people_people__person_id__meeting_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/people/{person_id}/meeting/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Prep */
+        post: operations["post_prep_api_goals__goal_id__meet_people_people__person_id__meeting_prep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/people/{person_id}/meeting/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Summary */
+        post: operations["post_summary_api_goals__goal_id__meet_people_people__person_id__meeting_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/people/{person_id}/meeting/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Outcome */
+        put: operations["put_outcome_api_goals__goal_id__meet_people_people__person_id__meeting_outcome_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/people/{person_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Reply */
+        post: operations["post_reply_api_goals__goal_id__meet_people_people__person_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Connections */
+        get: operations["get_connections_api_goals__goal_id__meet_people_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/introduction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Introduction */
+        get: operations["get_introduction_api_goals__goal_id__meet_people_introduction_get"];
+        /** Put Introduction */
+        put: operations["put_introduction_api_goals__goal_id__meet_people_introduction_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/introduction/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write Introduction */
+        post: operations["write_introduction_api_goals__goal_id__meet_people_introduction_write_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/meet-people/choosing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Choosing */
+        get: operations["get_choosing_api_goals__goal_id__meet_people_choosing_get"];
+        /** Put Choosing */
+        put: operations["put_choosing_api_goals__goal_id__meet_people_choosing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search": {
         parameters: {
             query?: never;
@@ -3979,6 +4135,36 @@ export interface components {
             /** Missing Fields */
             missing_fields: string[];
         };
+        /** Choosing */
+        Choosing: {
+            weights: components["schemas"]["Weights"];
+            /** Leave Out Titles */
+            leave_out_titles?: string[];
+            defaults?: components["schemas"]["Weights"];
+        };
+        /** ChoosingIn */
+        ChoosingIn: {
+            weights?: components["schemas"]["WeightsIn"] | null;
+            /** Leave Out Titles */
+            leave_out_titles?: string[] | null;
+        };
+        /**
+         * CommonGround
+         * @description Something the user and the person both have, each side in its own words.
+         */
+        CommonGround: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "same_problem" | "same_place" | "same_school" | "same_work" | "you_can_help";
+            /** Yours */
+            yours: string;
+            /** Theirs */
+            theirs: string;
+            /** Text */
+            text: string;
+        };
         /** CompanyCard */
         CompanyCard: {
             /** Domain */
@@ -4362,6 +4548,35 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ConnectedPerson */
+        ConnectedPerson: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
+            /** Text */
+            text: string;
+            /** Yours */
+            yours: string;
+            /** Theirs */
+            theirs: string;
+        };
+        /** ConnectionGroup */
+        ConnectionGroup: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** People */
+            people: components["schemas"]["ConnectedPerson"][];
+        };
         /** ConnectionOut */
         ConnectionOut: {
             /** Provider */
@@ -4384,10 +4599,40 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ConnectionPath */
+        ConnectionPath: {
+            /**
+             * To Person Id
+             * Format: uuid
+             */
+            to_person_id: string;
+            /** To Name */
+            to_name: string;
+            /**
+             * Via Person Id
+             * Format: uuid
+             */
+            via_person_id: string;
+            /** Via Name */
+            via_name: string;
+            /** Text */
+            text: string;
+            /** Source Url */
+            source_url: string;
+        };
         /** ConnectionUpsert */
         ConnectionUpsert: {
             /** Api Key */
             api_key: string;
+        };
+        /** Connections */
+        Connections: {
+            /** Groups */
+            groups?: components["schemas"]["ConnectionGroup"][];
+            /** Paths */
+            paths?: components["schemas"]["ConnectionPath"][];
+            /** None */
+            none?: components["schemas"]["UnconnectedPerson"][];
         };
         /** Contact */
         Contact: {
@@ -4886,7 +5131,7 @@ export interface components {
         };
         /**
          * FitCheck
-         * @description One part of a fit score: did the person's role, field or place match,
+         * @description One part of a fit score: did the person's role, field, place or subject match,
          *     the words that show it, and the points it gave.
          */
         FitCheck: {
@@ -4894,7 +5139,7 @@ export interface components {
              * Criterion
              * @enum {string}
              */
-            criterion: "role" | "field" | "place";
+            criterion: "role" | "field" | "place" | "subject";
             /**
              * Result
              * @enum {string}
@@ -5696,6 +5941,33 @@ export interface components {
              */
             questions: number;
         };
+        /** Introduction */
+        Introduction: {
+            /** One Line */
+            one_line?: string | null;
+            /** Two Lines */
+            two_lines?: string | null;
+            /** Half Minute */
+            half_minute?: string | null;
+            /** Edited */
+            edited?: string[];
+            /** Made At */
+            made_at?: string | null;
+            /**
+             * Facts Changed
+             * @default false
+             */
+            facts_changed: boolean;
+        };
+        /** IntroductionIn */
+        IntroductionIn: {
+            /** One Line */
+            one_line?: string | null;
+            /** Two Lines */
+            two_lines?: string | null;
+            /** Half Minute */
+            half_minute?: string | null;
+        };
         /**
          * Investor
          * @description An investor that backs one or more of the founder's competitors.
@@ -6099,6 +6371,8 @@ export interface components {
             email_status?: string | null;
             /** Email Provider */
             email_provider?: string | null;
+            /** Email Checked At */
+            email_checked_at?: string | null;
             /** Stage */
             stage: string;
             /** Outcome */
@@ -6111,6 +6385,25 @@ export interface components {
             /** Sources */
             sources?: components["schemas"]["MeetSource"][];
             evidence?: components["schemas"]["EvidenceBadge"] | null;
+            /** Common Ground */
+            common_ground?: components["schemas"]["CommonGround"][];
+            open_to_talk?: components["schemas"]["OpenToTalk"] | null;
+            /** Contact Url */
+            contact_url?: string | null;
+            /**
+             * Has Draft
+             * @default false
+             */
+            has_draft: boolean;
+            /** Rank */
+            rank?: number | null;
+            meeting?: components["schemas"]["Meeting"] | null;
+            /**
+             * Conversation
+             * @default none
+             * @enum {string}
+             */
+            conversation: "none" | "written" | "sent" | "answered" | "call_booked" | "met";
         };
         /**
          * MeetPreviewPerson
@@ -6176,6 +6469,59 @@ export interface components {
             quote: string;
             /** Seen At */
             seen_at?: string | null;
+        };
+        /** Meeting */
+        Meeting: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Place */
+            place?: string | null;
+            /** Link */
+            link?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "done";
+            prep?: components["schemas"]["Prep"] | null;
+            /** Notes */
+            notes?: string | null;
+            /** Promises */
+            promises?: components["schemas"]["Promise"][];
+            /** Next Step */
+            next_step?: string | null;
+        };
+        /** MeetingIn */
+        MeetingIn: {
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Duration Minutes
+             * @default 30
+             */
+            duration_minutes: number;
+            /** Place */
+            place?: string | null;
+            /** Link */
+            link?: string | null;
         };
         /** MessageEmail */
         MessageEmail: {
@@ -6576,12 +6922,34 @@ export interface components {
             /** Intake Answers */
             intake_answers?: string[];
         };
+        /**
+         * OpenToTalk
+         * @description A page's exact words saying the person is happy to be contacted.
+         */
+        OpenToTalk: {
+            /** Quote */
+            quote: string;
+            /** Source Url */
+            source_url: string;
+        };
         /** OptionOut */
         OptionOut: {
             /** Value */
             value: string;
             /** Label */
             label: string;
+        };
+        /** OutcomeIn */
+        OutcomeIn: {
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Promises */
+            promises?: components["schemas"]["Promise"][];
+            /** Next Step */
+            next_step?: string | null;
         };
         /**
          * OutreachChannel
@@ -7155,6 +7523,34 @@ export interface components {
             /** Excerpt */
             excerpt: string;
         };
+        /** Prep */
+        Prep: {
+            /** Aim */
+            aim: string;
+            /** Say */
+            say?: components["schemas"]["PrepLine"][];
+            /** They May Ask */
+            they_may_ask?: components["schemas"]["PrepQuestion"][];
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+        };
+        /** PrepLine */
+        PrepLine: {
+            /** Text */
+            text: string;
+            /** Source */
+            source?: string | null;
+        };
+        /** PrepQuestion */
+        PrepQuestion: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer?: string | null;
+        };
         /** PrimaryContactUpdate */
         PrimaryContactUpdate: {
             /** Person Id */
@@ -7469,6 +7865,16 @@ export interface components {
             goal_id: string;
             /** Request */
             request: string;
+        };
+        /** Promise */
+        Promise: {
+            /** Text */
+            text: string;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
         };
         /** ProviderUsage */
         ProviderUsage: {
@@ -7838,6 +8244,18 @@ export interface components {
              * @default 0
              */
             over_the_limit: number;
+        };
+        /** Reply */
+        Reply: {
+            /** Text */
+            text: string;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Their Message */
+            their_message: string;
+            /** Wish */
+            wish?: string | null;
         };
         /** ResearchBatchIn */
         ResearchBatchIn: {
@@ -8504,6 +8922,18 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Summary */
+        Summary: {
+            /** Promises */
+            promises?: string[];
+            /** Next Step */
+            next_step?: string | null;
+        };
+        /** SummaryIn */
+        SummaryIn: {
+            /** Notes */
+            notes: string;
+        };
         /** TailorIn */
         TailorIn: {
             /** Role */
@@ -8606,6 +9036,20 @@ export interface components {
              */
             token_type: string;
         };
+        /** UnconnectedPerson */
+        UnconnectedPerson: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
+        };
         /** UnderstandConfirm */
         UnderstandConfirm: {
             /** Label */
@@ -8689,6 +9133,8 @@ export interface components {
             /** Auto Follow Ups */
             auto_follow_ups: boolean;
             routine: components["schemas"]["RoutineOut"];
+            /** Writing Rules */
+            writing_rules?: string[];
         };
         /**
          * UserSettingsUpdate
@@ -8704,6 +9150,8 @@ export interface components {
             /** Auto Follow Ups */
             auto_follow_ups?: boolean | null;
             routine?: components["schemas"]["RoutineUpdate"] | null;
+            /** Writing Rules */
+            writing_rules?: string[] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -8767,6 +9215,57 @@ export interface components {
             week_start: string;
             /** Count */
             count: number;
+        };
+        /**
+         * Weights
+         * @description How much each question counts when the saved people are ordered.
+         */
+        Weights: {
+            /**
+             * Role
+             * @default 50
+             */
+            role: number;
+            /**
+             * Field
+             * @default 25
+             */
+            field: number;
+            /**
+             * Place
+             * @default 25
+             */
+            place: number;
+            /**
+             * Subject
+             * @default 30
+             */
+            subject: number;
+            /**
+             * Open To Talk
+             * @default 10
+             */
+            open_to_talk: number;
+            /**
+             * Can Help
+             * @default 10
+             */
+            can_help: number;
+        };
+        /** WeightsIn */
+        WeightsIn: {
+            /** Role */
+            role?: number | null;
+            /** Field */
+            field?: number | null;
+            /** Place */
+            place?: number | null;
+            /** Subject */
+            subject?: number | null;
+            /** Open To Talk */
+            open_to_talk?: number | null;
+            /** Can Help */
+            can_help?: number | null;
         };
         /** Where */
         Where: {
@@ -16213,6 +16712,433 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProblemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_meeting_api_goals__goal_id__meet_people_people__person_id__meeting_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_meeting_api_goals__goal_id__meet_people_people__person_id__meeting_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_prep_api_goals__goal_id__meet_people_people__person_id__meeting_prep_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_summary_api_goals__goal_id__meet_people_people__person_id__meeting_summary_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_outcome_api_goals__goal_id__meet_people_people__person_id__meeting_outcome_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reply_api_goals__goal_id__meet_people_people__person_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_connections_api_goals__goal_id__meet_people_connections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_introduction_api_goals__goal_id__meet_people_introduction_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Introduction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_introduction_api_goals__goal_id__meet_people_introduction_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntroductionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Introduction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_introduction_api_goals__goal_id__meet_people_introduction_write_post: {
+        parameters: {
+            query?: {
+                /** @description Also replace the lengths you edited. */
+                replace?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Introduction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_choosing_api_goals__goal_id__meet_people_choosing_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Choosing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_choosing_api_goals__goal_id__meet_people_choosing_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChoosingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Choosing"];
                 };
             };
             /** @description Validation Error */

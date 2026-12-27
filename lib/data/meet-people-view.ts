@@ -392,14 +392,8 @@ export const isNotRelevant = (person: MeetPerson): boolean => person.outcome ===
 export const isInTouch = (person: MeetPerson): boolean =>
   person.stage === "contacted" || person.stage === "replied";
 
-/** Where the person stands. Older answers have no `conversation`, so the stage
- * stands in for it. */
-export function conversationOf(person: MeetPerson): Conversation {
-  if (person.conversation) return person.conversation;
-  if (person.stage === "replied") return "answered";
-  if (person.stage === "contacted") return "sent";
-  return person.has_draft ? "written" : "none";
-}
+/** Where the person stands, worked out by the API. */
+export const conversationOf = (person: MeetPerson): Conversation => person.conversation;
 
 /** Highest weighted rank first; people without one keep the fit order. */
 const byRank = (a: MeetPerson, b: MeetPerson): number =>

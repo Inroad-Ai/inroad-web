@@ -5,16 +5,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
+import { ApiError } from "@/lib/api-client/client";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { actionError, lookUpEmail } from "@/lib/data/meet-people";
 import {
   PROVIDER_NAMES,
   PROVIDER_SITES,
   emailRule,
-  outOfCredit,
+  finderIn,
   publicWays,
+  type Finder,
 } from "@/lib/data/email-rule";
-import { rememberLookup, useLookup } from "@/lib/data/use-email-rule";
 import { safeHref } from "@/lib/safe-href";
 
 /** What to do about a meet people person with no usable email: the plain
@@ -29,28 +30,27 @@ export function EmailRuleBlock({
 }: {
   person: MeetPerson;
   goalId: string;
-  finders: string[] | null;
+  finders: Finder[] | null;
   links?: boolean;
   compact?: boolean;
 }) {
-  const lookup = useLookup(person.id, finders);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const rule = emailRule(person, finders, lookup);
+  const [empty, setEmpty] = useState<string | null>(null);
+  const rule = emailRule(person, finders, empty);
   if (rule.kind === "has_email" || rule.kind === "loading") return null;
 
   async function find() {
-    if (!finders) return;
     setBusy(true);
     setError(null);
     try {
-      const found = await lookUpEmail(goalId, person.id);
-      rememberLookup(person.id, finders, found ? null : { result: "nothing" });
+      // The list reloads and says whether an address was found.
+      await lookUpEmail(goalId, person.id);
     } catch (caught) {
-      const message = actionError(caught);
-      const provider = outOfCredit(message);
-      if (provider) rememberLookup(person.id, finders, { result: "no_credit", provider });
-      else setError(message);
+      const noCredit = caught instanceof ApiError && caught.code === "provider_out_of_credit";
+      const provider = noCredit ? finderIn(caught.message) : null;
+      if (provider) setEmpty(provider);
+      else setError(actionError(caught));
     } finally {
       setBusy(false);
     }

@@ -89,7 +89,7 @@ function Body({ person, goalId }: { person: MeetPerson; goalId: string }) {
             <p className="text-sm text-ink">{prep.aim}</p>
           </Panel>
           <Panel title="Things to say">
-            {prep.say.length ? (
+            {prep.say?.length ? (
               <ol className="grid list-decimal gap-3 pl-5 text-sm text-ink">
                 {prep.say.map((line) => (
                   <li key={line.text}>
@@ -103,7 +103,7 @@ function Body({ person, goalId }: { person: MeetPerson; goalId: string }) {
             )}
           </Panel>
           <Panel title="They may ask">
-            {prep.they_may_ask.length ? (
+            {prep.they_may_ask?.length ? (
               <dl className="grid gap-3 text-sm">
                 {prep.they_may_ask.map((item) => (
                   <div key={item.question}>

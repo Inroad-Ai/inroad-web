@@ -2,19 +2,28 @@ import { describe, expect, it } from "vitest";
 
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 
-import { connectedFinders, emailRule, outOfCredit, reachOf, usableEmail } from "./email-rule";
+import { connectedFinders, emailRule, finderIn, reachOf, usableEmail } from "./email-rule";
 
 const person = (extra: Partial<MeetPerson> = {}): MeetPerson => ({
   id: "p1",
   name: "Ines Calder",
   stage: "new",
   is_new: false,
+  has_draft: false,
+  conversation: "none",
   ...extra,
 });
+
+const APRIL = "2026-04-01T09:00:00Z";
+const MAY = "2026-05-01T09:00:00Z";
+const JUNE = "2026-06-01T09:00:00Z";
+const apollo = { id: "apollo", since: APRIL };
+const hunter = { id: "hunter", since: APRIL };
 
 describe("usableEmail", () => {
   it("treats a bounced address as none", () => {
     expect(usableEmail(person({ email: "i@example.com", email_status: "bounced" }))).toBeNull();
+    expect(usableEmail(person({ email: "i@example.com", outcome: "bounced" }))).toBeNull();
     expect(usableEmail(person({ email: "i@example.com", email_status: "verified" }))).toBe(
       "i@example.com",
     );
@@ -23,7 +32,7 @@ describe("usableEmail", () => {
 
 describe("emailRule", () => {
   it("names both products when nothing is connected", () => {
-    const rule = emailRule(person(), [], undefined);
+    const rule = emailRule(person(), []);
     expect(rule.kind).toBe("nothing_connected");
     expect(rule).toHaveProperty(
       "text",
@@ -32,25 +41,39 @@ describe("emailRule", () => {
   });
 
   it("offers a lookup in the connected finder without promising a result", () => {
-    expect(emailRule(person(), ["hunter"], undefined)).toEqual({
+    expect(emailRule(person(), [hunter])).toEqual({
       kind: "not_looked",
       text: "We can look in Hunter. It may not have Ines.",
     });
   });
 
   it("says plainly that the finder had nothing", () => {
-    expect(emailRule(person(), ["hunter"], { result: "nothing" })).toEqual({
+    expect(emailRule(person({ email_checked_at: MAY }), [hunter])).toEqual({
       kind: "nothing_found",
       text: "Hunter has no email for Ines.",
     });
-    expect(emailRule(person(), ["apollo", "hunter"], { result: "nothing" })).toHaveProperty(
+    expect(emailRule(person({ email_checked_at: MAY }), [apollo, hunter])).toHaveProperty(
       "text",
       "Apollo and Hunter have no email for Ines.",
     );
   });
 
+  it("offers a lookup again when a finder was connected after the last one", () => {
+    const later = { id: "apollo", since: JUNE };
+    expect(emailRule(person({ email_checked_at: MAY }), [later, hunter]).kind).toBe("not_looked");
+  });
+
+  it("offers a lookup for an address that bounced", () => {
+    const bounced = person({
+      email: "i@example.com",
+      email_status: "bounced",
+      email_checked_at: MAY,
+    });
+    expect(emailRule(bounced, [hunter]).kind).toBe("not_looked");
+  });
+
   it("says when the account is out of searches", () => {
-    expect(emailRule(person(), ["hunter"], { result: "no_credit", provider: "hunter" })).toEqual({
+    expect(emailRule(person(), [hunter], "hunter")).toEqual({
       kind: "no_credit",
       provider: "hunter",
       text: "Your Hunter account has no searches left.",
@@ -58,8 +81,8 @@ describe("emailRule", () => {
   });
 
   it("has nothing to say while connections load, and nothing to do with an email", () => {
-    expect(emailRule(person(), null, undefined).kind).toBe("loading");
-    expect(emailRule(person({ email: "i@example.com" }), [], undefined).kind).toBe("has_email");
+    expect(emailRule(person(), null).kind).toBe("loading");
+    expect(emailRule(person({ email: "i@example.com" }), []).kind).toBe("has_email");
   });
 });
 
@@ -67,20 +90,18 @@ describe("connectedFinders", () => {
   it("keeps only finders that work", () => {
     expect(
       connectedFinders([
-        { provider: "gmail", status: "connected" },
-        { provider: "hunter", status: "connected" },
-        { provider: "apollo", status: "invalid" },
+        { provider: "gmail", status: "connected", created_at: APRIL },
+        { provider: "hunter", status: "connected", created_at: APRIL },
+        { provider: "apollo", status: "invalid", created_at: APRIL },
       ]),
-    ).toEqual(["hunter"]);
+    ).toEqual([hunter]);
   });
 });
 
-describe("outOfCredit", () => {
-  it("reads the rejected status the API reports", () => {
-    expect(outOfCredit("Hunter rejected this request (429) - usually a missing scope")).toBe(
-      "hunter",
-    );
-    expect(outOfCredit("Hunter rejected this request (401) - x")).toBeNull();
+describe("finderIn", () => {
+  it("reads which account has no searches left", () => {
+    expect(finderIn("Your Hunter account has no searches left.")).toBe("hunter");
+    expect(finderIn("Something else")).toBeNull();
   });
 });
 

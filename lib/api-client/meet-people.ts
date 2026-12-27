@@ -1,40 +1,34 @@
 /** The meet people journey's calls: start a people search for a goal and read
  * it back. Same transport and errors as client.ts. */
 
-import { apiClient, authHeaders, unwrap, type UserSettingsUpdate } from "./client";
-import type {
-  Choosing,
-  Connections,
-  FitCheckOut,
-  Introduction,
-  IntroLength,
-  Meeting,
-  MeetingOutcome,
-  MeetingSummary,
-  MeetingTime,
-  MeetPersonExtra,
-  Weights,
-} from "./meet-people-pending";
+import { apiClient, authHeaders, unwrap } from "./client";
 import type { components } from "./schema";
 
-export type * from "./meet-people-pending";
+type Schemas = components["schemas"];
+// `Required` below: the API always sends these fields; the schema marks the
+// ones with a default as optional.
 
-export type MeetSource = components["schemas"]["MeetSource"];
-export type MeetProgressStep = components["schemas"]["MeetProgressStep"];
-export type MeetPreviewPerson = components["schemas"]["MeetPreviewPerson"];
-export type FitCheck = FitCheckOut;
-export type MeetPerson = Omit<components["schemas"]["MeetPerson"], "fit_breakdown"> &
-  MeetPersonExtra & { fit_breakdown?: FitCheck[] };
-type SchemaRun = components["schemas"]["MeetPeopleRun"];
-export type MeetPeopleRun = Omit<SchemaRun, "people"> & { people?: MeetPerson[] };
-type SchemaGroup = components["schemas"]["MeetSearchGroup"];
-export type MeetSearchGroup = Omit<SchemaGroup, "people"> & { people?: MeetPerson[] };
-type SchemaGoalPeople = components["schemas"]["MeetGoalPeople"];
-export type MeetGoalPeople = Omit<SchemaGoalPeople, "in_progress" | "current" | "earlier"> & {
-  in_progress?: MeetPerson[];
-  current?: MeetSearchGroup | null;
-  earlier?: MeetSearchGroup[];
-};
+export type MeetPeopleRun = Schemas["MeetPeopleRun"];
+export type MeetPerson = Schemas["MeetPerson"];
+export type MeetSource = Schemas["MeetSource"];
+export type FitCheck = Schemas["FitCheck"];
+export type MeetProgressStep = Schemas["MeetProgressStep"];
+export type MeetPreviewPerson = Schemas["MeetPreviewPerson"];
+export type MeetGoalPeople = Schemas["MeetGoalPeople"];
+export type MeetSearchGroup = Schemas["MeetSearchGroup"];
+export type CommonGround = Schemas["CommonGround"];
+export type Conversation = NonNullable<MeetPerson["conversation"]>;
+export type Meeting = NonNullable<MeetPerson["meeting"]>;
+export type MeetingTime = Schemas["MeetingIn"];
+export type MeetingOutcome = Schemas["OutcomeIn"];
+export type MeetingSummary = Required<Schemas["Summary"]>;
+export type Promised = NonNullable<MeetingOutcome["promises"]>[number];
+export type Connections = Required<Schemas["Connections"]>;
+export type ConnectedPerson = Schemas["UnconnectedPerson"];
+export type Introduction = Required<Schemas["Introduction"]>;
+export type IntroLength = "one_line" | "two_lines" | "half_minute";
+export type Weights = Schemas["Weights"];
+export type Choosing = Required<Schemas["Choosing"]>;
 
 const UNREACHABLE = "Could not reach the people search.";
 /** The API's answer when Find more has no wider round left. */
@@ -186,7 +180,7 @@ export async function summarizeMeeting(
       headers: authHeaders(accessToken),
     },
   );
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as MeetingSummary;
 }
 
 export async function saveMeetingOutcome(
@@ -231,7 +225,7 @@ export async function fetchMeetConnections(
     headers: authHeaders(accessToken),
     signal,
   });
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as Connections;
 }
 
 export async function fetchIntroduction(
@@ -244,7 +238,7 @@ export async function fetchIntroduction(
     headers: authHeaders(accessToken),
     signal,
   });
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as Introduction;
 }
 
 export async function writeIntroduction(
@@ -256,7 +250,7 @@ export async function writeIntroduction(
     params: { path: { goal_id: goalId }, query: replace ? { replace: true } : {} },
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as Introduction;
 }
 
 export async function saveIntroduction(
@@ -269,7 +263,7 @@ export async function saveIntroduction(
     body: texts,
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as Introduction;
 }
 
 export async function fetchChoosing(
@@ -282,7 +276,7 @@ export async function fetchChoosing(
     headers: authHeaders(accessToken),
     signal,
   });
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as Choosing;
 }
 
 export async function saveChoosing(
@@ -295,7 +289,7 @@ export async function saveChoosing(
     body: changes,
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, UNREACHABLE);
+  return unwrap(result, UNREACHABLE) as Choosing;
 }
 
 /** The writing rules live in the user settings, which every journey shares. */
@@ -307,13 +301,13 @@ export async function fetchWritingRules(
     headers: authHeaders(accessToken),
     signal,
   });
-  const settings = unwrap(result, UNREACHABLE) as { writing_rules?: string[] };
-  return settings.writing_rules ?? [];
+  return unwrap(result, UNREACHABLE).writing_rules ?? [];
 }
 
 export async function saveWritingRules(rules: string[], accessToken: string): Promise<string[]> {
-  const body: UserSettingsUpdate & { writing_rules: string[] } = { writing_rules: rules };
-  const result = await apiClient.PUT("/api/settings", { body, headers: authHeaders(accessToken) });
-  const settings = unwrap(result, UNREACHABLE) as { writing_rules?: string[] };
-  return settings.writing_rules ?? [];
+  const result = await apiClient.PUT("/api/settings", {
+    body: { writing_rules: rules },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, UNREACHABLE).writing_rules ?? [];
 }
