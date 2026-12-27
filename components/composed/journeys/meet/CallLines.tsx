@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Ic } from "@/components/ui/kit";
 import { TextLink } from "@/components/ui/TextLink";
-import type { CallPrep } from "@/lib/api-client/meet-calls-pending";
+import type { MeetingPrep } from "@/lib/api-client/meet-people";
 import { thingsTitle } from "@/lib/data/calls";
 import { firstName } from "@/lib/data/conversations";
 import { hostOf } from "@/lib/data/meet-people-view";
@@ -27,7 +27,7 @@ export function CallLines({
   action,
 }: {
   name: string;
-  prep: CallPrep;
+  prep: MeetingPrep;
   action?: ReactNode;
 }) {
   const say = prep.say ?? [];

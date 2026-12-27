@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { IntroductionNow } from "@/lib/api-client/meet-introduction-pending";
+import type { Introduction } from "@/lib/api-client/meet-people";
 import type { IntroLength, MeetGoalPeople } from "@/lib/api-client/meet-people";
 import { firstNameOf } from "@/lib/data/connections-view";
 import {
@@ -88,7 +88,7 @@ export function IntroductionBody({
   onShown,
 }: {
   goalId: string;
-  intro: IntroductionNow;
+  intro: Introduction;
   people: MeetGoalPeople | null;
   /** The words on the card, for the read out button in the header. */
   onShown: (text: string | null) => void;
@@ -184,7 +184,6 @@ export function IntroductionBody({
   const best = bestToShow(people);
   const worked = whatWorked(people);
   const questions = (intro.they_may_ask ?? []).slice(0, 3);
-  const hasAskGive = intro.you_ask !== undefined || intro.you_give !== undefined;
 
   return (
     <div className={FRAME}>
@@ -318,9 +317,7 @@ export function IntroductionBody({
             </div>
           </Panel>
         ) : null}
-        {hasAskGive ? (
-          <IntroAskGive goalId={goalId} ask={intro.you_ask ?? null} give={intro.you_give ?? null} />
-        ) : null}
+        <IntroAskGive goalId={goalId} ask={intro.you_ask ?? null} give={intro.you_give ?? null} />
         {worked ? (
           <Panel title="What worked">
             <p className="text-sm text-ink-muted">{worked}</p>

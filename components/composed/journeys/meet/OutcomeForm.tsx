@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
-import type { CallPerson, CallPromise } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson, Promised } from "@/lib/api-client/meet-people";
 import { summarise } from "@/lib/data/call-actions";
 import { outcomeBody } from "@/lib/data/calls";
 import { firstName, MAX_NOTES } from "@/lib/data/conversations";
@@ -22,7 +22,7 @@ export function OutcomeForm({
   goalId,
   onClose,
 }: {
-  person: CallPerson;
+  person: MeetPerson;
   goalId: string;
   /** Leaves the form, after a save or on Cancel. */
   onClose: () => void;
@@ -61,7 +61,7 @@ export function OutcomeForm({
         const have = new Set(now.map((row) => row.text.toLowerCase()));
         const start = Math.max(-1, ...now.map((row) => row.key)) + 1;
         const added = summary.promises
-          .filter((promise: CallPromise) => !have.has(promise.text.toLowerCase()))
+          .filter((promise: Promised) => !have.has(promise.text.toLowerCase()))
           .map((promise, i) => ({ ...promise, key: start + i }));
         return [...now, ...added];
       });
@@ -109,12 +109,7 @@ export function OutcomeForm({
         </Button>
       </CallCard>
       <CallCard title="Promises">
-        <PromiseRows
-          rows={rows}
-          name={first}
-          days={person.answer !== undefined}
-          onChange={setRows}
-        />
+        <PromiseRows rows={rows} name={first} onChange={setRows} />
       </CallCard>
       <Field label="Next step (optional)" htmlFor="next-step">
         <Input

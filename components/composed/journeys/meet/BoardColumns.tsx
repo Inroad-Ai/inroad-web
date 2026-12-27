@@ -1,5 +1,5 @@
 import { TextLink } from "@/components/ui/TextLink";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { BOARD_COLUMNS, boardOf, stillToMeet, type BoardColumn } from "@/lib/data/conversations";
 
 import { BoardCard } from "./BoardCard";
@@ -18,9 +18,9 @@ export function BoardColumns({
   wanted,
   onNotNow,
 }: {
-  people: CallPerson[];
+  people: MeetPerson[];
   wanted?: number;
-  onNotNow?: (person: CallPerson) => void;
+  onNotNow: (person: MeetPerson) => void;
 }) {
   const board = boardOf(people);
   const toGo = stillToMeet(wanted, board.met.length);

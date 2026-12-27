@@ -11,7 +11,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useMeetPerson } from "@/hooks/useMeetPerson";
-import type { CallMeeting, CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { Meeting, MeetPerson } from "@/lib/api-client/meet-people";
 import { calendarFile } from "@/lib/data/calls";
 import { cardLine, firstName } from "@/lib/data/conversations";
 import { actionError, prepareCall } from "@/lib/data/meet-people";
@@ -25,7 +25,7 @@ import { CallLines } from "./CallLines";
 import { MeetGate } from "./MeetGate";
 import { PersonGate } from "./PersonGate";
 
-function download(name: string, meeting: CallMeeting) {
+function download(name: string, meeting: Meeting) {
   const file = calendarFile(name, meeting);
   if (!file) return;
   const url = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }));
@@ -36,7 +36,7 @@ function download(name: string, meeting: CallMeeting) {
   URL.revokeObjectURL(url);
 }
 
-function Body({ person, goalId }: { person: CallPerson; goalId: string }) {
+function Body({ person, goalId }: { person: MeetPerson; goalId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const meeting = person.meeting;

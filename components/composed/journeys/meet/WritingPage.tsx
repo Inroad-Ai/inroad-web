@@ -6,7 +6,7 @@ import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { WritingPreview } from "@/lib/api-client/meet-choosing-pending";
+import type { WritingPreview } from "@/lib/api-client/meet-people";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
 import { useLiveReview } from "@/lib/data/review";
@@ -69,10 +69,13 @@ function Page({ rules, goalId }: { rules: string[]; goalId: string }) {
       <div className="grid grid-cols-1 min-w-0 gap-4">
         {problem || save.error ? <Notice boxed>{problem ?? save.error}</Notice> : null}
         <WritingRules {...shared} />
+        {writing.status === "error" ? (
+          <ErrorBlock what="how it sounds" message={writing.message} onRetry={writing.reload} />
+        ) : null}
         {info ? (
           <ToneChoice
             tone={tone}
-            learnedFrom={info.learned_from ?? 0}
+            learnedFrom={info.learned_from}
             busy={save.busy}
             onChange={(next) => void save.run(() => saveTone(goalId, next))}
           />

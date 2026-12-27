@@ -4,7 +4,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
-import type { JustMissed as Missed } from "@/lib/api-client/meet-choosing-pending";
+import type { JustMissed as Missed } from "@/lib/api-client/meet-people";
 import { letThemIn } from "@/lib/data/use-meet-choosing";
 import { safeHref } from "@/lib/safe-href";
 

@@ -7,23 +7,25 @@ import {
   letIn,
   previewChoosing,
   type ChoosingPreview,
-} from "@/lib/api-client/meet-choosing-pending";
-import type { Weights } from "@/lib/api-client/meet-people";
+  type Weights,
+} from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
+import { actionError } from "./meet-people";
 import { invalidate, useLive } from "./use-live";
 
 const PAUSE_MS = 400;
 
-/** The list as it would be with these rules, asked for after a short pause. Undefined
- * until the first answer; null hides "What changes": the API does not have it, or it
- * could not be read. */
+export type PreviewState = { preview?: ChoosingPreview; error?: string };
+
+/** The list as it would be with these rules, asked for after a short pause. Empty
+ * until the first answer. */
 export function useChoosingPreview(
   goalId: string,
   weights: Weights,
   leaveOut: string[],
-): ChoosingPreview | null | undefined {
-  const [preview, setPreview] = useState<ChoosingPreview | null>();
+): PreviewState {
+  const [state, setState] = useState<PreviewState>({});
   const body = JSON.stringify({ weights, leave_out_titles: leaveOut });
 
   useEffect(() => {
@@ -32,10 +34,10 @@ export function useChoosingPreview(
       try {
         const token = await requireAccessToken();
         const next = await previewChoosing(goalId, JSON.parse(body), token, controller.signal);
-        if (!controller.signal.aborted) setPreview(next);
-      } catch {
+        if (!controller.signal.aborted) setState({ preview: next });
+      } catch (caught) {
         // Saving still works without it.
-        if (!controller.signal.aborted) setPreview(null);
+        if (!controller.signal.aborted) setState({ error: actionError(caught) });
       }
     }, PAUSE_MS);
     return () => {
@@ -44,7 +46,7 @@ export function useChoosingPreview(
     };
   }, [goalId, body]);
 
-  return preview;
+  return state;
 }
 
 export const useJustMissed = (goalId: string) =>

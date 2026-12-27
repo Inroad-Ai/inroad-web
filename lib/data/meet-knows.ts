@@ -8,7 +8,7 @@ import {
   forgetFact,
   type KnownItem,
   type MessageChange,
-} from "@/lib/api-client/meet-knows-pending";
+} from "@/lib/api-client/meet-people";
 import { safeHref } from "@/lib/safe-href";
 
 import { invalidate, useLive } from "./use-live";
@@ -43,13 +43,11 @@ const SECTIONS: [RegExp, string][] = [
 ];
 
 /** The full form, opened at the part that holds this item. */
-export function editHref(item: Pick<KnownItem, "id" | "from">): string {
-  const hint = `${item.id} ${item.from ?? ""}`;
+export function editHref(item: Pick<KnownItem, "id" | "source">): string {
+  const hint = `${item.id} ${item.source}`;
   const section = SECTIONS.find(([pattern]) => pattern.test(hint))?.[1] ?? "profile-story";
   return `/profile?edit=all#${section}`;
 }
-
-export const fromOf = (item: KnownItem): string => item.from ?? item.source ?? "";
 
 /** Where "See the page" or "See the document" goes, or nothing to show. */
 export function proofLink(
@@ -57,7 +55,7 @@ export function proofLink(
 ): { label: string; href: string; external: boolean } | null {
   const href = safeHref(item.link);
   if (href) return { label: "See the page", href, external: true };
-  if (/resume|cv|document/i.test(fromOf(item))) {
+  if (/resume|cv|document/i.test(item.source)) {
     return { label: "See the document", href: "/profile?edit=all#profile-resume", external: false };
   }
   return null;

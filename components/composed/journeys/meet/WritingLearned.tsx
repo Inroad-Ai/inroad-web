@@ -1,5 +1,5 @@
 import { Ic } from "@/components/ui/kit";
-import type { Writing } from "@/lib/api-client/meet-choosing-pending";
+import type { Writing } from "@/lib/api-client/meet-people";
 
 /** Sentences she took out or replaced in messages she edited. */
 export function WritingLearned({ learned }: { learned: NonNullable<Writing["learned"]> }) {

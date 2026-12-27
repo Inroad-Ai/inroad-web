@@ -100,7 +100,7 @@ describe("a call's time", () => {
 
 describe("who needs her today", () => {
   const now = Date.parse("2027-01-10T12:00:00Z");
-  const done = (promises: { text: string; done: boolean; by?: "you" | "them" }[]) => ({
+  const done = (promises: { text: string; done: boolean; by: "you" | "them" }[]) => ({
     ...meeting("2027-01-01T10:00:00Z"),
     status: "done" as const,
     promises,
@@ -123,7 +123,7 @@ describe("who needs her today", () => {
         person("d", {
           name: "Hana Yousaf",
           conversation: "met",
-          meeting: done([{ text: "Send notes", done: false }]),
+          meeting: done([{ text: "Send notes", done: false, by: "you" as const }]),
         }),
         person("e", {
           name: "Jonas Weber",

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CONTROL_WRAPPER_CLASSES } from "@/components/ui/control-styles";
 import { Notice } from "@/components/ui/Notice";
-import { isMissing, type MessageChange } from "@/lib/api-client/meet-knows-pending";
+import type { MessageChange } from "@/lib/api-client/meet-people";
 import { MAX_WISH } from "@/lib/data/conversations";
 import { proposeMessage } from "@/lib/data/meet-knows";
 
@@ -36,8 +36,6 @@ export function MeetSoundChange({
   const [busy, setBusy] = useState(false);
   const [proposal, setProposal] = useState<{ key: string; text: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [missing, setMissing] = useState(false);
-  if (missing) return null;
 
   async function ask(key: string, change: MessageChange) {
     setBusy(true);
@@ -45,8 +43,7 @@ export function MeetSoundChange({
     try {
       setProposal({ key, text: await proposeMessage(goalId, personId, change) });
     } catch (error) {
-      if (isMissing(error)) setMissing(true);
-      else setFailed(error instanceof Error ? error.message : "Could not change it. Try again.");
+      setFailed(error instanceof Error ? error.message : "Could not change it. Try again.");
     } finally {
       setBusy(false);
     }

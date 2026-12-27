@@ -1,6 +1,5 @@
 "use client";
 
-import type { CallChoosing } from "@/lib/api-client/meet-calls-pending";
 import { fetchChoosing, fetchMeetGoalPeople } from "@/lib/api-client/meet-people";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 
@@ -25,7 +24,7 @@ function load(goalId: string, token: string): Promise<Menu> {
     fetchChoosing(goalId, token).catch(() => null),
   ]).then(([people, choosing]) => ({
     people: uniquePeople(people),
-    toMeet: (choosing as CallChoosing | null)?.people_to_meet ?? null,
+    toMeet: choosing?.people_to_meet ?? null,
   }));
   recent.set(goalId, { at: Date.now(), value });
   return value;

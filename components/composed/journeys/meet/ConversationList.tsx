@@ -1,13 +1,13 @@
 import Link from "next/link";
 
 import { Avatar } from "@/components/ui/Avatar";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { BOARD_COLUMNS, boardOf, cardAge, cardLine } from "@/lib/data/conversations";
 
 import { STAGE_COLOURS } from "./BoardColumns";
 
 /** The same people as the board, one row each, in stage order. */
-export function ConversationList({ people }: { people: CallPerson[] }) {
+export function ConversationList({ people }: { people: MeetPerson[] }) {
   const board = boardOf(people);
   return (
     <ul className="divide-y divide-line rounded-card border border-line-strong bg-paper">

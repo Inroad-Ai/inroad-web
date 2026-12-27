@@ -23,7 +23,7 @@ export function WritingLetter({
   tried: boolean;
   busy: boolean;
   error: string | null;
-  /** Missing while the API cannot write a preview. */
+  /** Missing until the tone is loaded. */
   onTry: (() => void) | null;
 }) {
   const words = letter ? wordCount(letter.body) : 0;

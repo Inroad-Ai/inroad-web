@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { notBuilt, type CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { removeAnswer, saveAnswer } from "@/lib/data/call-actions";
 import { callTime, firstName, MAX_WISH } from "@/lib/data/conversations";
 import { usableEmail } from "@/lib/data/email-rule";
@@ -28,7 +28,7 @@ export function ReplyHelper({
   goalId,
   children,
 }: {
-  person: CallPerson;
+  person: MeetPerson;
   goalId: string;
   /** Sits under the answer. */
   children?: ReactNode;
@@ -36,9 +36,6 @@ export function ReplyHelper({
   const { byPerson, senderName } = useMessages();
   const thread = byPerson(person.id);
   const saved = person.answer;
-  // Absent means the API does not keep answers yet.
-  const [hidden, setHidden] = useState(false);
-  const keeps = saved !== undefined && !hidden;
   const [theirs, setTheirs] = useState(saved?.their_text ?? "");
   const [wish, setWish] = useState("");
   const [asked, setAsked] = useState<{ theirs: string; wish: string } | null>(
@@ -57,8 +54,7 @@ export function ReplyHelper({
     try {
       await work();
     } catch (caught) {
-      if (notBuilt(caught)) setHidden(true);
-      else setError(actionError(caught));
+      setError(actionError(caught));
     } finally {
       setBusy(false);
     }
@@ -72,7 +68,7 @@ export function ReplyHelper({
       setReply(text);
       setKept(text);
       setAsked({ theirs: words, wish: wish.trim() });
-      if (keeps) reloadPeople(goalId);
+      reloadPeople(goalId);
     });
   }
 
@@ -83,7 +79,7 @@ export function ReplyHelper({
     });
 
   const keepDraft = () => {
-    if (!keeps || reply === kept) return;
+    if (reply === kept) return;
     void run(async () => {
       await saveAnswer(goalId, person.id, { draft: reply });
       setKept(reply);
@@ -137,7 +133,7 @@ export function ReplyHelper({
             </MessageCard>
           ) : null}
         </ul>
-        {keeps && saved ? <RemoveAnswer busy={busy} onRemove={() => void remove()} /> : null}
+        {saved ? <RemoveAnswer busy={busy} onRemove={() => void remove()} /> : null}
         {asked ? (
           <ReplyBasis items={basis} />
         ) : (
@@ -150,7 +146,7 @@ export function ReplyHelper({
             onTheirs={setTheirs}
             onWish={setWish}
             onSubmit={submit}
-            onKeep={keeps ? () => void keepWords() : undefined}
+            onKeep={() => void keepWords()}
           />
         )}
       </div>

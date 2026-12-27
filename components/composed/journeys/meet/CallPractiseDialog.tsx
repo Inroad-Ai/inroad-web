@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
-import type { CallPrep } from "@/lib/api-client/meet-calls-pending";
+import type { MeetingPrep } from "@/lib/api-client/meet-people";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -16,7 +16,7 @@ export function CallPractiseDialog({
   onClose,
 }: {
   open: boolean;
-  prep: CallPrep;
+  prep: MeetingPrep;
   onClose: () => void;
 }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);

@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Menu } from "@/components/ui/Menu";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import {
   callIsOver,
   callTime,
@@ -56,7 +56,7 @@ function Action({ href, main, children }: { href: string; main?: boolean; childr
   );
 }
 
-function History({ person }: { person: CallPerson }) {
+function History({ person }: { person: MeetPerson }) {
   const steps = historySteps(person);
   if (!steps.length) return null;
   return (
@@ -75,7 +75,7 @@ function History({ person }: { person: CallPerson }) {
   );
 }
 
-function CallMenu({ person }: { person: CallPerson }) {
+function CallMenu({ person }: { person: MeetPerson }) {
   const router = useRouter();
   const base = `/conversations/${person.id}`;
   return (
@@ -93,7 +93,13 @@ function CallMenu({ person }: { person: CallPerson }) {
 
 function NotNowButton({ onPress }: { onPress: () => void }) {
   return (
-    <Button type="button" size="sm" variant="ghost" className="max-sm:h-11" onClick={onPress}>
+    <Button
+      type="button"
+      size="sm"
+      variant="quiet"
+      className="border-solid max-sm:h-11"
+      onClick={onPress}
+    >
       Not now
     </Button>
   );
@@ -104,10 +110,9 @@ export function BoardCard({
   column,
   onNotNow,
 }: {
-  person: CallPerson;
+  person: MeetPerson;
   column: BoardColumn;
-  /** Absent when the API cannot keep "not now". */
-  onNotNow?: (person: CallPerson) => void;
+  onNotNow: (person: MeetPerson) => void;
 }) {
   const base = `/conversations/${person.id}`;
   const meeting = person.meeting;
@@ -148,14 +153,16 @@ export function BoardCard({
         </blockquote>
       ) : null}
       {column === "sent" ? (
-        <Foot age={age}>{onNotNow ? <NotNowButton onPress={() => onNotNow(person)} /> : null}</Foot>
+        <Foot age={age}>
+          <NotNowButton onPress={() => onNotNow(person)} />
+        </Foot>
       ) : null}
       {column === "answered" ? (
         <Foot age={age}>
           <Action href={base} main>
             Answer {firstName(person.name)}
           </Action>
-          {onNotNow ? <NotNowButton onPress={() => onNotNow(person)} /> : null}
+          <NotNowButton onPress={() => onNotNow(person)} />
         </Foot>
       ) : null}
       {booked ? (

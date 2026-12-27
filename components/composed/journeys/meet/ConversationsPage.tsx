@@ -8,7 +8,7 @@ import { Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
-import type { CallChoosing, CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { boardOf, BOARD_COLUMNS, headline, needsToday, notNowBar } from "@/lib/data/conversations";
 import { useChoosing, useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
@@ -46,15 +46,11 @@ function ViewSwitch({ list }: { list: boolean }) {
   );
 }
 
-function Board({ goalId, people }: { goalId: string; people: CallPerson[] }) {
+function Board({ goalId, people }: { goalId: string; people: MeetPerson[] }) {
   const list = useSearchParams().get("view") === "list";
   const choosing = useChoosing(goalId);
-  const [asking, setAsking] = useState<CallPerson | null>(null);
-  const [hidden, setHidden] = useState(false);
-  // The API knows "not now" once it sends the field, set or not.
-  const canSayNotNow = !hidden && people.some((person) => person.not_now !== undefined);
-  const wanted =
-    choosing.status === "ready" ? (choosing.data as CallChoosing).people_to_meet : undefined;
+  const [asking, setAsking] = useState<MeetPerson | null>(null);
+  const wanted = choosing.status === "ready" ? choosing.data.people_to_meet : undefined;
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -64,20 +60,11 @@ function Board({ goalId, people }: { goalId: string; people: CallPerson[] }) {
       {list ? (
         <ConversationList people={people} />
       ) : (
-        <BoardColumns
-          people={people}
-          wanted={wanted}
-          onNotNow={canSayNotNow ? setAsking : undefined}
-        />
+        <BoardColumns people={people} wanted={wanted} onNotNow={setAsking} />
       )}
       <NotNowBar goalId={goalId} people={people} />
       {asking ? (
-        <NotNowDialog
-          goalId={goalId}
-          person={asking}
-          onClose={() => setAsking(null)}
-          onMissing={() => setHidden(true)}
-        />
+        <NotNowDialog goalId={goalId} person={asking} onClose={() => setAsking(null)} />
       ) : null}
     </>
   );
@@ -87,7 +74,7 @@ export function ConversationsPage() {
   const { active } = useGoals();
   const goalId = active?.journey === "meet_people" ? active.id : undefined;
   const state = useMeetGoalPeople(goalId);
-  const people: CallPerson[] = state.status === "ready" ? uniquePeople(state.data) : [];
+  const people: MeetPerson[] = state.status === "ready" ? uniquePeople(state.data) : [];
   const board = boardOf(people);
   const waiting = board.written.length;
   const label = `Read ${waiting} ${waiting === 1 ? "message" : "messages"}`;

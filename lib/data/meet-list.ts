@@ -1,7 +1,6 @@
 /** What the People table and the side panel say about a person. */
 
-import type { NotNow } from "@/lib/api-client/meet-choosing-pending";
-import type { CommonGround, MeetPerson } from "@/lib/api-client/meet-people";
+import type { CommonGround, MeetPerson, NotNow } from "@/lib/api-client/meet-people";
 
 import { callIsOver } from "./conversations";
 import { usableEmail } from "./email-rule";
@@ -52,8 +51,7 @@ export const SORTS: { id: MeetSort; label: string }[] = [
 ];
 
 /** Set when they said not now: nobody is written to while it is. */
-export const notNowOf = (person: MeetPerson): NotNow | null =>
-  (person as MeetPerson & { not_now?: NotNow | null }).not_now ?? null;
+export const notNowOf = (person: MeetPerson): NotNow | null => person.not_now ?? null;
 
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 

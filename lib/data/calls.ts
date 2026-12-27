@@ -1,12 +1,13 @@
 /** Before and after a call: the calendar file, the date tile and what to do next. */
 
 import type {
-  CallMeeting,
-  CallPerson,
-  CallPromise,
   CheckItem,
+  Meeting,
+  MeetingSummary,
+  MeetPerson,
+  Promised,
   Remembered,
-} from "@/lib/api-client/meet-calls-pending";
+} from "@/lib/api-client/meet-people";
 
 import { capital, daysFromNow, firstName, numberWord, owedBy, shortDate } from "./conversations";
 
@@ -37,7 +38,7 @@ function fold(line: string): string {
 }
 
 /** The call as a calendar file, in UTC. Null when its time cannot be read. */
-export function calendarFile(name: string, meeting: CallMeeting, now = new Date()): string | null {
+export function calendarFile(name: string, meeting: Meeting, now = new Date()): string | null {
   const start = new Date(meeting.starts_at);
   if (Number.isNaN(start.getTime())) return null;
   const end = new Date(start.getTime() + meeting.duration_minutes * 60_000);
@@ -96,7 +97,7 @@ export function longDate(iso: string, now = new Date()): string {
 
 /** The line under "You met {name}". */
 export function metLine(
-  meeting: CallMeeting,
+  meeting: Meeting,
   met: number,
   wanted: number | undefined,
   now = new Date(),
@@ -126,7 +127,7 @@ export interface Todo {
 
 /** A promise said as something to do now. "Send the notes" can take the name;
  * anything else is quoted under a line that always reads right. */
-function promiseTodo(promise: CallPromise, first: string, now: Date) {
+function promiseTodo(promise: Promised, first: string, now: Date) {
   const text = promise.text.trim();
   const [, article, rest] = /^send (the|a|an|my|our) (.+?)\.?$/i.exec(text) ?? [];
   const named = rest?.toLowerCase().includes(first.toLowerCase());
@@ -142,7 +143,7 @@ function promiseTodo(promise: CallPromise, first: string, now: Date) {
 
 /** What is left to do after a call: her open promises, the next step, more people. */
 export function whatToDo(
-  person: CallPerson,
+  person: MeetPerson,
   met: number,
   wanted: number | undefined,
   now = new Date(),
@@ -182,34 +183,28 @@ export function whatToDo(
 }
 
 export interface Summarised {
-  promises: CallPromise[];
+  promises: Promised[];
   next_step: string | null;
   quote: string | null;
   remember: Remembered[];
 }
 
-/** The summary as this screen uses it, whichever version of the API answered. */
-export function readSummary(raw: unknown): Summarised {
-  const data = (raw ?? {}) as Partial<Omit<Summarised, "promises">> & {
-    promises?: (string | CallPromise)[];
-  };
+/** The suggested summary as this screen uses it: every promise still open. */
+export function readSummary(data: MeetingSummary): Summarised {
   return {
-    promises: (data.promises ?? []).map((item) =>
-      typeof item === "string"
-        ? { text: item, done: false }
-        : { text: item.text, done: false, by: item.by, ...(item.due ? { due: item.due } : {}) },
-    ),
+    promises: (data.promises ?? []).map((item) => ({ ...item, done: false })),
     next_step: data.next_step ?? null,
     quote: data.quote ?? null,
     remember: data.remember ?? [],
   };
 }
 
-/** What is sent when the outcome is saved. New fields go only when they say
- * something, so an API that does not know them still accepts the rest. */
+/** What is sent when the outcome is saved. Everything goes back as it stands: the
+ * API resets a promise's maker and day, and keeps a quote or a thing to remember
+ * that is left out. */
 export function outcomeBody(draft: {
   notes: string;
-  promises: CallPromise[];
+  promises: Promised[];
   nextStep: string;
   quote: string | null | undefined;
   remember: Remembered[] | undefined;
@@ -218,22 +213,17 @@ export function outcomeBody(draft: {
   return {
     notes,
     promises: draft.promises
-      .map(({ text, done, by, due }) => ({
-        text: text.trim(),
-        done,
-        ...(by === "them" ? { by } : {}),
-        ...(due ? { due } : {}),
-      }))
+      .map(({ text, done, by, due }) => ({ text: text.trim(), done, by, due: due ?? null }))
       .filter((promise) => promise.text),
     next_step: draft.nextStep.trim() || null,
-    // Their words are kept only while the notes still hold them.
-    ...(draft.quote && notes.includes(draft.quote) ? { quote: draft.quote } : {}),
-    ...(draft.remember?.length ? { remember: draft.remember } : {}),
+    // The API keeps their words only while the notes still hold them.
+    quote: draft.quote ?? null,
+    remember: draft.remember ?? [],
   };
 }
 
 /** A promise's state in words: late, due soon, or just open. */
-export function dueLine(promise: CallPromise, now = new Date()): { text: string; late: boolean } {
+export function dueLine(promise: Promised, now = new Date()): { text: string; late: boolean } {
   if (promise.done) return { text: "Done", late: false };
   // A day without a time is read at noon, so no time zone moves it.
   const iso = promise.due ? `${promise.due}T12:00:00` : null;

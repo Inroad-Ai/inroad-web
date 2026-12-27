@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Panel } from "@/components/ui/Panel";
-import type { TheyMayAsk } from "@/lib/api-client/meet-introduction-pending";
+import type { TheyMayAsk } from "@/lib/api-client/meet-people";
 
 /** Up to three things they may ask next, with her answer and where it is from. */
 export function IntroQuestions({

@@ -27,8 +27,8 @@ export function ReplyPaste({
   onTheirs: (value: string) => void;
   onWish: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
-  /** Saves their words without writing. Absent when the API cannot keep them. */
-  onKeep?: () => void;
+  /** Saves their words without writing. */
+  onKeep: () => void;
 }) {
   return (
     <form
@@ -58,17 +58,15 @@ export function ReplyPaste({
         <Button type="submit" loading={busy} disabled={!theirs.trim()} className="max-sm:h-11">
           {again ? "Write it again" : "Write my answer"}
         </Button>
-        {onKeep ? (
-          <Button
-            type="button"
-            variant="quiet"
-            className="border-solid max-sm:h-11"
-            disabled={!theirs.trim() || busy}
-            onClick={onKeep}
-          >
-            Save their words
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          variant="quiet"
+          className="border-solid max-sm:h-11"
+          disabled={!theirs.trim() || busy}
+          onClick={onKeep}
+        >
+          Save their words
+        </Button>
       </div>
     </form>
   );

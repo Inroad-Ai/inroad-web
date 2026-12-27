@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CallMeeting, CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { Meeting, MeetPerson } from "@/lib/api-client/meet-people";
 
 import {
   calendarFile,
@@ -13,7 +13,7 @@ import {
   whatToDo,
 } from "./calls";
 
-const meeting = (extra: Partial<CallMeeting> = {}): CallMeeting => ({
+const meeting = (extra: Partial<Meeting> = {}): Meeting => ({
   id: "m1",
   person_id: "p1",
   starts_at: "2027-01-06T11:00:00+05:00",
@@ -22,7 +22,7 @@ const meeting = (extra: Partial<CallMeeting> = {}): CallMeeting => ({
   ...extra,
 });
 
-const person = (extra: Partial<CallMeeting> = {}): CallPerson => ({
+const person = (extra: Partial<Meeting> = {}): MeetPerson => ({
   id: "p1",
   name: "Hana Example",
   stage: "replied",
@@ -73,8 +73,8 @@ describe("after the call", () => {
     const todos = whatToDo(
       person({
         promises: [
-          { text: "Send notes", done: false },
-          { text: "Done one", done: true },
+          { text: "Send notes", done: false, by: "you" as const },
+          { text: "Done one", done: true, by: "you" as const },
           { text: "Theirs", done: false, by: "them" },
         ],
         next_step: "Say hello in March",
@@ -92,7 +92,7 @@ describe("after the call", () => {
   it("words a promise as an action only when the name fits", () => {
     const now = new Date("2027-01-10T12:00:00");
     const todo = (text: string, due?: string) =>
-      whatToDo(person({ promises: [{ text, done: false, due }] }), 1, undefined, now)[0];
+      whatToDo(person({ promises: [{ text, done: false, by: "you", due }] }), 1, undefined, now)[0];
     expect(todo("Send the installer survey.")).toMatchObject({
       title: "Send Hana the installer survey",
       detail: "You promised",
@@ -113,30 +113,38 @@ describe("after the call", () => {
     expect(metLine(meeting(), 2, undefined, now)).not.toContain("You are");
   });
 
-  it("reads a summary from the old API and the new one", () => {
-    expect(readSummary({ promises: ["A"] }).promises).toEqual([{ text: "A", done: false }]);
-    expect(readSummary({ promises: [{ text: "B", by: "them" }], quote: "Hi" })).toMatchObject({
-      promises: [{ text: "B", done: false, by: "them" }],
+  it("reads a suggested summary with every promise open", () => {
+    const summary = readSummary({
+      promises: [{ text: "B", by: "them", due: "2027-01-05" }],
+      next_step: null,
       quote: "Hi",
       remember: [],
     });
+    expect(summary.promises).toEqual([{ text: "B", by: "them", due: "2027-01-05", done: false }]);
+    expect(summary.quote).toBe("Hi");
   });
 
-  it("sends new fields only when they say something", () => {
+  it("sends every field back, so nothing saved is reset", () => {
     const body = outcomeBody({
       notes: " They said: ask Mei. ",
       promises: [
         { text: " Send ", done: false, by: "you" },
-        { text: "  ", done: false },
+        { text: "Call", done: true, by: "them", due: "2027-01-05" },
+        { text: "  ", done: false, by: "you" },
       ],
       nextStep: " ",
-      quote: "not in the notes",
+      quote: null,
       remember: [],
     });
     expect(body).toEqual({
       notes: "They said: ask Mei.",
-      promises: [{ text: "Send", done: false }],
+      promises: [
+        { text: "Send", done: false, by: "you", due: null },
+        { text: "Call", done: true, by: "them", due: "2027-01-05" },
+      ],
       next_step: null,
+      quote: null,
+      remember: [],
     });
   });
 
@@ -153,7 +161,8 @@ describe("after the call", () => {
 
 describe("a promise's day", () => {
   const now = new Date(2027, 0, 10, 12);
-  const due = (day: string | null) => dueLine({ text: "a", done: false, due: day }, now);
+  const due = (day: string | null) =>
+    dueLine({ text: "a", done: false, by: "you" as const, due: day }, now);
 
   it("says late, due or open", () => {
     expect(due("2027-01-05")).toEqual({ text: "Five days late", late: true });
@@ -165,6 +174,8 @@ describe("a promise's day", () => {
   it("is open without a day, and done wins over late", () => {
     expect(due(null).text).toBe("Open");
     expect(due("soon").text).toBe("Open");
-    expect(dueLine({ text: "a", done: true, due: "2027-01-01" }, now).text).toBe("Done");
+    expect(
+      dueLine({ text: "a", done: true, by: "you" as const, due: "2027-01-01" }, now).text,
+    ).toBe("Done");
   });
 });

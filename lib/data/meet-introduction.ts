@@ -3,12 +3,13 @@
 
 import {
   changeIntroduction,
-  isSetAside,
   saveAskAndGive,
-} from "@/lib/api-client/meet-introduction-pending";
-import type { IntroLength, MeetPerson } from "@/lib/api-client/meet-people";
+  type IntroLength,
+  type MeetPerson,
+} from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
+import { notNowOf } from "./meet-list";
 import { isNotRelevant } from "./meet-people-view";
 import { invalidate } from "./use-live";
 
@@ -51,7 +52,7 @@ export function whatWorked(people: MeetPerson[]): string | null {
 
 /** The best ranked person she could still write to, to show her line to. */
 export function bestToShow(people: MeetPerson[]): MeetPerson | null {
-  const open = people.filter((p) => !isNotRelevant(p) && !isSetAside(p));
+  const open = people.filter((p) => !isNotRelevant(p) && !notNowOf(p));
   open.sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || (b.fit ?? -1) - (a.fit ?? -1));
   return open[0] ?? null;
 }

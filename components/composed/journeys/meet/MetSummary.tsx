@@ -1,5 +1,4 @@
-import type { CallChoosing, CallPerson } from "@/lib/api-client/meet-calls-pending";
-import type { MeetPerson } from "@/lib/api-client/meet-people";
+import type { Choosing, MeetPerson } from "@/lib/api-client/meet-people";
 import { whatToDo } from "@/lib/data/calls";
 import { firstName } from "@/lib/data/conversations";
 import { useChoosing } from "@/lib/data/meet-people";
@@ -16,16 +15,13 @@ export function MetSummary({
   people,
   goalId,
 }: {
-  person: CallPerson;
-  people: CallPerson[];
+  person: MeetPerson;
+  people: MeetPerson[];
   goalId: string;
 }) {
   const choosing = useChoosing(goalId);
-  const wanted =
-    choosing.status === "ready" ? (choosing.data as CallChoosing).people_to_meet : undefined;
-  const met = people.filter(
-    (p) => p.conversation === "met" && !isNotRelevant(p as MeetPerson),
-  ).length;
+  const wanted = choosing.status === "ready" ? choosing.data.people_to_meet : undefined;
+  const met = people.filter((p) => p.conversation === "met" && !isNotRelevant(p)).length;
   const quote = person.meeting?.quote;
   const remember = person.meeting?.remember ?? [];
   const side = Boolean(quote || remember.length);

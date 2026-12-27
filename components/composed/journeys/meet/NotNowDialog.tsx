@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
-import { notBuilt, type CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { setNotNow } from "@/lib/data/call-actions";
 import { firstName, monthChoices } from "@/lib/data/conversations";
 import { actionError } from "@/lib/data/meet-people";
@@ -15,13 +15,10 @@ export function NotNowDialog({
   goalId,
   person,
   onClose,
-  onMissing,
 }: {
   goalId: string;
-  person: CallPerson;
+  person: MeetPerson;
   onClose: () => void;
-  /** The API does not have this yet. */
-  onMissing: () => void;
 }) {
   const [month, setMonth] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,12 +31,7 @@ export function NotNowDialog({
       await setNotNow(goalId, person.id, month || null);
       onClose();
     } catch (caught) {
-      if (notBuilt(caught)) {
-        onMissing();
-        onClose();
-      } else {
-        setError(actionError(caught));
-      }
+      setError(actionError(caught));
     } finally {
       setBusy(false);
     }

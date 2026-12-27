@@ -7,7 +7,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
 import {
-  answerOf,
   funnelOf,
   homeLead,
   homeLine,
@@ -67,7 +66,7 @@ function Home({ goal }: { goal: Goal }) {
 
   // The saved reply to their answer, or the written message, beside the large card.
   const beside = (need: Need) => {
-    const answer = answerOf(need.person)?.draft;
+    const answer = need.person.answer?.draft;
     if (need.kind === "answered") {
       return answer ? { note: "Your answer, saved", text: answer } : null;
     }

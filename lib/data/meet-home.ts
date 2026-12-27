@@ -1,6 +1,6 @@
 /** What the Meet people home says, worked out from the people and the latest search. Pure. */
 
-import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import type { MeetPeopleRun, MeetPerson, Promised } from "@/lib/api-client/meet-people";
 
 import { callIsOver, callTime } from "./conversations";
 import { usableEmail } from "./email-rule";
@@ -93,15 +93,13 @@ export interface Need {
 const DAY = 86_400_000;
 const SOON = 2 * DAY;
 
-type Owed = { text: string; done: boolean; by?: "you" | "them"; due?: string | null };
-
-const owedBy = (person: MeetPerson): Owed[] =>
-  ((person.meeting?.promises ?? []) as Owed[]).filter((p) => !p.done && p.by !== "them");
+const owedBy = (person: MeetPerson): Promised[] =>
+  (person.meeting?.promises ?? []).filter((p) => !p.done && p.by !== "them");
 
 const dayOf = (now: number): string => new Date(now).toLocaleDateString("en-CA");
 
 /** A promise past its day. */
-const lateBy = (person: MeetPerson, now: number): Owed | undefined =>
+const lateBy = (person: MeetPerson, now: number): Promised | undefined =>
   owedBy(person).find((p) => p.due && p.due.slice(0, 10) < dayOf(now));
 
 /** The month to ask again has come. */
@@ -364,16 +362,6 @@ export const newPeople = (people: MeetPerson[], n = 3): MeetPerson[] =>
     "fit",
   ).slice(0, n);
 
-export interface Answer {
-  their_text?: string | null;
-  received_at?: string | null;
-  draft?: string | null;
-}
-
-/** What they wrote and the answer being written, once the API keeps them. */
-export const answerOf = (person: MeetPerson): Answer | null =>
-  (person as MeetPerson & { answer?: Answer | null }).answer ?? null;
-
 export interface LeadWords {
   /** Who and when. */
   tag: string;
@@ -395,7 +383,7 @@ export function leadWords(need: Need, now = Date.now()): LeadWords {
   const when = person.meeting?.starts_at ? `, ${callTime(person.meeting.starts_at)}` : "";
   switch (kind) {
     case "answered": {
-      const answer = answerOf(person);
+      const answer = person.answer;
       return {
         tag: `${name} answered${ago(answer?.received_at)}`,
         title: `Answer ${first}`,

@@ -39,8 +39,6 @@ function FullForm({ back }: { back?: boolean }) {
 
 function Summary({ goalId }: { goalId: string }) {
   const state = useKnows(goalId);
-  // An API without this page yet keeps the form.
-  if (state.status === "ready" && !state.data) return <FullForm />;
   const knows = state.status === "ready" ? state.data : null;
   const count = knows ? knows.told.length + knows.read.length + knows.guesses.length : 0;
 

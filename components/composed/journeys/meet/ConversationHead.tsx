@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { clearNotNow } from "@/lib/data/call-actions";
 import { askAgainLine, callIsOver, conversationTitle, firstName } from "@/lib/data/conversations";
 import { actionError, markAnswered } from "@/lib/data/meet-people";
@@ -14,11 +14,10 @@ import { useMessages } from "@/lib/workspace/messages";
 import { NotNowDialog } from "./NotNowDialog";
 
 /** Who it is, where it stands and what she can do next. */
-export function ConversationHead({ person, goalId }: { person: CallPerson; goalId: string }) {
+export function ConversationHead({ person, goalId }: { person: MeetPerson; goalId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const subject = useMessages().byPerson(person.id)?.subject;
   const at = person.conversation;
   const base = `/conversations/${person.id}`;
@@ -78,7 +77,7 @@ export function ConversationHead({ person, goalId }: { person: CallPerson; goalI
             Bring them back
           </Button>
         ) : null}
-        {person.not_now === null && !hidden && (at === "sent" || at === "answered") ? (
+        {!person.not_now && (at === "sent" || at === "answered") ? (
           <Button
             type="button"
             variant="ghost"
@@ -109,12 +108,7 @@ export function ConversationHead({ person, goalId }: { person: CallPerson; goalI
       </div>
       {error ? <Notice className="basis-full">{error}</Notice> : null}
       {asking ? (
-        <NotNowDialog
-          goalId={goalId}
-          person={person}
-          onClose={() => setAsking(false)}
-          onMissing={() => setHidden(true)}
-        />
+        <NotNowDialog goalId={goalId} person={person} onClose={() => setAsking(false)} />
       ) : null}
     </div>
   );

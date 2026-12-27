@@ -13,7 +13,7 @@ import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useEvidence } from "@/lib/data/evidence";
-import { fromOf, useKnows } from "@/lib/data/meet-knows";
+import { useKnows } from "@/lib/data/meet-knows";
 import { isNothing } from "@/lib/data/meet-message";
 import { hostOf, seenOn } from "@/lib/data/meet-people-view";
 import { usePeople } from "@/lib/data/people";
@@ -90,7 +90,7 @@ function Desk({
       title,
       text: item.text,
       quoted: false,
-      from: [fromOf(item), seenOn(item.date)].filter(Boolean).join(", "),
+      from: [item.source, seenOn(item.date)].filter(Boolean).join(", "),
       href: safeHref(item.link),
     }));
   // Her facts are numbered in the order they are listed, among those the text uses.

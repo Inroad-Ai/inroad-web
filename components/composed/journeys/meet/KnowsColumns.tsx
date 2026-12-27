@@ -5,15 +5,15 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
-import { isMissing, type KnownItem, type Knows } from "@/lib/api-client/meet-knows-pending";
-import { editHref, forget, fromOf, proofLink, saveGuess } from "@/lib/data/meet-knows";
+import type { KnownItem, Knows } from "@/lib/api-client/meet-people";
+import { editHref, forget, proofLink, saveGuess } from "@/lib/data/meet-knows";
 import { seenOn } from "@/lib/data/meet-people-view";
 
 const BUTTON = "border-solid max-sm:h-11";
 const FAILED = "Could not save that. Try again.";
 
 function Item({ item, children }: { item: KnownItem; children: React.ReactNode }) {
-  const where = [fromOf(item), seenOn(item.date)].filter(Boolean).join(", ");
+  const where = [item.source, seenOn(item.date)].filter(Boolean).join(", ");
   return (
     <li className="rounded-card border border-line bg-surface p-4">
       <p className="break-words text-sm font-sans-semibold text-ink">{item.text}</p>
@@ -63,17 +63,15 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
-  const [cannotForget, setCannotForget] = useState(false);
 
-  async function run(id: string, work: () => Promise<void>, onMissing?: () => void) {
+  async function run(id: string, work: () => Promise<void>) {
     setBusy(id);
     setFailed(null);
     try {
       await work();
       setAsking(null);
     } catch (error) {
-      if (onMissing && isMissing(error)) onMissing();
-      else setFailed(error instanceof Error ? error.message : FAILED);
+      setFailed(error instanceof Error ? error.message : FAILED);
     } finally {
       setBusy(null);
     }
@@ -111,13 +109,7 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
                     size="sm"
                     className="max-sm:h-11"
                     loading={busy === item.id}
-                    onClick={() =>
-                      void run(
-                        item.id,
-                        () => forget(goalId, item.id),
-                        () => setCannotForget(true),
-                      )
-                    }
+                    onClick={() => void run(item.id, () => forget(goalId, item.id))}
                   >
                     Yes, forget
                   </Button>
@@ -133,17 +125,15 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
               ) : (
                 <>
                   {change(item)}
-                  {cannotForget ? null : (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="max-sm:h-11"
-                      icon={<Ic n="trash" />}
-                      onClick={() => setAsking(item.id)}
-                    >
-                      Forget
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="max-sm:h-11"
+                    icon={<Ic n="trash" />}
+                    onClick={() => setAsking(item.id)}
+                  >
+                    Forget
+                  </Button>
                 </>
               )}
             </Item>
@@ -210,9 +200,7 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
             {knows.questions.map((item) => (
               <li key={item.id} className="rounded-card border border-line bg-surface p-5">
                 <p className="text-sm font-sans-semibold text-ink">{item.text}</p>
-                {fromOf(item) ? (
-                  <p className="mt-1 text-sm text-ink-muted">{fromOf(item)}</p>
-                ) : null}
+                {item.source ? <p className="mt-1 text-sm text-ink-muted">{item.source}</p> : null}
                 <Button
                   size="sm"
                   variant="quiet"

@@ -1,5 +1,5 @@
 import { Avatar } from "@/components/ui/Avatar";
-import type { ChoosingPreview } from "@/lib/api-client/meet-choosing-pending";
+import type { ChoosingPreview } from "@/lib/api-client/meet-people";
 import { moveWords } from "@/lib/data/choosing";
 
 const SHOWN = 5;

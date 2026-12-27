@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { TextLink } from "@/components/ui/TextLink";
-import type { CallMeeting, CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { Meeting, MeetPerson } from "@/lib/api-client/meet-people";
 import { callIsOver, callTime } from "@/lib/data/conversations";
 import { clockTime, dateTile } from "@/lib/data/calls";
 import { safeHref } from "@/lib/safe-href";
@@ -13,7 +13,7 @@ import { safeHref } from "@/lib/safe-href";
 import { CallPractiseDialog } from "./CallPractiseDialog";
 
 /** The blue band: the date, who, how long, and what to press. */
-export function CallBand({ person, meeting }: { person: CallPerson; meeting: CallMeeting }) {
+export function CallBand({ person, meeting }: { person: MeetPerson; meeting: Meeting }) {
   const [practising, setPractising] = useState(false);
   const tile = dateTile(meeting.starts_at);
   const over = meeting.status === "planned" && callIsOver(meeting);

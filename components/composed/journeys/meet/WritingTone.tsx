@@ -1,4 +1,4 @@
-import type { WritingTone } from "@/lib/api-client/meet-choosing-pending";
+import type { WritingTone } from "@/lib/api-client/meet-people";
 import { TONES } from "@/lib/data/writing-rules";
 
 export function ToneChoice({

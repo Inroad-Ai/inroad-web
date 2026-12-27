@@ -3,29 +3,26 @@ import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
-import type { CallPromise } from "@/lib/api-client/meet-calls-pending";
+import type { Promised } from "@/lib/api-client/meet-people";
 
-export type Row = CallPromise & { key: number };
+export type Row = Promised & { key: number };
 
 /** The promises while she is still editing them: done, the words, and who. */
 export function PromiseRows({
   rows,
   name,
-  days,
   onChange,
 }: {
   rows: Row[];
   name: string;
-  /** Whether a promise can have a day. */
-  days: boolean;
   onChange: Dispatch<SetStateAction<Row[]>>;
 }) {
-  const change = (key: number, patch: Partial<CallPromise>) =>
+  const change = (key: number, patch: Partial<Promised>) =>
     onChange((now) => now.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const add = () =>
     onChange((now) => [
       ...now,
-      { text: "", done: false, key: Math.max(-1, ...now.map((row) => row.key)) + 1 },
+      { text: "", done: false, by: "you", key: Math.max(-1, ...now.map((row) => row.key)) + 1 },
     ]);
 
   return (
@@ -45,15 +42,13 @@ export function PromiseRows({
                 value={row.text}
                 onChange={(event) => change(row.key, { text: event.target.value })}
               />
-              {days ? (
-                <Input
-                  type="date"
-                  className="w-44"
-                  aria-label={`Promise ${index + 1} is due`}
-                  value={row.due ?? ""}
-                  onChange={(event) => change(row.key, { due: event.target.value || null })}
-                />
-              ) : null}
+              <Input
+                type="date"
+                className="w-44"
+                aria-label={`Promise ${index + 1} is due`}
+                value={row.due ?? ""}
+                onChange={(event) => change(row.key, { due: event.target.value || null })}
+              />
               <Button
                 type="button"
                 size="xs"

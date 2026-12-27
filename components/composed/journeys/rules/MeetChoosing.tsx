@@ -29,11 +29,9 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
   const [titles, setTitles] = useState(saved.leave_out_titles);
   const [done, setDone] = useState(false);
   const action = useAction();
-  const preview = useChoosingPreview(goalId, weights, titles);
+  const { preview, error: previewError } = useChoosingPreview(goalId, weights, titles);
   const justMissed = useJustMissed(goalId);
-  const missed = justMissed.status === "ready" ? (justMissed.data ?? []) : [];
-  // With nothing to show on the right, the rules take the width.
-  const beside = preview !== null || missed.length > 0;
+  const missed = justMissed.status === "ready" ? justMissed.data : [];
   const changed =
     !sameWeights(weights, saved.weights) || titles.join("\n") !== saved.leave_out_titles.join("\n");
 
@@ -70,9 +68,7 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
           ) : null
         }
       />
-      <div
-        className={`grid grid-cols-1 min-w-0 items-start gap-4 ${beside ? "lg:grid-cols-2" : "max-w-3xl"}`}
-      >
+      <div className="grid grid-cols-1 min-w-0 items-start gap-4 lg:grid-cols-2">
         <div className="grid grid-cols-1 min-w-0 gap-4">
           {action.error ? <Notice boxed>{action.error}</Notice> : null}
           {done && !changed ? (
@@ -98,13 +94,19 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
             {never}
           </LeaveOutTitles>
         </div>
-        {beside ? (
-          <div className="grid grid-cols-1 min-w-0 gap-4">
-            {preview ? <WhatChanges preview={preview} changed={changed} /> : null}
-            {preview === undefined ? <Skeleton className="h-64 rounded-card" /> : null}
-            {missed.length ? <JustMissed goalId={goalId} people={missed} /> : null}
-          </div>
-        ) : null}
+        <div className="grid grid-cols-1 min-w-0 gap-4">
+          {preview ? <WhatChanges preview={preview} changed={changed} /> : null}
+          {previewError ? <Notice boxed>{previewError}</Notice> : null}
+          {!preview && !previewError ? <Skeleton className="h-64 rounded-card" /> : null}
+          {justMissed.status === "error" ? (
+            <ErrorBlock
+              what="who just missed"
+              message={justMissed.message}
+              onRetry={justMissed.reload}
+            />
+          ) : null}
+          {missed.length ? <JustMissed goalId={goalId} people={missed} /> : null}
+        </div>
       </div>
     </>
   );

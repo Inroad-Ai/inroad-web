@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
-import type { CallPerson, CallPromise } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson, Promised } from "@/lib/api-client/meet-people";
 import { changePromise } from "@/lib/data/call-actions";
 import { dueLine } from "@/lib/data/calls";
 import { firstName } from "@/lib/data/conversations";
@@ -14,15 +14,12 @@ import { CallCard } from "./CallCard";
 import { DueDay } from "./DueDay";
 
 /** What was promised in the call. Pressing a row marks it done, or open again. */
-export function PromiseList({ goalId, person }: { goalId: string; person: CallPerson }) {
+export function PromiseList({ goalId, person }: { goalId: string; person: MeetPerson }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const promises = person.meeting?.promises ?? [];
 
-  // The API knows days once it keeps the other new fields.
-  const days = person.answer !== undefined || promises.some((p) => p.due !== undefined);
-
-  async function change(at: number, patch: Partial<CallPromise>) {
+  async function change(at: number, patch: Partial<Promised>) {
     setBusy(true);
     setError(null);
     try {
@@ -73,7 +70,7 @@ export function PromiseList({ goalId, person }: { goalId: string; person: CallPe
                     {state.text}
                   </span>
                 </button>
-                {days && !promise.done ? (
+                {!promise.done ? (
                   <DueDay
                     text={promise.text}
                     due={promise.due ?? null}

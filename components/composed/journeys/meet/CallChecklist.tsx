@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
-import type { CheckItem } from "@/lib/api-client/meet-calls-pending";
+import type { CheckItem } from "@/lib/api-client/meet-people";
 import { savePrep } from "@/lib/data/call-actions";
 import { actionError } from "@/lib/data/meet-people";
 

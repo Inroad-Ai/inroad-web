@@ -6,13 +6,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { clearNotNow } from "@/lib/data/call-actions";
 import { askAgainLine, notNowBar } from "@/lib/data/conversations";
 import { actionError } from "@/lib/data/meet-people";
 
 /** Under the board: how many said not now, who, and a way to bring them back. */
-export function NotNowBar({ goalId, people }: { goalId: string; people: CallPerson[] }) {
+export function NotNowBar({ goalId, people }: { goalId: string; people: MeetPerson[] }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

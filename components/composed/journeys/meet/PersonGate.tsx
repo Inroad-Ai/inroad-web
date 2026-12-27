@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
 
@@ -20,7 +20,7 @@ export function PersonGate({
   personId: string;
   /** Shapes that match the page while it loads. */
   loading?: ReactNode;
-  children: (person: CallPerson, people: CallPerson[]) => ReactNode;
+  children: (person: MeetPerson, people: MeetPerson[]) => ReactNode;
 }) {
   const state = useMeetGoalPeople(goalId);
   if (state.status === "loading") return <>{loading ?? <Skeleton className="h-64" />}</>;
@@ -34,7 +34,7 @@ export function PersonGate({
       />
     );
   }
-  const people: CallPerson[] = uniquePeople(state.data);
+  const people: MeetPerson[] = uniquePeople(state.data);
   const person = people.find((p) => p.id === personId);
   if (!person) {
     return (

@@ -1,12 +1,15 @@
 "use client";
 
 import {
-  changePerson,
-  putMeetingPrep,
-  type CallPerson,
-  type CallPromise,
+  deleteAnswer,
+  deleteNotNow,
+  putAnswer,
+  putNotNow,
+  saveMeetingPrep,
   type CheckItem,
-} from "@/lib/api-client/meet-calls-pending";
+  type MeetPerson,
+  type Promised,
+} from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
 import { readSummary, outcomeBody, type Summarised } from "./calls";
@@ -18,7 +21,7 @@ export async function savePrep(
   personId: string,
   changes: { aim?: string; checklist?: CheckItem[] },
 ): Promise<void> {
-  await putMeetingPrep(goalId, personId, changes, await requireAccessToken());
+  await saveMeetingPrep(goalId, personId, changes, await requireAccessToken());
   reloadPeople(goalId);
 }
 
@@ -33,9 +36,9 @@ export async function summarise(
 /** Changes one saved promise, keeping everything else as saved. */
 export async function changePromise(
   goalId: string,
-  person: CallPerson,
+  person: MeetPerson,
   at: number,
-  change: Partial<CallPromise>,
+  change: Partial<Promised>,
 ): Promise<void> {
   const meeting = person.meeting;
   if (!meeting) return;
@@ -58,13 +61,13 @@ export async function saveAnswer(
   personId: string,
   changes: { their_text?: string; draft?: string },
 ): Promise<void> {
-  await changePerson("PUT", "answer", goalId, personId, await requireAccessToken(), changes);
+  await putAnswer(goalId, personId, changes, await requireAccessToken());
   reloadPeople(goalId);
   invalidate("threads");
 }
 
 export async function removeAnswer(goalId: string, personId: string): Promise<void> {
-  await changePerson("DELETE", "answer", goalId, personId, await requireAccessToken());
+  await deleteAnswer(goalId, personId, await requireAccessToken());
   reloadPeople(goalId);
 }
 
@@ -73,12 +76,12 @@ export async function setNotNow(
   personId: string,
   askAgainOn: string | null,
 ): Promise<void> {
-  const body = askAgainOn ? { ask_again_on: askAgainOn } : {};
-  await changePerson("PUT", "not-now", goalId, personId, await requireAccessToken(), body);
+  const body = { ask_again_on: askAgainOn };
+  await putNotNow(goalId, personId, body, await requireAccessToken());
   reloadPeople(goalId);
 }
 
 export async function clearNotNow(goalId: string, personId: string): Promise<void> {
-  await changePerson("DELETE", "not-now", goalId, personId, await requireAccessToken());
+  await deleteNotNow(goalId, personId, await requireAccessToken());
   reloadPeople(goalId);
 }

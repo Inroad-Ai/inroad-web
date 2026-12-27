@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Panel } from "@/components/ui/Panel";
 import { TextLink } from "@/components/ui/TextLink";
-import { isSetAside } from "@/lib/api-client/meet-introduction-pending";
 import type { Connections, MeetPerson } from "@/lib/api-client/meet-people";
 import { countOfPeople, firstNameOf } from "@/lib/data/connections-view";
 import { usableEmail, type Finder } from "@/lib/data/email-rule";
 import { conversationOf, isInTouch, isNotRelevant } from "@/lib/data/meet-people-view";
+import { notNowOf } from "@/lib/data/meet-list";
 import { safeHref } from "@/lib/safe-href";
 
 import { AskIntroDialog } from "./AskIntroDialog";
@@ -53,7 +53,7 @@ function MainAction({
       </Button>
     );
   }
-  if (isSetAside(person)) {
+  if (notNowOf(person)) {
     return (
       <Button href={`/conversations/${id}`} variant="quiet" className={`border-solid ${TALL}`}>
         Set to not now
@@ -100,7 +100,7 @@ function Ways({
   const direct =
     person &&
     !isNotRelevant(person) &&
-    !isSetAside(person) &&
+    !notNowOf(person) &&
     !hasTalked(person) &&
     (conversationOf(person) === "written" || usableEmail(person))
       ? person

@@ -1,15 +1,15 @@
 import { Avatar } from "@/components/ui/Avatar";
-import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
+import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { historySteps, type Step } from "@/lib/data/conversations";
 import { metLine } from "@/lib/data/calls";
 
-function detailOf(step: Step, person: CallPerson): string {
+function detailOf(step: Step, person: MeetPerson): string {
   if (step.label === "Found") return person.common_ground?.[0]?.text ?? "";
   if (step.label === "Met") return `${person.meeting?.duration_minutes} minutes`;
   return "";
 }
 
-function Timeline({ person }: { person: CallPerson }) {
+function Timeline({ person }: { person: MeetPerson }) {
   const steps = historySteps(person);
   return (
     <ol className="mt-6 grid gap-4 md:flex md:gap-0">
@@ -50,7 +50,7 @@ export function MetBand({
   met,
   wanted,
 }: {
-  person: CallPerson;
+  person: MeetPerson;
   met: number;
   wanted: number | undefined;
 }) {

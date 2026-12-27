@@ -1,7 +1,6 @@
 /** The Conversations board and the call time: pure, so each rule is testable. */
 
-import type { CallMeeting, CallPerson, CallPromise } from "@/lib/api-client/meet-calls-pending";
-import type { Conversation, MeetPerson } from "@/lib/api-client/meet-people";
+import type { Conversation, Meeting, MeetPerson, Promised } from "@/lib/api-client/meet-people";
 
 import { conversationOf, isNotRelevant } from "./meet-people-view";
 
@@ -30,7 +29,7 @@ export const BOARD_COLUMNS: { id: BoardColumn; label: string; hint: string; foot
   { id: "met", label: "Met", hint: "Keep your promises", foot: "Next: keep what you promised" },
 ];
 
-export function boardOf<P extends MeetPerson | CallPerson>(people: P[]): Record<BoardColumn, P[]> {
+export function boardOf<P extends MeetPerson>(people: P[]): Record<BoardColumn, P[]> {
   const board: Record<BoardColumn, P[]> = {
     written: [],
     sent: [],
@@ -39,8 +38,8 @@ export function boardOf<P extends MeetPerson | CallPerson>(people: P[]): Record<
     met: [],
   };
   for (const person of people) {
-    if (isNotRelevant(person as MeetPerson) || (person as CallPerson).not_now) continue;
-    const at = conversationOf(person as MeetPerson);
+    if (isNotRelevant(person) || person.not_now) continue;
+    const at = conversationOf(person);
     if (at !== "none") board[at].push(person);
   }
   const startOf = (person: P) => Date.parse(person.meeting?.starts_at ?? "") || 0;
@@ -104,11 +103,11 @@ export function composeLink(to: string | null, body: string): string {
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
 /** Her own promises that are still open. A promise with no `by` is hers. */
-export const owedBy = (meeting: CallMeeting | null | undefined): CallPromise[] =>
+export const owedBy = (meeting: Meeting | null | undefined): Promised[] =>
   (meeting?.promises ?? []).filter((promise) => !promise.done && promise.by !== "them");
 
 /** First names of the people she has something to do for today. */
-export function needsToday(people: CallPerson[], now = Date.now()): string[] {
+export function needsToday(people: MeetPerson[], now = Date.now()): string[] {
   const board = boardOf(people);
   return [
     ...board.answered,
@@ -126,7 +125,7 @@ export function headline(names: string[]): string {
 }
 
 /** The one true line under a name: what they share, else who they are. */
-export const cardLine = (person: CallPerson): string =>
+export const cardLine = (person: MeetPerson): string =>
   person.common_ground?.[0]?.text || [person.title, person.org].filter(Boolean).join(", ");
 
 /** Calendar days from now to the date, in her own time. Null when there is none. */
@@ -138,7 +137,7 @@ export function daysFromNow(iso: string | null | undefined, now = new Date()): n
 }
 
 /** The small age at the foot of a card. Empty when the date is not known. */
-export function cardAge(person: CallPerson, column: BoardColumn, now = new Date()): string {
+export function cardAge(person: MeetPerson, column: BoardColumn, now = new Date()): string {
   const since = {
     written: null,
     sent: person.contacted_at,
@@ -174,7 +173,7 @@ export interface Step {
 }
 
 /** What happened with a person, from saved dates only. A step with no date is left out. */
-export function historySteps(person: CallPerson, now = new Date()): Step[] {
+export function historySteps(person: MeetPerson, now = new Date()): Step[] {
   const met = person.meeting?.status === "done" ? person.meeting.starts_at : null;
   const dated: [string, string | null | undefined][] = [
     ["Found", person.found_at],
@@ -208,7 +207,7 @@ export function stillToMeet(
 }
 
 /** The headline of one conversation, from where it stands. */
-export function conversationTitle(person: CallPerson): string {
+export function conversationTitle(person: MeetPerson): string {
   const first = firstName(person.name);
   return {
     none: `You have not written to ${first} yet`,
@@ -236,11 +235,11 @@ export const askAgainLine = (day: string | null | undefined, now = new Date()): 
 
 /** The people who said not now, soonest to ask again first, and the foot bar's words. */
 export function notNowBar(
-  people: CallPerson[],
+  people: MeetPerson[],
   now = new Date(),
-): { people: CallPerson[]; text: string } | null {
+): { people: MeetPerson[]; text: string } | null {
   const said = people
-    .filter((person) => person.not_now && !isNotRelevant(person as MeetPerson))
+    .filter((person) => person.not_now && !isNotRelevant(person))
     .sort((a, b) =>
       (a.not_now?.ask_again_on ?? "9999").localeCompare(b.not_now?.ask_again_on ?? "9999"),
     );
