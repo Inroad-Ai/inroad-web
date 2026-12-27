@@ -13,11 +13,24 @@ import { OpenToTalk, ReasonChip, WhereChip } from "./MeetChips";
 import { MeetPersonActions } from "./MeetPersonActions";
 import { bestWay } from "./meet-row";
 
-const COLUMNS = [
+interface Column {
+  label: string;
+  col: string;
+  wide?: boolean;
+  /** When set, the column is shown only if some person has a value for it. */
+  shownFor?: (people: MeetPerson[]) => boolean;
+}
+
+const COLUMNS: Column[] = [
   { label: "Person", col: "w-1/4" },
   { label: "What you share", col: "" },
   { label: "Reason", col: "w-36" },
-  { label: "Open to talk", col: "w-28", wide: true },
+  {
+    label: "Open to talk",
+    col: "w-28",
+    wide: true,
+    shownFor: (people) => people.some((person) => Boolean(person.open_to_talk)),
+  },
   { label: "Best way", col: "w-32", wide: true },
   { label: "Where it is", col: "w-32" },
 ];
@@ -35,6 +48,7 @@ export function MeetPeopleTable({ people, goalId }: { people: MeetPerson[]; goal
   const { id: openId } = useParams<{ id?: string }>();
   const [error, setError] = useState<string | null>(null);
   const hrefOf = (id: string) => `/contacts/${id}${search ? `?${search}` : ""}`;
+  const showOpenToTalk = people.some((person) => Boolean(person.open_to_talk));
   const open = (event: MouseEvent, id: string) => {
     if (!(event.target as Element).closest(INTERACTIVE)) {
       router.push(hrefOf(id), { scroll: false });
@@ -52,15 +66,17 @@ export function MeetPeopleTable({ people, goalId }: { people: MeetPerson[]; goal
         <table className="w-full table-fixed text-sm">
           <thead className="bg-side">
             <tr>
-              {COLUMNS.map((column) => (
-                <th
-                  key={column.label}
-                  scope="col"
-                  className={`h-10 truncate px-3 text-left text-xs font-sans-medium text-ink-muted ${column.col} ${column.wide ? "max-xl:hidden" : ""}`}
-                >
-                  {column.label}
-                </th>
-              ))}
+              {COLUMNS.map((column) =>
+                column.shownFor && !column.shownFor(people) ? null : (
+                  <th
+                    key={column.label}
+                    scope="col"
+                    className={`h-10 truncate px-3 text-left text-xs font-sans-medium text-ink-muted ${column.col} ${column.wide ? "max-xl:hidden" : ""}`}
+                  >
+                    {column.label}
+                  </th>
+                ),
+              )}
               <th scope="col" className="w-12">
                 <span className="sr-only">More</span>
               </th>
@@ -99,9 +115,11 @@ export function MeetPeopleTable({ people, goalId }: { people: MeetPerson[]; goal
                 <td className="px-3">
                   <ReasonChip person={person} />
                 </td>
-                <td className="px-3 max-xl:hidden">
-                  <OpenToTalk person={person} />
-                </td>
+                {showOpenToTalk ? (
+                  <td className="px-3 max-xl:hidden">
+                    <OpenToTalk person={person} />
+                  </td>
+                ) : null}
                 <td className="px-3 text-ink max-xl:hidden">{bestWay(person)}</td>
                 <td className="px-3">
                   <WhereChip person={person} />
