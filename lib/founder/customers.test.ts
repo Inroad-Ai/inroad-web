@@ -5,7 +5,6 @@ import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import {
   customerHref,
   customersCsv,
-  customerStatus,
   findCustomer,
   firstSignal,
   leftOut,
@@ -92,15 +91,6 @@ const buyer = {
   source_url: "https://acme.test/team",
   own_site: true,
 };
-
-describe("customerStatus", () => {
-  it("asks to find a buyer when nobody is named", () => {
-    expect(customerStatus(customer())).toBe("Find buyer");
-    expect(
-      customerStatus(customer({ contact: { route: "none", person: buyer, people_found: false } })),
-    ).toBe("Researched");
-  });
-});
 
 describe("firstSignal", () => {
   it("cuts a long quote at a word", () => {

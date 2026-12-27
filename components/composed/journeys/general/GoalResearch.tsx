@@ -105,7 +105,7 @@ export function GoalResearch() {
         </ol>
       ) : null}
       <section className="mb-8">
-        <h2 className="font-serif text-xl text-ink">Found so far</h2>
+        <h2 className="font-display text-xl text-ink">Found so far</h2>
         {items.length ? (
           <ul className="mt-3 divide-y divide-line rounded-md border border-line">
             {items.map((item, i) => (

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Notice } from "@/components/ui/Notice";
 import { addNeverContact, removeNeverContact, useDoNotContact } from "@/lib/data/do-not-contact";
 import { neverEntry } from "@/lib/do-not-contact";
@@ -73,7 +74,9 @@ export function NeverContact({
         </div>
       </Field>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {list.status === "error" ? <Notice tone="error">{list.message}</Notice> : null}
+      {list.status === "error" ? (
+        <ErrorBlock what="your list" message={list.message} onRetry={list.reload} />
+      ) : null}
       {list.status === "ready" && list.data.length > 0 ? (
         <Entries
           entries={list.data.map((e) => ({ id: e.id, text: e.value }))}

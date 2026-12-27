@@ -4,7 +4,7 @@ import { fetchTodayQueue, type TodayItem } from "@/lib/api-client/client";
 
 import { useHasJobGoal } from "./goals";
 import { useLive } from "./use-live";
-import type { DataState } from "./types";
+import type { Reloadable } from "./types";
 
 export interface HomeRowData {
   id: string;
@@ -57,7 +57,7 @@ function rowOf(item: TodayItem): HomeRowData {
 }
 
 /** What needs the user today, from the API. */
-export function useToday(): DataState<{ rows: HomeRowData[]; snoozed: number }> {
+export function useToday(): Reloadable<{ rows: HomeRowData[]; snoozed: number }> {
   const job = useHasJobGoal();
   const live = useLive(
     async (token, signal) => {
@@ -67,6 +67,8 @@ export function useToday(): DataState<{ rows: HomeRowData[]; snoozed: number }> 
     "today",
     job === true,
   );
-  if (job === false) return { status: "ready", data: { rows: [], snoozed: 0 } };
+  if (job === false) {
+    return { status: "ready", data: { rows: [], snoozed: 0 }, reload: live.reload };
+  }
   return live;
 }

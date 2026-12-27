@@ -1,47 +1,17 @@
 "use client";
 
-import { CountryPicker } from "@/components/composed/journeys/founder/live/CountryPicker";
+import { BuyerKinds } from "@/components/composed/journeys/founder/live/BuyerKinds";
+import { PickList } from "@/components/composed/journeys/founder/live/PickList";
+import { WherePicker } from "@/components/composed/journeys/founder/live/WherePicker";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
-import { SelectableCard } from "@/components/ui/SelectableCard";
-import type { FirstProduct, FirstProductErrors } from "@/lib/founder/first-product";
-import type { ProductKind } from "@/lib/founder/product";
+import { buyerKind, type FirstProduct, type FirstProductErrors } from "@/lib/founder/first-product";
+import { buyerSuggestions } from "@/lib/founder/buyer-suggestions";
+import { MAX_CUSTOMER_TYPES } from "@/lib/founder/product";
 
-const KINDS: { id: ProductKind; label: string }[] = [
-  { id: "software", label: "Software" },
-  { id: "physical", label: "Physical product" },
-  { id: "service", label: "Service" },
-];
-
-function Choices<T extends string | boolean>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { id: T; label: string }[];
-  value: T;
-  onChange: (next: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="mt-3 flex flex-wrap gap-2">
-      {options.map((option) => (
-        <SelectableCard
-          key={String(option.id)}
-          compact
-          className="!w-auto"
-          selected={option.id === value}
-          onClick={() => onChange(option.id)}
-        >
-          {option.label}
-        </SelectableCard>
-      ))}
-    </div>
-  );
-}
+import { Choices, PRODUCT_KINDS } from "@/components/composed/journeys/founder/live/Choices";
 
 /** Onboarding step 5 for founders: the product's website, or four short answers, and where. */
 export function StepProduct({
@@ -53,15 +23,17 @@ export function StepProduct({
 }: {
   answers: FirstProduct;
   errors: FirstProductErrors;
-  /** The website found in step 1. Often a personal page, so it is only offered. */
+  /** The website found earlier. Often a personal page, so it is only offered. */
   suggestedSite: string | null;
   error: string | null;
   onChange: (next: Partial<FirstProduct>) => void;
 }) {
   const named = answers.name.trim();
+  const hasPlaces =
+    !answers.hasSite && answers.buyers.some((buyer) => buyerKind(answers, buyer) === "place");
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
         {named ? `Tell us about ${named}` : "Tell us about your product"}
       </h1>
       <p className="mt-2 text-sm text-ink-muted">
@@ -139,27 +111,40 @@ export function StepProduct({
                   </div>
                 ) : null}
               </div>
-              <Field
-                label="Who buys it?"
-                htmlFor="product-buyers"
-                hint="A kind of business or person, for example: small design agencies"
-                error={errors.buyers}
-              >
-                <Input
-                  id="product-buyers"
-                  value={answers.buyers}
-                  onChange={(event) => onChange({ buyers: event.target.value })}
-                />
-              </Field>
               <div>
                 <p className="text-sm font-sans-semibold text-ink">What kind of product is it?</p>
                 <Choices
                   label="What kind of product is it?"
-                  options={KINDS}
+                  options={PRODUCT_KINDS}
                   value={answers.kind}
                   onChange={(kind) => onChange({ kind })}
                 />
               </div>
+              <Field
+                label="Who buys it?"
+                htmlFor="product-buyers"
+                hint="Pick as many as fit, up to 6. Type your own and press Enter."
+                error={errors.buyers}
+              >
+                <PickList
+                  id="product-buyers"
+                  values={answers.buyers}
+                  options={buyerSuggestions(answers.kind)}
+                  max={MAX_CUSTOMER_TYPES}
+                  invalid={Boolean(errors.buyers)}
+                  onChange={(buyers) => onChange({ buyers })}
+                />
+              </Field>
+              <BuyerKinds
+                id="product-buyer-kind"
+                buyers={answers.buyers}
+                kindOf={(buyer) => buyerKind(answers, buyer)}
+                onPick={(buyer, kind) =>
+                  onChange({
+                    buyerKinds: { ...answers.buyerKinds, [buyer.trim().toLowerCase()]: kind },
+                  })
+                }
+              />
             </div>
           )}
         </div>
@@ -169,26 +154,15 @@ export function StepProduct({
           <p className="mt-1 text-sm text-ink-muted">
             We look there first. You can change it later.
           </p>
-          <Choices
-            label="Where are your customers?"
-            options={[
-              { id: "worldwide" as const, label: "Anywhere" },
-              { id: "countries" as const, label: "Some countries" },
-            ]}
-            value={answers.scope}
-            onChange={(scope) => onChange({ scope })}
+          <WherePicker
+            id="product-where"
+            scope={answers.scope}
+            countries={answers.countries}
+            cities={answers.cities}
+            hasPlaces={hasPlaces}
+            errors={errors}
+            onChange={onChange}
           />
-          {answers.scope === "countries" ? (
-            <div className="mt-4 max-w-md">
-              <Field label="Countries" htmlFor="product-countries" error={errors.countries}>
-                <CountryPicker
-                  id="product-countries"
-                  selected={answers.countries}
-                  onChange={(countries) => onChange({ countries })}
-                />
-              </Field>
-            </div>
-          ) : null}
         </div>
 
         {error ? <Notice boxed>{error}</Notice> : null}

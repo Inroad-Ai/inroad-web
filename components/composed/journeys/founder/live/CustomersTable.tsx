@@ -1,189 +1,101 @@
 import Link from "next/link";
 
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { ExternalLinkIcon } from "@/components/ui/Icons";
-import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
-import { usesCompetitors, type FounderCompetitor } from "@/lib/founder/competitors";
-import {
-  customerHref,
-  customerStatus,
-  firstSignal,
-  KIND_LABEL,
-  webLink,
-  type CustomerStatus,
-} from "@/lib/founder/customers";
-import { contactFor, statusLabel, type ContactStatus } from "@/lib/founder/outreach";
+import { DataTable } from "@/components/ui/DataTable";
+import { companyKey, domainOf, KIND_LABEL, listDate } from "@/lib/founder/customers";
+import type { Lead } from "@/lib/founder/leads";
+import type { ProductRef } from "@/lib/data/founder";
 
-const TONE: Record<CustomerStatus, BadgeTone> = {
-  Researched: "neutral",
-  "Find buyer": "warning",
-};
+import { LeadStatus } from "./LeadStatus";
+import { WriteMessage } from "./WriteMessage";
 
-const MESSAGE_TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
-  draft: "amber",
-  scheduled: "teal",
-  sent: "success",
-  contacted: "success",
-  replied: "teal",
-};
+const COLUMNS = [
+  { key: "company", label: "Company" },
+  { key: "why", label: "Why now", className: "hidden md:table-cell" },
+  { key: "who", label: "Write to" },
+  { key: "status", label: "Where it is" },
+  { key: "found", label: "Found", className: "hidden whitespace-nowrap lg:table-cell" },
+];
 
-function domainOf(url: string | null | undefined, name: string): string {
-  try {
-    return url ? new URL(url).hostname.replace(/^www\./, "") : name;
-  } catch {
-    return name;
-  }
-}
-
-/** Company, Signals, Buyer, Why now, Status: the design's columns for F-04. */
+/** A row per company: why now, who to write to and where it is. The rest opens in the drawer. */
 export function CustomersTable({
+  hrefOf,
+  target,
   runId,
-  productId,
-  competitors,
-  contacts,
-  customers,
-  picked,
-  onPick,
+  leads,
+  fresh = new Set(),
+  onOpen,
 }: {
+  /** The company's page. */
+  hrefOf: (lead: Lead) => string;
+  target: ProductRef;
   runId: string;
-  productId: string;
-  competitors: FounderCompetitor[];
-  contacts: FounderContact[];
-  customers: FounderCustomer[];
-  picked: FounderCustomer | null;
-  onPick: (customer: FounderCustomer) => void;
+  leads: Lead[];
+  /** Numbers of the companies the newest search found first. */
+  fresh?: ReadonlySet<number>;
+  onOpen: (lead: Lead) => void;
 }) {
-  return (
-    <div className="overflow-x-auto rounded-md border border-line">
-      <table className="w-full table-fixed text-left text-sm">
-        <thead className="text-2xs uppercase tracking-wide text-ink-muted">
-          <tr>
-            <th className="w-1/5 px-3 py-2 font-sans-medium">Company</th>
-            <th className="w-1/4 px-3 py-2 font-sans-medium">Signals</th>
-            <th className="w-1/6 px-3 py-2 font-sans-medium">Buyer</th>
-            <th className="w-1/4 px-3 py-2 font-sans-medium">Why now</th>
-            <th className="w-1/6 px-3 py-2 font-sans-medium">Status</th>
-            <th className="w-20 px-3 py-2 font-sans-medium">
-              <span className="sr-only">Open</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {customers.map((customer) => {
-            const { person } = customer.contact;
-            const signal = firstSignal(customer);
-            const status = customerStatus(customer);
-            const active = customer === picked;
-            const uses = usesCompetitors(customer, competitors);
-            const found = contactFor(contacts, productId, customer);
-            const message = found && found.status !== "none" ? found : null;
-            return (
-              <tr
-                key={customer.rank}
-                className={`cursor-pointer hover:bg-surface-raised ${active ? "bg-surface-raised" : ""}`}
-                onClick={(event) => {
-                  // Links and buttons inside the row keep their own action.
-                  if ((event.target as HTMLElement).closest("a, button")) return;
-                  onPick(customer);
-                }}
+  const rows = leads.map((lead) => {
+    const { customer } = lead;
+    const { person } = customer.contact;
+    return {
+      // By company, not number: while a search runs the numbers move and rows must not remount.
+      id: companyKey(customer),
+      onOpen: () => onOpen(lead),
+      cells: {
+        company: (
+          <div className="flex items-center gap-3">
+            <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="sm" />
+            <div className="min-w-0">
+              <Link
+                href={hrefOf(lead)}
+                scroll={false}
+                onClick={(event) => event.stopPropagation()}
+                className="break-words font-sans-semibold text-ink underline-offset-4 hover:underline"
               >
-                <td className="px-3 py-3 align-top">
-                  <div className="flex items-start gap-2.5">
-                    <CompanyLogo
-                      logoUrl={null}
-                      seed={domainOf(customer.url, customer.name)}
-                      size="sm"
-                    />
-                    <div className="min-w-0">
-                      <span className="flex items-start gap-1.5 break-words font-sans-semibold text-ink">
-                        <Link
-                          href={customerHref(runId, customer.rank)}
-                          className="underline underline-offset-4"
-                        >
-                          {customer.name}
-                        </Link>
-                        {webLink(customer.url) ? (
-                          <a
-                            href={webLink(customer.url) ?? undefined}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Open ${customer.name}'s website`}
-                            className="mt-0.5 shrink-0 text-ink-muted hover:text-ink"
-                          >
-                            <ExternalLinkIcon />
-                          </a>
-                        ) : null}
-                      </span>
-                      <p className="mt-0.5 text-xs text-ink-muted">{KIND_LABEL[customer.kind]}</p>
-                      {uses.length > 0 ? (
-                        <p className="mt-0.5 text-xs text-ink-muted">
-                          Uses {[...new Set(uses.map((use) => use.competitor.name))].join(", ")}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                </td>
-                <td className="min-w-48 px-3 py-3 align-top text-ink-muted">
-                  {signal ? <q className="line-clamp-3 break-words">{signal}</q> : "Not found"}
-                </td>
-                <td className="min-w-40 px-3 py-3 align-top">
-                  {person ? (
-                    <div className="flex items-start gap-2">
-                      <Avatar name={person.name} size="xs" />
-                      <div className="min-w-0">
-                        <p className="text-ink">{person.name}</p>
-                        {person.title ? (
-                          <p className="text-xs text-ink-muted">{person.title}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-ink-muted">Not found</span>
-                  )}
-                </td>
-                <td className="min-w-56 px-3 py-3 align-top">
-                  <button
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={`Why ${customer.name}: ${customer.why}`}
-                    className="line-clamp-3 break-words text-left text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
-                    onClick={() => onPick(customer)}
-                  >
-                    {customer.why}
-                  </button>
-                </td>
-                <td className="px-3 py-3 align-top">
-                  {message ? (
-                    <Badge
-                      tone={MESSAGE_TONE[message.status as Exclude<ContactStatus, "none">]}
-                      dot
-                    >
-                      {statusLabel(message.status)}
-                    </Badge>
-                  ) : (
-                    <Badge tone={TONE[status]} dot>
-                      {status}
-                    </Badge>
-                  )}
-                </td>
-                <td className="px-3 py-3 align-top">
-                  <Button
-                    href={customerHref(runId, customer.rank)}
-                    variant="quiet"
-                    size="xs"
-                    aria-label={`Open ${customer.name}`}
-                  >
-                    Open
-                  </Button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+                {customer.name}
+              </Link>
+              <p className="flex items-center gap-2 text-xs text-ink-muted">
+                {KIND_LABEL[customer.kind]}
+                {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
+              </p>
+            </div>
+          </div>
+        ),
+        why: (
+          <p className="line-clamp-2 max-w-md text-ink">{customer.why || "No reason read yet"}</p>
+        ),
+        who: person ? (
+          <div className="flex items-center gap-2">
+            <Avatar name={person.name} size="xs" />
+            <div className="min-w-0">
+              <p className="text-ink">{person.name}</p>
+              {person.title ? (
+                <p className="max-w-[14rem] truncate text-xs text-ink-muted">{person.title}</p>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <span className="text-ink-muted">Nobody found yet</span>
+        ),
+        status: (
+          <div className="flex flex-col items-start gap-2">
+            <LeadStatus lead={lead} />
+            <WriteMessage
+              target={target}
+              runId={runId}
+              customer={customer}
+              compact
+              showStatus={false}
+            />
+          </div>
+        ),
+        found: <span className="text-ink-muted">{listDate(customer.found_at) || ""}</span>,
+      },
+    };
+  });
+
+  return <DataTable columns={COLUMNS} rows={rows} />;
 }

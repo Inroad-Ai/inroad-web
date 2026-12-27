@@ -16,12 +16,6 @@ import { useMeetGoalPeople } from "./meet-people";
 import { uniquePeople } from "./meet-people-view";
 import { invalidate, useLive } from "./use-live";
 
-const TRUST: Record<string, NonNullable<Person["email"]>["trust"]> = {
-  published: "Verified",
-  verified: "Verified",
-  accept_all: "Likely",
-};
-
 /** A person a meet people search found, in the shape Messages and the writing
  * page read. A bounced address is never offered again. */
 export function personFromMeet(person: MeetPerson): Person {
@@ -49,9 +43,8 @@ export function personFromMeet(person: MeetPerson): Person {
       ? {
           email: {
             address: person.email,
-            trust: TRUST[status] ?? "Unverified",
-            provider: person.email_provider ?? "Published page",
-            readDaysAgo: 0,
+            status,
+            provider: person.email_provider ?? null,
           },
         }
       : {}),
@@ -86,6 +79,13 @@ export async function lookupEmail(personId: string): Promise<Person["email"] | n
   const row = await enrichPerson(personId, await requireAccessToken());
   invalidate("people");
   return personFromRow(row).email ?? null;
+}
+
+/** Looks an address up for someone shown inside a company, and redraws it. */
+export async function findEmailFor(personId: string): Promise<boolean> {
+  const found = await lookupEmail(personId);
+  invalidate("compan");
+  return Boolean(found);
 }
 
 export function usePerson(id: string): Person | undefined {

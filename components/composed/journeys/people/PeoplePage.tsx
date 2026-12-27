@@ -1,89 +1,31 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { Claim } from "@/components/composed/workspace/Claim";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { BulkBar } from "@/components/composed/workspace/BulkBar";
 import { usePagination } from "@/hooks/usePagination";
 import { useSelection } from "@/hooks/useSelection";
 import { Tabs } from "@/components/ui/Tabs";
-import { JOURNEYS } from "@/lib/journeys/suggest";
 import { usePeople } from "@/lib/data/people";
 import { useGoals } from "@/lib/workspace/goals";
 import { useMessages } from "@/lib/workspace/messages";
-import { bestWarm, useNotRelevant, useSaved } from "@/lib/workspace/people-state";
-import type { JourneyKey, Person, PersonKind } from "@/lib/workspace/types";
+import { useNotRelevant, useSaved } from "@/lib/workspace/people-state";
+import type { Person, PersonKind } from "@/lib/workspace/types";
 
 import { MeetPeopleList } from "./MeetPeople";
+import { PeopleTable } from "./PeopleTable";
 
 const PAGE_SIZE = 10;
 
 type Tab = "suggested" | "saved" | "talking";
-
-const goalLabel = (g: string) => JOURNEYS[g as JourneyKey]?.name ?? g;
-
-function Row({
-  p,
-  saved,
-  checked,
-  onCheck,
-  onSave,
-}: {
-  p: Person;
-  saved: boolean;
-  checked: boolean;
-  onCheck: () => void;
-  onSave: () => void;
-}) {
-  const warm = bestWarm(p);
-  return (
-    <li className="flex flex-wrap items-start gap-3 px-4 py-4">
-      <Checkbox
-        aria-label={`Select ${p.name}`}
-        className="mt-3"
-        checked={checked}
-        onChange={onCheck}
-      />
-      <Avatar name={p.name} />
-      <div className="min-w-[14rem] flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href={`/contacts/${p.id}`} className="font-sans-semibold text-ink hover:underline">
-            {p.name}
-          </Link>
-          <Badge tone="neutral">{p.kind}</Badge>
-          {warm ? <Badge tone="teal">Warm path: {warm.strength}</Badge> : null}
-        </div>
-        <p className="text-sm text-ink-muted">{p.headline}</p>
-        {p.why[0] ? (
-          <p className="mt-1 text-sm text-ink">
-            <Claim claim={p.why[0]} />
-          </p>
-        ) : null}
-        {p.goals && p.goals.length > 0 ? (
-          <p className="mt-1 text-xs text-ink-faint">For: {p.goals.map(goalLabel).join(", ")}</p>
-        ) : null}
-      </div>
-      <div className="flex gap-2">
-        <Button size="xs" variant="quiet" onClick={onSave} aria-pressed={saved}>
-          {saved ? "Saved" : "Save"}
-        </Button>
-        <Button size="xs" href={`/contacts/${p.id}`}>
-          View
-        </Button>
-      </div>
-    </li>
-  );
-}
 
 function PeopleBody() {
   const { goals, journey } = useGoals();
@@ -155,11 +97,11 @@ function PeopleBody() {
         <div className="flex flex-wrap gap-2">
           {goals.length > 0 ? (
             <Select
-              aria-label="Filter by goal"
+              aria-label="Filter by pipeline"
               value={goalId}
               onChange={(e) => setGoalId(e.target.value)}
             >
-              <option value="all">All goals</option>
+              <option value="all">All pipelines</option>
               {goals.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.text.length > 40 ? `${g.text.slice(0, 40)}...` : g.text}
@@ -230,14 +172,18 @@ function PeopleBody() {
               <Button variant="quiet" size="sm" onClick={() => setTab("suggested")}>
                 See suggested
               </Button>
-            ) : undefined
+            ) : (
+              <Button href="/companies" variant="quiet" size="sm">
+                Look at companies
+              </Button>
+            )
           }
         >
           {empty[1]}
         </EmptyBlock>
       ) : (
         <>
-          <div className="flex items-center gap-3 rounded-t-md border border-b-0 border-line bg-surface-raised px-4 py-2 text-xs text-ink-muted">
+          <div className="flex items-center gap-3 px-1 py-2 text-xs text-ink-muted">
             <Checkbox
               aria-label="Select all people on this page"
               checked={selection.allSelected}
@@ -245,22 +191,15 @@ function PeopleBody() {
             />
             Select all on this page
           </div>
-          <ul className="divide-y divide-line rounded-b-md border border-line">
-            {paging.pageItems.map((p) => (
-              <Row
-                key={p.id}
-                p={p}
-                checked={selection.isSelected(p.id)}
-                onCheck={() => selection.toggle(p.id)}
-                saved={saved.includes(p.id)}
-                onSave={() =>
-                  setSaved(
-                    saved.includes(p.id) ? saved.filter((x) => x !== p.id) : [...saved, p.id],
-                  )
-                }
-              />
-            ))}
-          </ul>
+          <PeopleTable
+            people={paging.pageItems}
+            isSelected={selection.isSelected}
+            onSelect={selection.toggle}
+            saved={saved}
+            onSave={(id) =>
+              setSaved(saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id])
+            }
+          />
           <Pagination {...paging} onChange={paging.setPage} />
         </>
       )}
@@ -271,6 +210,14 @@ function PeopleBody() {
 export function PeoplePage() {
   const { active } = useGoals();
   const meet = active?.journey === "meet_people";
+  const router = useRouter();
+  const status = useSearchParams().get("status");
+  const toConversations = meet && status === "in_touch";
+  // Conversations has its own page now; the old address keeps working.
+  useEffect(() => {
+    if (toConversations) router.replace("/conversations");
+  }, [toConversations, router]);
+  if (toConversations) return null;
   if (meet) {
     return (
       <Screen>
@@ -280,9 +227,10 @@ export function PeoplePage() {
   }
   return (
     <Screen>
-      <PageTitle
+      <PageHeader
         title="People"
-        sub="People worth meeting, each with the reason, and how you could reach them."
+        icon="users"
+        info="People worth meeting, each with the reason, and how you could reach them."
       />
       <PeopleBody />
     </Screen>

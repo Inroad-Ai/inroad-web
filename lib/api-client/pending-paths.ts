@@ -37,20 +37,6 @@ interface Detail {
 }
 
 interface PendingPaths {
-  "/api/auth/magic-link": {
-    post: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody: { content: { "application/json": { email: string; mode: "signup" | "login" } } };
-      responses: { 200: Json<Detail & { status: "sent" | "exists" }> };
-    };
-  };
-  "/api/auth/magic-link/verify": {
-    post: {
-      parameters: { query?: never; header?: never; path?: never; cookie?: never };
-      requestBody: { content: { "application/json": { token: string } } };
-      responses: { 200: Json<components["schemas"]["TokenPair"]> };
-    };
-  };
   "/api/helpers/me": {
     get: {
       parameters: { query?: never; header?: never; path?: never; cookie?: never };

@@ -3,6 +3,8 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { useMounted } from "@/hooks/useMounted";
+
 /**
  * Backdrop + centered panel. Escape and a backdrop click both close it; the
  * panel itself stops propagation so a click inside doesn't. Renders nothing
@@ -21,6 +23,7 @@ export function Modal({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const mounted = useMounted();
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +36,7 @@ export function Modal({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   // Drawn at the body, not where it was written. A dialog opened from inside the sidebar would
   // otherwise sit in the sidebar's stacking context and paint underneath the page.
@@ -47,11 +50,11 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className="max-h-full w-full max-w-md animate-pop-in overflow-y-auto rounded-card bg-surface p-7 shadow-pop"
+        className="max-h-full w-full max-w-md animate-pop-in overflow-y-auto rounded-card bg-surface p-6 shadow-pop"
       >
         <h2
           id={titleId}
-          className="font-display text-2xl font-sans-semibold tracking-heading text-ink"
+          className="font-display text-lg font-sans-semibold tracking-heading text-ink"
         >
           {title}
         </h2>

@@ -6,29 +6,8 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_COOKIE,
 } from "@/lib/auth-native/constants";
+import { GATED_PREFIXES } from "@/lib/auth-native/gated-routes";
 import { verifyAccessToken } from "@/lib/auth-native/verify";
-
-const GATED_PREFIXES = [
-  "/onboarding",
-  "/overview",
-  "/research",
-  "/opportunities",
-  "/companies",
-  "/contacts",
-  "/messages",
-  "/explore",
-  "/people",
-  "/moving",
-  "/primer",
-  "/saved",
-  "/product",
-  "/projects",
-  "/profile",
-  "/settings",
-  "/integrations",
-  "/notifications",
-  "/coach",
-];
 
 export async function middleware(request: NextRequest) {
   const isGated = GATED_PREFIXES.some((prefix) => request.nextUrl.pathname.startsWith(prefix));
@@ -55,7 +34,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!userId) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const signIn = new URL("/login", request.url);
+    signIn.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(signIn);
   }
 
   if (!refreshedAccessToken) {

@@ -1,68 +1,97 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { ThemeControl } from "@/components/composed/ThemeControl";
-import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
-import { ensureValidAccessToken } from "@/lib/auth-native/browser";
-import { NAV_LINKS, SECTION_IDS } from "@/lib/landing/sections";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { NAV_LINKS } from "@/lib/landing/landing-copy";
 
-/** Sticky top bar: logo, section links on wide screens, then sign in and start. */
-export function Nav() {
-  const [signedIn, setSignedIn] = useState(false);
+/** Floating pill bar: logo, section links, then sign in and start. */
+export function Nav({ signedIn }: { signedIn: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEscapeKey(open, () => setOpen(false));
 
-  // A native token is what middleware.ts admits to the app, so ask the same question here.
   useEffect(() => {
-    let cancelled = false;
-    ensureValidAccessToken()
-      .then((token) => {
-        if (!cancelled) setSignedIn(token !== null);
-      })
-      .catch(() => {
-        // The bar falls back to "Start free"; the route guards own session state.
-      });
-    return () => {
-      cancelled = true;
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-8">
-        <a href={`#${SECTION_IDS.top}`} aria-label="Inroad home" className="rounded-sm">
-          <Logo />
-        </a>
-        <nav aria-label="Sections" className="ml-6 hidden gap-1 md:flex">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.id}
-              href={`#${link.id}`}
-              className="rounded-sm px-3 py-1.5 text-sm font-sans-semibold text-ink-muted transition-colors duration-fast hover:bg-ink/5 hover:text-ink"
+    <header className="lp-nav" data-scrolled={scrolled || open}>
+      <div className="lp-nav-bar lp-light text-night">
+        <div className="flex items-center gap-2 py-2 pl-3 pr-2">
+          <Link href="/" aria-label="Inroad home" className="rounded-sm">
+            <Logo />
+          </Link>
+          <nav aria-label="Page sections" className="mx-auto hidden gap-1 lg:flex">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="rounded-full px-3 py-2 text-sm text-ink-muted hover:bg-ink/5 hover:text-night"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-1 lg:ml-0">
+            {signedIn ? (
+              <Link href="/overview" className="lp-btn lp-btn-blue">
+                Open Inroad
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="hidden rounded-full px-3 py-2 text-sm font-sans-medium text-ink-muted hover:text-night sm:block"
+                >
+                  Sign in
+                </Link>
+                <Link href="/signup" className="lp-btn lp-btn-blue">
+                  Start free
+                </Link>
+              </>
+            )}
+            <button
+              type="button"
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5 lg:hidden"
+              aria-expanded={open}
+              aria-controls="lp-menu"
+              aria-label={open ? "Close menu" : "Open menu"}
+              onClick={() => setOpen((value) => !value)}
             >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <div className="hidden sm:block">
-            <ThemeControl compact />
+              <Ic n={open ? "x" : "more"} />
+            </button>
           </div>
-          {signedIn ? (
-            <Button href="/overview" size="sm">
-              Open Inroad
-            </Button>
-          ) : (
-            <>
-              <Button href="/login" variant="ghost" size="sm">
-                Sign in
-              </Button>
-              <Button href="/signup" size="sm">
-                Start free
-              </Button>
-            </>
-          )}
         </div>
+        {open ? (
+          <nav
+            id="lp-menu"
+            aria-label="Page sections"
+            className="grid border-t border-line p-2 lg:hidden"
+          >
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="rounded-md px-3 py-3 text-sm font-sans-medium hover:bg-ink/5"
+              >
+                {link.label}
+              </a>
+            ))}
+            {signedIn ? null : (
+              <Link href="/login" className="rounded-md px-3 py-3 text-sm font-sans-medium">
+                Sign in
+              </Link>
+            )}
+          </nav>
+        ) : null}
       </div>
     </header>
   );

@@ -22,6 +22,12 @@ const config: Config = {
         surface: withOpacity("--color-surface"),
         "surface-raised": withOpacity("--color-surface-raised"),
         paper: withOpacity("--color-paper"),
+        accent: withOpacity("--color-accent"),
+        "accent-hover": withOpacity("--color-accent-hover"),
+        "accent-subtle": withOpacity("--color-accent-subtle"),
+        "accent-line": withOpacity("--color-accent-line"),
+        side: withOpacity("--color-side"),
+        selected: withOpacity("--color-selected"),
         "signal-amber": withOpacity("--color-signal-amber"),
         "signal-amber-hover": withOpacity("--color-signal-amber-hover"),
         "signal-amber-subtle": withOpacity("--color-signal-amber-subtle"),
@@ -42,6 +48,7 @@ const config: Config = {
         violet: withOpacity("--color-violet"),
         "violet-subtle": withOpacity("--color-violet-subtle"),
         "line-strong": withOpacity("--color-line-strong"),
+        "line-control": withOpacity("--color-line-control"),
         chalk: withOpacity("--color-chalk"),
         "monogram-1": withOpacity("--color-monogram-1"),
         "monogram-2": withOpacity("--color-monogram-2"),
@@ -49,8 +56,12 @@ const config: Config = {
         "monogram-4": withOpacity("--color-monogram-4"),
         "monogram-5": withOpacity("--color-monogram-5"),
         "monogram-6": withOpacity("--color-monogram-6"),
-        "hero-shade": withOpacity("--color-hero-shade"),
         scrim: withOpacity("--color-scrim"),
+        "sky-deep": withOpacity("--color-sky-deep"),
+        sky: withOpacity("--color-sky"),
+        "sky-light": withOpacity("--color-sky-light"),
+        mist: withOpacity("--color-mist"),
+        night: withOpacity("--color-night"),
         line: withOpacity("--color-line"),
         // Semantic aliases — same values as above, named by role.
         error: withOpacity("--color-error"),
@@ -60,6 +71,8 @@ const config: Config = {
         // Set by next/font in app/layout.tsx, consumed as CSS variables.
         display: ["var(--font-display)"],
         sans: ["var(--font-body)"],
+        // Older headings use font-serif; keep them in the text face.
+        serif: ["var(--font-display)"],
         mono: ["var(--font-mono)"],
       },
       fontSize: {
@@ -93,7 +106,9 @@ const config: Config = {
         "sans-bold": "var(--font-weight-sans-bold)",
       },
       borderRadius: {
+        chip: "var(--radius-chip)",
         sm: "var(--radius-sm)",
+        md: "var(--radius-md)",
         nest: "var(--radius-nest)",
         card: "var(--radius-card)",
         full: "var(--radius-full)",
@@ -120,8 +135,15 @@ const config: Config = {
         topbar: "var(--size-topbar)",
         popover: "var(--size-popover)",
       },
+      minHeight: {
+        board: "var(--height-board)",
+      },
       gridTemplateColumns: {
         "main-aside": "var(--grid-main-aside)",
+        weight: "var(--grid-weight)",
+        "weight-phone": "var(--grid-weight-phone)",
+        lead: "var(--grid-lead)",
+        "main-side": "var(--grid-main-side)",
         footer: "var(--grid-footer)",
         console: "var(--grid-console)",
         story: "var(--grid-story)",
@@ -131,31 +153,26 @@ const config: Config = {
         "sources-wide": "var(--grid-sources-wide)",
         meter: "var(--grid-meter)",
         checklist: "var(--grid-checklist)",
+        board: "var(--grid-board)",
+        call: "var(--grid-call)",
+        reply: "var(--grid-reply)",
       },
       gridTemplateRows: {
         story: "var(--grid-story-rows)",
       },
-      backgroundColor: {
-        lane: "var(--surface-lane)",
-        panel: "var(--surface-panel)",
-        "panel-chip": "var(--surface-panel-chip)",
+      backgroundImage: {
+        glow: "var(--gradient-glow)",
       },
       transitionProperty: {
         width: "width",
         visibility: "visibility",
       },
       boxShadow: {
+        sm: "var(--shadow-sm)",
         card: "var(--shadow-card)",
         "card-hover": "var(--shadow-card-hover)",
         pop: "var(--shadow-pop)",
         nest: "var(--shadow-nest)",
-        amber: "var(--shadow-amber)",
-        "amber-hover": "var(--shadow-amber-hover)",
-      },
-      backgroundImage: {
-        "glow-amber": "radial-gradient(closest-side, var(--glow-amber), transparent 70%)",
-        "glow-teal": "radial-gradient(closest-side, var(--glow-teal), transparent 70%)",
-        "glow-ember": "radial-gradient(closest-side, var(--glow-ember), transparent 70%)",
       },
       letterSpacing: {
         display: "var(--tracking-display)",

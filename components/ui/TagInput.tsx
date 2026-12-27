@@ -14,12 +14,15 @@ export function TagInput({
   placeholder,
   addLabel,
   autoFocus,
+  inputLabel,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
   addLabel?: string;
   autoFocus?: boolean;
+  /** Names the box for a screen reader when no visible label points at it. */
+  inputLabel?: string;
 }) {
   const [draft, setDraft] = useState("");
 
@@ -51,7 +54,7 @@ export function TagInput({
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex h-7 items-center gap-1 rounded-sm bg-ink/10 pl-2.5 pr-1 text-xs font-sans-semibold text-ink"
+            className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover"
           >
             {tag}
             <button
@@ -66,6 +69,7 @@ export function TagInput({
         ))}
         <div className="flex min-w-48 flex-1 items-center gap-2">
           <input
+            aria-label={inputLabel}
             value={draft}
             autoFocus={autoFocus}
             onChange={(event) => setDraft(event.target.value)}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-/** Mono uppercase label above a heading or naming a group. `dot` adds the
- * amber marker; `live` makes it breathe, for something still running. */
+/** Small label above a heading or naming a group. `dot` adds the accent
+ * marker; `live` makes it breathe, for something still running. */
 export function Eyebrow({
   as: Tag = "p",
   dot,
@@ -18,7 +18,7 @@ export function Eyebrow({
       {dot ? (
         <span
           aria-hidden
-          className={`h-1.5 w-1.5 shrink-0 rounded-full bg-ink ${
+          className={`h-1.5 w-1.5 shrink-0 rounded-full bg-accent ${
             dot === "live" ? "animate-ring-pulse" : ""
           }`}
         />

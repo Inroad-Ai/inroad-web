@@ -106,7 +106,7 @@ function RunBody() {
             <Button size="sm" onClick={() => approve(project)}>
               Approve drafts
             </Button>
-            <Button size="sm" variant="quiet" href="/messages/review">
+            <Button size="sm" variant="quiet" href="/messages">
               Open Review
             </Button>
           </div>
@@ -115,7 +115,7 @@ function RunBody() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section>
-          <h2 className="font-serif text-xl text-ink">Steps</h2>
+          <h2 className="font-display text-xl text-ink">Steps</h2>
           <ol className="mt-3 divide-y divide-line rounded-md border border-line bg-surface">
             {progress.steps.map(({ step, state }) => (
               <li
@@ -127,7 +127,7 @@ function RunBody() {
                 <span
                   className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
                     state === "done"
-                      ? "bg-ink text-on-ink"
+                      ? "bg-accent text-on-ink"
                       : state === "running" || state === "waiting"
                         ? "bg-signal-amber-subtle text-amber-ink"
                         : "bg-ink/5 text-ink-faint"
@@ -151,7 +151,7 @@ function RunBody() {
         </section>
 
         <section>
-          <h2 className="font-serif text-xl text-ink">So far</h2>
+          <h2 className="font-display text-xl text-ink">So far</h2>
           <dl className="mt-3 grid grid-cols-3 gap-3">
             {[
               { k: "Companies", v: counts.companies },
@@ -160,7 +160,7 @@ function RunBody() {
             ].map((x) => (
               <div key={x.k} className="rounded-md border border-line bg-surface p-3">
                 <dt className="text-xs text-ink-muted">{x.k}</dt>
-                <dd className="mt-1 font-serif text-2xl text-ink">{x.v}</dd>
+                <dd className="mt-1 font-display text-2xl text-ink">{x.v}</dd>
               </div>
             ))}
           </dl>
@@ -183,10 +183,27 @@ function RunBody() {
               ))}
             </ul>
           ) : null}
-          {progress.status === "done" ? (
+          {!companies.length && (progress.status === "done" || progress.status === "failed") ? (
+            <div className="mt-3 rounded-md border border-line p-4 text-sm">
+              <p className="text-ink">
+                This project found no companies. Try again, or describe what you want in other
+                words.
+              </p>
+              <Button
+                size="sm"
+                className="mt-3"
+                onClick={() =>
+                  void retry(project).then((next) => next && router.push(`/projects/${next}`))
+                }
+              >
+                Try again
+              </Button>
+            </div>
+          ) : null}
+          {progress.status === "done" && companies.length ? (
             <p role="status" className="mt-4 text-sm text-ink">
               Drafts approved. Send them from{" "}
-              <Link href="/messages/review" className="underline underline-offset-4">
+              <Link href="/messages" className="underline underline-offset-4">
                 Review
               </Link>
               .

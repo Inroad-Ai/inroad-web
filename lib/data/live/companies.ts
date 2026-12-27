@@ -41,6 +41,16 @@ const STAGE_LABEL: Record<string, string> = {
   rejected: "Closed",
 };
 
+/** A match reason with its source. A posting date comes from the listing, not
+ * from our judgement, and was counted on the day the match was saved. */
+export function fitReason(text: string): Sourced {
+  const days = /^(today|(\d+) days? ago)$/i.exec(text.trim());
+  if (!days) return sourced(text, "inferred");
+  const [, , count] = days;
+  if (!count) return sourced("Posted the day we found it", "public");
+  return sourced(`Posted ${count} ${count === "1" ? "day" : "days"} before we found it`, "public");
+}
+
 function pipelineOf(row: ApiCompany): NonNullable<Company["pipeline"]> {
   return {
     stage: STAGE_LABEL[row.stage] ?? "Researched",
@@ -57,7 +67,6 @@ export function companyFromRow(row: ApiCompany): Company {
           id: row.matched_role_url ?? row.matched_role_title,
           title: row.matched_role_title,
           where: "",
-          postedDaysAgo: 0,
           evidence: row.matched_posted_text ?? "Listed on the company's careers page",
           fit: row.fit_score ?? null,
         },
@@ -75,7 +84,7 @@ export function companyFromRow(row: ApiCompany): Company {
     hiring: { level: hiring },
     inShort: row.profile?.what_it_does ?? row.homepage_description ?? "",
     facts: [],
-    reasons: (row.fit_reasons ?? []).map((text) => sourced(text, "inferred")),
+    reasons: (row.fit_reasons ?? []).map(fitReason),
     mentions: [],
     roles,
     product: { description: row.homepage_description ?? "", customers: [] },
@@ -99,7 +108,7 @@ export function companyFromDetail(detail: CompanyDetail): Company {
     id: role.key,
     title: role.title,
     where: "",
-    postedDaysAgo: 0,
+    ...(role.posted_at ? { postedDaysAgo: daysSince(role.posted_at) } : {}),
     evidence: role.reason,
     fit: role.match.score,
     ...(role.url ? {} : { evidenceKind: "post" as const }),

@@ -66,7 +66,7 @@ describe("intentFromAnswers", () => {
 
   it("builds a complete product from the short fields", () => {
     const intent = intentFromAnswers(
-      answers({ hasSite: false, buyers: "Small design agencies", kind: "service" }),
+      answers({ hasSite: false, buyers: ["Small design agencies"], kind: "service" }),
     );
     expect(isComplete(intent)).toBe(true);
     expect(intent.product?.name).toBe("Ledgerly");
@@ -78,5 +78,49 @@ describe("intentFromAnswers", () => {
       signals: ["invoicing tool"],
     });
     expect(intent.where?.scope).toBe("worldwide");
+  });
+
+  it("makes one kind of customer per buyer picked, skipping blanks", () => {
+    const intent = intentFromAnswers(
+      answers({ hasSite: false, buyers: ["Online stores", " ", "Law firms"] }),
+    );
+    expect(intent.customer_types.map((type) => type.name)).toEqual(["Online stores", "Law firms"]);
+  });
+
+  it("asks for a buyer when only blanks were given", () => {
+    expect(checkAnswers(answers({ hasSite: false, buyers: [" "] })).buyers).toBeTruthy();
+  });
+});
+
+describe("local places in the short answers", () => {
+  const clinics = (change: Partial<FirstProduct> = {}) =>
+    answers({ hasSite: false, buyers: ["Dental clinics", "Law firms"], ...change });
+
+  it("guesses the kind of each buyer, and the founder's pick wins", () => {
+    expect(
+      intentFromAnswers(
+        clinics({ scope: "cities", countries: ["GB"], cities: ["London"] }),
+      ).customer_types.map((type) => type.kind),
+    ).toEqual(["place", "company"]);
+    const picked = clinics({ buyerKinds: { "dental clinics": "company" } });
+    expect(intentFromAnswers(picked).customer_types[0].kind).toBe("company");
+    expect(checkAnswers(picked)).toEqual({});
+  });
+
+  it("asks for a city when a buyer is a local place", () => {
+    expect(checkAnswers(clinics()).cities).toBeTruthy();
+    expect(checkAnswers(clinics({ scope: "countries", countries: ["GB"] })).cities).toBeTruthy();
+    expect(checkAnswers(clinics({ scope: "cities", countries: ["GB"] })).cities).toBeTruthy();
+    expect(checkAnswers(clinics({ scope: "cities", cities: ["London"] })).countries).toBeTruthy();
+    expect(
+      checkAnswers(clinics({ scope: "cities", countries: ["GB"], cities: ["London"] })),
+    ).toEqual({});
+  });
+
+  it("saves the cities, also when the site will be read", () => {
+    const intent = intentFromAnswers(
+      answers({ website: "ledgerly.app", scope: "cities", countries: ["GB"], cities: ["Leeds"] }),
+    );
+    expect(intent.where).toEqual({ scope: "cities", countries: ["GB"], cities: ["Leeds"] });
   });
 });

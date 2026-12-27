@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { FounderRun } from "@/lib/api-client/client";
+import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
-import { homeCard } from "./home";
+import { bestCustomers, homeCard } from "./home";
 import type { FounderIntent } from "./product";
 
 const incomplete: FounderIntent = {
@@ -63,5 +63,27 @@ describe("homeCard", () => {
   });
   it("asks for the product when it is incomplete", () => {
     expect(homeCard(incomplete, null, false)).toBe("product-step");
+  });
+});
+
+describe("bestCustomers", () => {
+  const customer = (rank: number, person: boolean) =>
+    ({
+      rank,
+      contact: { person: person ? { name: `Person ${rank}` } : null },
+    }) as unknown as FounderCustomer;
+
+  it("puts customers with a named buyer first, each group by rank", () => {
+    const picked = bestCustomers(
+      [customer(1, false), customer(2, true), customer(3, false), customer(4, true)],
+      3,
+    );
+    expect(picked.map((c) => c.rank)).toEqual([2, 4, 1]);
+  });
+
+  it("keeps rank order when nobody is named", () => {
+    expect(bestCustomers([customer(2, false), customer(1, false)], 3).map((c) => c.rank)).toEqual([
+      1, 2,
+    ]);
   });
 });

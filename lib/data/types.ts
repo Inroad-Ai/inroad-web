@@ -4,6 +4,9 @@ import type { Nudge } from "@/lib/types/pipeline";
 export type DataState<T> =
   { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: T };
 
+/** A loaded value that can be fetched again, for a screen that offers Try again. */
+export type Reloadable<T> = DataState<T> & { reload: () => void };
+
 /** Where the person's company search stands and why openings were left out. */
 export interface MatchSummary {
   /** "none": no scan has run yet. */

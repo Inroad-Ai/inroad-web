@@ -15,3 +15,11 @@ export function writeStorage(key: string, value: string): void {
     // Same reasoning as readStorage: the preference just won't persist.
   }
 }
+
+export function removeStorage(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Same reasoning as readStorage: a stale value is harmless.
+  }
+}
