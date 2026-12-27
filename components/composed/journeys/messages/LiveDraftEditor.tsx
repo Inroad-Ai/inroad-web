@@ -57,6 +57,16 @@ export interface EditorContext {
   cancelSchedule: () => Promise<void>;
 }
 
+/** What a journey that draws the whole message itself needs on top of the actions. */
+export interface LetterContext extends EditorContext {
+  setSubject: (subject: string) => void;
+  setBody: (body: string) => void;
+  person: Recipient;
+  emailStatus: string | null | undefined;
+  /** They are on the never-contact list: nothing to send or copy. */
+  blocked: boolean;
+}
+
 /** Write, edit, save to Gmail drafts and send, all against the real API. */
 export function LiveDraftEditor({
   personId,
@@ -69,6 +79,7 @@ export function LiveDraftEditor({
   to,
   sequence = 0,
   writeHint,
+  renderLetter,
 }: {
   personId: string;
   compact?: boolean;
@@ -88,6 +99,8 @@ export function LiveDraftEditor({
   sequence?: number;
   /** Replaces the line under "Write a draft". */
   writeHint?: string;
+  /** Replaces the "To" line, fields and buttons of a written message with a journey's own. */
+  renderLetter?: (context: LetterContext) => ReactNode;
 }) {
   const people = usePeople();
   const review = useLiveReview();
@@ -177,32 +190,54 @@ export function LiveDraftEditor({
   const noEmail = Boolean(meetGoalId && !address);
   // Nothing that could reach them is offered: no send, Gmail draft, copy or mail app.
   const blocked = !sent && never.blocked(address, person.website);
+  const contextFor = (current: EmailDraft): EditorContext => ({
+    subject,
+    body,
+    draft: current,
+    busy,
+    address,
+    holding,
+    note,
+    setNote,
+    failure,
+    saveText: () => save({ subject, body }),
+    writeAgain: generate,
+    toGmailDrafts,
+    send,
+    schedule,
+    cancelSchedule,
+  });
 
   return (
     <div
       className={compact ? "grid gap-6" : "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}
     >
       <div className="space-y-4">
-        {to ?? (
-          <div className="text-sm text-ink">
-            To <b>{person.name}</b>, {person.headline}.{" "}
-            {address ? (
-              <span className="text-ink-muted">
-                {address} (
-                {describeEmailStatus(meetPerson?.email_status ?? person.email?.status).label})
-              </span>
-            ) : meetGoalId ? null : (
-              <span className="text-ink-muted">
-                No email yet.{" "}
-                {listed ? (
-                  <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
-                    Look it up on their page
-                  </Link>
-                ) : null}
-              </span>
-            )}
-          </div>
-        )}
+        {renderLetter && draft
+          ? null
+          : (to ?? (
+              <div className="text-sm text-ink">
+                To <b>{person.name}</b>, {person.headline}.{" "}
+                {address ? (
+                  <span className="text-ink-muted">
+                    {address} (
+                    {describeEmailStatus(meetPerson?.email_status ?? person.email?.status).label})
+                  </span>
+                ) : meetGoalId ? null : (
+                  <span className="text-ink-muted">
+                    No email yet.{" "}
+                    {listed ? (
+                      <Link
+                        href={`/contacts/${person.id}`}
+                        className="underline underline-offset-4"
+                      >
+                        Look it up on their page
+                      </Link>
+                    ) : null}
+                  </span>
+                )}
+              </div>
+            ))}
         {underRecipient}
         {noEmail && meetPerson && meetGoalId ? (
           <EmailRuleBlock person={meetPerson} goalId={meetGoalId} finders={finders} />
@@ -260,6 +295,23 @@ export function LiveDraftEditor({
               {automatic ? null : " You change it before anything goes out."}
             </p>
           </div>
+        ) : renderLetter ? (
+          <>
+            {renderLetter({
+              ...contextFor(draft),
+              setSubject,
+              setBody,
+              person,
+              emailStatus: meetPerson?.email_status ?? person.email?.status,
+              blocked,
+            })}
+            {below}
+            {draft.sendError ? (
+              <Notice tone={draft.scheduledFor ? "neutral" : "error"} boxed>
+                {draft.sendError}
+              </Notice>
+            ) : null}
+          </>
         ) : (
           <>
             <div className="grid gap-3 rounded-lg border border-line p-4 shadow-sm">
@@ -375,25 +427,7 @@ export function LiveDraftEditor({
                 </p>
               ) : null}
             </div>
-            {actions && !blocked
-              ? actions({
-                  subject,
-                  body,
-                  draft,
-                  busy,
-                  address,
-                  holding,
-                  note,
-                  setNote,
-                  failure,
-                  saveText: () => save({ subject, body }),
-                  writeAgain: generate,
-                  toGmailDrafts,
-                  send,
-                  schedule,
-                  cancelSchedule,
-                })
-              : null}
+            {actions && !blocked ? actions(contextFor(draft)) : null}
             {below}
             {draft.sendError ? (
               <Notice tone={draft.scheduledFor ? "neutral" : "error"} boxed>
@@ -403,7 +437,7 @@ export function LiveDraftEditor({
           </>
         )}
       </div>
-      {actions ? null : (
+      {actions || renderLetter ? null : (
         <aside className="space-y-4 rounded-md border border-line p-4">
           <h2 className="font-display text-lg text-ink">Before you send</h2>
           <p className="text-sm text-ink-muted">
