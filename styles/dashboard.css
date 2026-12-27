@@ -410,6 +410,21 @@ svg.i.l {
     margin-right: auto;
   }
 }
+/* The product menu takes the room a page's buttons need, so on a small laptop the
+   title and its buttons get their own line there too. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dash .top:has([data-page-actions]):has([data-product-menu]) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .dash .top:has([data-page-actions]):has([data-product-menu]) .page-slot {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
 
 :where(.dash) button {
   font: inherit;

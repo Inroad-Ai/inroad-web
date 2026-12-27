@@ -174,7 +174,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </div>
                 <div ref={setSlot} className="page-slot" />
                 <span className="sp" />
-                {productNav ? <ProductMenu /> : null}
+                {productNav ? (
+                  <div data-product-menu>
+                    <ProductMenu />
+                  </div>
+                ) : null}
                 {FEATURES.askInroad ? <AskButton /> : null}
               </header>
               <main id="main-content" className="content">
