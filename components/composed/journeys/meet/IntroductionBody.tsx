@@ -24,6 +24,7 @@ import { IntroCard } from "./IntroCard";
 import { IntroQuestions } from "./IntroQuestions";
 import { IntroSound } from "./IntroSound";
 import { MeetEmpty } from "./MeetEmpty";
+import { MeetTrouble } from "./MeetTrouble";
 import { IntroPractiseDialog } from "./IntroPractiseDialog";
 
 const LENGTHS: { id: IntroLength; label: string; hint: string }[] = [
@@ -71,6 +72,31 @@ export function IntroductionLoading({ note }: { note?: string }) {
         ) : null}
       </div>
       <ShapeOfSide />
+    </div>
+  );
+}
+
+const EXAMPLE: Record<IntroLength, string> = {
+  one_line: "I run a small bakery and teach evening bread classes.",
+  two_lines:
+    "I run a small bakery and teach evening bread classes. I am learning how other owners train new staff.",
+  half_minute:
+    "I run a small bakery and teach evening bread classes. I started with one oven and now have a team of four. I am learning how other owners train new staff, so I like to hear what worked for them.",
+};
+
+/** What the three lengths look like, in the words of somebody made up. */
+function IntroExample() {
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-ink-muted">An example, not about you</p>
+      {LENGTHS.map(({ id, label, hint }) => (
+        <div key={id} className="rounded-card border border-line p-3">
+          <p className="text-xs text-ink-muted">
+            {label}, {hint.toLowerCase()}
+          </p>
+          <p className="mt-1 text-sm text-ink">{EXAMPLE[id]}</p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -156,27 +182,40 @@ export function IntroductionBody({
 
   if (!written) {
     if (busy === "write") return <IntroductionLoading note="Writing your three lengths." />;
+    // Missing from an API that does not send it yet, which must not read as "no".
+    const known = intro.enough_known !== false;
     return (
-      <>
+      <div className="grid grid-cols-1 min-w-0 gap-4">
+        {!known ? (
+          <MeetTrouble
+            title="We know too little about you to write this"
+            action={
+              <Button href="/profile?edit=all" size="sm" className="max-sm:h-11">
+                Add your work or skills
+              </Button>
+            }
+          >
+            Your profile has no work, skills, education or summary yet. Add one of them, then come
+            back here.
+          </MeetTrouble>
+        ) : error ? (
+          <MeetTrouble title="Your introduction was not written">{error}</MeetTrouble>
+        ) : null}
         <MeetEmpty
           icon="user"
           title="No introduction yet"
           action={
-            <Button type="button" className="max-sm:h-11" onClick={() => void write(false)}>
-              Write all three
-            </Button>
+            known ? (
+              <Button type="button" className="max-sm:h-11" onClick={() => void write(false)}>
+                Write all three
+              </Button>
+            ) : null
           }
-          preview={
-            <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
-              <ShapeOfWords />
-              <ShapeOfSide />
-            </div>
-          }
+          preview={<IntroExample />}
         >
           A short, true answer to what you do, in three lengths, from facts you confirmed.
         </MeetEmpty>
-        {error ? <Notice boxed>{error}</Notice> : null}
-      </>
+      </div>
     );
   }
 
@@ -188,6 +227,7 @@ export function IntroductionBody({
   return (
     <div className={FRAME}>
       <div className="grid min-w-0 content-start gap-4">
+        {error ? <MeetTrouble title="That did not work">{error}</MeetTrouble> : null}
         {intro.facts_changed ? (
           <Panel tone="accent">
             <p className="text-sm text-ink">Your facts changed. Write it again?</p>
@@ -249,7 +289,6 @@ export function IntroductionBody({
             Writing a new version.
           </p>
         ) : null}
-        {error ? <Notice boxed>{error}</Notice> : null}
         {note ? <Notice tone="neutral">{note}</Notice> : null}
         <IntroSound
           chosen={preview?.wish ?? null}

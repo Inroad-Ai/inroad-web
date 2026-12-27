@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { MeetGoalPeople, MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import type {
+  MeetGoalPeople,
+  MeetPeopleRun,
+  MeetPerson,
+  MeetPreviewPerson,
+} from "@/lib/api-client/meet-people";
 
 import {
   NO_FILTERS,
@@ -32,7 +37,10 @@ import {
   foundSoFar,
   groupTitle,
   intentFrom,
+  livePeople,
+  settledPeople,
   needsAccounts,
+  newestRun,
   noNewPeople,
   placeIntent,
   previewPeople,
@@ -87,6 +95,75 @@ function run(extra: Partial<MeetPeopleRun> = {}): MeetPeopleRun {
   };
 }
 
+/** Someone a running search has only named so far. */
+const named = (name: string, extra: Partial<MeetPreviewPerson> = {}): MeetPreviewPerson => ({
+  name,
+  source_url: "https://x.io",
+  open_to_talk: false,
+  checked: false,
+  ...extra,
+});
+
+describe("livePeople", () => {
+  const early = person("Sara Ali", { fit: null });
+
+  it("keeps the order given and shows a saved name once, with its page", () => {
+    const shown = livePeople(
+      run({
+        status: "running",
+        people: [early],
+        preview: [named("New Person", { fit: 90 }), named("SARA ALI", { fit: 60 })],
+      }),
+    );
+    expect(shown.map((p) => [p.name, p.id, p.fit, p.checked])).toEqual([
+      ["New Person", null, 90, false],
+      ["SARA ALI", early.id, 60, false],
+    ]);
+  });
+
+  it("leaves only the people the full check kept once it is done", () => {
+    const preview = [named("New Person", { fit: 88, checked: true })];
+    const shown = livePeople(run({ status: "running", people: [early], preview }));
+    expect(shown.map((p) => p.name)).toEqual(["New Person"]);
+  });
+
+  it("is empty when no search runs", () => {
+    expect(livePeople(null)).toEqual([]);
+    expect(livePeople(run())).toEqual([]);
+  });
+});
+
+describe("newestRun", () => {
+  const read = run({ status: "running", people: [] });
+  const done = run({ status: "completed" });
+
+  it("keeps the stream's last word until a newer read comes in", () => {
+    expect(newestRun(read, { run: done, over: read })).toBe(done);
+  });
+
+  it("gives way to a read that came in later", () => {
+    const later = run({ status: "running" });
+    expect(newestRun(later, { run: done, over: read })).toBe(later);
+    expect(newestRun(read, null)).toBe(read);
+    expect(newestRun(null, null)).toBeNull();
+  });
+});
+
+describe("settledPeople", () => {
+  const early = person("Sara Ali", { fit: null });
+  const old = person("Omar Shah", { fit: null });
+
+  it("leaves people still being checked to the live list, and keeps earlier ones", () => {
+    const running = run({ status: "running", people: [early] });
+    expect(settledPeople(running, [early, old])).toEqual([old]);
+  });
+
+  it("adds a finished search's people before the list is read again", () => {
+    expect(settledPeople(run({ people: [early] }), [old])).toEqual([old, early]);
+    expect(settledPeople(null, [old])).toEqual([old]);
+  });
+});
+
 describe("a stopped search", () => {
   it("says it was stopped, not that too few were found", () => {
     expect(viewOf(run({ stop: "discard", people: [] }))).toBe("stopped");
@@ -101,8 +178,8 @@ describe("a stopped search", () => {
         status: "running",
         people: [first],
         preview: [
-          { name: first.name.toUpperCase(), source_url: "https://x.io" },
-          { name: "New Person", title: "Engineer", org: "Acme", source_url: "https://x.io" },
+          named(first.name.toUpperCase()),
+          named("New Person", { title: "Engineer", org: "Acme" }),
         ],
       }),
     );
@@ -208,8 +285,8 @@ describe("found so far after the page is opened again", () => {
 
 describe("people named while the search runs", () => {
   const preview = [
-    { name: "Ayesha Khan", title: "Product Manager", org: "Payfast" },
-    { name: "Omar Siddiqui", title: "Designer", org: "Tag" },
+    named("Ayesha Khan", { title: "Product Manager", org: "Payfast" }),
+    named("Omar Siddiqui", { title: "Designer", org: "Tag" }),
   ];
 
   it("lists them until the search ends", () => {

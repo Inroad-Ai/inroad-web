@@ -25,6 +25,7 @@ import {
   saveMeetingOutcome,
   startMeetPeopleSearch,
   stopMeetPeopleSearch,
+  streamMeetPeopleSearch,
   summarizeMeeting,
   writeIntroduction,
   writeReply,
@@ -40,7 +41,13 @@ import {
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
-import { isRunning, startErrorMessage, type MeetIntent } from "./meet-people-view";
+import {
+  isRunning,
+  newestRun,
+  startErrorMessage,
+  type MeetIntent,
+  type StreamedRun,
+} from "./meet-people-view";
 import type { Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
@@ -86,13 +93,52 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
 
   const run = live.status === "ready" ? live.data : null;
   const { reload } = live;
+  const runningId = run && isRunning(run) ? run.run_id : null;
+  const [streamed, setStreamed] = useState<StreamedRun | null>(null);
+  const [following, setFollowing] = useState(false);
+  const lastRead = useRef(run);
   useEffect(() => {
-    if (!isRunning(run)) return;
+    lastRead.current = run;
+  }, [run]);
+
+  // One stream for each running search. When it ends or fails, the reads below go on.
+  useEffect(() => {
+    if (!goalId || !runningId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const token = await requireAccessToken();
+        await streamMeetPeopleSearch(
+          goalId,
+          runningId,
+          token,
+          (next) => {
+            if (controller.signal.aborted) return;
+            setFollowing(true);
+            setStreamed({ run: next, over: lastRead.current });
+          },
+          controller.signal,
+        );
+      } catch {
+        // Not shown: the search is still read every few seconds without the stream.
+      }
+      if (controller.signal.aborted) return;
+      setFollowing(false);
+      reload();
+    })();
+    return () => {
+      controller.abort();
+      setFollowing(false);
+    };
+  }, [goalId, runningId, reload]);
+
+  useEffect(() => {
+    if (!isRunning(run) || following) return;
     const timer = setTimeout(reload, POLL_MS);
     return () => clearTimeout(timer);
-  }, [run, reload]);
+  }, [run, following, reload]);
 
-  return live;
+  return live.status === "ready" ? { ...live, data: newestRun(live.data, streamed) } : live;
 }
 
 /** Every person the goal's searches found: the newest search, earlier ones,

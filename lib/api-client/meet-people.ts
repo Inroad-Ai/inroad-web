@@ -3,6 +3,7 @@
 
 import { apiClient, authHeaders, unwrap } from "./client";
 import type { components } from "./schema";
+import { takeEvents } from "./sse";
 
 type Schemas = components["schemas"];
 // `Required` below: the API always sends these fields; the schema marks the
@@ -115,6 +116,40 @@ export async function fetchMeetPeopleSearch(
     signal,
   });
   return unwrap(result, UNREACHABLE);
+}
+
+/** Follows a running search: `onRun` gets the whole run each time it changed.
+ * Resolves when the stream ends, which can be before the search does. */
+export async function streamMeetPeopleSearch(
+  goalId: string,
+  runId: string,
+  accessToken: string,
+  onRun: (run: MeetPeopleRun) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const result = await apiClient.GET("/api/goals/{goal_id}/meet-people/search/{run_id}/stream", {
+    params: { path: { goal_id: goalId, run_id: runId } },
+    headers: authHeaders(accessToken),
+    signal,
+    parseAs: "stream",
+  });
+  const body = unwrap(result, UNREACHABLE) as unknown as ReadableStream<Uint8Array> | null;
+  if (!body) return;
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      const { events, rest } = takeEvents(buffer + decoder.decode(value, { stream: true }));
+      buffer = rest;
+      const newest = events[events.length - 1];
+      if (newest) onRun(JSON.parse(newest) as MeetPeopleRun);
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /** Saves the goal's words and its title together, so the goal switcher names

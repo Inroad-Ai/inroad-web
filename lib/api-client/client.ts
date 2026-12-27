@@ -68,6 +68,8 @@ export type Notification = components["schemas"]["NotificationOut"];
 export type NotificationPage = components["schemas"]["NotificationPage"];
 export type NotificationAction = components["schemas"]["NotificationAction"];
 export type LlmAssignment = components["schemas"]["LLMAssignmentOut"];
+/** One provider's choosable models, from GET /api/settings/llm/models. */
+export type LlmProviderModels = components["schemas"]["LLMProviderModels"];
 export type Learning = components["schemas"]["LearningOut"];
 export type LearnedItem = components["schemas"]["LearnedItem"];
 /** The two request-scoped features a user may point at their own key. Read
@@ -1330,6 +1332,20 @@ export async function fetchLlmAssignments(
   });
 
   return unwrap(result, SETTINGS_UNREACHABLE);
+}
+
+/** The models a user may pick for each provider. Only models InRoad runs and
+ * that still work; the dropdown shows nothing else. */
+export async function fetchLlmModels(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<LlmProviderModels[]> {
+  const result = await client.GET("/api/settings/llm/models", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, SETTINGS_UNREACHABLE).providers;
 }
 
 /** Points one purpose at a connected provider and model; no model means the

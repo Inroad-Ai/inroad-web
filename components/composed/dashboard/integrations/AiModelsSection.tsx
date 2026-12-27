@@ -13,7 +13,7 @@ import { LlmAssignmentRow } from "./LlmAssignmentRow";
  * under the AI-model key cards. Connections come from the board so a key
  * saved above immediately shows as selectable here. */
 export function AiModelsSection({ connections }: { connections: Connection[] }) {
-  const { assignments, setAssignments, loading, error } = useLlmAssignments();
+  const { assignments, models, setAssignments, loading, error } = useLlmAssignments();
 
   function assignmentFor(purpose: string): LlmAssignment | null {
     return assignments.find((entry) => entry.purpose === purpose) ?? null;
@@ -53,6 +53,7 @@ export function AiModelsSection({ connections }: { connections: Connection[] }) 
                 purpose={purpose}
                 assignment={assignmentFor(purpose.id)}
                 connections={connections}
+                models={models}
                 onSaved={handleSaved}
                 onCleared={() => handleCleared(purpose.id)}
               />
