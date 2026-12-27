@@ -41,7 +41,13 @@ import {
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
-import { isRunning, startErrorMessage, type MeetIntent } from "./meet-people-view";
+import {
+  isRunning,
+  newestRun,
+  startErrorMessage,
+  type MeetIntent,
+  type StreamedRun,
+} from "./meet-people-view";
 import type { Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
@@ -88,8 +94,12 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
   const run = live.status === "ready" ? live.data : null;
   const { reload } = live;
   const runningId = run && isRunning(run) ? run.run_id : null;
-  const [streamed, setStreamed] = useState<MeetPeopleRun | null>(null);
+  const [streamed, setStreamed] = useState<StreamedRun | null>(null);
   const [following, setFollowing] = useState(false);
+  const lastRead = useRef(run);
+  useEffect(() => {
+    lastRead.current = run;
+  }, [run]);
 
   // One stream for each running search. When it ends or fails, the reads below go on.
   useEffect(() => {
@@ -103,9 +113,9 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
           runningId,
           token,
           (next) => {
-            if (controller.signal.aborted || !isRunning(next)) return;
+            if (controller.signal.aborted) return;
             setFollowing(true);
-            setStreamed(next);
+            setStreamed({ run: next, over: lastRead.current });
           },
           controller.signal,
         );
@@ -128,10 +138,7 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
     return () => clearTimeout(timer);
   }, [run, following, reload]);
 
-  if (live.status === "ready" && following && streamed && streamed.run_id === runningId) {
-    return { ...live, data: streamed };
-  }
-  return live;
+  return live.status === "ready" ? { ...live, data: newestRun(live.data, streamed) } : live;
 }
 
 /** Every person the goal's searches found: the newest search, earlier ones,
