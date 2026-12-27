@@ -38,12 +38,13 @@ import {
   startReadMySite,
   type ProductRef,
 } from "@/lib/data/founder";
-import { FEATURES } from "@/lib/features";
+import { FEATURES, journeyAvailable } from "@/lib/features";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { suggestJourney } from "@/lib/journeys/suggest";
 import { regionsToSave } from "@/lib/onboarding";
 import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
+import { customerErrors } from "@/lib/onboarding/customers";
 import { MEET_KEYS, replaceKeys } from "@/lib/onboarding/meet";
 import { placeOffers } from "@/lib/onboarding/places";
 import { rowSourceLabel } from "@/lib/onboarding/summary";
@@ -54,12 +55,7 @@ import {
   resumeProfileFields,
 } from "@/lib/onboarding/resume";
 import { NO_TALK, talkFromDraft } from "@/lib/onboarding/intake";
-import {
-  checkAnswers,
-  firstProduct,
-  intentFromAnswers,
-  type FirstProduct,
-} from "@/lib/founder/first-product";
+import { firstProduct, intentFromAnswers, type FirstProduct } from "@/lib/founder/first-product";
 import {
   checkRequired,
   formFrom,
@@ -75,13 +71,15 @@ import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
 import { ResumeCard, type ResumePlace } from "./ResumeCard";
 import { StepCheckProduct } from "./StepCheckProduct";
+import { StepCustomers } from "./StepCustomers";
+import { StepExplore } from "./StepExplore";
 import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepIntake } from "./StepIntake";
 import { StepJob } from "./StepJob";
 import { StepMeet } from "./StepMeet";
 import { StepPath, type PathIntent } from "./StepPath";
-import { StepProduct } from "./StepProduct";
+
 import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
 
@@ -433,31 +431,37 @@ export function OnboardingFlow() {
     });
   }
 
+  /** The founder's answers before they change any: the company found in step 1 as the
+   * name, and a website from the landing page or what they wrote. */
+  function startingProduct(): FirstProduct {
+    const website =
+      websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "";
+    return {
+      ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
+      website,
+      hasSite: Boolean(website),
+    };
+  }
+
   /** Keeps the picked pipeline and what was already read for it, then opens its screen. */
   function pickPipeline(journey: JourneyId, seed: Record<string, string>) {
     const confirmed = draft.confirmed
       ? { ...draft.confirmed, intent: { ...seed, ...(draft.confirmed.intent ?? {}) } }
       : draft.confirmed;
     patch({ journey, confirmed }, STEP.pipeline);
+    clearLandingPath();
     go(STEP.pipeline);
   }
 
+  /** Finishes setup for every pipeline except Find customers, which has its own path. */
   async function chooseJourney(journey: JourneyId, intent: PathIntent) {
     if (!token || !me || finishing.current) return;
     const profile = profileFromDraft(me.email);
     if (!profile) {
-      go(1);
+      go(STEP.about);
       setError("Add your first and last name.");
       return;
     }
-    clearLandingPath();
-    if (journey === "founder") {
-      // The goal is created at the end of step 4, with the product.
-      patch({ journey }, STEP.pipeline);
-      go(STEP.pipeline);
-      return;
-    }
-    setDraft((current) => ({ ...current, journey }));
     finishing.current = true;
     await run(async () => {
       try {
@@ -478,7 +482,7 @@ export function OnboardingFlow() {
   async function finishFounder(answers: FirstProduct) {
     if (!token || !me || finishing.current) return;
     setCheckProduct(true);
-    if (Object.keys(checkAnswers(answers)).length > 0) return;
+    if (Object.keys(customerErrors(answers)).length > 0) return;
     const profile = profileFromDraft(me.email);
     if (!profile) {
       go(1);
@@ -662,7 +666,12 @@ export function OnboardingFlow() {
     );
   }
 
-  if (step === STEP.pick) {
+  const onPipeline =
+    draft.confirmed &&
+    draft.journey &&
+    draft.journey !== "general" &&
+    journeyAvailable(draft.journey);
+  if (step === STEP.pick || !onPipeline) {
     return (
       <StepPath
         suggested={suggested}
@@ -713,18 +722,22 @@ export function OnboardingFlow() {
     );
   }
 
-  if (draft.journey !== "founder") {
+  if (draft.journey === "explore" && draft.confirmed) {
+    const intent = draft.confirmed.intent ?? {};
+    const industry = typeof intent.industry === "string" ? intent.industry : "";
+    const suggestion =
+      typeof intent.suggested_industry === "string" ? intent.suggested_industry : null;
     return (
-      <OnboardingFrame
-        step={STEP.pipeline}
-        footer={
-          <Button variant="ghost" onClick={() => go(STEP.pick)}>
-            Back
-          </Button>
-        }
-      >
-        <Notice tone="neutral">This pipeline&apos;s questions are not ready yet.</Notice>
-      </OnboardingFrame>
+      <StepExplore
+        industry={industry}
+        suggestion={suggestion}
+        busy={busy}
+        error={error}
+        resumeCard={resumeCard("explore")}
+        onIndustry={(next) => setIntent(["industry"], next ? { industry: next } : {})}
+        onBack={() => go(STEP.pick)}
+        onFinish={() => void chooseJourney("explore", { industry: industry.trim() })}
+      />
     );
   }
 
@@ -753,32 +766,20 @@ export function OnboardingFlow() {
     );
   }
 
-  const answers = product ?? {
-    ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
-    website: websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "",
-  };
-  const readsSite = answers.hasSite && websiteFrom(answers.website) !== null;
+  const answers = product ?? startingProduct();
   return (
-    <OnboardingFrame
-      step={STEP.pipeline}
-      footer={
-        <>
-          <Button variant="ghost" disabled={busy} onClick={() => go(STEP.pick)}>
-            Back
-          </Button>
-          <Button loading={busy} onClick={() => void finishFounder(answers)}>
-            {readsSite ? "Read my website" : "Finish and find customers"}
-          </Button>
-        </>
-      }
-    >
-      <StepProduct
-        answers={answers}
-        errors={checkProduct ? checkAnswers(answers) : {}}
-        suggestedSite={rowsByKey.get("website")?.value ?? null}
-        error={error}
-        onChange={(next) => setProduct({ ...answers, ...next })}
-      />
-    </OnboardingFrame>
+    <StepCustomers
+      answers={answers}
+      errors={checkProduct ? customerErrors(answers) : {}}
+      foundSite={rowsByKey.get("website")?.value ?? null}
+      offers={placeOffers(draft.rows, rowSourceLabel)}
+      readsSite={answers.hasSite && websiteFrom(answers.website) !== null}
+      resumeCard={resumeCard("customers")}
+      busy={busy}
+      error={error}
+      onChange={(next) => setProduct({ ...answers, ...next })}
+      onBack={() => go(STEP.pick)}
+      onFinish={() => void finishFounder(answers)}
+    />
   );
 }

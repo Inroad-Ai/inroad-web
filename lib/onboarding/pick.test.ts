@@ -34,6 +34,12 @@ describe("pipeline pick", () => {
       who: "Founders in fintech",
       where_text: "Karachi",
     });
+    expect(
+      seedIntent(
+        { ...recommended, journey: "explore", details: { industry: "Payments" } },
+        "explore",
+      ),
+    ).toEqual({ suggested_industry: "Payments" });
     expect(seedIntent(recommended, "explore")).toEqual({});
     expect(seedIntent(null, "explore")).toEqual({});
   });

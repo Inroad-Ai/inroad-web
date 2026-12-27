@@ -53,12 +53,13 @@ export function picked(tapped: JourneyId | null, choice: PathChoice | null): Jou
   return tapped ?? fitting(choice);
 }
 
-/** What the recommendation already read for the picked pipeline, to fill its screen. */
+/** What the recommendation already read for the picked pipeline, to fill its screen. The
+ * industry is only offered on Explore, never picked, so it has its own key. */
 export function seedIntent(choice: PathChoice | null, journey: JourneyId): Record<string, string> {
   if (!choice || choice.kind !== "recommended" || choice.journey !== journey) return {};
   const details = choice.details ?? {};
   return {
-    ...(details.industry ? { industry: details.industry } : {}),
+    ...(details.industry ? { suggested_industry: details.industry } : {}),
     ...(details.who ? { who: details.who } : {}),
     ...(details.where ? { where_text: details.where } : {}),
   };
