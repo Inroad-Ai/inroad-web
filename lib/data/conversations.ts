@@ -110,6 +110,8 @@ export const owedBy = (meeting: Meeting | null | undefined): Promised[] =>
 export function needsToday(people: MeetPerson[], now = Date.now()): string[] {
   const board = boardOf(people);
   return [
+    // A written message waits for her yes before anything goes out.
+    ...board.written,
     ...board.answered,
     ...board.call_booked.filter((p) => p.meeting && callIsOver(p.meeting, now)),
     ...board.met.filter((p) => owedBy(p.meeting).length),

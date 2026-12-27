@@ -234,8 +234,10 @@ export function homeLead(people: MeetPerson[], now = Date.now()): Need | null {
     ),
     "fit",
   );
-  const writable = open.find((p) => usableEmail(p));
-  const person = writable ?? open[0];
+  // Prefer someone with a real reason; a thin pick is never shown as Best match.
+  const withReason = open.filter((p) => (p.common_ground?.length ?? 0) > 0);
+  const writable = withReason.find(usableEmail) ?? open.find(usableEmail);
+  const person = writable ?? withReason[0] ?? open[0];
   if (!person) return null;
   const first = firstName(person.name);
   return {

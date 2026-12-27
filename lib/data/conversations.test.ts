@@ -106,9 +106,10 @@ describe("who needs her today", () => {
     promises,
   });
 
-  it("is someone who answered, a call that is over, or a promise she owes", () => {
+  it("is a written message, an answer, a call that is over, or a promise she owes", () => {
     const names = needsToday(
       [
+        person("w", { name: "Alex Ng", conversation: "written" }),
         person("a", { name: "Daniel Osei", conversation: "answered" }),
         person("b", {
           name: "Rafael Lima",
@@ -133,7 +134,7 @@ describe("who needs her today", () => {
       ],
       now,
     );
-    expect(names).toEqual(["Daniel", "Rafael", "Hana"]);
+    expect(names).toEqual(["Alex", "Daniel", "Rafael", "Hana"]);
   });
 
   it("reads as a sentence for any number of people", () => {

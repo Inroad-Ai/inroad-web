@@ -5,10 +5,23 @@ import { requireAccessToken } from "@/lib/auth-native/browser";
 
 import { invalidate, useLive } from "./use-live";
 
+/** The Gmail account that sends, and whether sending is wired up at all. */
+export interface MailboxState {
+  loading: boolean;
+  /** True once we have read the mailbox and found an address. False with no address. */
+  connected: boolean;
+  email: string | null;
+}
+
+export function useMailbox(): MailboxState {
+  const mailbox = useLive((token, signal) => fetchMailbox(token, signal), "mailbox");
+  const email = mailbox.status === "ready" ? (mailbox.data.email ?? null) : null;
+  return { loading: mailbox.status === "loading", connected: Boolean(email), email };
+}
+
 /** "from sam@acme.com", or "from your Gmail" until the account is known. */
 export function useFromAccount(): string {
-  const mailbox = useLive((token, signal) => fetchMailbox(token, signal), "mailbox");
-  const email = mailbox.status === "ready" ? mailbox.data.email : null;
+  const { email } = useMailbox();
   return email ? `from ${email}` : "from your Gmail";
 }
 

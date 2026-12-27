@@ -481,9 +481,14 @@ export const isInTouch = (person: MeetPerson): boolean =>
 /** Where the person stands, worked out by the API. */
 export const conversationOf = (person: MeetPerson): Conversation => person.conversation;
 
-/** Highest weighted rank first; people without one keep the fit order. */
+const hasReason = (person: MeetPerson): boolean => (person.common_ground?.length ?? 0) > 0;
+
+/** Highest weighted rank first; people without one keep the fit order. People with no
+ * reason to meet them go last, so a thin pick never tops "Best reason first". */
 const byRank = (a: MeetPerson, b: MeetPerson): number =>
-  (b.rank ?? -1) - (a.rank ?? -1) || (b.fit ?? -1) - (a.fit ?? -1);
+  Number(hasReason(b)) - Number(hasReason(a)) ||
+  (b.rank ?? -1) - (a.rank ?? -1) ||
+  (b.fit ?? -1) - (a.fit ?? -1);
 
 /** GitHub profiles and pages on the web are the two places people come from. */
 export const sourceOf = (person: MeetPerson): "github" | "web" =>
