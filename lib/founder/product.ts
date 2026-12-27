@@ -85,21 +85,24 @@ const isWord = (word: string, base: string) =>
   word === `${base}es` ||
   (base.endsWith("y") && word === `${base.slice(0, -1)}ies`);
 
-/** A first guess at what kind of customer a name is; the founder can change it. The
- * last matching word decides, so "Clinic software companies" stays a company. */
+// What follows these words only narrows the name ("Dental clinics in Leeds").
+const QUALIFIER = /\s(?:in|near|around|across|for|with|that|who)\s.*$/;
+
+/** A first guess at what kind of customer a name is; the founder can change it. The main
+ * word, the last one before any "in ..." or "for ...", decides: "Dental clinics" is a place,
+ * "Dental software resellers" and "Clinic software companies" are companies. */
 export function guessKind(name: string): CustomerKind {
   const words = name
     .toLowerCase()
+    .replace(QUALIFIER, "")
     .split(/[^\p{L}]+/u)
-    .filter(Boolean)
-    .reverse();
+    .filter(Boolean);
+  const main = words[words.length - 1];
+  if (!main) return "company";
   // "Online stores" sell on the web, so they are found as companies.
-  const online = words.some((word) => ONLINE_WORDS.includes(word));
-  for (const word of words) {
-    if (word === "companies" || word === "company" || word === "businesses") return "company";
-    if (!online && PLACE_WORDS.some((base) => isWord(word, base))) return "place";
-    if (COMMUNITY_WORDS.some((base) => isWord(word, base))) return "community";
-  }
+  if (words.some((word) => ONLINE_WORDS.includes(word))) return "company";
+  if (PLACE_WORDS.some((base) => isWord(main, base))) return "place";
+  if (COMMUNITY_WORDS.some((base) => isWord(main, base))) return "community";
   return "company";
 }
 

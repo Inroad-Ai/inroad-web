@@ -220,6 +220,8 @@ describe("guessKind", () => {
     expect(guessKind("Hair salons")).toBe("place");
     expect(guessKind("Pharmacies")).toBe("place");
     expect(guessKind("Restaurants and cafes")).toBe("place");
+    expect(guessKind("Dental clinics in Leeds")).toBe("place");
+    expect(guessKind("Gyms for women")).toBe("place");
   });
 
   it("guesses a community from words like meetup, club or forum", () => {
@@ -231,6 +233,8 @@ describe("guessKind", () => {
     expect(guessKind("Law firms")).toBe("company");
     expect(guessKind("Online stores")).toBe("company");
     expect(guessKind("Clinic software companies")).toBe("company");
+    expect(guessKind("Dental software resellers")).toBe("company");
+    expect(guessKind("Salon booking agencies")).toBe("company");
     expect(guessKind("")).toBe("company");
   });
 });
