@@ -30,10 +30,14 @@ const COLUMNS = [
 export function BuyersTable({
   target,
   runId,
+  listRunId = runId,
   customers,
 }: {
   target: ProductRef;
+  /** The run the links name. */
   runId: string;
+  /** The run whose read made `customers`, for writing to one. */
+  listRunId?: string;
   customers: FounderCustomer[];
 }) {
   const router = useRouter();
@@ -111,7 +115,7 @@ export function BuyersTable({
           ) : (
             <span className="whitespace-nowrap text-ink-muted">No contact yet</span>
           ),
-          where: <WriteMessage target={target} runId={runId} customer={customer} compact />,
+          where: <WriteMessage target={target} runId={listRunId} customer={customer} compact />,
         },
       },
     ];

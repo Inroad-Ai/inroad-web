@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { DataTable } from "@/components/ui/DataTable";
@@ -19,10 +18,12 @@ import {
   type FirstSearch,
   type ProductRef,
 } from "@/lib/data/founder";
-import { customerHref, listDate } from "@/lib/founder/customers";
-import { bestCustomers, homeCard } from "@/lib/founder/home";
+import { listDate } from "@/lib/founder/customers";
+import { homeCard } from "@/lib/founder/home";
+import { foundSoFar, liveRun } from "@/lib/founder/live";
 import { isComplete, type FounderIntent, missingWords } from "@/lib/founder/product";
 
+import { BestCustomers } from "./BestCustomers";
 import { SearchAgain } from "./SearchAgain";
 import { Searching, useStartSearch } from "./SearchGate";
 
@@ -150,55 +151,13 @@ function NoCustomers({ target }: { target: ProductRef }) {
   );
 }
 
-function TopCustomers({ run, target }: { run: FounderRun; target: ProductRef }) {
-  const top = bestCustomers(run.customers ?? [], 3);
-  if (top.length === 0) return null;
+function SearchingNow({ run }: { run: FounderRun }) {
+  const live = liveRun(run);
   return (
-    <section>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 className="text-base font-sans-semibold text-ink">Your best customers so far</h2>
-        <div className="flex items-center gap-3">
-          <TextLink href="/companies">See all {run.customers?.length ?? 0}</TextLink>
-          <SearchAgain target={target} />
-        </div>
-      </div>
-      <ol className="divide-y divide-line rounded-md border border-line">
-        {top.map((customer) => {
-          const person = customer.contact.person;
-          return (
-            <li key={customer.rank} className="flex items-start justify-between gap-4 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-sans-semibold text-ink">{customer.name}</p>
-                <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{customer.why}</p>
-                <p className="mt-2 flex items-center gap-2 text-sm text-ink">
-                  {person ? (
-                    <>
-                      <Avatar name={person.name} size="xs" />
-                      <span className="min-w-0">
-                        {person.name}
-                        {person.title ? (
-                          <span className="text-ink-muted">, {person.title}</span>
-                        ) : null}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-ink-muted">Nobody found yet</span>
-                  )}
-                </p>
-              </div>
-              <Button
-                href={customerHref(run.run_id, customer.rank)}
-                variant="quiet"
-                size="sm"
-                className="shrink-0"
-              >
-                Open
-              </Button>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <>
+      <Searching run={run} />
+      {live ? <BestCustomers run={live} note={foundSoFar(live.customers?.length ?? 0)} /> : null}
+    </>
   );
 }
 
@@ -333,11 +292,11 @@ export function FounderToday({
       <div className="min-w-0 space-y-6">
         {lead}
         {card === "customers" && run ? (
-          <TopCustomers run={run} target={target} />
+          <BestCustomers run={run} action={<SearchAgain target={target} />} />
         ) : card === "empty" ? (
           <NoCustomers target={target} />
         ) : card === "searching" && run ? (
-          <Searching run={run} />
+          <SearchingNow run={run} />
         ) : card === "failed" || card === "ready" ? (
           <StartCard target={target} run={run} runError={run?.error} />
         ) : (

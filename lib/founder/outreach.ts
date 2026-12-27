@@ -43,6 +43,15 @@ export function customerKey(customer: Pick<FounderCustomer, "kind" | "name" | "u
   return `${customer.kind}:${customer.name.trim().toLowerCase()}`;
 }
 
+/** What Write sends to start a contact: the run whose list is on screen and the company
+ * itself. Ranks move while a search runs, so the key, not the number, names the company. */
+export function contactRequest(
+  runId: string,
+  customer: Pick<FounderCustomer, "kind" | "name" | "url" | "rank">,
+): { runId: string; rank: number; name: string; companyKey: string } {
+  return { runId, rank: customer.rank, name: customer.name, companyKey: customerKey(customer) };
+}
+
 /** The contact started for this customer of this product, if any. */
 export function contactFor(
   contacts: FounderContact[],

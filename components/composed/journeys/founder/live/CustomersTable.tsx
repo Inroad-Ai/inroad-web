@@ -4,7 +4,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
-import { customerHref, domainOf, KIND_LABEL, listDate } from "@/lib/founder/customers";
+import { companyKey, domainOf, KIND_LABEL, listDate } from "@/lib/founder/customers";
 import type { Lead } from "@/lib/founder/leads";
 import type { ProductRef } from "@/lib/data/founder";
 
@@ -21,12 +21,15 @@ const COLUMNS = [
 
 /** A row per company: why now, who to write to and where it is. The rest opens in the drawer. */
 export function CustomersTable({
+  hrefOf,
   target,
   runId,
   leads,
   fresh = new Set(),
   onOpen,
 }: {
+  /** The company's page. */
+  hrefOf: (lead: Lead) => string;
   target: ProductRef;
   runId: string;
   leads: Lead[];
@@ -38,7 +41,8 @@ export function CustomersTable({
     const { customer } = lead;
     const { person } = customer.contact;
     return {
-      id: String(customer.rank),
+      // By company, not number: while a search runs the numbers move and rows must not remount.
+      id: companyKey(customer),
       onOpen: () => onOpen(lead),
       cells: {
         company: (
@@ -46,7 +50,7 @@ export function CustomersTable({
             <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="sm" />
             <div className="min-w-0">
               <Link
-                href={customerHref(runId, customer.rank)}
+                href={hrefOf(lead)}
                 scroll={false}
                 onClick={(event) => event.stopPropagation()}
                 className="break-words font-sans-semibold text-ink underline-offset-4 hover:underline"
