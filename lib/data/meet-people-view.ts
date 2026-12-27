@@ -2,6 +2,7 @@
  * alone. Pure, so each state can be tested from a fixture. */
 
 import type {
+  Conversation,
   FitCheck,
   MeetGoalPeople,
   MeetPeopleRun,
@@ -189,6 +190,7 @@ const CRITERION_LABEL: Record<FitCheck["criterion"], string> = {
   role: "Role",
   field: "Field",
   place: "Place",
+  subject: "Reason",
 };
 
 export interface FitRow {
@@ -201,7 +203,7 @@ export interface FitRow {
 /** The checks behind a fit, one row each, in the API's order. */
 export const fitRows = (person: MeetPerson): FitRow[] =>
   (person.fit_breakdown ?? []).map((check) => ({
-    criterion: CRITERION_LABEL[check.criterion],
+    criterion: CRITERION_LABEL[check.criterion] ?? check.criterion,
     result: check.result,
     evidence: check.evidence,
     points: check.points,
@@ -359,7 +361,7 @@ export function fitBand(fit: number | null | undefined): FitBand | null {
 }
 
 export type MeetStatus = "all" | "to_contact" | "in_touch" | "not_relevant";
-export type MeetSort = "fit" | "newest" | "name";
+export type MeetSort = "fit" | "open" | "newest" | "name";
 export type MeetSourceFilter = "all" | "web" | "github";
 
 export interface MeetFilters {
@@ -368,6 +370,7 @@ export interface MeetFilters {
   fit: "all" | "strong" | "good";
   withEmail: boolean;
   onlyNew: boolean;
+  openToTalk: boolean;
   source: MeetSourceFilter;
   status: MeetStatus;
   sort: MeetSort;
@@ -379,6 +382,7 @@ export const NO_FILTERS: MeetFilters = {
   fit: "all",
   withEmail: false,
   onlyNew: false,
+  openToTalk: false,
   source: "all",
   status: "all",
   sort: "fit",
@@ -387,6 +391,19 @@ export const NO_FILTERS: MeetFilters = {
 export const isNotRelevant = (person: MeetPerson): boolean => person.outcome === "wrong_person";
 export const isInTouch = (person: MeetPerson): boolean =>
   person.stage === "contacted" || person.stage === "replied";
+
+/** Where the person stands. Older answers have no `conversation`, so the stage
+ * stands in for it. */
+export function conversationOf(person: MeetPerson): Conversation {
+  if (person.conversation) return person.conversation;
+  if (person.stage === "replied") return "answered";
+  if (person.stage === "contacted") return "sent";
+  return person.has_draft ? "written" : "none";
+}
+
+/** Highest weighted rank first; people without one keep the fit order. */
+const byRank = (a: MeetPerson, b: MeetPerson): number =>
+  (b.rank ?? -1) - (a.rank ?? -1) || (b.fit ?? -1) - (a.fit ?? -1);
 
 /** GitHub profiles and pages on the web are the two places people come from. */
 export const sourceOf = (person: MeetPerson): "github" | "web" =>
@@ -420,6 +437,7 @@ export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPe
     }
     if (filters.withEmail && !person.email) return false;
     if (filters.onlyNew && !person.is_new) return false;
+    if (filters.openToTalk && !person.open_to_talk) return false;
     if (filters.source !== "all" && sourceOf(person) !== filters.source) return false;
     if (filters.place && placeKey(person.place) !== placeKey(filters.place)) return false;
     if (!words.length) return true;
@@ -434,7 +452,11 @@ const newest = (person: MeetPerson): number =>
 export function sortPeople(people: MeetPerson[], sort: MeetSort): MeetPerson[] {
   const byName = (a: MeetPerson, b: MeetPerson) => a.name.localeCompare(b.name);
   const order: Record<MeetSort, (a: MeetPerson, b: MeetPerson) => number> = {
-    fit: (a, b) => (b.fit ?? -1) - (a.fit ?? -1) || byName(a, b),
+    fit: (a, b) => byRank(a, b) || byName(a, b),
+    open: (a, b) =>
+      Number(Boolean(b.open_to_talk)) - Number(Boolean(a.open_to_talk)) ||
+      byRank(a, b) ||
+      byName(a, b),
     newest: (a, b) => Number(b.is_new) - Number(a.is_new) || newest(b) - newest(a) || byName(a, b),
     name: byName,
   };
@@ -449,6 +471,7 @@ export interface MeetFacets {
   strong: number;
   withEmail: number;
   fresh: number;
+  openToTalk: number;
   web: number;
   github: number;
   places: { name: string; count: number }[];
@@ -469,6 +492,7 @@ export function facetsOf(people: MeetPerson[]): MeetFacets {
     strong: open.filter((person) => fitBand(person.fit) === "strong").length,
     withEmail: open.filter((person) => Boolean(person.email)).length,
     fresh: open.filter((person) => person.is_new).length,
+    openToTalk: open.filter((person) => Boolean(person.open_to_talk)).length,
     web: open.filter((person) => sourceOf(person) === "web").length,
     github: open.filter((person) => sourceOf(person) === "github").length,
     places: [...places.values()]
@@ -485,6 +509,7 @@ export function activeFilters(filters: MeetFilters): number {
     filters.fit !== "all",
     filters.withEmail,
     filters.onlyNew,
+    filters.openToTalk,
     filters.source !== "all",
     filters.status !== "all",
   ].filter(Boolean).length;

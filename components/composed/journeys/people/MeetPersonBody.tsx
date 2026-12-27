@@ -12,14 +12,21 @@ import {
   seenOn,
   wayIn,
 } from "@/lib/data/meet-people-view";
+import { usableEmail } from "@/lib/data/email-rule";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
+import { safeHref } from "@/lib/safe-href";
 
-import { FindEmail } from "./FindEmail";
+import { EmailRuleBlock } from "./EmailRuleBlock";
 import { FitMark } from "./FitMark";
 
 export function MeetPersonBody({ person, goalId }: { person: MeetPerson; goalId: string }) {
   const never = useNeverContact();
   const rows = fitRows(person);
   const way = wayIn(person);
+  const finders = useEmailFinders();
+  const ground = person.common_ground ?? [];
+  const talk = person.open_to_talk;
+  const talkHref = safeHref(talk?.source_url);
   const sources = person.sources ?? [];
   return (
     <>
@@ -29,11 +36,34 @@ export function MeetPersonBody({ person, goalId }: { person: MeetPerson; goalId:
           {[person.title, person.org, person.place].filter(Boolean).join(" · ")}
         </p>
       </div>
-      {person.why ? (
-        <Panel tone="accent" title="Why you two">
-          <p className="text-sm text-ink">{person.why}</p>
-        </Panel>
-      ) : null}
+      <Panel tone="accent" title="Why you two">
+        {ground.length ? (
+          <ul className="grid gap-2 text-sm text-ink">
+            {ground.map((item) => (
+              <li key={`${item.kind}:${item.text}`}>{item.text}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">Nothing in common found yet</p>
+        )}
+      </Panel>
+      <Panel title="Open to talk">
+        {talk ? (
+          <div className="grid gap-1 text-sm">
+            <p className="text-ink">Says so</p>
+            <q className="block break-words text-ink">{talk.quote}</q>
+            {talkHref ? (
+              <p>
+                <TextLink href={talkHref} external>
+                  {hostOf(talkHref)}
+                </TextLink>
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-sm text-ink-muted">Not known</p>
+        )}
+      </Panel>
       {sources.length ? (
         <Panel title="What they said">
           <ul className="grid gap-3 text-sm">
@@ -83,14 +113,16 @@ export function MeetPersonBody({ person, goalId }: { person: MeetPerson; goalId:
               <EmailStatusBadge status={way.status} provider={way.provider} />
             </p>
           ) : null}
-          {way.kind === "profile" ? (
+          {way.kind === "profile" && way.label !== "LinkedIn" ? (
             <p>
               <TextLink href={way.url} external>
                 {way.label}
               </TextLink>
             </p>
           ) : null}
-          {way.kind !== "email" ? <FindEmail goalId={goalId} personId={person.id} /> : null}
+          {way.kind !== "email" || !usableEmail(person) ? (
+            <EmailRuleBlock person={person} goalId={goalId} finders={finders} />
+          ) : null}
         </div>
       </Panel>
     </>

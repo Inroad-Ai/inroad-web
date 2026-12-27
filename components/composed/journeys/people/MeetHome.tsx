@@ -70,7 +70,7 @@ function Home({ goal }: { goal: Goal }) {
           title="Waiting for a reply"
           action={
             waiting.length > 3 ? (
-              <Button href="/contacts?status=in_touch" variant="quiet" size="sm">
+              <Button href="/conversations" variant="quiet" size="sm">
                 All {waiting.length}
               </Button>
             ) : undefined
@@ -92,7 +92,7 @@ function Home({ goal }: { goal: Goal }) {
                   </p>
                 </div>
                 <Badge tone="teal">{person.stage === "replied" ? "Replied" : "Contacted"}</Badge>
-                <Button href={`/messages/new?person=${person.id}`} size="xs" variant="quiet">
+                <Button href={`/conversations/${person.id}`} size="xs" variant="quiet">
                   Open conversation
                 </Button>
               </li>

@@ -6,6 +6,7 @@
 
 import type { MatchRunResult, Person, PersonOutcome } from "@/lib/types";
 
+import type { MeetPendingPaths } from "./meet-people-pending";
 import type { components, paths } from "./schema";
 
 interface Json<T> {
@@ -67,4 +68,4 @@ interface PendingPaths {
 
 /** `paths` with the pending endpoints added; the match path already exists
  * there with `get?: never`, so it is rebuilt rather than intersected. */
-export type ClientPaths = Omit<paths, keyof PendingPaths> & PendingPaths;
+export type ClientPaths = Omit<paths, keyof PendingPaths> & PendingPaths & MeetPendingPaths;

@@ -9,17 +9,23 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { Notice } from "@/components/ui/Notice";
+import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { FIT_BAND_LABEL, fitBand, type FitBand } from "@/lib/data/meet-people-view";
 
-import { bestWay, whereItIs } from "./meet-row";
+import { reachOf } from "@/lib/data/email-rule";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
+import { safeHref } from "@/lib/safe-href";
+
+import { whereItIs } from "./meet-row";
 import { MeetPersonActions } from "./MeetPersonActions";
 
 const COLUMNS = [
   { key: "person", label: "Person" },
-  { key: "share", label: "What you share", className: "hidden lg:table-cell" },
+  { key: "share", label: "Why you two", className: "hidden lg:table-cell" },
   { key: "match", label: "Match", className: "whitespace-nowrap" },
-  { key: "way", label: "Best way", className: "hidden xl:table-cell" },
+  { key: "open", label: "Open to talk", className: "hidden xl:table-cell" },
+  { key: "way", label: "How to reach", className: "hidden md:table-cell" },
   { key: "where", label: "Where it is", className: "hidden sm:table-cell" },
   { key: "menu", label: "" },
 ];
@@ -34,11 +40,14 @@ export function MeetPeopleTable({ people, goalId }: { people: MeetPerson[]; goal
   const router = useRouter();
   const search = useSearchParams().toString();
   const [error, setError] = useState<string | null>(null);
+  const finders = useEmailFinders();
   const hrefOf = (id: string) => `/contacts/${id}${search ? `?${search}` : ""}`;
 
   const rows = people.map((person) => {
     const band = fitBand(person.fit);
     const where = whereItIs(person);
+    const reach = reachOf(person);
+    const reachHref = safeHref(reach.href);
     return {
       id: person.id,
       onOpen: () => router.push(hrefOf(person.id), { scroll: false }),
@@ -64,16 +73,33 @@ export function MeetPeopleTable({ people, goalId }: { people: MeetPerson[]; goal
             </div>
           </div>
         ),
-        share: <p className="line-clamp-2 max-w-md text-ink">{person.why ?? ""}</p>,
+        share: person.common_ground?.length ? (
+          <p className="line-clamp-2 max-w-md text-ink">{person.common_ground[0]?.text}</p>
+        ) : (
+          <p className="text-ink-muted">Nothing in common found yet</p>
+        ),
         match:
           band && person.fit != null ? (
             <Badge tone={BAND_TONE[band]}>
               {FIT_BAND_LABEL[band]} · {person.fit}
             </Badge>
           ) : null,
-        way: <span className="text-ink-muted">{bestWay(person)}</span>,
+        open: (
+          <span className={person.open_to_talk ? "text-ink" : "text-ink-muted"}>
+            {person.open_to_talk ? "Says so" : "Not known"}
+          </span>
+        ),
+        way: reachHref ? (
+          <TextLink href={reachHref} external>
+            {reach.label}
+          </TextLink>
+        ) : (
+          <span className="text-ink-muted">{reach.label}</span>
+        ),
         where: <Badge tone={where.tone}>{where.label}</Badge>,
-        menu: <MeetPersonActions person={person} goalId={goalId} onError={setError} />,
+        menu: (
+          <MeetPersonActions person={person} goalId={goalId} finders={finders} onError={setError} />
+        ),
       },
     };
   });

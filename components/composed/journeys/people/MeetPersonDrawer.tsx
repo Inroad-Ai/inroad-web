@@ -13,7 +13,8 @@ import {
   setNotRelevant,
   useMeetGoalPeople,
 } from "@/lib/data/meet-people";
-import { isInTouch, isNotRelevant, uniquePeople, wayIn } from "@/lib/data/meet-people-view";
+import { usableEmail } from "@/lib/data/email-rule";
+import { isInTouch, isNotRelevant, uniquePeople } from "@/lib/data/meet-people-view";
 
 import { DrawerFrame } from "./DrawerFrame";
 import { MeetPersonBody } from "./MeetPersonBody";
@@ -23,6 +24,7 @@ function Actions({ person, goalId }: { person: MeetPerson; goalId: string }) {
   const [error, setError] = useState<string | null>(null);
   const turnedDown = isNotRelevant(person);
   const inTouch = isInTouch(person);
+  const written = Boolean(usableEmail(person));
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -36,10 +38,10 @@ function Actions({ person, goalId }: { person: MeetPerson; goalId: string }) {
   };
   return (
     <>
-      {inTouch || wayIn(person).kind !== "none" ? (
+      {inTouch || written ? (
         <Button
           size="sm"
-          href={inTouch ? `/messages/${person.id}` : `/messages/new?person=${person.id}`}
+          href={inTouch ? `/conversations/${person.id}` : `/messages/new?person=${person.id}`}
         >
           {inTouch ? "Open conversation" : "Read the message"}
         </Button>

@@ -17,7 +17,11 @@ import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreac
 import { describeEmailStatus } from "@/lib/email-trust";
 import { usePeople } from "@/lib/data/people";
 import { useGoals } from "@/lib/workspace/goals";
-import { FindEmail } from "@/components/composed/journeys/people/FindEmail";
+import { EmailRuleBlock } from "@/components/composed/journeys/people/EmailRuleBlock";
+import { usableEmail } from "@/lib/data/email-rule";
+import { useMeetGoalPeople } from "@/lib/data/meet-people";
+import { uniquePeople } from "@/lib/data/meet-people-view";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
 import { useLiveReview } from "@/lib/data/review";
 import type { Person } from "@/lib/workspace/types";
 
@@ -89,6 +93,12 @@ export function LiveDraftEditor({
   const review = useLiveReview();
   const { active } = useGoals();
   const meetGoalId = active?.journey === "meet_people" ? active.id : undefined;
+  const meetPeople = useMeetGoalPeople(meetGoalId);
+  const finders = useEmailFinders();
+  const meetPerson =
+    meetPeople.status === "ready"
+      ? uniquePeople(meetPeople.data).find((p) => p.id === personId)
+      : undefined;
   const listed = people.status === "ready" ? people.data.find((p) => p.id === personId) : undefined;
   const waiting = review.items.find((d) => d.person_id === personId);
   const person: Recipient | undefined =
@@ -138,7 +148,9 @@ export function LiveDraftEditor({
     void generate();
   }, [autoWrite, settingsLoading, automatic, phase, draft, generate]);
 
-  const waitingForLists = !recipient && (people.status === "loading" || !review.loaded);
+  const waitingForLists =
+    (!recipient && (people.status === "loading" || !review.loaded)) ||
+    Boolean(meetGoalId && meetPeople.status === "loading");
   if (waitingForLists || never.loading || phase === "loading") {
     return <p className="text-sm text-ink-muted">Loading.</p>;
   }
@@ -159,7 +171,10 @@ export function LiveDraftEditor({
 
   const sent = Boolean(draft?.sentAt);
   const busy = phase === "writing" || phase === "saving" || phase === "sending";
-  const address = person.email?.address;
+  // Meet people: an address that bounced is no address, and without one no
+  // message is written.
+  const address = meetPerson ? (usableEmail(meetPerson) ?? undefined) : person.email?.address;
+  const noEmail = Boolean(meetGoalId && !address);
   // Nothing that could reach them is offered: no send, Gmail draft, copy or mail app.
   const blocked = !sent && never.blocked(address, person.website);
 
@@ -173,14 +188,13 @@ export function LiveDraftEditor({
             To <b>{person.name}</b>, {person.headline}.{" "}
             {address ? (
               <span className="text-ink-muted">
-                {address} ({describeEmailStatus(person.email?.status).label})
+                {address} (
+                {describeEmailStatus(meetPerson?.email_status ?? person.email?.status).label})
               </span>
-            ) : (
+            ) : meetGoalId ? null : (
               <span className="text-ink-muted">
                 No email yet.{" "}
-                {meetGoalId ? (
-                  <FindEmail goalId={meetGoalId} personId={person.id} />
-                ) : listed ? (
+                {listed ? (
                   <Link href={`/contacts/${person.id}`} className="underline underline-offset-4">
                     Look it up on their page
                   </Link>
@@ -190,6 +204,17 @@ export function LiveDraftEditor({
           </div>
         )}
         {underRecipient}
+        {noEmail && meetPerson && meetGoalId ? (
+          <EmailRuleBlock person={meetPerson} goalId={meetGoalId} finders={finders} />
+        ) : null}
+        {noEmail && !meetPerson && meetPeople.status === "error" ? (
+          <Notice boxed>
+            We could not check their email, so nothing is written yet.{" "}
+            <button type="button" className="underline" onClick={meetPeople.reload}>
+              Try again
+            </button>
+          </Notice>
+        ) : null}
         {error ? (
           <Notice tone="error" boxed>
             {error}
@@ -222,7 +247,7 @@ export function LiveDraftEditor({
             .
           </Notice>
         ) : null}
-        {!draft ? (
+        {!draft && noEmail ? null : !draft ? (
           <div>
             <Button size="sm" onClick={generate} disabled={busy || settingsLoading}>
               {phase === "writing" ? "Writing" : "Write a draft"}
@@ -382,8 +407,8 @@ export function LiveDraftEditor({
         <aside className="space-y-4 rounded-md border border-line p-4">
           <h2 className="font-display text-lg text-ink">Before you send</h2>
           <p className="text-sm text-ink-muted">
-            {person.email
-              ? `${describeEmailStatus(person.email.status).hint} Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
+            {address
+              ? `${describeEmailStatus(meetPerson?.email_status ?? person.email?.status).hint} Sends stop for people marked do not contact and for anyone you wrote to in the last 30 days.`
               : "Look up an address first. Nothing is guessed."}
           </p>
         </aside>

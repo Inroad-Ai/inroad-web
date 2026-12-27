@@ -106,6 +106,15 @@ export function MeetToolbar({
             New this search
           </ToggleChip>
         ) : null}
+        {facets.openToTalk > 0 ? (
+          <ToggleChip
+            on={filters.openToTalk}
+            count={facets.openToTalk}
+            onToggle={() => set({ openToTalk: !filters.openToTalk })}
+          >
+            Says they are open to talk
+          </ToggleChip>
+        ) : null}
         {bothSources ? (
           <>
             <ToggleChip
@@ -144,6 +153,7 @@ export function MeetToolbar({
           onChange={(event) => set({ sort: event.target.value as MeetSort })}
         >
           <option value="fit">Best match first</option>
+          <option value="open">Open to talk first</option>
           <option value="newest">Newest first</option>
           <option value="name">Name, A to Z</option>
         </Select>

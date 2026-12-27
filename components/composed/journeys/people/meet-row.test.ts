@@ -12,8 +12,8 @@ describe("bestWay", () => {
     expect(bestWay(person({ email: "ada@example.com", email_status: "verified" }))).toBe("Email");
   });
 
-  it("says Not found yet with no email and no profile", () => {
-    expect(bestWay(person())).toBe("Not found yet");
+  it("says Not found with no email and no public page", () => {
+    expect(bestWay(person())).toBe("Not found");
   });
 });
 
@@ -22,8 +22,8 @@ describe("whereItIs", () => {
     expect(whereItIs(person({ stage: "replied" })).label).toBe("Answered");
   });
 
-  it("contacted is Contacted", () => {
-    expect(whereItIs(person({ stage: "contacted" })).label).toBe("Contacted");
+  it("contacted is Sent", () => {
+    expect(whereItIs(person({ stage: "contacted" })).label).toBe("Sent");
   });
 
   it("new person is New", () => {
