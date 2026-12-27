@@ -14,12 +14,15 @@ export function TagInput({
   placeholder,
   addLabel,
   autoFocus,
+  inputLabel,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
   addLabel?: string;
   autoFocus?: boolean;
+  /** Names the box for a screen reader when no visible label points at it. */
+  inputLabel?: string;
 }) {
   const [draft, setDraft] = useState("");
 
@@ -66,6 +69,7 @@ export function TagInput({
         ))}
         <div className="flex min-w-48 flex-1 items-center gap-2">
           <input
+            aria-label={inputLabel}
             value={draft}
             autoFocus={autoFocus}
             onChange={(event) => setDraft(event.target.value)}

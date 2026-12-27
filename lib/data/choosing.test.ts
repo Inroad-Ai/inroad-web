@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+
+import { sameWeights, weightWords } from "./choosing";
+
+const weights = { role: 1, field: 2, place: 3, subject: 4, open_to_talk: 5, can_help: 6 };
+
+describe("sameWeights", () => {
+  it("compares all six", () => {
+    expect(sameWeights(weights, { ...weights })).toBe(true);
+    expect(sameWeights(weights, { ...weights, can_help: 7 })).toBe(false);
+  });
+});
+
+describe("weightWords", () => {
+  it("names a value so a number is never alone", () => {
+    expect([0, 20, 50, 90].map(weightWords)).toEqual([
+      "Does not matter",
+      "A little",
+      "Matters",
+      "Matters a lot",
+    ]);
+  });
+});
