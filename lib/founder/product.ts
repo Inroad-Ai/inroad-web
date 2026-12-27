@@ -62,6 +62,54 @@ export interface ProductForm {
 }
 
 export const MAX_CUSTOMER_TYPES = 6;
+
+/** The kinds a founder picks from. "person" stays only on types saved with it. */
+export const CUSTOMER_KINDS: { id: CustomerKind; label: string }[] = [
+  { id: "company", label: "Companies" },
+  { id: "place", label: "Local places" },
+  { id: "community", label: "Groups and communities" },
+];
+
+// Words that name a shop front or a local service, found on a map by city.
+const PLACE_WORDS = (
+  "clinic restaurant salon shop store school gym hotel pharmacy dentist dental cafe bakery " +
+  "bar pub spa barber hospital nursery daycare kindergarten hostel motel florist optician " +
+  "chiropractor physiotherapist vet veterinary garage"
+).split(" ");
+const COMMUNITY_WORDS = "meetup group community forum club subreddit society".split(" ");
+const ONLINE_WORDS = ["online", "ecommerce", "virtual", "digital"];
+
+const isWord = (word: string, base: string) =>
+  word === base ||
+  word === `${base}s` ||
+  word === `${base}es` ||
+  (base.endsWith("y") && word === `${base.slice(0, -1)}ies`);
+
+// What follows these words only narrows the name ("Dental clinics in Leeds").
+const QUALIFIER = /\s(?:in|near|around|across|for|with|that|who)\s.*$/;
+
+/** A first guess at what kind of customer a name is; the founder can change it. The main
+ * word, the last one before any "in ..." or "for ...", decides: "Dental clinics" is a place,
+ * "Dental software resellers" and "Clinic software companies" are companies. */
+export function guessKind(name: string): CustomerKind {
+  const words = name
+    .toLowerCase()
+    .replace(QUALIFIER, "")
+    .split(/[^\p{L}]+/u)
+    .filter(Boolean);
+  const main = words[words.length - 1];
+  if (!main) return "company";
+  // "Online stores" sell on the web, so they are found as companies.
+  if (words.some((word) => ONLINE_WORDS.includes(word))) return "company";
+  if (PLACE_WORDS.some((base) => isWord(main, base))) return "place";
+  if (COMMUNITY_WORDS.some((base) => isWord(main, base))) return "community";
+  return "company";
+}
+
+/** Places are found on a map, city by city, so a place type needs a city to look in. */
+export const needsCity = (form: Pick<ProductForm, "customerTypes">): boolean =>
+  form.customerTypes.some((type) => type.kind === "place");
+
 const MAX_SIGNALS = 10;
 const SHORT = 200;
 const LONG = 4000;
@@ -265,6 +313,8 @@ export function checkForm(form: ProductForm): FormErrors {
   if (form.scope === "cities") {
     if (form.cities.length === 0) errors.cities = "Add at least one city.";
     else eachShort("cities", form.cities, 20);
+  } else if (needsCity(form)) {
+    errors.cities = "Local places are found city by city. Pick Some cities and add one.";
   }
   eachShort("excludeCompanies", form.excludeCompanies, 100);
   return errors;

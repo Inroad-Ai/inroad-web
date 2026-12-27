@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 
 import { checkForm, emptyCustomerType, formFrom } from "./product";
-import { fillFromSite, productName, siteRows, siteSource } from "./site-read";
+import { fillFromSite, productName, segmentTypes, siteRows, siteSource } from "./site-read";
 
 const URL = "https://olostep.com/";
 const FOUND: ProductSuggestion = {
@@ -132,5 +132,28 @@ describe("productName", () => {
     expect(siteRows({ ...FOUND, name: { value: long, quote: long, url: URL } })).not.toContainEqual(
       expect.objectContaining({ label: "Product name" }),
     );
+  });
+});
+
+describe("kinds of customer from a site", () => {
+  it("guesses each suggested buyer's kind instead of calling every one a company", () => {
+    const found: ProductSuggestion = {
+      ...FOUND,
+      segments: [
+        { name: "Dental clinics", why: "They book patients by phone", quote: "", url: "" },
+        { name: "Dentist meetups", why: "They share tools", quote: "", url: "" },
+        { name: "AI agent builders", why: "They need live web data", quote: "", url: "" },
+      ],
+    };
+    expect(segmentTypes(found).map((type) => type.kind)).toEqual(["place", "community", "company"]);
+    expect(fillFromSite(empty(), found, URL).customerTypes[0].kind).toBe("place");
+  });
+
+  it("leaves a site with a place buyer waiting for a city before it searches", () => {
+    const found: ProductSuggestion = {
+      ...FOUND,
+      segments: [{ name: "Dental clinics", why: "They book patients", quote: "", url: "" }],
+    };
+    expect(checkForm(fillFromSite(empty(), found, URL)).cities).toBeTruthy();
   });
 });

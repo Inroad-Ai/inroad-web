@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import type { CustomerTypeForm, FormErrors } from "@/lib/founder/product";
+import { CUSTOMER_KINDS, type CustomerTypeForm, type FormErrors } from "@/lib/founder/product";
 
+import { Choices } from "./Choices";
 import { ListInput } from "./ListInput";
 
 /** The small panel that edits one kind of customer: a name and why they buy. Job titles
@@ -27,6 +28,9 @@ export function CustomerTypeEditor({
 }) {
   const error = (field: string) => errors[`type.${type.key}.${field}`];
   const [more, setMore] = useState(Boolean(error("buyerTitles") || error("signals")));
+  const kinds = CUSTOMER_KINDS.some((kind) => kind.id === type.kind)
+    ? CUSTOMER_KINDS
+    : [...CUSTOMER_KINDS, { id: type.kind, label: "A person" }];
   return (
     <div
       className="grid max-w-xl gap-4 rounded-md border border-line p-4"
@@ -45,6 +49,15 @@ export function CustomerTypeEditor({
           onChange={(e) => onChange({ name: e.target.value })}
         />
       </Field>
+      <div>
+        <p className="text-sm font-sans-semibold text-ink">What are they?</p>
+        <Choices
+          label="What are they?"
+          options={kinds}
+          value={type.kind}
+          onChange={(kind) => onChange({ kind })}
+        />
+      </div>
       <Field label="Why they buy" htmlFor={`type-${type.key}-why`}>
         <Input
           id={`type-${type.key}-why`}

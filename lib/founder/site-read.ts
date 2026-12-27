@@ -2,7 +2,7 @@
 
 import type { ProductSuggestion } from "@/lib/api-client/client";
 
-import { emptyCustomerType, type CustomerTypeForm, type ProductForm } from "./product";
+import { emptyCustomerType, guessKind, type CustomerTypeForm, type ProductForm } from "./product";
 
 type Sourced = NonNullable<ProductSuggestion["price"]>;
 
@@ -99,7 +99,7 @@ export function segmentTypes(found: ProductSuggestion): CustomerTypeForm[] {
   const titles = (found.who_pays ?? []).map((item) => item.value);
   return (found.segments ?? []).map((segment) => ({
     ...emptyCustomerType(),
-    kind: "company",
+    kind: guessKind(segment.name),
     name: segment.name,
     description: segment.why,
     signals: segment.why,
@@ -132,10 +132,14 @@ export function fillFromSite(
     ONE_LINER_MAX,
   );
   const category = clip(form.category || found.category?.value || oneLiner, CATEGORY_MAX);
+  const fallbackName = clip(
+    titles[0] ? `Teams with a ${titles[0]}` : `Buyers of ${category}`,
+    CATEGORY_MAX,
+  );
   const fallbackType: CustomerTypeForm = {
     ...emptyCustomerType(),
-    kind: "company",
-    name: clip(titles[0] ? `Teams with a ${titles[0]}` : `Buyers of ${category}`, CATEGORY_MAX),
+    kind: guessKind(fallbackName),
+    name: fallbackName,
     description: oneLiner,
     signals: oneLiner,
     buyerTitles: titles,

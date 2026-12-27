@@ -6,10 +6,12 @@ import { Chip, ChipRemove } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
 import {
   emptyCustomerType,
+  guessKind,
   MAX_CUSTOMER_TYPES,
   type CustomerTypeForm,
   type FormErrors,
 } from "@/lib/founder/product";
+import { KIND_LABEL } from "@/lib/founder/customers";
 
 import { CustomerTypeEditor } from "./CustomerTypeEditor";
 
@@ -40,7 +42,7 @@ export function BuyerChips({
   const add = (name: string) => {
     if (full || types.some((type) => same(type.name, name))) return;
     const idea = offered.find((one) => same(one.name, name));
-    onChange([...types, idea?.type ?? { ...emptyCustomerType(), name }]);
+    onChange([...types, idea?.type ?? { ...emptyCustomerType(), kind: guessKind(name), name }]);
   };
   const remove = (key: string) => {
     onChange(types.filter((type) => type.key !== key));
@@ -71,6 +73,11 @@ export function BuyerChips({
                   onClick={() => setOpen(open === type.key ? null : type.key)}
                 >
                   <span className="truncate">{name}</span>
+                  {type.kind !== "company" ? (
+                    <span className="ml-1.5 shrink-0 text-xs text-ink-muted">
+                      {KIND_LABEL[type.kind]}
+                    </span>
+                  ) : null}
                 </Chip>
                 <ChipRemove label={`Remove ${name}`} onClick={() => remove(type.key)} />
               </li>

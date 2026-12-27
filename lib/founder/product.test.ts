@@ -6,6 +6,7 @@ import {
   checkRequired,
   emptyCustomerType,
   formFrom,
+  guessKind,
   intentFrom,
   intentOf,
   isComplete,
@@ -13,6 +14,7 @@ import {
   withDefaults,
   websiteFrom,
   websiteIn,
+  type CustomerTypeForm,
   type ProductForm,
 } from "./product";
 
@@ -209,5 +211,75 @@ describe("missingWords", () => {
     expect(
       missingWords({ name: "x", countries: "x", "type.a.name": "x", "type.b.signals": "x" }),
     ).toEqual(["the product's name", "where your customers are", "a kind of customer"]);
+  });
+});
+
+describe("guessKind", () => {
+  it("guesses a local place from words like clinic, salon or gym", () => {
+    expect(guessKind("UK dental clinics")).toBe("place");
+    expect(guessKind("Hair salons")).toBe("place");
+    expect(guessKind("Pharmacies")).toBe("place");
+    expect(guessKind("Restaurants and cafes")).toBe("place");
+    expect(guessKind("Dental clinics in Leeds")).toBe("place");
+    expect(guessKind("Gyms for women")).toBe("place");
+  });
+
+  it("guesses a community from words like meetup, club or forum", () => {
+    expect(guessKind("Python meetups")).toBe("community");
+    expect(guessKind("Running clubs")).toBe("community");
+  });
+
+  it("keeps companies, including ones that sell online or serve places", () => {
+    expect(guessKind("Law firms")).toBe("company");
+    expect(guessKind("Online stores")).toBe("company");
+    expect(guessKind("Clinic software companies")).toBe("company");
+    expect(guessKind("Dental software resellers")).toBe("company");
+    expect(guessKind("Salon booking agencies")).toBe("company");
+    expect(guessKind("")).toBe("company");
+  });
+});
+
+describe("local places", () => {
+  const clinics = (): CustomerTypeForm => ({
+    ...form().customerTypes[0],
+    kind: "place",
+    name: "Dental clinics",
+  });
+
+  it("asks for a city when a kind of customer is a local place", () => {
+    expect(checkForm(form({ customerTypes: [clinics()] })).cities).toBeTruthy();
+    expect(
+      checkForm(form({ customerTypes: [clinics()], scope: "countries", countries: ["GB"] })).cities,
+    ).toBeTruthy();
+    expect(
+      checkForm(form({ customerTypes: [clinics()], scope: "cities", countries: ["GB"] })),
+    ).toEqual({ cities: "Add at least one city." });
+  });
+
+  it("sends the place kind and its cities to the API", () => {
+    const intent = intentFrom(
+      form({
+        customerTypes: [clinics()],
+        scope: "cities",
+        countries: ["GB"],
+        cities: ["London", "Leeds"],
+      }),
+    );
+    expect(intent.customer_types[0].kind).toBe("place");
+    expect(intent.where).toEqual({
+      scope: "cities",
+      countries: ["GB"],
+      cities: ["London", "Leeds"],
+    });
+  });
+
+  it("keeps a place kind and cities when a saved product is edited again", () => {
+    const saved = intentFrom(
+      form({ customerTypes: [clinics()], scope: "cities", countries: ["GB"], cities: ["Leeds"] }),
+    );
+    const again = formFrom(saved);
+    expect(again.customerTypes[0].kind).toBe("place");
+    expect(again.cities).toEqual(["Leeds"]);
+    expect(checkForm(again)).toEqual({});
   });
 });
