@@ -21,6 +21,7 @@ import {
   type ProductReadRun,
   type ProductSuggestion,
   type ProfileUpsert,
+  type ResumeParseResult,
 } from "@/lib/api-client/client";
 import type {
   JourneyId,
@@ -39,6 +40,7 @@ import {
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
+import { hasFullName } from "@/lib/onboarding/confirm";
 import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
@@ -59,8 +61,9 @@ import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read"
 
 import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
+import { ResumeCard } from "./ResumeCard";
 import { StepCheckProduct } from "./StepCheckProduct";
-import { StepFound, splitFullName, type LookupState } from "./StepFound";
+import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepIntake } from "./StepIntake";
 import { StepPath, type PathIntent } from "./StepPath";
@@ -100,8 +103,6 @@ interface RowsStep {
   form: ProductForm;
   site: SiteRow[];
 }
-
-const hasFullName = (name: string | null) => splitFullName(name)[1] !== "";
 
 export function OnboardingFlow() {
   const router = useRouter();
@@ -264,6 +265,22 @@ export function OnboardingFlow() {
     void understand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, understood, token, ready, answered, busy]);
+
+  /** Name and place from a resume fill only what is still empty. */
+  function keepResumeBasics(parsed: ResumeParseResult) {
+    const location = rowsByKey.get("location")?.value ? null : parsed.location?.trim() || null;
+    const named = !draft.name?.trim() && hasFullName(parsed.full_name);
+    if (!named && !location) return;
+    patch({
+      name: named ? (parsed.full_name?.trim() ?? null) : draft.name,
+      rows: location
+        ? [
+            ...draft.rows.filter((row) => row.key !== "location"),
+            { key: "location", value: location, source: "told", basis: "told" },
+          ]
+        : draft.rows,
+    });
+  }
 
   async function finishIntake(text: { about: string; goal: string }) {
     if (!token) return;
@@ -516,45 +533,21 @@ export function OnboardingFlow() {
   }
 
   if (step === 1) {
-    const named = hasFullName(draft.name);
     return (
-      <OnboardingFrame
-        step={1}
-        width="wide"
-        footer={
-          <>
-            <span />
-            <Button onClick={() => go(2)} disabled={!named}>
-              Continue
-            </Button>
-          </>
-        }
-      >
-        <StepFound
-          lookup={lookup}
-          draft={draft}
-          token={token}
-          onChange={(rows, name) => patch({ rows, name })}
-          onRetry={retryLookup}
-          onAbout={(about) => {
-            if (!draft.about.trim()) patch({ about });
-          }}
-          onThin={(company) => {
-            patch({
-              rows: [
-                ...draft.rows.filter((row) => row.key !== "company"),
-                { key: "company", value: company, source: "told", basis: "told" },
-              ],
-            });
-            setLookup("found");
-          }}
-        />
-        {error ? (
-          <Notice boxed className="mt-6 max-w-xl">
-            {error}
-          </Notice>
-        ) : null}
-      </OnboardingFrame>
+      <StepFound
+        lookup={lookup}
+        draft={draft}
+        token={token}
+        error={error}
+        resumeBox={<ResumeCard token={token} onParsed={(parsed) => keepResumeBasics(parsed)} />}
+        onChange={(rows, name) => patch({ rows, name })}
+        onRetry={retryLookup}
+        onAbout={(about) => {
+          if (!draft.about.trim()) patch({ about });
+        }}
+        onWrite={(about) => patch({ about })}
+        onNext={() => go(2)}
+      />
     );
   }
 
