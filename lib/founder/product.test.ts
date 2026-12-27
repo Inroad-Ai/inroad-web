@@ -139,6 +139,27 @@ describe("websiteIn", () => {
     expect(websiteIn("write to ada@example.com")).toBeNull();
     expect(websiteIn("")).toBeNull();
   });
+
+  it("skips profile and code sites", () => {
+    expect(websiteIn("linkedin.com/in/ada, building Acme at acme.io")).toBe("https://acme.io/");
+    expect(websiteIn("github.com/ada founder of acme.example.com")).toBe(
+      "https://acme.example.com/",
+    );
+    expect(websiteIn("find me at https://x.com/ada or medium.com/@ada")).toBeNull();
+  });
+
+  it("leaves it empty when two sites could be theirs", () => {
+    expect(websiteIn("Like apollo.io but cheaper, ours is acme.dev")).toBeNull();
+  });
+
+  it("counts the same site twice as one", () => {
+    expect(websiteIn("acme.io, see www.acme.io/pricing")).toBe("https://acme.io/");
+  });
+
+  it("needs a name before the dot and a space between sentences", () => {
+    expect(websiteIn("We are .NET consultants")).toBeNull();
+    expect(websiteIn("I sell to startups.So far 3 customers")).toBeNull();
+  });
 });
 
 describe("intentFrom", () => {

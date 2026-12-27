@@ -132,18 +132,66 @@ const SITE_ENDINGS = new Set(
   ),
 );
 
-/** The first website inside free text, as in "I run olostep.com". Null when there is none. */
+// Sites where people link a profile or code, never the product itself.
+const PROFILE_HOSTS = [
+  "linkedin.com",
+  "lnkd.in",
+  "github.com",
+  "github.io",
+  "gitlab.com",
+  "bitbucket.org",
+  "twitter.com",
+  "x.com",
+  "facebook.com",
+  "fb.com",
+  "instagram.com",
+  "youtube.com",
+  "youtu.be",
+  "medium.com",
+  "substack.com",
+  "tiktok.com",
+  "threads.net",
+  "producthunt.com",
+  "crunchbase.com",
+  "wellfound.com",
+  "angel.co",
+  "calendly.com",
+];
+
+const isProfileHost = (host: string) =>
+  PROFILE_HOSTS.some((profile) => host === profile || host.endsWith(`.${profile}`));
+
+/** The website in one word of text, or null when the word is not clearly one. */
+function siteInWord(word: string): string | null {
+  const bare = word.replace(/^[("'<]+|[)"'>,.;:!?]+$/g, "");
+  if (!bare.includes(".") || bare.includes("@")) return null;
+  const explicit = /^(https?:\/\/|www\.)/i.test(bare);
+  const typedHost = bare.replace(/^https?:\/\//i, "").split(/[/?#:]/)[0];
+  // Every part needs a name, so ".NET" or "a..b" is not an address.
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(typedHost)) return null;
+  // "startups.So far": a capital after the dot is a new sentence missing its space.
+  if (!explicit && /\.[A-Z][a-z]/.test(typedHost)) return null;
+  const site = websiteFrom(bare);
+  if (!site) return null;
+  const host = new URL(site).hostname.replace(/^www\./, "");
+  if (isProfileHost(host)) return null;
+  const ending = host.split(".").pop() ?? "";
+  return explicit || SITE_ENDINGS.has(ending) ? site : null;
+}
+
+/**
+ * The website inside free text, as in "I run olostep.com". Null when there is none, or when
+ * there are two or more, since then it is a guess which one is theirs.
+ */
 export function websiteIn(text: string): string | null {
+  const found = new Map<string, string>();
   for (const word of text.split(/\s+/)) {
-    const bare = word.replace(/^[("'<]+|[)"'>,.;:!?]+$/g, "");
-    if (!bare.includes(".") || bare.includes("@")) continue;
-    const site = websiteFrom(bare);
+    const site = siteInWord(word);
     if (!site) continue;
-    const explicit = /^(https?:\/\/|www\.)/i.test(bare);
-    const ending = new URL(site).hostname.split(".").pop() ?? "";
-    if (explicit || SITE_ENDINGS.has(ending.toLowerCase())) return site;
+    const host = new URL(site).hostname.replace(/^www\./, "");
+    if (!found.has(host)) found.set(host, site);
   }
-  return null;
+  return found.size === 1 ? [...found.values()][0] : null;
 }
 
 const lines = (text: string) =>
