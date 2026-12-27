@@ -44,7 +44,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!FEATURES.askInroad) return;
     function onKey(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "j") {
+      if ((event.ctrlKey || event.metaKey) && event.key?.toLowerCase() === "j") {
         event.preventDefault();
         setOpen((o) => !o);
       }

@@ -151,7 +151,10 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
           <div className="min-w-0 flex-1 basis-52">
             <p className="font-sans-semibold text-ink">The search did not finish</p>
             <p className="text-ink-muted">
-              {run.error ?? "Something went wrong on our side."} Nothing was lost.
+              {run.error ?? "Something went wrong on our side."}{" "}
+              {frame.everyone.length
+                ? "The people you already have are still in your list."
+                : "Nobody was found this time."}
             </p>
           </div>
           <Button

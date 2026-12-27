@@ -47,8 +47,27 @@ export const KIND_LABEL: Record<FounderCustomer["kind"], string> = {
 
 /** The page of one customer in one search. The run is part of the address because a
  * newer search renumbers the list. */
-export const customerHref = (runId: string, rank: number): string =>
-  `/companies/customers/${rank}?run=${encodeURIComponent(runId)}`;
+export const customerHref = (runId: string, rank: number, company?: string): string =>
+  `/companies/customers/${rank}?run=${encodeURIComponent(runId)}${
+    company ? `&company=${encodeURIComponent(company)}` : ""
+  }`;
+
+/** The same company in two lists gets the same key, as the API matches them: the website's
+ * host and path, lower case, without "www." and the trailing slash. With no website: the kind
+ * and the name. */
+export function companyKey(customer: Pick<FounderCustomer, "url" | "kind" | "name">): string {
+  const raw = customer.url?.trim();
+  if (raw) {
+    try {
+      const url = new URL(raw.includes("://") ? raw : `https://${raw}`);
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      if (host) return `${host}${url.pathname.toLowerCase().replace(/\/+$/, "")}`;
+    } catch {
+      // Not a web address; the kind and the name below still tell companies apart.
+    }
+  }
+  return `${customer.kind}:${customer.name.trim().toLowerCase()}`;
+}
 
 /** The customer an address points at, or "replaced" when the list is not the one the
  * address was made from, so the wrong company is never shown. */
@@ -56,9 +75,16 @@ export function findCustomer(
   run: FounderRun,
   rank: string,
   runParam: string | null,
+  /** From a link made while the search ran: find the company itself, since numbers move. */
+  companyParam: string | null = null,
 ): FounderCustomer | "replaced" {
-  if (runParam !== run.run_id || !/^\d+$/.test(rank)) return "replaced";
-  return (run.customers ?? []).find((customer) => customer.rank === Number(rank)) ?? "replaced";
+  if (runParam !== run.run_id) return "replaced";
+  const customers = run.customers ?? [];
+  if (companyParam) {
+    return customers.find((customer) => companyKey(customer) === companyParam) ?? "replaced";
+  }
+  if (!/^\d+$/.test(rank)) return "replaced";
+  return customers.find((customer) => customer.rank === Number(rank)) ?? "replaced";
 }
 
 export interface Position {
@@ -101,7 +127,7 @@ export interface Reach {
 /** The way in the search chose, in words. */
 export function routeLabel(route: string): string {
   if (route === "email") return "Email";
-  if (route === "none") return "None found";
+  if (route === "none") return "No way in yet";
   return LINK_TEXT[route] ?? route.replace(/_/g, " ");
 }
 

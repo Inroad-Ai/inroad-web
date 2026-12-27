@@ -6,12 +6,12 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 import { buyerSuggestions } from "@/lib/founder/buyer-suggestions";
-import type { FormErrors, ProductForm } from "@/lib/founder/product";
+import { needsCity, type FormErrors, type ProductForm } from "@/lib/founder/product";
 import { segmentTypes } from "@/lib/founder/site-read";
 
 import { BuyerChips } from "./BuyerChips";
 import { Choices, PRODUCT_KINDS } from "./Choices";
-import { CountryPicker } from "./CountryPicker";
+import { WherePicker } from "./WherePicker";
 
 /** The few answers every search needs: name, one sentence, kind, who buys it and where.
  * The same form in onboarding and on Your product, filled from the site when it was read. */
@@ -86,29 +86,18 @@ export function ProductBasics({
         ) : null}
       </div>
 
-      <div data-invalid={errors.countries ? "" : undefined}>
+      <div>
         <p className="text-sm font-sans-semibold text-ink">Where are your customers?</p>
         <p className="mt-1 text-xs text-ink-muted">We look there first.</p>
-        <Choices
-          label="Where are your customers?"
-          options={[
-            { id: "worldwide" as const, label: "Anywhere" },
-            { id: "countries" as const, label: "Some countries" },
-          ]}
-          value={form.scope === "worldwide" ? "worldwide" : "countries"}
-          onChange={(scope) => onChange({ scope })}
+        <WherePicker
+          id="basics-where"
+          scope={form.scope}
+          countries={form.countries}
+          cities={form.cities}
+          hasPlaces={needsCity(form)}
+          errors={{ countries: errors.countries, cities: errors.cities }}
+          onChange={onChange}
         />
-        {form.scope !== "worldwide" ? (
-          <div className="mt-4 max-w-md">
-            <Field label="Countries" htmlFor="basics-countries" error={errors.countries}>
-              <CountryPicker
-                id="basics-countries"
-                selected={form.countries}
-                onChange={(countries) => onChange({ countries })}
-              />
-            </Field>
-          </div>
-        ) : null}
       </div>
     </div>
   );

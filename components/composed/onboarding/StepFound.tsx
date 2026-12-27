@@ -177,7 +177,7 @@ export function StepFound({
 
   const heading =
     lookup === "nothing"
-      ? "We could not find public information for this email. Tell us about yourself."
+      ? "Tell us about yourself"
       : lookup === "down"
         ? "Setting up is slower than usual. Tell us about yourself and carry on."
         : "Here is what we found. Is this you?";
@@ -300,25 +300,23 @@ export function StepFound({
       </section>
 
       <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-7 rounded-card bg-surface-raised p-5">
-        <div>
-          <h2 className="text-sm font-sans-semibold text-ink">Where this came from</h2>
-          <p className="mt-2 text-sm text-ink-muted">
-            Public pages that match your email address. Each line shows its source. Nothing here is
-            shared with anyone.
-          </p>
-        </div>
-        <div>
-          <h2 className="text-sm font-sans-semibold text-ink">Not right?</h2>
-          <Button
-            variant="quiet"
-            size="sm"
-            className="mt-2"
-            onClick={() => onChange([], null)}
-            disabled={draft.rows.length === 0}
-          >
-            Clear everything
-          </Button>
-        </div>
+        {draft.rows.length > 0 ? (
+          <>
+            <div>
+              <h2 className="text-sm font-sans-semibold text-ink">Where this came from</h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Public pages that match your email address. Each line shows its source. Nothing here
+                is shared with anyone.
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-sans-semibold text-ink">Not right?</h2>
+              <Button variant="quiet" size="sm" className="mt-2" onClick={() => onChange([], null)}>
+                Clear everything
+              </Button>
+            </div>
+          </>
+        ) : null}
         <form
           className="grid gap-2"
           onSubmit={(event) => {

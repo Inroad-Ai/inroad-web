@@ -101,8 +101,8 @@ export function CompetitorsList({
           <StatStrip
             items={[
               { value: competitors.length, label: "Competitors" },
-              { value: withList, label: "Show their customers" },
-              { value: viaThem, label: "Of your companies found through them" },
+              { value: withList, label: "List their customers on their site" },
+              { value: viaThem, label: "Of your companies are their customers" },
             ]}
           />
           <DataTable
@@ -127,7 +127,7 @@ export function CompetitorsList({
                   ),
                   about: (
                     <p className="line-clamp-2 max-w-md text-ink-muted">
-                      {competitor.about || "What they do was not found."}
+                      {competitor.about || "We could not read what they do."}
                     </p>
                   ),
                   uses: <Theirs theirs={theirs} runId={run.run_id} />,

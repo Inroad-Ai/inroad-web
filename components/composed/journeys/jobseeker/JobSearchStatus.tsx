@@ -4,7 +4,14 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { MatchSummary } from "@/lib/data/types";
 
 /** What the running or last search says: live steps, why others were left out, next steps. */
-export function JobSearchStatus({ match }: { match: MatchSummary }) {
+export function JobSearchStatus({
+  match,
+  foundNone = false,
+}: {
+  match: MatchSummary;
+  /** The list is empty, so the reasons are what the person needs: show them open. */
+  foundNone?: boolean;
+}) {
   if (match.state === "running") {
     return (
       <LiveSteps
@@ -16,6 +23,10 @@ export function JobSearchStatus({ match }: { match: MatchSummary }) {
     );
   }
   const finished = match.state === "done" || match.state === "failed";
+  // A nudge says the same with a link, so a line it repeats is left out.
+  const advice = [...match.notes, ...match.suggestions].filter(
+    (line) => !match.nudges.some((nudge) => nudge.text === line),
+  );
   const hasDetail =
     match.checked !== null ||
     match.leftOut.length > 0 ||
@@ -28,7 +39,11 @@ export function JobSearchStatus({ match }: { match: MatchSummary }) {
         <Notice boxed>{match.error ?? "The last search did not finish."}</Notice>
       ) : null}
       {finished && hasDetail ? (
-        <details className="rounded-card border border-line px-4 py-3 text-sm">
+        <details
+          key={String(foundNone)}
+          open={foundNone}
+          className="rounded-card border border-line px-4 py-3 text-sm"
+        >
           <summary className="cursor-pointer font-sans-semibold text-ink">
             About the last search
           </summary>
@@ -48,7 +63,7 @@ export function JobSearchStatus({ match }: { match: MatchSummary }) {
                 </ul>
               </div>
             ) : null}
-            {[...match.notes, ...match.suggestions].map((line) => (
+            {advice.map((line) => (
               <p key={line}>{line}</p>
             ))}
             {match.nudges.map((nudge) => (

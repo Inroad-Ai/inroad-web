@@ -2436,12 +2436,17 @@ export { authHeaders, client as apiClient, unwrap };
 export async function startFounderContact(
   goalId: string,
   productId: string,
-  body: { runId: string; rank: number },
+  body: { runId: string; rank: number; name?: string; companyKey?: string },
   accessToken: string,
 ): Promise<FounderContact> {
   const result = await client.POST("/api/goals/{goal_id}/founder/products/{product_id}/outreach", {
     params: { path: { goal_id: goalId, product_id: productId } },
-    body: { run_id: body.runId, rank: body.rank },
+    body: {
+      run_id: body.runId,
+      rank: body.rank,
+      name: body.name ?? null,
+      company_key: body.companyKey ?? null,
+    },
     headers: authHeaders(accessToken),
   });
   return unwrap(result, FOUNDER_UNREACHABLE);

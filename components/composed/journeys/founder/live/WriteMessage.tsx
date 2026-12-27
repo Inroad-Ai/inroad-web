@@ -27,12 +27,16 @@ export function WriteMessage({
   runId,
   customer,
   compact = false,
+  showStatus = true,
 }: {
   target: ProductRef;
+  /** The run whose read made the list on screen (`listRunId`). */
   runId: string;
   customer: FounderCustomer;
   /** A smaller button for a table row. */
   compact?: boolean;
+  /** Off where the row already shows the message status next to the button. */
+  showStatus?: boolean;
 }) {
   const router = useRouter();
   const contacts = useFounderContacts(target.goalId);
@@ -49,7 +53,7 @@ export function WriteMessage({
     if (contact) return router.push(`/messages/new?person=${contact.person_id}`);
     setBusy(true);
     try {
-      const started = await startContact(target.goalId, target.productId, runId, customer.rank);
+      const started = await startContact(target.goalId, target.productId, runId, customer);
       router.push(`/messages/new?person=${started.person_id}`);
     } catch (caught) {
       setError(
@@ -63,7 +67,7 @@ export function WriteMessage({
   return (
     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
-        {hasMessage ? (
+        {hasMessage && showStatus ? (
           <Badge tone={TONE[contact.status as Exclude<ContactStatus, "none">]} dot>
             {statusLabel(contact.status)}
           </Badge>

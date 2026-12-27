@@ -7,8 +7,10 @@ import {
   saveFounderContactEmail,
   startFounderContact,
   type FounderContact,
+  type FounderCustomer,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { contactRequest } from "@/lib/founder/outreach";
 
 import type { DataState } from "./types";
 import { invalidate, useLive } from "./use-live";
@@ -31,12 +33,12 @@ export async function startContact(
   goalId: string,
   productId: string,
   runId: string,
-  rank: number,
+  customer: Pick<FounderCustomer, "rank" | "name" | "url" | "kind">,
 ): Promise<FounderContact> {
   const contact = await startFounderContact(
     goalId,
     productId,
-    { runId, rank },
+    contactRequest(runId, customer),
     await requireAccessToken(),
   );
   invalidate(CONTACTS_KEY);

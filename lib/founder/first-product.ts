@@ -5,12 +5,15 @@ import {
   MAX_CUSTOMER_TYPES,
   emptyCustomerType,
   formFrom,
+  guessKind,
   intentFrom,
   intentOf,
   websiteFrom,
+  type CustomerKind,
   type FounderIntent,
   type ProductForm,
   type ProductKind,
+  type Scope,
 } from "./product";
 
 export interface FirstProduct {
@@ -19,10 +22,17 @@ export interface FirstProduct {
   name: string;
   oneLiner: string;
   buyers: string[];
+  /** What the founder picked for a buyer, by its name in lower case. Unpicked ones are guessed. */
+  buyerKinds: Record<string, CustomerKind>;
   kind: ProductKind;
-  scope: "worldwide" | "countries";
+  scope: Scope;
   countries: string[];
+  cities: string[];
 }
+
+/** The kind a buyer is searched as: the founder's pick, else a guess from its name. */
+export const buyerKind = (answers: FirstProduct, buyer: string): CustomerKind =>
+  answers.buyerKinds[buyer.trim().toLowerCase()] ?? guessKind(buyer);
 
 const CATEGORY_MAX = 200;
 
@@ -39,16 +49,18 @@ export function firstProduct(goal: string, company: string | null): FirstProduct
     name: company ?? "",
     oneLiner: productFromGoal(goal),
     buyers: [],
+    buyerKinds: {},
     kind: "software",
     scope: "worldwide",
     countries: [],
+    cities: [],
   };
 }
 
 const where = (answers: FirstProduct): FounderIntent["where"] => ({
   scope: answers.scope,
   countries: answers.scope === "worldwide" ? [] : answers.countries,
-  cities: [],
+  cities: answers.scope === "cities" ? answers.cities : [],
 });
 
 /** The short answers as a full form. The API needs a category and a sign of need,
@@ -68,31 +80,33 @@ export function formFromAnswers(answers: FirstProduct): ProductForm {
     kind: answers.kind,
     customerTypes: buyers.map((buyer) => ({
       ...emptyCustomerType(),
+      kind: buyerKind(answers, buyer),
       name: buyer,
       description: buyer,
       signals: oneLiner,
     })),
     scope: answers.scope,
     countries: answers.scope === "worldwide" ? [] : answers.countries,
+    cities: answers.scope === "cities" ? answers.cities : [],
   };
 }
 
 export type FirstProductErrors = Partial<
-  Record<"website" | "name" | "oneLiner" | "buyers" | "countries", string>
+  Record<"website" | "name" | "oneLiner" | "buyers" | "countries" | "cities", string>
 >;
 
 export function checkAnswers(answers: FirstProduct): FirstProductErrors {
   const errors: FirstProductErrors = {};
-  if (answers.scope === "countries" && answers.countries.length === 0) {
-    errors.countries = "Pick at least one country.";
-  }
+  const form = checkForm(formFromAnswers(answers));
+  if (answers.scope !== "worldwide" && form.countries) errors.countries = form.countries;
+  if (answers.scope === "cities" && form.cities) errors.cities = form.cities;
   if (answers.hasSite) {
     if (!websiteFrom(answers.website)) {
       errors.website = "Add your product's website, like ledgerly.app.";
     }
     return errors;
   }
-  const form = checkForm(formFromAnswers(answers));
+  if (form.cities) errors.cities = form.cities;
   if (form.name) errors.name = form.name;
   if (form.oneLiner) errors.oneLiner = form.oneLiner;
   if (!answers.buyers.some((buyer) => buyer.trim())) {

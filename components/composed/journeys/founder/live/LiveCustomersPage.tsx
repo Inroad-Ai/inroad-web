@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { Select } from "@/components/ui/Select";
+import { Spinner } from "@/components/ui/Spinner";
 import { StatStrip } from "@/components/ui/StatStrip";
 import { Tabs } from "@/components/ui/Tabs";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import {
-  customerHref,
+  companyKey,
   customersCsv,
   leftOut,
   listDate,
@@ -28,6 +29,7 @@ import {
   type ContactFilter,
   type LeadSort,
 } from "@/lib/founder/leads";
+import { foundSoFar, inOrder, liveCustomerHref, sameOrder, steadyOrder } from "@/lib/founder/live";
 import { isNew } from "@/lib/founder/searches";
 
 import { CustomersTable } from "./CustomersTable";
@@ -38,6 +40,7 @@ import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
 
 const ALL = "all";
+const FIRST_SHOWN = 10;
 
 function download(name: string, csv: string) {
   // The mark at the start tells Excel the file is UTF-8, so names keep their accents.
@@ -49,12 +52,24 @@ function download(name: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
-function Customers({ target, run, product, searchPicker, oneSearch, showAll }: FinishedSearch) {
+function Customers({
+  target,
+  run,
+  product,
+  searchPicker,
+  oneSearch,
+  showAll,
+  searching,
+  moving,
+  listRunId,
+}: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ContactFilter>("any");
   const [sort, setSort] = useState<LeadSort>("ready");
+  const [onScreen, setOnScreen] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState(false);
   const router = useRouter();
   const view = useSearchParams().get("tab") === "brief" ? "brief" : "list";
 
@@ -62,6 +77,9 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
     () => [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank),
     [run.customers],
   );
+  const steady = searching ? steadyOrder(onScreen, customers) : null;
+  // Remembered between polls, so rows already on screen keep their places as new ones arrive.
+  if (steady && !sameOrder(steady, onScreen)) setOnScreen(steady);
   const typeName = typeNamer(product.customer_types);
   const chips = segments(
     customers,
@@ -84,7 +102,12 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
       (active === ALL || customer.customer_type === active) &&
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
-  const shown = sortLeads(filterLeads(inView, filter), sort);
+  const shown = steady
+    ? inOrder(filterLeads(inView, filter), steady, (lead) => companyKey(lead.customer))
+    : sortLeads(filterLeads(inView, filter), sort);
+  // The best few first, so the list reads as a short to-do. A search or filter shows every match.
+  const narrowed = needle !== "" || filter !== "any" || tab !== ALL;
+  const visible = expanded || narrowed ? shown : shown.slice(0, FIRST_SHOWN);
   const fresh = new Set(customers.filter((c) => isNew(c, run)).map((c) => c.rank));
   const removed = leftOut(run);
 
@@ -134,6 +157,16 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
         <>
           {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
 
+          {searching ? (
+            <div className="mb-5 flex items-center gap-2 rounded-md bg-surface-raised px-4 py-3 text-sm">
+              <Spinner />
+              <p role="status" className="text-ink">
+                {foundSoFar(customers.length)} New ones are added at the bottom, and the list is
+                sorted when the search ends.
+              </p>
+            </div>
+          ) : null}
+
           {run.notes?.length ? (
             <ul className="mb-5 space-y-1 rounded-card bg-surface-raised px-4 py-3 text-sm text-ink">
               {run.notes.map((note) => (
@@ -170,6 +203,7 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
                   />
                   <Select
                     aria-label="Sort"
+                    disabled={searching}
                     value={sort}
                     onChange={(event) => setSort(event.target.value as LeadSort)}
                   >
@@ -195,14 +229,25 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
           ) : null}
 
           {shown.length > 0 ? (
-            <CustomersTable
-              runId={run.run_id}
-              leads={shown}
-              fresh={fresh}
-              onOpen={(lead) =>
-                router.push(customerHref(run.run_id, lead.customer.rank), { scroll: false })
-              }
-            />
+            <>
+              <CustomersTable
+                hrefOf={(lead) => liveCustomerHref(run, lead.customer, moving)}
+                target={target}
+                runId={listRunId}
+                leads={visible}
+                fresh={fresh}
+                onOpen={(lead) =>
+                  router.push(liveCustomerHref(run, lead.customer, moving), { scroll: false })
+                }
+              />
+              {visible.length < shown.length ? (
+                <div className="mt-3 flex justify-center">
+                  <Button size="sm" variant="quiet" onClick={() => setExpanded(true)}>
+                    {`Show all ${shown.length} companies`}
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : customers.length > 0 ? (
             <EmptyBlock
               title="No companies match"
@@ -279,7 +324,7 @@ function Customers({ target, run, product, searchPicker, oneSearch, showAll }: F
 
 export function LiveCustomersPage() {
   return (
-    <SearchGate title="Companies" bySearch>
+    <SearchGate title="Companies" bySearch whileRunning>
       {(search) => <Customers key={search.run.run_id} {...search} />}
     </SearchGate>
   );
