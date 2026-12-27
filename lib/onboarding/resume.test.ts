@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_RESUME,
   hasResume,
+  linkAdditions,
   mergeSkills,
   resumeFromParse,
   resumeProfileFields,
@@ -10,6 +11,31 @@ import {
   storyOf,
   yearsText,
 } from "./resume";
+
+describe("linkAdditions", () => {
+  const found = { skills: ["Go", "go"], work_history: [{ company: "Paylane" }] };
+
+  it("adds the page's description and a resume from the site when both are empty", () => {
+    const added = linkAdditions(
+      { about: " ", resume: null },
+      { about: " I build APIs ", resume: found },
+    );
+    expect(added.about).toBe("I build APIs");
+    expect(added.resume?.skills).toEqual(["Go"]);
+    expect(added.resume?.work_history).toEqual([{ company: "Paylane" }]);
+  });
+
+  it("never replaces what the person wrote or a resume they added", () => {
+    const own = { skills: ["Python"] };
+    expect(
+      linkAdditions({ about: "Designer", resume: own }, { about: "x", resume: found }),
+    ).toEqual({});
+  });
+
+  it("ignores an empty resume from the site", () => {
+    expect(linkAdditions({ about: "" }, { resume: EMPTY_RESUME })).toEqual({});
+  });
+});
 
 describe("resumeFromParse", () => {
   it("keeps every list, without repeated skills, within the API's limits", () => {

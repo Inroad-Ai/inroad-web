@@ -4,13 +4,17 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { readOnboardingLink } from "@/lib/api-client/client";
+import { readOnboardingLink, type LinkRead } from "@/lib/api-client/client";
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import { detectLink } from "@/lib/onboarding-links";
 
 import { describedBy, Question } from "./Question";
 
-/** A link the person adds themselves. What the page says fills empty facts. */
+/** What a link's page added besides its rows. */
+export type LinkExtras = Pick<LinkRead, "about" | "resume">;
+
+/** A link the person adds themselves. What the page says fills empty facts; a portfolio
+ * is read with its own pages, its profile links and any resume it links to. */
 export function OwnLink({
   id,
   label,
@@ -19,7 +23,6 @@ export function OwnLink({
   name,
   token,
   onChange,
-  onAbout,
 }: {
   id: string;
   label: string;
@@ -27,8 +30,8 @@ export function OwnLink({
   rows: PrefillRow[];
   name: string | null;
   token: string | null;
-  onChange: (rows: PrefillRow[], name: string | null) => void;
-  onAbout?: (about: string) => void;
+  /** One update for everything read, so nothing read is lost to a second save. */
+  onChange: (rows: PrefillRow[], name: string | null, extras?: LinkExtras) => void;
 }) {
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +60,10 @@ export function OwnLink({
       const filled = read.rows.filter(
         (row) => !kept.some((k) => k.key === row.key) && row.key !== found.key,
       );
-      onChange([...kept, own, ...filled], name || read.name || null);
-      if (read.about) onAbout?.(read.about);
+      onChange([...kept, own, ...filled], name || read.name || null, {
+        about: read.about,
+        resume: read.resume,
+      });
     } catch {
       // The link itself is still kept; only the facts read from its page are missing.
       onChange([...kept, own], name);
@@ -91,6 +96,9 @@ export function OwnLink({
             Add link
           </Button>
         </div>
+        <p role="status" aria-live="polite" className="mt-2 text-xs text-ink-muted">
+          {busy ? "Reading the page, its links and any resume on it. This can take a minute." : ""}
+        </p>
       </Question>
     </form>
   );

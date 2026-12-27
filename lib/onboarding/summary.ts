@@ -247,6 +247,9 @@ const SOURCES: { name: string; label: string; short: string }[] = [
   { name: "Your website", label: "Your own website", short: "Your site" },
 ];
 
+/** Facts a resume linked from a portfolio gave. The panel lists the resume on its own line. */
+const RESUME_SOURCE = "Your resume";
+
 const LINK_KEYS: PrefillRow["key"][] = ["linkedin", "github", "website", "youtube", "x", "threads"];
 
 const FACT_WORDS: Partial<Record<PrefillRow["key"], string>> = {
@@ -268,6 +271,7 @@ export function describeKeys(keys: readonly PrefillRow["key"][]): string {
 /** The chip under a fact saying where it came from. */
 export function rowSourceLabel(row: Pick<PrefillRow, "source" | "source_name">): string {
   if (row.source === "told") return "You told us";
+  if (row.source_name === RESUME_SOURCE) return "Your resume";
   const known = SOURCES.find((source) => source.name === row.source_name);
   if (known) return known.short;
   return row.source === "connected" ? "Connected account" : "Public page";

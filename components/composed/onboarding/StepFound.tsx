@@ -15,7 +15,7 @@ import { FactTiles } from "./FactTiles";
 import { LookedPanel } from "./LookedPanel";
 import { NameHeader } from "./NameHeader";
 import { OnboardingFrame } from "./OnboardingFrame";
-import { OwnLink } from "./OwnLink";
+import { OwnLink, type LinkExtras } from "./OwnLink";
 import { describedBy, Question } from "./Question";
 import { SetupFooter } from "./SetupFooter";
 
@@ -34,7 +34,6 @@ export function StepFound({
   resumeBox,
   onChange,
   onRetry,
-  onAbout,
   onWrite,
   onNext,
 }: {
@@ -48,10 +47,8 @@ export function StepFound({
   jobs?: readonly Job[];
   /** The resume box or the story read from it. */
   resumeBox: ReactNode;
-  onChange: (rows: PrefillRow[], name: string | null) => void;
+  onChange: (rows: PrefillRow[], name: string | null, extras?: LinkExtras) => void;
   onRetry: () => void;
-  /** Fills "who you are" from a pasted page, only when nothing is written yet. */
-  onAbout: (about: string) => void;
   /** What they typed as their one line. */
   onWrite: (about: string) => void;
   onNext: () => void;
@@ -99,12 +96,11 @@ export function StepFound({
             <OwnLink
               id="own-link"
               label="Or paste a link about you"
-              hint="LinkedIn, GitHub, YouTube, X or your website."
+              hint="Your portfolio or website, LinkedIn, GitHub, YouTube or X. From a portfolio we also read its pages, links and resume."
               rows={draft.rows}
               name={draft.name}
               token={token}
               onChange={onChange}
-              onAbout={onAbout}
             />
           </div>
         ) : (
@@ -123,12 +119,11 @@ export function StepFound({
             <OwnLink
               id="own-link"
               label="Add your own link"
-              hint="GitHub, YouTube, X, Threads or your website."
+              hint="Your portfolio or website, GitHub, YouTube, X or Threads. From a portfolio we also read its pages, links and resume."
               rows={draft.rows}
               name={draft.name}
               token={token}
               onChange={onChange}
-              onAbout={onAbout}
             />
           </>
         )}

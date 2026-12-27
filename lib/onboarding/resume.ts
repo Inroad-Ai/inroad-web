@@ -42,14 +42,34 @@ export function mergeSkills(...lists: (readonly string[] | undefined)[]): string
 }
 
 export function resumeFromParse(parsed: ResumeParseResult): Required<DraftResume> {
+  return clampResume(parsed);
+}
+
+/** Every list cut to the API's limits, skills without repeats. */
+export function clampResume(resume: DraftResume): Required<DraftResume> {
   return {
-    skills: mergeSkills(parsed.skills).slice(0, LIMITS.skills),
-    work_history: (parsed.work_history ?? []).slice(0, LIMITS.work_history),
-    education: (parsed.education ?? []).slice(0, LIMITS.education),
-    projects: (parsed.projects ?? []).slice(0, LIMITS.projects),
-    certificates: (parsed.certificates ?? []).slice(0, LIMITS.certificates),
-    languages: (parsed.languages ?? []).slice(0, LIMITS.languages),
+    skills: mergeSkills(resume.skills).slice(0, LIMITS.skills),
+    work_history: (resume.work_history ?? []).slice(0, LIMITS.work_history),
+    education: (resume.education ?? []).slice(0, LIMITS.education),
+    projects: (resume.projects ?? []).slice(0, LIMITS.projects),
+    certificates: (resume.certificates ?? []).slice(0, LIMITS.certificates),
+    languages: (resume.languages ?? []).slice(0, LIMITS.languages),
   };
+}
+
+/** What a pasted link adds besides its rows: the page's description when nothing is
+ * written yet, and a resume found on the site when none was added. */
+export function linkAdditions(
+  current: { about: string; resume?: DraftResume | null },
+  read: { about?: string | null; resume?: DraftResume | null },
+): { about?: string; resume?: Required<DraftResume> } {
+  const added: { about?: string; resume?: Required<DraftResume> } = {};
+  const about = read.about?.trim();
+  if (about && !current.about.trim()) added.about = about;
+  if (hasResume(read.resume) && !hasResume(current.resume)) {
+    added.resume = clampResume(read.resume);
+  }
+  return added;
 }
 
 export function hasResume(resume: DraftResume | null | undefined): resume is DraftResume {

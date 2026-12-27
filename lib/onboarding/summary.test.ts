@@ -191,6 +191,7 @@ describe("where we looked", () => {
   it("labels a fact's source", () => {
     expect(rowSourceLabel(github)).toBe("GitHub");
     expect(rowSourceLabel({ source: "told", source_name: null })).toBe("You told us");
+    expect(rowSourceLabel({ source: "public", source_name: "Your resume" })).toBe("Your resume");
     expect(rowSourceLabel({ source: "public", source_name: "Somewhere" })).toBe("Public page");
     expect(filledFrom({ ...github })).toBe("your GitHub profile");
     expect(filledFrom({ source: "told", source_name: null })).toBeNull();

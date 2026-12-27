@@ -6540,6 +6540,7 @@ export interface components {
             name?: string | null;
             /** About */
             about?: string | null;
+            resume?: components["schemas"]["DraftResume"] | null;
         };
         /** LinkedInCompanyResult */
         LinkedInCompanyResult: {

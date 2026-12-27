@@ -51,6 +51,7 @@ import { rowSourceLabel } from "@/lib/onboarding/summary";
 import {
   EMPTY_RESUME,
   hasResume,
+  linkAdditions,
   resumeFromParse,
   resumeProfileFields,
 } from "@/lib/onboarding/resume";
@@ -607,11 +608,10 @@ export function OnboardingFlow() {
         resume={draft.resume}
         jobs={draft.resume?.work_history ?? []}
         resumeBox={resumeCard("about")}
-        onChange={(rows, name) => patch({ rows, name })}
+        onChange={(rows, name, extras) =>
+          patch({ rows, name, ...(extras ? linkAdditions(draft, extras) : {}) })
+        }
         onRetry={retryLookup}
-        onAbout={(about) => {
-          if (!draft.about.trim()) patch({ about });
-        }}
         onWrite={(about) => patch({ about })}
         onNext={() => go(STEP.words)}
       />
