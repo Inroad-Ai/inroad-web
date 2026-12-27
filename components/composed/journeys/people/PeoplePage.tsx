@@ -212,12 +212,18 @@ export function PeoplePage() {
   const meet = active?.journey === "meet_people";
   const router = useRouter();
   const status = useSearchParams().get("status");
-  const toConversations = meet && status === "in_touch";
-  // Conversations has its own page now; the old address keeps working.
+  // Conversations has its own page now; the old address keeps working. A general goal lists
+  // its people with everything else it found.
+  const elsewhere =
+    meet && status === "in_touch"
+      ? "/conversations"
+      : active?.journey === "general"
+        ? "/goal"
+        : null;
   useEffect(() => {
-    if (toConversations) router.replace("/conversations");
-  }, [toConversations, router]);
-  if (toConversations) return null;
+    if (elsewhere) router.replace(elsewhere);
+  }, [elsewhere, router]);
+  if (elsewhere) return null;
   if (meet) {
     return (
       <Screen>

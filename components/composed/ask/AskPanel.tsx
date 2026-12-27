@@ -38,7 +38,9 @@ import {
 } from "@/lib/ask/live";
 import { useHeldSends } from "@/lib/data/held-sends";
 import { useFromAccount } from "@/lib/data/sending";
+import { invalidate } from "@/lib/data/use-live";
 import { dropSend, holdSend } from "@/lib/outreach/held-sends";
+import { openRecord } from "@/lib/ask/open-record";
 import { ASK_STARTERS } from "@/lib/ask/starters";
 import { safeHref } from "@/lib/safe-href";
 import type { AskAnswer, AskConfirm, AskMessage, AskThread, AskToolStep } from "@/lib/ask/types";
@@ -458,7 +460,14 @@ export function AskPanel({
         return [updated, ...prev.filter((t) => t.id !== id)];
       });
       void streamReply(id, (token, onEvent) =>
-        sendAskMessage(id, text, askGoalId(active?.id), token, onEvent),
+        sendAskMessage(
+          id,
+          text,
+          askGoalId(active?.id),
+          openRecord(window.location.pathname),
+          token,
+          onEvent,
+        ),
       );
     },
     // streamReply is stable for the panel's lifetime.
@@ -536,7 +545,10 @@ export function AskPanel({
       setThinking(true);
       void streamReply(threadId, (token, onEvent) =>
         resumeAsk(threadId, confirm.approvalId, decision, token, onEvent),
-      );
+      ).then(() => {
+        // The change was made on the server: the page behind the panel shows it at once.
+        if (decision === "approve") invalidate("");
+      });
     },
     [setThreads, streamReply],
   );

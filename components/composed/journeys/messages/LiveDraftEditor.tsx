@@ -24,6 +24,7 @@ import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
 import { useEmailFinders } from "@/lib/data/use-email-rule";
 import { useLiveReview } from "@/lib/data/review";
+import { findsPeople } from "@/lib/journeys/config";
 import type { Person } from "@/lib/workspace/types";
 
 /** Who the draft is to: a person from the people list, or, for drafts Ask or a founder goal
@@ -106,7 +107,7 @@ export function LiveDraftEditor({
   const people = usePeople();
   const review = useLiveReview();
   const { active } = useGoals();
-  const meetGoalId = active?.journey === "meet_people" ? active.id : undefined;
+  const meetGoalId = findsPeople(active?.journey) ? active?.id : undefined;
   const meetPeople = useMeetGoalPeople(meetGoalId);
   const finders = useEmailFinders(Boolean(meetGoalId));
   const meetPerson =

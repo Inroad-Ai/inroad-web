@@ -8,6 +8,7 @@ import { postPersonOutcome } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { setNotRelevant } from "@/lib/data/meet-people";
 import { invalidate } from "@/lib/data/use-live";
+import { findsPeople } from "@/lib/journeys/config";
 import { useGoals } from "@/lib/workspace/goals";
 
 export function NotAFitButton({ personId, onDone }: { personId: string; onDone: () => void }) {
@@ -20,7 +21,7 @@ export function NotAFitButton({ personId, onDone }: { personId: string; onDone: 
     setBusy(true);
     setFailed(false);
     try {
-      if (active?.journey === "meet_people") {
+      if (active && findsPeople(active.journey)) {
         await setNotRelevant(active.id, personId, true);
       } else {
         await postPersonOutcome(personId, "wrong_person", await requireAccessToken());
