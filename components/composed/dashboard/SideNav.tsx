@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { NavCount } from "@/components/composed/journeys/explore/NavCount";
+import { FounderNavCount } from "@/components/composed/journeys/founder/menu/FounderMenu";
+import { SoonTag } from "@/components/composed/journeys/founder/SoonTag";
 import { MeetNavCount } from "@/components/composed/journeys/people/MeetMenu";
 import { Ic } from "@/components/ui/kit";
 import type { NavGroup } from "@/lib/journeys/config";
@@ -46,6 +48,17 @@ export function SideNav({
                 </button>
               );
             }
+            if (item.soon) {
+              return (
+                <span key={item.label} className="ni">
+                  <Ic n={item.icon} size="s" />
+                  {item.label}
+                  <span className="n ml-auto">
+                    <SoonTag />
+                  </span>
+                </span>
+              );
+            }
             const on = item.match(path, query);
             return (
               <Link
@@ -59,6 +72,10 @@ export function SideNav({
                 {item.label}
                 {item.count === "saved" || item.count === "follows" ? (
                   <NavCount of={item.count} />
+                ) : item.count === "founder-companies" ||
+                  item.count === "founder-emails" ||
+                  item.count === "founder-deals" ? (
+                  <FounderNavCount of={item.count} />
                 ) : item.count ? (
                   <MeetNavCount of={item.count} />
                 ) : null}

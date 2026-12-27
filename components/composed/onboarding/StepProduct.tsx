@@ -1,10 +1,15 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { BuyerKinds } from "@/components/composed/journeys/founder/live/BuyerKinds";
 import { PickList } from "@/components/composed/journeys/founder/live/PickList";
 import { WherePicker } from "@/components/composed/journeys/founder/live/WherePicker";
+import { SoonTag } from "@/components/composed/journeys/founder/SoonTag";
+import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import { buyerKind, type FirstProduct, type FirstProductErrors } from "@/lib/founder/first-product";
@@ -13,12 +18,14 @@ import { MAX_CUSTOMER_TYPES } from "@/lib/founder/product";
 
 import { Choices, PRODUCT_KINDS } from "@/components/composed/journeys/founder/live/Choices";
 
-/** Onboarding step 5 for founders: the product's website, or four short answers, and where. */
+/** Saying what you need: the product's website, or a few short answers, and where. */
 export function StepProduct({
   answers,
   errors,
   suggestedSite,
   error,
+  aside,
+  submit,
   onChange,
 }: {
   answers: FirstProduct;
@@ -26,50 +33,66 @@ export function StepProduct({
   /** The website found earlier. Often a personal page, so it is only offered. */
   suggestedSite: string | null;
   error: string | null;
+  /** A panel beside the form on wide screens. */
+  aside?: ReactNode;
+  /** The buttons that send the form; a caller without them puts its own below. */
+  submit?: ReactNode;
   onChange: (next: Partial<FirstProduct>) => void;
 }) {
-  const named = answers.name.trim();
   const hasPlaces =
     !answers.hasSite && answers.buyers.some((buyer) => buyerKind(answers, buyer) === "place");
-  return (
+  const where = (
     <div>
-      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
-        {named ? `Tell us about ${named}` : "Tell us about your product"}
-      </h1>
-      <p className="mt-2 text-sm text-ink-muted">
-        {answers.hasSite
-          ? "Two quick answers. We read the rest from your website and start looking for customers right away."
-          : "A few short answers. We filled what we could from what you told us; change anything that is wrong."}
-      </p>
+      <p className="text-base font-sans-semibold text-ink">Where are your customers?</p>
+      <p className="mt-1 text-sm text-ink-muted">We look there first. You can change it later.</p>
+      <WherePicker
+        id="product-where"
+        scope={answers.scope}
+        countries={answers.countries}
+        cities={answers.cities}
+        hasPlaces={hasPlaces}
+        errors={errors}
+        onChange={onChange}
+      />
+    </div>
+  );
+  return (
+    <div className={aside ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}>
+      <div className="min-w-0">
+        <h1 className="text-balance text-2xl font-sans-semibold text-ink">
+          {aside ? "What should we work on first?" : "What should we find customers for?"}
+        </h1>
+        <p className="mt-2 text-base text-ink-muted">
+          {answers.hasSite
+            ? "One line is enough: paste your website. Talking and adding a file are coming soon."
+            : "No website yet? A few answers are enough."}
+        </p>
 
-      <div className="mt-8 grid gap-8">
-        <div>
-          <p className="text-base font-sans-semibold text-ink">Does your product have a website?</p>
-          <Choices
-            label="Does your product have a website?"
-            options={[
-              { id: true, label: "Yes" },
-              { id: false, label: "Not yet" },
-            ]}
-            value={answers.hasSite}
-            onChange={(hasSite) => onChange({ hasSite })}
-          />
+        <div className="mt-6 grid gap-6">
           {answers.hasSite ? (
-            <div className="mt-4">
-              <Field
-                label="Product website"
-                htmlFor="product-site"
-                hint="We read about 10 pages: home, pricing, customers. About a minute."
-                error={errors.website}
+            <div
+              data-invalid={errors.website ? "" : undefined}
+              className="rounded-card border border-line-control bg-paper p-4 shadow-sm focus-within:border-accent"
+            >
+              <Input
+                id="product-site"
+                aria-label="Your product's website"
+                aria-invalid={errors.website ? true : undefined}
+                aria-describedby="product-site-note"
+                inputMode="url"
+                className="!w-full !border-0 !px-1 !text-lg !shadow-none"
+                placeholder="yourproduct.com"
+                value={answers.website}
+                onChange={(event) => onChange({ website: event.target.value })}
+              />
+              <p
+                id="product-site-note"
+                aria-live="polite"
+                className={`mt-1 px-1 text-xs ${errors.website ? "font-sans-semibold text-error" : "text-ink-muted"}`}
               >
-                <Input
-                  id="product-site"
-                  inputMode="url"
-                  placeholder="yourproduct.com"
-                  value={answers.website}
-                  onChange={(event) => onChange({ website: event.target.value })}
-                />
-              </Field>
+                {errors.website ??
+                  "We read about 10 pages: home, pricing, customers. About a minute."}
+              </p>
               {suggestedSite && suggestedSite !== answers.website ? (
                 <p className="mt-2 text-sm text-ink-muted">
                   Not this one? You told us <span className="text-ink">{suggestedSite}</span> in
@@ -83,9 +106,23 @@ export function StepProduct({
                   </button>
                 </p>
               ) : null}
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="quiet" aria-label="Talk" disabled>
+                  <Ic n="mic" size="s" />
+                </Button>
+                <Button size="sm" variant="quiet" icon={<Ic n="file" />} disabled>
+                  Add a file
+                </Button>
+                <SoonTag />
+                {submit ? (
+                  <div className="ml-auto flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+                    {submit}
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : (
-            <div className="mt-5 grid gap-5">
+            <div className="grid gap-5 rounded-card border border-line bg-surface p-5 shadow-sm">
               <Field label="Product name" htmlFor="product-name" error={errors.name}>
                 <Input
                   id="product-name"
@@ -95,8 +132,9 @@ export function StepProduct({
               </Field>
               <div>
                 <Field
-                  label="What it does, in one sentence"
+                  label="What does it do?"
                   htmlFor="product-does"
+                  hint="One sentence."
                   error={errors.oneLiner}
                 >
                   <Input
@@ -147,26 +185,25 @@ export function StepProduct({
               />
             </div>
           )}
-        </div>
 
-        <div>
-          <p className="text-base font-sans-semibold text-ink">Where are your customers?</p>
-          <p className="mt-1 text-sm text-ink-muted">
-            We look there first. You can change it later.
-          </p>
-          <WherePicker
-            id="product-where"
-            scope={answers.scope}
-            countries={answers.countries}
-            cities={answers.cities}
-            hasPlaces={hasPlaces}
-            errors={errors}
-            onChange={onChange}
-          />
-        </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="justify-self-start"
+            onClick={() => onChange({ hasSite: !answers.hasSite })}
+          >
+            {answers.hasSite ? "No website yet? Tell us instead" : "I have a website"}
+          </Button>
 
-        {error ? <Notice boxed>{error}</Notice> : null}
+          {where}
+
+          {!answers.hasSite && submit ? <div className="flex flex-wrap gap-2">{submit}</div> : null}
+
+          {error ? <Notice boxed>{error}</Notice> : null}
+        </div>
       </div>
+      {aside}
     </div>
   );
 }

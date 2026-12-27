@@ -70,6 +70,7 @@ export function InvestorsList({
     <div>
       <PageHeader
         title="Investors"
+        icon="dollar"
         info={`Who funded your competitors, from funding news and investors' own portfolio pages${readOn ? `, ${readOn}` : ""}.`}
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}

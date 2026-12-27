@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { FounderEmailsPage } from "@/components/composed/journeys/founder/emails/FounderEmailsPage";
 import { FounderMessagesList } from "@/components/composed/journeys/founder/live/FounderMessagesList";
 import { MeetMessagesPage } from "@/components/composed/journeys/meet/MeetMessagesPage";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
@@ -204,6 +205,7 @@ export function MessagesPage() {
   const { items } = useLiveReview();
   // Meet people reads one message at a time in its own look; "All messages" stays as it is.
   if (journey === "meet_people" && view === "write") return <MeetMessagesPage />;
+  if (journey === "founder" && view === "write") return <FounderEmailsPage />;
   return (
     <Screen>
       <PageHeader

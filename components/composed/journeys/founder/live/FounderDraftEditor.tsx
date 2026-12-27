@@ -2,9 +2,14 @@
 
 import {
   LiveDraftEditor,
-  type EditorContext,
+  type LetterContext,
   type Recipient,
 } from "@/components/composed/journeys/messages/LiveDraftEditor";
+import {
+  FounderLetter,
+  type LetterMarks,
+} from "@/components/composed/journeys/founder/emails/FounderLetter";
+import { SoundChangeSoon } from "@/components/composed/journeys/founder/emails/SoundChangeSoon";
 import { useConnections } from "@/hooks/useConnections";
 import type { FounderContact } from "@/lib/api-client/client";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -42,17 +47,25 @@ function useGmail(): GmailState {
     : "missing";
 }
 
-/** The write drawer and thread for a customer the founder chose: who it goes to and how, the
- * message, one main button, then follow-ups. Anyone else on a founder goal, such as a person an
- * older search found, is written to as before. */
+/** What the Emails page adds around the letter: the proofs beside it and the next email. */
+export interface EmailDesk {
+  marks: LetterMarks;
+  onNext?: () => void;
+}
+
+/** The email for a customer the founder chose: who it goes to, the letter, what to do with it,
+ * then follow-ups. Anyone else on a founder goal, such as a person an older search found, is
+ * written to as before. */
 export function FounderDraftEditor({
   personId,
   compact = false,
   sequence = 0,
+  desk,
 }: {
   personId: string;
   compact?: boolean;
   sequence?: number;
+  desk?: EmailDesk;
 }) {
   const { active } = useGoals();
   const goalId = active?.id ?? null;
@@ -66,32 +79,51 @@ export function FounderDraftEditor({
     return <LiveDraftEditor personId={personId} compact={compact} sequence={sequence} />;
   }
   const recipient = recipientOf(contact);
-  const actions = (context: EditorContext) => (
-    <ReachActions contact={contact} context={context} gmail={gmail} />
+  const letter = (context: LetterContext) => (
+    <FounderLetter
+      context={context}
+      head={<ReachTo contact={contact} goalId={goalId} gmail={gmail} bare />}
+      marks={desk?.marks}
+      footer={({ editing, toggle }) => (
+        <ReachActions
+          contact={contact}
+          context={context}
+          gmail={gmail}
+          editing={editing}
+          onEdit={toggle}
+          onNext={desk?.onNext}
+        />
+      )}
+    />
   );
   return (
     <LiveDraftEditor
       personId={personId}
+      sequence={sequence}
       compact={compact}
       recipient={recipient}
-      autoWrite
+      autoWrite={sequence === 0}
       to={<ReachTo contact={contact} goalId={goalId} gmail={gmail} />}
+      renderLetter={letter}
       below={
         <>
-          {contact.email && contact.status !== "replied" ? (
-            <FollowUps personId={personId} recipient={recipient} actions={actions} />
+          {sequence === 0 && contact.email && contact.status !== "replied" ? (
+            <FollowUps contact={contact} recipient={recipient} gmail={gmail} />
           ) : null}
-          <details className="group">
-            <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
-              What this message uses
-            </summary>
-            <div className="mt-3">
-              <MessageUses contact={contact} />
-            </div>
-          </details>
+          {desk ? (
+            <SoundChangeSoon />
+          ) : (
+            <details className="group">
+              <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
+                What this email uses
+              </summary>
+              <div className="mt-3">
+                <MessageUses contact={contact} />
+              </div>
+            </details>
+          )}
         </>
       }
-      actions={actions}
     />
   );
 }

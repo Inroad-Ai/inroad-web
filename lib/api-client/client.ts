@@ -2030,7 +2030,10 @@ export async function setGoalState(
 // --- founder journey ---
 
 export type FounderRun = components["schemas"]["FounderRun"];
-export type FounderCustomer = components["schemas"]["Customer"];
+export type FounderCustomer = components["schemas"]["Customer"] & {
+  /** Found but not researched yet. Sent only while a search runs. */
+  checking?: boolean;
+};
 export type FounderContact = components["schemas"]["FounderContactOut"];
 
 const FOUNDER_UNREACHABLE = "Could not reach the customer search.";

@@ -3220,6 +3220,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Reply */
+        post: operations["post_reply_api_goals__goal_id__founder_outreach__person_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Calls
+         * @description Customers with a call or a decision, for the deals board.
+         */
+        get: operations["list_calls_api_goals__goal_id__founder_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Call */
+        get: operations["get_call_api_goals__goal_id__founder_customers__person_id__call_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Meeting */
+        put: operations["put_meeting_api_goals__goal_id__founder_customers__person_id__meeting_put"];
+        post?: never;
+        /** Delete Meeting */
+        delete: operations["delete_meeting_api_goals__goal_id__founder_customers__person_id__meeting_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Prep */
+        put: operations["put_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_put"];
+        /** Post Prep */
+        post: operations["post_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Summary */
+        post: operations["post_summary_api_goals__goal_id__founder_customers__person_id__meeting_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Outcome */
+        put: operations["put_outcome_api_goals__goal_id__founder_customers__person_id__meeting_outcome_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Result
+         * @description "won" moves the customer to closed and takes back emails still waiting.
+         */
+        put: operations["put_result_api_goals__goal_id__founder_customers__person_id__result_put"];
+        post?: never;
+        /** Delete Result */
+        delete: operations["delete_result_api_goals__goal_id__founder_customers__person_id__result_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/founder/products/{product_id}/outreach": {
         parameters: {
             query?: never;
@@ -5492,6 +5637,69 @@ export interface components {
             /** Query */
             query: string;
         };
+        /** FounderCallOut */
+        FounderCallOut: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Company */
+            company: string;
+            /** Website */
+            website?: string | null;
+            /** Why */
+            why: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Named Buyer */
+            named_buyer: boolean;
+            /** Proofs */
+            proofs?: components["schemas"]["app__pipelines__founder_customers__schemas__founder__Proof"][];
+            meeting?: components["schemas"]["Meeting"] | null;
+            deal?: components["schemas"]["FounderDealOut"] | null;
+            /** Timeline */
+            timeline?: components["schemas"]["TimelineStep"][];
+            /**
+             * Messages Sent
+             * @default 0
+             */
+            messages_sent: number;
+            /** Days To Yes */
+            days_to_yes?: number | null;
+            /** Customer Number */
+            customer_number?: number | null;
+            /**
+             * Similar Count
+             * @default 0
+             */
+            similar_count: number;
+        };
+        /** FounderCallSummary */
+        FounderCallSummary: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Meeting Status */
+            meeting_status?: string | null;
+            /** Result */
+            result?: ("won" | "not_yet" | "no") | null;
+        };
         /** FounderContactEmailIn */
         FounderContactEmailIn: {
             /**
@@ -5561,6 +5769,31 @@ export interface components {
             contacted_at?: string | null;
             /** Gmail Thread Id */
             gmail_thread_id?: string | null;
+        };
+        /** FounderDealIn */
+        FounderDealIn: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "won" | "not_yet" | "no";
+            /** Agreed */
+            agreed?: string | null;
+        };
+        /** FounderDealOut */
+        FounderDealOut: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "won" | "not_yet" | "no";
+            /** Agreed */
+            agreed?: string | null;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
         };
         /**
          * FounderIntent
@@ -5639,6 +5872,30 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** FounderReply */
+        FounderReply: {
+            /** Text */
+            text: string;
+            /** Headline */
+            headline?: string | null;
+            /** Wants */
+            wants?: components["schemas"]["ReplyWant"][];
+            /** Greeting */
+            greeting?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["ReplyLine"][];
+            /** Basis */
+            basis?: components["schemas"]["ReplyBasis"][];
+        };
+        /** FounderReplyIn */
+        FounderReplyIn: {
+            /** Their Message */
+            their_message: string;
+            /** Wish */
+            wish?: string | null;
+            /** Current Reply */
+            current_reply?: string | null;
         };
         /**
          * FounderRun
@@ -8788,12 +9045,42 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ReplyBasis */
+        ReplyBasis: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "product" | "company" | "sent";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Url */
+            url?: string | null;
+        };
         /** ReplyIn */
         ReplyIn: {
             /** Their Message */
             their_message: string;
             /** Wish */
             wish?: string | null;
+        };
+        /** ReplyLine */
+        ReplyLine: {
+            /** Text */
+            text: string;
+            /** Basis */
+            basis?: string | null;
+        };
+        /** ReplyWant */
+        ReplyWant: {
+            /** Ask */
+            ask: string;
+            /** Answer */
+            answer?: string | null;
         };
         /** ResearchBatchIn */
         ResearchBatchIn: {
@@ -9508,6 +9795,21 @@ export interface components {
          * @enum {string}
          */
         Tier: "required" | "sharpens" | "strengthens";
+        /** TimelineStep */
+        TimelineStep: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "found" | "sent" | "answered" | "call" | "won";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Detail */
+            detail?: string | null;
+        };
         /**
          * TodayDraft
          * @description The next message to send to the contact, as already drafted.
@@ -16810,6 +17112,399 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProductReadRun"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reply_api_goals__goal_id__founder_outreach__person_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calls_api_goals__goal_id__founder_calls_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderCallSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_call_api_goals__goal_id__founder_customers__person_id__call_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderCallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_meeting_api_goals__goal_id__founder_customers__person_id__meeting_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_meeting_api_goals__goal_id__founder_customers__person_id__meeting_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_summary_api_goals__goal_id__founder_customers__person_id__meeting_summary_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_outcome_api_goals__goal_id__founder_customers__person_id__meeting_outcome_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_result_api_goals__goal_id__founder_customers__person_id__result_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderDealIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderCallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_result_api_goals__goal_id__founder_customers__person_id__result_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

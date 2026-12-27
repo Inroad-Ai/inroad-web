@@ -1,0 +1,97 @@
+import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { Panel } from "@/components/ui/Panel";
+import type { FounderRun } from "@/lib/api-client/client";
+import type { FirstSearch, ProductRef } from "@/lib/data/founder";
+import type { HomeCard } from "@/lib/founder/home";
+import { homeStep } from "@/lib/founder/home-step";
+
+import { SearchAgain } from "../live/SearchAgain";
+import { useStartSearch } from "../live/SearchGate";
+
+function Card({
+  title,
+  why,
+  action,
+  error,
+}: {
+  title: string;
+  why: string;
+  action: ReactNode;
+  error?: string | null;
+}) {
+  return (
+    <>
+      <Panel title={title}>
+        <p className="text-sm text-ink-muted">{why}</p>
+        <div className="mt-4 flex flex-wrap gap-2">{action}</div>
+      </Panel>
+      {error ? <Notice boxed>{error}</Notice> : null}
+    </>
+  );
+}
+
+function StartCard({ target, run }: { target: ProductRef; run: FounderRun | null }) {
+  const { start, busy, error } = useStartSearch(target);
+  return (
+    <Card
+      title={run ? "The search did not finish" : "Your product is ready"}
+      why={
+        run
+          ? (run.error ?? "Something went wrong on our side.")
+          : "Start a search to find your first customers."
+      }
+      action={
+        <Button size="sm" loading={busy} onClick={() => void start()}>
+          {run ? "Try again" : "Find customers"}
+        </Button>
+      }
+      error={error}
+    />
+  );
+}
+
+/** Home before there is a company to show: the one step that gets it going. */
+export function NothingYet({
+  card,
+  target,
+  run,
+  first,
+}: {
+  card: HomeCard;
+  target: ProductRef;
+  run: FounderRun | null;
+  first: FirstSearch;
+}) {
+  if (card === "empty") {
+    return (
+      <Card
+        title="No company to show yet"
+        why="Nothing fits what you asked for. Change who you are looking for, or search again."
+        action={
+          <>
+            <SearchAgain target={target} label="Search again" />
+            <Button href="/product" variant="quiet" size="sm">
+              Change my request
+            </Button>
+          </>
+        }
+      />
+    );
+  }
+  if (card === "failed" || card === "ready") return <StartCard target={target} run={run} />;
+  const step = homeStep(card === "site-step" ? first : null);
+  return (
+    <Card
+      title={step.title}
+      why={step.why}
+      action={
+        <Button href={step.href} size="sm">
+          {step.cta}
+        </Button>
+      }
+    />
+  );
+}

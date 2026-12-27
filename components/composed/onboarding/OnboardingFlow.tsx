@@ -46,6 +46,7 @@ import {
   intentFromAnswers,
   type FirstProduct,
 } from "@/lib/founder/first-product";
+import { clearSetupAnswers, readSetupAnswers, writeSetupAnswers } from "@/lib/founder/setup-draft";
 import {
   checkRequired,
   formFrom,
@@ -56,6 +57,10 @@ import {
   type ProductForm,
 } from "@/lib/founder/product";
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
+
+import { FounderSetupFrame } from "@/components/composed/journeys/founder/FounderSetupFrame";
+import { SearchResults } from "@/components/composed/journeys/founder/results/SearchResults";
+import { WhatYouGet } from "@/components/composed/journeys/founder/WhatYouGet";
 
 import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
@@ -119,6 +124,10 @@ export function OnboardingFlow() {
   const [checkProduct, setCheckProduct] = useState(false);
   const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
   const [rows, setRows] = useState<RowsStep | null>(null);
+  const [finding, setFinding] = useState<ProductRef | null>(null);
+  const [kept, setKept] = useState(false);
+  // Set once the founder's pipeline exists, so going back never creates a second one.
+  const setupTarget = useRef<ProductRef | null>(null);
   const [talk, setTalk] = useState(NO_TALK);
   // Set when the person asks to change what they told the conversation.
   const [reopenTalk, setReopenTalk] = useState(false);
@@ -158,6 +167,11 @@ export function OnboardingFlow() {
         }
         setToken(access);
         setMe(user);
+        const stored = readSetupAnswers(user.id);
+        if (stored) {
+          setProduct(stored);
+          setKept(true);
+        }
         const typed = readLandingText();
         if (saved) {
           setDraft(typed && !saved.about.trim() ? { ...saved, about: typed } : saved);
@@ -406,9 +420,11 @@ export function OnboardingFlow() {
   }
 
   async function finishFounder(answers: FirstProduct) {
-    if (!token || !me || finishing.current) return;
+    if (!token || !me || (finishing.current && !setupTarget.current)) return;
     setCheckProduct(true);
     if (Object.keys(checkAnswers(answers)).length > 0) return;
+    const again = setupTarget.current;
+    if (again) return restartFounder(again, answers);
     const profile = profileFromDraft(me.email);
     if (!profile) {
       go(1);
@@ -433,16 +449,20 @@ export function OnboardingFlow() {
         finishing.current = false;
         throw caught;
       }
+      clearSetupAnswers(me.id);
       const website = answers.hasSite ? websiteFrom(answers.website) : null;
       try {
         const first = await firstProductOf(goalId);
         if (first) {
+          setupTarget.current = first;
           if (website) {
             await startReadMySite(first, website);
             setReading({ target: first, website });
             return;
           }
           await startFirstWork(first, null);
+          setFinding(first);
+          return;
         }
       } catch {
         // Setup is saved; Home offers the same start again.
@@ -450,6 +470,31 @@ export function OnboardingFlow() {
       router.replace("/overview");
       router.refresh();
     }, "We could not finish your setup. Try again.");
+  }
+
+  async function restartFounder(target: ProductRef, answers: FirstProduct) {
+    const website = answers.hasSite ? websiteFrom(answers.website) : null;
+    await run(async () => {
+      if (website) {
+        await startReadMySite(target, website);
+        setRows(null);
+        setReading({ target, website });
+        return;
+      }
+      await saveFounderProduct(target, intentFromAnswers(answers));
+      await startFounderSearch(target);
+      setRows(null);
+      setFinding(target);
+    }, "We could not start that again. Try again in a moment.");
+  }
+
+  async function readAgain() {
+    if (!rows) return;
+    await run(async () => {
+      await startReadMySite(rows.target, rows.website);
+      setReading({ target: rows.target, website: rows.website });
+      setRows(null);
+    }, "We could not read your site again. Try again.");
   }
 
   function readDone(read: ProductReadRun | null) {
@@ -478,7 +523,7 @@ export function OnboardingFlow() {
     await run(async () => {
       await saveFounderProduct(rows.target, intentFrom(withDefaults(rows.form)));
       await startFounderSearch(rows.target);
-      openHome();
+      setFinding(rows.target);
     }, "We could not start your search. Try again.");
   }
 
@@ -682,17 +727,31 @@ export function OnboardingFlow() {
     );
   }
 
+  if (finding) {
+    return (
+      <FounderSetupFrame
+        stage="results"
+        width="full"
+        leaveHref="/overview"
+        saved
+        onBack={() => setFinding(null)}
+      >
+        <SearchResults target={finding} onLeave={openHome} />
+      </FounderSetupFrame>
+    );
+  }
+
   if (reading) {
     return (
-      <OnboardingFrame step={5} stage="results">
+      <FounderSetupFrame stage="results" saved onBack={() => setReading(null)}>
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
-      </OnboardingFrame>
+      </FounderSetupFrame>
     );
   }
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} stage="results">
+      <FounderSetupFrame stage="results" onBack={() => setRows(null)}>
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
@@ -702,8 +761,9 @@ export function OnboardingFlow() {
           error={error}
           onChange={(patch) => setRows({ ...rows, form: { ...rows.form, ...patch } })}
           onFind={() => void startSearch()}
+          onReadAgain={() => void readAgain()}
         />
-      </OnboardingFrame>
+      </FounderSetupFrame>
     );
   }
 
@@ -712,29 +772,29 @@ export function OnboardingFlow() {
       ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
       website: websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "",
     };
-    const readsSite = answers.hasSite && websiteFrom(answers.website) !== null;
     return (
-      <OnboardingFrame
-        step={5}
-        footer={
-          <>
-            <Button variant="ghost" disabled={busy} onClick={() => go(4)}>
-              Back
-            </Button>
-            <Button loading={busy} onClick={() => void finishFounder(answers)}>
-              {readsSite ? "Read my website" : "Finish and find customers"}
-            </Button>
-          </>
-        }
+      <FounderSetupFrame
+        saved={kept}
+        onBack={busy || setupTarget.current ? undefined : () => go(4)}
       >
         <StepProduct
+          aside={<WhatYouGet />}
+          submit={
+            <Button loading={busy} onClick={() => void finishFounder(answers)}>
+              Find my customers
+            </Button>
+          }
           answers={answers}
           errors={checkProduct ? checkAnswers(answers) : {}}
           suggestedSite={rowsByKey.get("website")?.value ?? null}
           error={error}
-          onChange={(next) => setProduct({ ...answers, ...next })}
+          onChange={(next) => {
+            const value = { ...answers, ...next };
+            setProduct(value);
+            setKept(me ? writeSetupAnswers(me.id, value) : false);
+          }}
         />
-      </OnboardingFrame>
+      </FounderSetupFrame>
     );
   }
 

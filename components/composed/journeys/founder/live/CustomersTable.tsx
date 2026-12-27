@@ -2,100 +2,150 @@ import Link from "next/link";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { DataTable } from "@/components/ui/DataTable";
-import { companyKey, domainOf, KIND_LABEL, listDate } from "@/lib/founder/customers";
-import type { Lead } from "@/lib/founder/leads";
-import type { ProductRef } from "@/lib/data/founder";
+import { Spinner } from "@/components/ui/Spinner";
+import { foundDay } from "@/lib/founder/companies";
+import { companyKey, domainOf, KIND_LABEL } from "@/lib/founder/customers";
+import type { CompanyLead } from "@/lib/founder/companies";
 
 import { LeadStatus } from "./LeadStatus";
-import { WriteMessage } from "./WriteMessage";
 
-const COLUMNS = [
-  { key: "company", label: "Company" },
-  { key: "why", label: "Why now", className: "hidden md:table-cell" },
-  { key: "who", label: "Write to" },
-  { key: "status", label: "Where it is" },
-  { key: "found", label: "Found", className: "hidden whitespace-nowrap lg:table-cell" },
-];
+const HEADINGS = ["Company", "Why now", "Write to", "Where it is"];
+const HEAD = "h-11 whitespace-nowrap px-3 text-left font-sans-medium text-ink-muted";
+const CELL = "px-3 py-2 align-middle max-md:block max-md:px-0 max-md:py-1";
 
-/** A row per company: why now, who to write to and where it is. The rest opens in the drawer. */
+/** A row per company: why now, who to write to and where it is. The rest opens in the side
+ * panel. On a phone each row is a card. */
 export function CustomersTable({
   hrefOf,
-  target,
-  runId,
   leads,
   fresh = new Set(),
+  picked,
+  onPick,
   onOpen,
 }: {
   /** The company's page. */
-  hrefOf: (lead: Lead) => string;
-  target: ProductRef;
-  runId: string;
-  leads: Lead[];
+  hrefOf: (lead: CompanyLead) => string;
+  leads: CompanyLead[];
   /** Numbers of the companies the newest search found first. */
   fresh?: ReadonlySet<number>;
-  onOpen: (lead: Lead) => void;
+  /** Keys of the ticked companies. */
+  picked: string[];
+  onPick: (picked: string[]) => void;
+  onOpen: (lead: CompanyLead) => void;
 }) {
-  const rows = leads.map((lead) => {
-    const { customer } = lead;
-    const { person } = customer.contact;
-    return {
-      // By company, not number: while a search runs the numbers move and rows must not remount.
-      id: companyKey(customer),
-      onOpen: () => onOpen(lead),
-      cells: {
-        company: (
-          <div className="flex items-center gap-3">
-            <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="sm" />
-            <div className="min-w-0">
-              <Link
-                href={hrefOf(lead)}
-                scroll={false}
-                onClick={(event) => event.stopPropagation()}
-                className="break-words font-sans-semibold text-ink underline-offset-4 hover:underline"
-              >
-                {customer.name}
-              </Link>
-              <p className="flex items-center gap-2 text-xs text-ink-muted">
-                {KIND_LABEL[customer.kind]}
-                {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
-              </p>
-            </div>
-          </div>
-        ),
-        why: (
-          <p className="line-clamp-2 max-w-md text-ink">{customer.why || "No reason read yet"}</p>
-        ),
-        who: person ? (
-          <div className="flex items-center gap-2">
-            <Avatar name={person.name} size="xs" />
-            <div className="min-w-0">
-              <p className="text-ink">{person.name}</p>
-              {person.title ? (
-                <p className="max-w-[14rem] truncate text-xs text-ink-muted">{person.title}</p>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <span className="text-ink-muted">Nobody found yet</span>
-        ),
-        status: (
-          <div className="flex flex-col items-start gap-2">
-            <LeadStatus lead={lead} />
-            <WriteMessage
-              target={target}
-              runId={runId}
-              customer={customer}
-              compact
-              showStatus={false}
-            />
-          </div>
-        ),
-        found: <span className="text-ink-muted">{listDate(customer.found_at) || ""}</span>,
-      },
-    };
-  });
+  const keys = leads.map((lead) => companyKey(lead.customer));
+  const allPicked = keys.length > 0 && keys.every((key) => picked.includes(key));
+  const toggle = (key: string) =>
+    onPick(picked.includes(key) ? picked.filter((each) => each !== key) : [...picked, key]);
 
-  return <DataTable columns={COLUMNS} rows={rows} />;
+  return (
+    <div className="md:overflow-x-auto md:rounded-card md:border md:border-line md:bg-surface">
+      <table className="w-full text-sm max-md:block">
+        <thead className="bg-side max-md:hidden">
+          <tr>
+            <th scope="col" className="w-10 px-3">
+              <Checkbox
+                aria-label="Pick all"
+                checked={allPicked}
+                onChange={() => onPick(allPicked ? [] : keys)}
+              />
+            </th>
+            {HEADINGS.map((heading) => (
+              <th key={heading} scope="col" className={HEAD}>
+                {heading}
+              </th>
+            ))}
+            <th scope="col" className={`${HEAD} max-lg:hidden`}>
+              Newest
+            </th>
+          </tr>
+        </thead>
+        <tbody className="max-md:grid max-md:gap-3">
+          {leads.map((lead) => {
+            const { customer } = lead;
+            const { person } = customer.contact;
+            // By company, not number: while a search runs the numbers move and rows must not
+            // remount.
+            const key = companyKey(customer);
+            const checking = customer.checking === true;
+            return (
+              <tr
+                key={key}
+                tabIndex={0}
+                onClick={(event) => {
+                  const target = event.target as Element;
+                  if (!target.closest("a,button,input,label")) onOpen(lead);
+                }}
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && event.key === "Enter") onOpen(lead);
+                }}
+                className={`cursor-pointer border-t border-line hover:bg-surface-raised max-md:relative max-md:block max-md:rounded-card max-md:border max-md:bg-surface max-md:py-3 max-md:pl-11 max-md:pr-3 ${picked.includes(key) ? "bg-accent-subtle" : ""}`}
+              >
+                <td className="w-10 px-3 align-middle max-md:absolute max-md:left-0 max-md:top-4">
+                  <Checkbox
+                    aria-label={`Pick ${customer.name}`}
+                    checked={picked.includes(key)}
+                    onChange={() => toggle(key)}
+                  />
+                </td>
+                <td className={CELL}>
+                  <div className="flex items-center gap-3">
+                    <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="xs" />
+                    <div className="min-w-0">
+                      <Link
+                        href={hrefOf(lead)}
+                        scroll={false}
+                        className="break-words font-sans-semibold text-ink underline-offset-4 hover:underline"
+                      >
+                        {customer.name}
+                      </Link>
+                      {customer.kind !== "company" || fresh.has(customer.rank) ? (
+                        <p className="flex items-center gap-2 text-xs text-ink-muted">
+                          {customer.kind !== "company" ? KIND_LABEL[customer.kind] : null}
+                          {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                </td>
+                <td className={CELL}>
+                  {checking ? (
+                    <span className="flex items-center gap-2 text-ink-muted">
+                      <Spinner />
+                      Checking...
+                    </span>
+                  ) : (
+                    <p className="line-clamp-2 max-w-md text-ink">
+                      {customer.why || "No reason read yet"}
+                    </p>
+                  )}
+                </td>
+                <td className={CELL}>
+                  {person ? (
+                    <div className="flex items-center gap-2">
+                      <Avatar name={person.name} size="xs" />
+                      <div className="min-w-0">
+                        <p className="text-ink">{person.name}</p>
+                        {person.title ? (
+                          <p className="max-w-52 truncate text-xs text-ink-muted">{person.title}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : checking ? null : (
+                    <span className="text-ink-muted">Nobody found yet</span>
+                  )}
+                </td>
+                <td className={CELL}>{checking ? null : <LeadStatus lead={lead} />}</td>
+                <td className={`${CELL} whitespace-nowrap text-ink-muted max-lg:hidden`}>
+                  {foundDay(customer.found_at)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 }

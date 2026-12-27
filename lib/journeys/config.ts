@@ -8,7 +8,17 @@ export interface NavItem {
   match: (path: string, query?: URLSearchParams) => boolean;
   action?: "ask";
   /** Shows a live count beside the label. */
-  count?: "saved" | "follows" | "meet-people" | "meet-messages" | "meet-board";
+  count?:
+    | "saved"
+    | "follows"
+    | "meet-people"
+    | "meet-messages"
+    | "meet-board"
+    | "founder-companies"
+    | "founder-emails"
+    | "founder-deals";
+  /** In the design, with nothing behind it yet: listed, not a link. */
+  soon?: boolean;
 }
 
 export interface NavGroup {
@@ -39,6 +49,14 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
   general: config("general", "Something else", "spark", "What we are finding for you"),
 };
 
+const soon = (label: string, icon: string): NavItem => ({
+  label,
+  href: "",
+  icon,
+  match: () => false,
+  soon: true,
+});
+
 const under =
   (...prefixes: string[]) =>
   (path: string) =>
@@ -58,10 +76,19 @@ const isPrimer = (path: string) => /^\/explore(\/[^/]+)?\/primer/.test(path);
 
 const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
   founder: [
-    item("Companies", "/companies", "building", (p) => p.startsWith("/companies") && !isMarket(p)),
-    item("Emails", "/messages", "mail"),
+    {
+      ...item(
+        "Companies",
+        "/companies",
+        "building",
+        (p) => p.startsWith("/companies") && !isMarket(p),
+      ),
+      count: "founder-companies",
+    },
+    { ...item("Emails", "/messages", "mail"), count: "founder-emails" },
+    { ...item("Deals", "/deals", "kanban"), count: "founder-deals" },
+    item("Website report", "/product", "globe"),
     item("People", "/contacts", "users"),
-    item("Your product", "/product", "layers"),
     item("Competitors", "/companies/competitors", "target"),
     item("Investors", "/companies/investors", "dollar"),
   ],
@@ -104,14 +131,17 @@ export function hasProductNav(journey: JourneyKey): boolean {
 
 export function navFor(journey: JourneyKey): NavGroup[] {
   const jobSeeker = journey === "job_seeker";
+  const founder = journey === "founder";
 
   const top: NavItem[] = [item("Home", "/overview", "home")];
   if (FEATURES.askInroad) {
     top.push({ label: "Ask Inroad", href: "", icon: "spark", match: () => false, action: "ask" });
   }
+  if (founder) top.push(soon("Tasks", "check"), soon("Notifications", "bell"));
   if (jobSeeker) top.push(item("Notifications", "/notifications", "bell"));
 
   const work: NavItem[] = [item("Live work", "/live", "wave")];
+  if (founder) work.push(soon("History", "history"), soon("Reports", "pie"));
   if (jobSeeker) {
     if (FEATURES.projects) work.push(item("Projects", "/projects", "rocket"));
     work.push(item("Reports", "/reports", "pie"));
@@ -120,6 +150,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
   const decide: NavItem[] = [];
   const chooseIcon = journey === "meet_people" ? "lines" : "filter";
   if (journey !== "general") decide.push(item("How we choose", "/rules", chooseIcon));
+  if (founder) decide.push(soon("How we write", "pen"));
   if (journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
   decide.push(item("What Inroad knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
