@@ -182,7 +182,8 @@ export function IntroductionBody({
 
   if (!written) {
     if (busy === "write") return <IntroductionLoading note="Writing your three lengths." />;
-    const known = intro.enough_known;
+    // Missing from an API that does not send it yet, which must not read as "no".
+    const known = intro.enough_known !== false;
     return (
       <div className="grid grid-cols-1 min-w-0 gap-4">
         {!known ? (
