@@ -612,6 +612,7 @@ export function OnboardingFlow() {
           goal={draft.goal}
           unreadable={error === "unreadable"}
           error={error && error !== "unreadable" ? error : null}
+          disabled={busy}
           onChange={(next) => patch(next)}
         />
       </OnboardingFrame>
