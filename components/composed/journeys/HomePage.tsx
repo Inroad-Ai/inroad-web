@@ -7,6 +7,7 @@ import { useState } from "react";
 import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
 import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
+import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
 import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
@@ -219,6 +220,9 @@ function HomeBody() {
     return (
       <>
         <JourneyHome goal={active} journey={journey} />
+        <div className="mt-6">
+          <GoalFindings key={active?.id} />
+        </div>
         <NextSteps goalId={active?.id} />
       </>
     );
@@ -283,7 +287,14 @@ function HomeBody() {
         )}
       </div>
 
-      {hasGoal ? <NextSteps goalId={active?.id} /> : null}
+      {hasGoal ? (
+        <>
+          <div className="mt-6">
+            <GoalFindings key={active?.id} />
+          </div>
+          <NextSteps goalId={active?.id} />
+        </>
+      ) : null}
 
       {nudge && !dismissed.includes(nudge.id) ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-raised px-4 py-3">

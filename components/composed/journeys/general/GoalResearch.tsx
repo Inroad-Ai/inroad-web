@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { FindingsPanel } from "@/components/composed/journeys/FindingsPanel";
 import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -137,6 +138,7 @@ export function GoalResearch() {
           </p>
         )}
       </section>
+      <FindingsPanel findings={research?.findings} />
       <NextSteps goalId={goalId} research={research} onStarted={() => load()} />
       <Button type="button" disabled={busy || !goalId} onClick={() => void again()}>
         {busy ? "Researching" : "Research again"}
