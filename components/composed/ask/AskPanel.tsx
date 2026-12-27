@@ -1,11 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
-import { useWrite } from "@/components/composed/journeys/messages/WriteDrawer";
 import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
@@ -36,7 +36,11 @@ import {
   type AskEvent,
   type LiveAnswer,
 } from "@/lib/ask/live";
+import { useHeldSends } from "@/lib/data/held-sends";
+import { useFromAccount } from "@/lib/data/sending";
+import { dropSend, holdSend } from "@/lib/outreach/held-sends";
 import { ASK_STARTERS } from "@/lib/ask/starters";
+import { safeHref } from "@/lib/safe-href";
 import type { AskAnswer, AskConfirm, AskMessage, AskThread, AskToolStep } from "@/lib/ask/types";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 import { useGoals } from "@/lib/workspace/goals";
@@ -175,8 +179,23 @@ function ConfirmCard({
   onDecide?: (confirm: AskConfirm, decision: "approve" | "reject") => void;
   busy?: boolean;
 }) {
+  const from = useFromAccount();
+  const key = `ask:${confirm.approvalId}`;
+  const held = useHeldSends().find((s) => s.key === key);
+  const sends = confirm.action === "send_message";
+
+  function approve() {
+    if (!sends) return onDecide?.(confirm, "approve");
+    holdSend({
+      key,
+      waiting: "Approving the send",
+      done: "Approved. Ask is sending it.",
+      run: async () => onDecide?.(confirm, "approve"),
+    });
+  }
+
   return (
-    <div className="rounded-md border border-ink bg-surface p-4">
+    <div className="rounded-md border border-accent-line bg-surface p-4">
       <p className="text-sm font-sans-semibold text-ink">{confirm.title}</p>
       {confirm.detail ? <p className="mt-1 text-sm text-ink-muted">{confirm.detail}</p> : null}
       {confirm.decided ? (
@@ -189,10 +208,22 @@ function ConfirmCard({
               ? "This expired before it was answered. Ask again to redo it."
               : "Left as it was."}
         </p>
+      ) : held?.status === "holding" ? (
+        <p className="mt-3 text-sm text-ink">
+          Waiting a few seconds before it goes.{" "}
+          <button
+            type="button"
+            className="font-sans-semibold underline underline-offset-4"
+            onClick={() => dropSend(key)}
+          >
+            Undo
+          </button>
+        </p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button size="sm" disabled={busy} onClick={() => onDecide?.(confirm, "approve")}>
-            {confirm.action === "send_message" ? "Send it" : "Approve"}
+          {sends ? <p className="w-full text-sm text-ink">It goes {from}.</p> : null}
+          <Button size="sm" disabled={busy} onClick={approve}>
+            {sends ? "Send it" : "Approve"}
           </Button>
           <Button
             size="sm"
@@ -222,7 +253,7 @@ function AnswerView({
 }) {
   const { journey } = useGoals();
   const { add } = useProjects();
-  const { open: openWrite } = useWrite();
+  const router = useRouter();
   // Which plans were started here, by block index, so the card can say so without leaving the chat.
   const [started, setStarted] = useState<Record<number, { id: string; name: string }>>({});
   return (
@@ -267,14 +298,20 @@ function AnswerView({
             />
           )
         ) : block.kind === "approval" ? (
-          <div key={i} className="rounded-md border border-ink bg-surface p-4">
+          <div key={i} className="rounded-md border border-accent-line bg-surface p-4">
             <p className="flex items-center gap-2 text-sm font-sans-semibold text-ink">
               <Ic n="send" size="s" />
               Message to {block.approval.personName}
             </p>
             <p className="mt-2 text-sm text-ink-muted">{block.approval.preview}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => openWrite(block.approval.personId)}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  router.push(`/messages/new?person=${block.approval.personId}`);
+                }}
+              >
                 Open the draft
               </Button>
             </div>
@@ -297,7 +334,7 @@ function AnswerView({
             key={i}
             href={`/projects/${block.projectId}`}
             onClick={onClose}
-            className="flex items-center gap-3 rounded-md border border-ink bg-surface p-4 transition-colors duration-fast hover:bg-surface-raised"
+            className="flex items-center gap-3 rounded-md border border-accent-line bg-surface p-4 transition-colors duration-fast hover:bg-surface-raised"
           >
             <span className="grid h-8 w-8 place-items-center rounded-full bg-signal-amber-subtle text-amber-ink">
               <Ic n="clock" size="s" />
@@ -321,21 +358,34 @@ function AnswerView({
           </div>
         ) : (
           <ul key={i} className="divide-y divide-line rounded-md border border-line bg-surface">
-            {block.items.map((item) => (
-              <li key={item.href + item.title}>
-                <Link
-                  href={item.href}
-                  onClick={onClose}
-                  className="block px-3.5 py-3 transition-colors duration-fast hover:bg-surface-raised"
-                >
+            {block.items.map((item) => {
+              const href = safeHref(item.href);
+              const body = (
+                <>
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-sans-semibold text-ink">{item.title}</span>
                     {item.source ? <Provenance kind={item.source} /> : null}
                   </span>
                   <span className="mt-1 block text-xs text-ink-muted">{item.sub}</span>
-                </Link>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li key={item.href + item.title}>
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block px-3.5 py-3 transition-colors duration-fast hover:bg-surface-raised"
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <div className="px-3.5 py-3">{body}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ),
       )}
@@ -375,6 +425,8 @@ export function AskPanel({
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
+  // A held approval starts its own turn when it goes, so no other may start before it.
+  const holding = useHeldSends().some((s) => s.key.startsWith("ask:") && s.status === "holding");
   const [railOpen, setRailOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -386,7 +438,7 @@ export function AskPanel({
   const ask = useCallback(
     (question: string, attached: string[] = []) => {
       const text = question.trim();
-      if (!text || thinking) return;
+      if (!text || thinking || holding) return;
       const id = activeId ?? uid();
       const user: AskMessage = {
         id: uid(),
@@ -411,7 +463,7 @@ export function AskPanel({
     },
     // streamReply is stable for the panel's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeId, active, setThreads, thinking],
+    [activeId, active, setThreads, thinking, holding],
   );
 
   /** Streams one live turn into a new assistant message, event by event. */
@@ -628,7 +680,9 @@ export function AskPanel({
               <div className="mx-auto flex h-full max-w-xl flex-col justify-center pb-10">
                 <h3 className="font-display text-title text-ink">How can I help today?</h3>
                 <p className="mt-2 text-sm text-ink-muted">
-                  {goal ? `Your goal: ${goal}` : "Add a goal on Home and answers get sharper."}
+                  {goal
+                    ? `Your pipeline: ${goal}`
+                    : "Add a pipeline on Home and answers get sharper."}
                 </p>
                 <div className="mt-6">
                   <Chips items={starters} onPick={(q) => ask(q)} />
@@ -653,7 +707,7 @@ export function AskPanel({
                           answer={m.answer}
                           onClose={onClose}
                           onDecide={(confirm, decision) => decide(thread.id, confirm, decision)}
-                          busy={thinking}
+                          busy={thinking || holding}
                         />
                         <Chips items={m.answer.followUps} onPick={(q) => ask(q)} />
                       </div>
@@ -701,7 +755,7 @@ export function AskPanel({
                   ))}
                 </ul>
               ) : null}
-              <div className="flex items-end gap-2 rounded-md border border-line-strong bg-surface p-2 focus-within:border-ink">
+              <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface p-2 shadow-sm focus-within:border-accent">
                 <input
                   ref={fileInput}
                   type="file"
@@ -726,7 +780,7 @@ export function AskPanel({
                   aria-label="Your question"
                   rows={1}
                   value={draft}
-                  placeholder="Ask about your goal"
+                  placeholder="Ask about your pipeline"
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
@@ -739,7 +793,7 @@ export function AskPanel({
                 <Button
                   type="submit"
                   size="xs"
-                  disabled={!draft.trim() || thinking}
+                  disabled={!draft.trim() || thinking || holding}
                   icon={<Ic n="send" size="s" />}
                 >
                   Ask

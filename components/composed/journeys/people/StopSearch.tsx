@@ -32,7 +32,7 @@ export function StopSearch({ goalId, run }: { goalId: string; run: MeetPeopleRun
 
   return (
     <>
-      <Button size="xs" variant="quiet" onClick={() => setOpen(true)}>
+      <Button size="xs" className="border-solid" variant="quiet" onClick={() => setOpen(true)}>
         Stop search
       </Button>
       {open ? (
@@ -68,6 +68,7 @@ export function StopSearch({ goalId, run }: { goalId: string; run: MeetPeopleRun
             ) : null}
             <Button
               size="sm"
+              className="border-solid"
               variant="quiet"
               loading={busy === "discard"}
               disabled={busy !== null}

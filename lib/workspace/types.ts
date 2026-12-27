@@ -26,14 +26,15 @@ export const HIRING_TEXT: Record<HiringLevel, string> = {
   post: "Posted that they are hiring",
   signal: "Possible signal",
   growth: "Growth signal",
-  unknown: "Unknown",
+  unknown: "No opening found",
 };
 
 export interface Role {
   id: string;
   title: string;
   where: string;
-  postedDaysAgo: number;
+  /** Absent when the source gives no posting date. */
+  postedDaysAgo?: number;
   evidence: string;
   /** 0 to 100, or null when it cannot be scored. */
   fit: number | null;
@@ -131,6 +132,8 @@ export interface Person {
   why: Sourced[];
   talksAbout: { daysAgo: number; text: string; source: ProvenanceKind }[];
   warmPaths: WarmPath[];
+  /** Their public profile, when one was found. */
+  profileUrl?: string;
   /** Only set after the user's own lookup. */
   email?: {
     address: string;

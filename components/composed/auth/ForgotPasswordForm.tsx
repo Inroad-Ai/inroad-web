@@ -45,7 +45,7 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="grid gap-7">
-        <AuthHeading eyebrow="Account help" title="Check your email">
+        <AuthHeading title="Check your email">
           If an account exists for{" "}
           <span className="font-sans-semibold text-ink">{email.trim()}</span>, we sent a link to
           reset the password.
@@ -59,7 +59,7 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="grid gap-7">
-      <AuthHeading eyebrow="Account help" title="Reset your password">
+      <AuthHeading title="Reset your password">
         Enter the email on your account and we&apos;ll send a link to reset your password.
       </AuthHeading>
 

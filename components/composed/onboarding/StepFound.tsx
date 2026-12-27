@@ -137,9 +137,27 @@ export function StepFound({
     setResume(null);
     try {
       const parsed = await parseResume(file, token);
-      setResume(`Read ${file.name}. We use it only for this setup.`);
-      if (parsed.location && !byKey.get("location")?.value)
-        setRow("location", parsed.location, "told");
+      // Only the name and place are kept here; the rest is added on Your resume.
+      const location = byKey.get("location")?.value ? null : parsed.location;
+      const [nextFirst, nextLast] = splitFullName(parsed.full_name ?? null);
+      const named = !first.trim() && !last.trim() && Boolean(nextFirst);
+      if (named) {
+        setFirst(nextFirst);
+        setLast(nextLast);
+      }
+      if (named || location) {
+        const rows: PrefillRow[] = location
+          ? [
+              ...draft.rows.filter((row) => row.key !== "location"),
+              { key: "location", value: location, source: "told", basis: "told" },
+            ]
+          : draft.rows;
+        onChange(rows, named ? joinName(nextFirst, nextLast) : draft.name);
+      }
+      setResume(
+        `Read ${file.name}. Setup keeps only your name and location. ` +
+          "To use your roles and skills, add it on Your resume later.",
+      );
     } catch {
       setResume("We could not read that file. You can carry on without it.");
     } finally {
@@ -159,15 +177,17 @@ export function StepFound({
 
   const heading =
     lookup === "nothing"
-      ? "We could not find public information for this email. Tell us about yourself."
+      ? "Tell us about yourself"
       : lookup === "down"
-        ? "Setting up is slower than usual. You can skip this and tell us yourself."
+        ? "Setting up is slower than usual. Tell us about yourself and carry on."
         : "Here is what we found. Is this you?";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section>
-        <h1 className="max-w-xl text-balance font-display text-title text-ink">{heading}</h1>
+        <h1 className="max-w-xl text-balance text-3xl font-sans-bold tracking-tight text-ink">
+          {heading}
+        </h1>
 
         <div className="mt-6 grid max-w-xl gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="first-name">
@@ -209,7 +229,7 @@ export function StepFound({
                 </div>
               </form>
             ) : null}
-            <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-surface">
+            <ul className="mt-6 divide-y divide-line rounded-card border border-line bg-surface shadow-sm">
               {keys.map((key) => {
                 const row = byKey.get(key);
                 const isEditing = editing === key;
@@ -270,7 +290,7 @@ export function StepFound({
 
         {lookup === "down" ? (
           <Notice tone="neutral" boxed className="mt-6 max-w-xl">
-            Nothing was lost. Choose Skip below, add links on the right, or{" "}
+            Nothing was lost. Add your name and choose Continue, add links on the right, or{" "}
             <button type="button" className="underline" onClick={onRetry}>
               try the lookup again
             </button>
@@ -279,26 +299,24 @@ export function StepFound({
         ) : null}
       </section>
 
-      <aside className="grid content-start gap-7">
-        <div>
-          <h2 className="text-sm font-sans-semibold text-ink">Where this came from</h2>
-          <p className="mt-2 text-sm text-ink-muted">
-            Public pages that match your email address. Each line shows its source. Nothing here is
-            shared with anyone.
-          </p>
-        </div>
-        <div>
-          <h2 className="text-sm font-sans-semibold text-ink">Not right?</h2>
-          <Button
-            variant="quiet"
-            size="sm"
-            className="mt-2"
-            onClick={() => onChange([], null)}
-            disabled={draft.rows.length === 0}
-          >
-            Clear everything
-          </Button>
-        </div>
+      <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-7 rounded-card bg-surface-raised p-5">
+        {draft.rows.length > 0 ? (
+          <>
+            <div>
+              <h2 className="text-sm font-sans-semibold text-ink">Where this came from</h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Public pages that match your email address. Each line shows its source. Nothing here
+                is shared with anyone.
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-sans-semibold text-ink">Not right?</h2>
+              <Button variant="quiet" size="sm" className="mt-2" onClick={() => onChange([], null)}>
+                Clear everything
+              </Button>
+            </div>
+          </>
+        ) : null}
         <form
           className="grid gap-2"
           onSubmit={(event) => {
@@ -330,7 +348,7 @@ export function StepFound({
             accept=".pdf,.doc,.docx"
             disabled={resumeBusy || !token}
             onChange={(e) => uploadResume(e.target.files?.[0])}
-            className="text-sm text-ink-muted file:mr-3 file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
+            className="min-w-0 max-w-full text-sm text-ink-muted file:mr-3 file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-ink"
           />
           {resumeBusy ? <p className="text-xs text-ink-muted">Reading your resume.</p> : null}
           {resume ? (

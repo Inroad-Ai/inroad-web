@@ -55,9 +55,7 @@ export function GoogleCallback() {
   if (error) {
     return (
       <div className="grid gap-7">
-        <AuthHeading eyebrow="Google sign-in" title="Couldn't sign you in">
-          {error}
-        </AuthHeading>
+        <AuthHeading title="Couldn't sign you in">{error}</AuthHeading>
         <AuthFooterNote>
           <AuthLink href="/login">Back to sign in</AuthLink>
         </AuthFooterNote>
@@ -66,7 +64,7 @@ export function GoogleCallback() {
   }
 
   return (
-    <AuthHeading eyebrow="Google sign-in" isLive title="Signing you in">
+    <AuthHeading isLive title="Signing you in">
       Finishing up with Google. This takes a second.
     </AuthHeading>
   );

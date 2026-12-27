@@ -6,7 +6,7 @@ const TONE: Record<MessageStatus, BadgeTone> = {
   "Ready for review": "amber",
   Approved: "teal",
   Scheduled: "teal",
-  Sent: "neutral",
+  Sent: "teal",
   Replied: "success",
   "Follow-up due": "warning",
   Bounced: "rose",

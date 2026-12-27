@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes } from "react";
 
-/** A native checkbox in the product's ink colour. Always pass a label for screen readers. */
+/** A native checkbox in the accent colour. Always pass a label for screen readers. */
 export function Checkbox({
   className = "",
   ...props
@@ -8,7 +8,7 @@ export function Checkbox({
   return (
     <input
       type="checkbox"
-      className={`h-4 w-4 shrink-0 cursor-pointer rounded-sm border-line-strong accent-ink ${className}`}
+      className={`h-4 w-4 shrink-0 cursor-pointer rounded-sm border-line-strong accent-accent ${className}`}
       {...props}
     />
   );

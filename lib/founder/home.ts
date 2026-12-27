@@ -1,4 +1,4 @@
-import type { FounderRun } from "@/lib/api-client/client";
+import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
 import { isComplete, type FounderIntent } from "./product";
 
@@ -15,4 +15,11 @@ export function homeCard(
   if (run?.status === "pending" || run?.status === "running") return "searching";
   if (!isComplete(product)) return "product-step";
   return run ? "failed" : "ready";
+}
+
+/** The few customers Home leads with: ones with a named buyer first, since those can be written
+ * to now, each group in the search's own order. */
+export function bestCustomers(customers: FounderCustomer[], count: number): FounderCustomer[] {
+  const named = (customer: FounderCustomer) => (customer.contact.person ? 0 : 1);
+  return [...customers].sort((a, b) => named(a) - named(b) || a.rank - b.rank).slice(0, count);
 }

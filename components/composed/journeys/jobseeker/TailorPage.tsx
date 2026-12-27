@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Block } from "@/components/composed/journeys/company/parts";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
@@ -21,6 +20,7 @@ import { useCompany } from "@/lib/data/companies";
 import { useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 import type { ProvenanceKind } from "@/lib/workspace/types";
+import { downloadWord, printLines } from "./tailored-files";
 
 interface TailorRequirement {
   req: string;
@@ -46,15 +46,6 @@ interface TailorState {
 }
 const NO_STATE: TailorState = { accepted: {}, gaps: {} };
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 function Body({ id, name, data }: { id: string; name: string; data: TailorData }) {
   const [state, setState] = useUserState<TailorState>(`js:tailor:${id}`, NO_STATE);
   const [editing, setEditing] = useState<string | null>(null);
@@ -72,6 +63,14 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
   const changes = [...data.changes, ...usedChanges];
   const accepted = changes.filter((c) => state.accepted[c.id] !== undefined);
 
+  const fileLines = () => [
+    `Tailored resume notes for ${name}, ${data.role}`,
+    "",
+    ...accepted.map((c) => `${c.where}: ${state.accepted[c.id]}`),
+    "",
+    "Your main resume was not changed.",
+  ];
+
   function setGap(req: string, v: "used" | "left") {
     setState({ ...state, gaps: { ...state.gaps, [req]: v } });
   }
@@ -86,18 +85,20 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
 
   return (
     <div>
-      <PageTitle
-        title={`Tailor for ${name}`}
-        sub={`${data.role}. Your main resume never changes. Edits live only in this copy.`}
-        actions={
-          <Button href={`/companies/${id}`} variant="quiet" size="sm">
-            Back to company
-          </Button>
-        }
-      />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-sans-semibold text-ink">Your version for {name}</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {data.role}. Your main resume never changes. Edits live only in this copy.
+          </p>
+        </div>
+        <Button href={`/companies/${id}`} variant="quiet" size="sm">
+          Open job
+        </Button>
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section>
-          <h2 className="font-serif text-lg text-ink">What they ask for</h2>
+          <h2 className="text-base font-sans-semibold text-ink">What {name} asks for</h2>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[24rem] text-left text-sm">
               <thead className="text-xs text-ink-muted">
@@ -123,12 +124,17 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
                         </Badge>
                       </td>
                       <td className="py-2 text-ink-muted">
-                        {r.you === "Missing" && gap === "used"
-                          ? "You told us you have used it."
-                          : r.evidence}{" "}
-                        <Provenance
-                          kind={r.you === "Missing" && gap === "used" ? "told" : r.source}
-                        />
+                        {r.you !== "Missing" ? (
+                          <>
+                            {r.evidence} <Provenance kind={r.source} />
+                          </>
+                        ) : gap === "used" ? (
+                          <>
+                            You told us you have used it. <Provenance kind="told" />
+                          </>
+                        ) : (
+                          "Not on your resume"
+                        )}
                       </td>
                     </tr>
                   );
@@ -170,7 +176,7 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
         </section>
 
         <section>
-          <h2 className="font-serif text-lg text-ink">Resume changes</h2>
+          <h2 className="text-base font-sans-semibold text-ink">Suggested changes</h2>
           <ul className="mt-2 space-y-3">
             {changes.map((c) => {
               const done = state.accepted[c.id];
@@ -240,26 +246,28 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
             })}
           </ul>
           <Block title="Download" className="mt-6">
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                const body = [
-                  `Tailored resume notes for ${name}, ${data.role}`,
-                  "",
-                  ...accepted.map((c) => `${c.where}: ${state.accepted[c.id]}`),
-                  "",
-                  "Your main resume was not changed.",
-                ].join("\n");
-                download(`tailored-resume-${id}.txt`, body);
-                setSaved(true);
-              }}
-            >
-              Download tailored resume
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => {
+                  downloadWord(`tailored-resume-${id}.docx`, fileLines());
+                  setSaved(true);
+                }}
+              >
+                Download Word file
+              </Button>
+              <Button
+                variant="quiet"
+                size="sm"
+                onClick={() => printLines(`tailored-resume-${id}`, fileLines())}
+              >
+                Save as PDF
+              </Button>
+            </div>
             <p role="status" className="mt-2 text-xs text-ink-muted">
               {saved
-                ? "Downloaded as a text file."
+                ? "Downloaded as a Word file."
                 : `${accepted.length} of ${changes.length} changes accepted. Only accepted changes are in the file.`}
             </p>
           </Block>
@@ -311,10 +319,10 @@ function LiveTailor({ id }: { id: string }) {
   if (found?.status === "failed") {
     return found.error === "no_resume" ? (
       <EmptyBlock
-        title="Upload your resume first"
+        title="Add your resume first"
         action={
-          <Button href="/profile" variant="quiet" size="sm">
-            Open your profile
+          <Button href="/resume" variant="quiet" size="sm">
+            Add your resume
           </Button>
         }
       >
@@ -342,10 +350,6 @@ function LiveTailor({ id }: { id: string }) {
   return <Body id={id} name={name} data={data} />;
 }
 
-export function TailorPage({ id }: { id: string }) {
-  return (
-    <Screen>
-      <LiveTailor id={id} />
-    </Screen>
-  );
+export function TailorPanel({ id }: { id: string }) {
+  return <LiveTailor id={id} />;
 }

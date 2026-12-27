@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { StepProduct } from "@/components/composed/onboarding/StepProduct";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 import {
   productName,
@@ -89,7 +89,8 @@ function ProductEditor({
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProductForm>(() => start ?? formFrom(saved));
-  const [checking, setChecking] = useState(false);
+  // A form opened from the site shows its gaps at once, not after a Save.
+  const [checking, setChecking] = useState(Boolean(start));
   const [busy, setBusy] = useState<Busy>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
@@ -183,9 +184,10 @@ function ProductEditor({
 
   return (
     <div className="max-w-3xl">
-      <PageTitle
+      <PageHeader
         title="Your product"
-        sub={
+        icon="globe"
+        info={
           start
             ? "We filled this from your site. Add what is marked, then we start the search."
             : "Described once. Every search uses it."
@@ -252,9 +254,10 @@ function ProductEditor({
 function ReadingSite({ website }: { website: string }) {
   return (
     <div className="max-w-3xl">
-      <PageTitle
+      <PageHeader
         title="Your product"
-        sub={`We are reading ${website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}. About a minute; you can leave this page.`}
+        icon="globe"
+        info={`We are reading ${website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}. About a minute; you can leave this page.`}
       />
       <LoadingRows label="Reading your site" />
     </div>

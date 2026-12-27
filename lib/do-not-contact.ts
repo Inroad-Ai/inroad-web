@@ -22,3 +22,18 @@ export function neverEntry(typed: string): NeverEntry | null {
 }
 
 const isDomain = (value: string) => /^[^.@]+(\.[^.@]+)+$/.test(value);
+
+/** Whether the list covers this address, or the company's own site. Matches
+ * the API: an address exactly, or its whole domain. */
+export function isNeverContact(
+  entries: readonly NeverEntry[],
+  address: string | null | undefined,
+  website?: string | null,
+): boolean {
+  const email = address?.trim().toLowerCase() ?? "";
+  const site = website ? neverEntry(website) : null;
+  const domains = [email.split("@")[1], site?.kind === "domain" ? site.value : undefined];
+  return entries.some((entry) =>
+    entry.kind === "email" ? entry.value === email : domains.includes(entry.value),
+  );
+}

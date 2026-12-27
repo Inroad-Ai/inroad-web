@@ -29,6 +29,8 @@ export interface MeetFrame {
   /** The first search is being started for a goal that never had one. */
   starting: boolean;
   startError: string | null;
+  /** The people themselves could not be read. */
+  peopleError: string | null;
 }
 
 /** The goal's search and people, read once for the page that shows them. */
@@ -52,7 +54,8 @@ export function useMeetFrame(goal: Goal): MeetFrame {
   const view = viewOf(run);
   const arriving = arrivingPeople(run, everyone);
   return {
-    loading: search.status === "loading",
+    loading: search.status === "loading" || people.status === "loading",
+    peopleError: people.status === "error" ? people.message : null,
     error: search.status === "error" ? search.message : null,
     run,
     view,

@@ -64,7 +64,7 @@ export function ProductMenu() {
       trigger={
         <>
           <Ic n="layers" size="s" />
-          <span className="max-w-xs truncate font-sans-semibold text-ink">
+          <span className="max-w-48 truncate font-sans-semibold text-ink">
             {current ? productName(current.intent) : "Add a product"}
           </span>
           <Ic n="chevd" size="s" />

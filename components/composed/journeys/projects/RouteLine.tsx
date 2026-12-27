@@ -1,7 +1,7 @@
 import type { Progress } from "@/lib/projects/projects";
 
 const FILL = {
-  done: "bg-ink",
+  done: "bg-accent",
   running: "bg-signal-amber animate-shimmer",
   waiting: "bg-signal-amber",
   pending: "bg-line",

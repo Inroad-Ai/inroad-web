@@ -60,7 +60,7 @@ Routes live in `app/`, split into route groups:
 - `(auth)`: `/signup`, `/login`, `/verify-email`, `/forgot-password`, `/reset-password`, and
   `/auth/callback` for Google sign-in.
 - `(onboarding)`: `/onboarding` builds the profile step by step (resume upload, target role, work
-  preferences, links); `/onboarding/connect` offers the optional connections.
+  preferences, links).
 - `(dashboard)`, signed-in only:
   - `/overview`: where the search stands.
   - `/research`: research a company from its website, with per-source progress streamed from the
@@ -175,8 +175,7 @@ inroad-web/
 ├── lib/
 │   ├── api-client/     # typed client for inroad-api (client.ts, generated schema.d.ts)
 │   ├── auth-native/    # token cookies and JWT verification
-│   ├── types/          # shared domain types
-│   └── theme/          # light and dark theme handling
+│   └── types/          # shared domain types
 ├── styles/tokens.css   # every design token
 ├── public/logos/       # logos for the services shown on Integrations
 ├── scripts/            # malware scan scripts used by hooks and CI

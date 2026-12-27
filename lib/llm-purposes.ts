@@ -24,12 +24,12 @@ export const LLM_PURPOSES: LlmPurposeMeta[] = [
   {
     id: "agent_planner",
     label: "Planning",
-    hint: "Decides how Inroad works on each of your goals.",
+    hint: "Decides how Inroad works on each of your pipelines.",
   },
   {
     id: "agent_writer",
     label: "Agent writing",
-    hint: "Writes summaries and notes for your goals.",
+    hint: "Writes summaries and notes for your pipelines.",
   },
   {
     id: "agent_reader",

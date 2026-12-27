@@ -9,12 +9,14 @@ import { LiveDraftEditor } from "./LiveDraftEditor";
 export function LivePersonEditor({
   personId,
   compact = false,
+  sequence = 0,
 }: {
   personId: string;
   compact?: boolean;
+  sequence?: number;
 }) {
   const { active } = useGoals();
   if (active?.journey === "founder")
-    return <FounderDraftEditor personId={personId} compact={compact} />;
-  return <LiveDraftEditor personId={personId} compact={compact} />;
+    return <FounderDraftEditor personId={personId} compact={compact} sequence={sequence} />;
+  return <LiveDraftEditor personId={personId} compact={compact} sequence={sequence} />;
 }

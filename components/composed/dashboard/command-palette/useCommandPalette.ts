@@ -23,7 +23,8 @@ export function useCommandPalette() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+      // Browser autofill sends keydown events with no key.
+      if (event.key?.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
       if (open) closePalette();
       else openPalette();

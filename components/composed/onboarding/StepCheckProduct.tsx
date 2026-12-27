@@ -33,7 +33,7 @@ export function StepCheckProduct({
   const named = form.name.trim();
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
         {named ? `Tell us about ${named}` : "Tell us about your product"}
       </h1>
       <p className="mb-8 mt-2 text-sm text-ink-muted">
@@ -41,12 +41,14 @@ export function StepCheckProduct({
           ? `We filled this from ${bare(website)}. Change anything that is wrong. You can add more later in Your product.`
           : "We could not read your site. A few short answers and we start looking."}
       </p>
-      <ProductBasics
-        form={form}
-        found={found}
-        errors={checking ? checkRequired(form) : {}}
-        onChange={onChange}
-      />
+      <div className="rounded-card border border-line bg-surface p-5 shadow-sm">
+        <ProductBasics
+          form={form}
+          found={found}
+          errors={checking ? checkRequired(form) : {}}
+          onChange={onChange}
+        />
+      </div>
       <ProductSaveBar visible message="The search takes about 2 to 3 minutes." problem={error}>
         <Button loading={busy} onClick={onFind}>
           Finish and find customers
