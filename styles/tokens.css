@@ -233,6 +233,8 @@
   --grid-board: minmax(0, 1.12fr) minmax(0, 1fr) repeat(3, minmax(0, 1.12fr)); /* Meet people: five stages */
   --grid-call: minmax(0, 1fr) 20rem; /* a call: the page and its side column */
   --grid-reply: 25rem minmax(0, 1fr); /* a conversation: their words, your answer */
+  --grid-setup: minmax(0, 1fr) 22.5rem; /* setup: the questions and what they change */
+  --grid-setup-flip: 17rem minmax(0, 1fr); /* setup step 1: where we looked, then the card */
 
   /* ---- Border radius ---- */
   /* Chips 7px, controls 9 to 10px, panels 14px, pills full. */

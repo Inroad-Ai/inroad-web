@@ -5210,6 +5210,24 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * DraftResume
+         * @description What a resume parse found, held in the draft until the profile is saved.
+         */
+        DraftResume: {
+            /** Skills */
+            skills?: string[];
+            /** Work History */
+            work_history?: components["schemas"]["WorkHistoryEntry"][];
+            /** Education */
+            education?: components["schemas"]["EducationEntry"][];
+            /** Projects */
+            projects?: components["schemas"]["ProjectEntry"][];
+            /** Certificates */
+            certificates?: components["schemas"]["CertificateEntry"][];
+            /** Languages */
+            languages?: components["schemas"]["LanguageEntry"][];
+        };
         /** DraftRow */
         DraftRow: {
             /**
@@ -6522,6 +6540,7 @@ export interface components {
             name?: string | null;
             /** About */
             about?: string | null;
+            resume?: components["schemas"]["DraftResume"] | null;
         };
         /** LinkedInCompanyResult */
         LinkedInCompanyResult: {
@@ -7359,6 +7378,7 @@ export interface components {
             /** Journey */
             journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+            resume?: components["schemas"]["DraftResume"] | null;
         };
         /** OnboardingDraftOut */
         OnboardingDraftOut: {
@@ -7380,6 +7400,7 @@ export interface components {
             /** Journey */
             journey: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+            resume?: components["schemas"]["DraftResume"] | null;
             intake?: components["schemas"]["IntakeCardOut"] | null;
             intake_question?: components["schemas"]["IntakeQuestionOut"] | null;
             intake_result?: components["schemas"]["IntakeResultOut"] | null;
