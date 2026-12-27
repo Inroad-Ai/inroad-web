@@ -11,11 +11,19 @@ import {
 } from "@/lib/api-client/client";
 import {
   AS_WIDE_AS_IT_GETS,
+  cancelMeeting,
   fetchLatestMeetPeopleSearch,
   fetchMeetGoalPeople,
+  prepareMeeting,
   saveMeetGoal,
+  saveMeeting,
+  saveMeetingOutcome,
   startMeetPeopleSearch,
   stopMeetPeopleSearch,
+  summarizeMeeting,
+  writeReply,
+  type MeetingOutcome,
+  type MeetingTime,
   type MeetGoalPeople,
   type MeetPeopleRun,
 } from "@/lib/api-client/meet-people";
@@ -215,4 +223,52 @@ export async function setNotRelevant(
 export async function setContacted(goalId: string, personId: string): Promise<void> {
   await updatePersonStage(personId, "contacted", await requireAccessToken());
   invalidate(peopleKey(goalId));
+}
+
+/** Reloads the goal's people after something about one of them changed. */
+export function reloadPeople(goalId: string): void {
+  invalidate(peopleKey(goalId));
+}
+
+export async function bookCall(goalId: string, personId: string, time: MeetingTime): Promise<void> {
+  await saveMeeting(goalId, personId, time, await requireAccessToken());
+  reloadPeople(goalId);
+}
+
+export async function cancelCall(goalId: string, personId: string): Promise<void> {
+  await cancelMeeting(goalId, personId, await requireAccessToken());
+  reloadPeople(goalId);
+}
+
+export async function markAnswered(goalId: string, personId: string): Promise<void> {
+  await updatePersonStage(personId, "replied", await requireAccessToken());
+  reloadPeople(goalId);
+  invalidate("threads");
+}
+
+export async function prepareCall(goalId: string, personId: string): Promise<void> {
+  await prepareMeeting(goalId, personId, await requireAccessToken());
+  reloadPeople(goalId);
+}
+
+export async function saveCallOutcome(
+  goalId: string,
+  personId: string,
+  outcome: MeetingOutcome,
+): Promise<void> {
+  await saveMeetingOutcome(goalId, personId, outcome, await requireAccessToken());
+  reloadPeople(goalId);
+}
+
+export async function suggestPromises(goalId: string, personId: string, notes: string) {
+  return summarizeMeeting(goalId, personId, notes, await requireAccessToken());
+}
+
+export async function replyTo(
+  goalId: string,
+  personId: string,
+  theirMessage: string,
+  wish: string,
+): Promise<string> {
+  return writeReply(goalId, personId, theirMessage, wish, await requireAccessToken());
 }
