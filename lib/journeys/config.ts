@@ -8,7 +8,7 @@ export interface NavItem {
   match: (path: string, query?: URLSearchParams) => boolean;
   action?: "ask";
   /** Shows a live count beside the label. */
-  count?: "saved" | "follows";
+  count?: "saved" | "follows" | "meet-people" | "meet-messages" | "meet-board";
 }
 
 export interface NavGroup {
@@ -74,10 +74,10 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("People", "/contacts", "users"),
   ],
   meet_people: [
-    item("People", "/contacts", "users"),
-    item("Messages", "/messages", "mail"),
-    item("Conversations", "/conversations", "kanban"),
-    item("How you are connected", "/connections", "globe"),
+    { ...item("People", "/contacts", "users"), count: "meet-people" },
+    { ...item("Messages", "/messages", "mail"), count: "meet-messages" },
+    { ...item("Conversations", "/conversations", "kanban"), count: "meet-board" },
+    item("How you are connected", "/connections", "flow"),
     item("Your introduction", "/introduction", "user"),
   ],
   explore: [
@@ -118,7 +118,8 @@ export function navFor(journey: JourneyKey): NavGroup[] {
   }
 
   const decide: NavItem[] = [];
-  if (journey !== "general") decide.push(item("How we choose", "/rules", "filter"));
+  const chooseIcon = journey === "meet_people" ? "lines" : "filter";
+  if (journey !== "general") decide.push(item("How we choose", "/rules", chooseIcon));
   if (journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
   decide.push(item("What Inroad knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));

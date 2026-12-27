@@ -360,13 +360,15 @@ export function fitBand(fit: number | null | undefined): FitBand | null {
   return fit >= GOOD_FIT ? "good" : "possible";
 }
 
-export type MeetStatus = "all" | "to_contact" | "in_touch" | "not_relevant";
+export type MeetStatus = "all" | "to_contact" | "waiting" | "talking" | "in_touch" | "not_relevant";
 export type MeetSort = "fit" | "open" | "newest" | "name";
 export type MeetSourceFilter = "all" | "web" | "github";
 
 export interface MeetFilters {
   query: string;
   place: string;
+  /** The kind of the first thing they have in common. */
+  reason: string;
   fit: "all" | "strong" | "good";
   withEmail: boolean;
   onlyNew: boolean;
@@ -379,6 +381,7 @@ export interface MeetFilters {
 export const NO_FILTERS: MeetFilters = {
   query: "",
   place: "",
+  reason: "",
   fit: "all",
   withEmail: false,
   onlyNew: false,
@@ -409,11 +412,32 @@ const searchable = (person: MeetPerson): string =>
     .join(" ")
     .toLowerCase();
 
+/** They answered, so there is a call to set up, hold or follow up. */
+const isTalking = (person: MeetPerson): boolean =>
+  ["answered", "call_booked", "met"].includes(person.conversation) || person.stage === "replied";
+
 function matchesStatus(person: MeetPerson, status: MeetStatus): boolean {
   if (status === "not_relevant") return isNotRelevant(person);
   if (isNotRelevant(person)) return false;
   if (status === "in_touch") return isInTouch(person);
-  return status === "to_contact" ? !isInTouch(person) : true;
+  if (status === "talking") return isTalking(person);
+  const waiting = !isTalking(person) && (person.conversation === "sent" || isInTouch(person));
+  if (status === "waiting") return waiting;
+  return status === "to_contact" ? !waiting && !isTalking(person) : true;
+}
+
+/** How many people each tab holds. */
+export function statusCounts(people: MeetPerson[]): Record<MeetStatus, number> {
+  const count = (status: MeetStatus) =>
+    people.filter((person) => matchesStatus(person, status)).length;
+  return {
+    all: count("all"),
+    to_contact: count("to_contact"),
+    waiting: count("waiting"),
+    talking: count("talking"),
+    in_touch: count("in_touch"),
+    not_relevant: count("not_relevant"),
+  };
 }
 
 /** "Berlin, Germany" and "Hamburg, Germany" are one place to filter by: Germany. */
@@ -429,6 +453,7 @@ export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPe
       const band = fitBand(person.fit);
       if (band !== "strong" && (filters.fit === "strong" || band !== "good")) return false;
     }
+    if (filters.reason && person.common_ground?.[0]?.kind !== filters.reason) return false;
     if (filters.withEmail && !person.email) return false;
     if (filters.onlyNew && !person.is_new) return false;
     if (filters.openToTalk && !person.open_to_talk) return false;
@@ -500,6 +525,7 @@ export function activeFilters(filters: MeetFilters): number {
   return [
     filters.query.trim() !== "",
     filters.place !== "",
+    filters.reason !== "",
     filters.fit !== "all",
     filters.withEmail,
     filters.onlyNew,

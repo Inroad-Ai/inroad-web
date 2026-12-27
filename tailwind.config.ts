@@ -135,8 +135,15 @@ const config: Config = {
         topbar: "var(--size-topbar)",
         popover: "var(--size-popover)",
       },
+      minHeight: {
+        board: "var(--height-board)",
+      },
       gridTemplateColumns: {
         "main-aside": "var(--grid-main-aside)",
+        weight: "var(--grid-weight)",
+        "weight-phone": "var(--grid-weight-phone)",
+        lead: "var(--grid-lead)",
+        "main-side": "var(--grid-main-side)",
         footer: "var(--grid-footer)",
         console: "var(--grid-console)",
         story: "var(--grid-story)",
@@ -146,9 +153,15 @@ const config: Config = {
         "sources-wide": "var(--grid-sources-wide)",
         meter: "var(--grid-meter)",
         checklist: "var(--grid-checklist)",
+        board: "var(--grid-board)",
+        call: "var(--grid-call)",
+        reply: "var(--grid-reply)",
       },
       gridTemplateRows: {
         story: "var(--grid-story-rows)",
+      },
+      backgroundImage: {
+        glow: "var(--gradient-glow)",
       },
       transitionProperty: {
         width: "width",

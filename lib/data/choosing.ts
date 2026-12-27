@@ -17,7 +17,20 @@ export const sameWeights = (a: Weights, b: Weights): boolean =>
   WEIGHT_FIELDS.every(({ key }) => a[key] === b[key]);
 
 export function weightWords(value: number): string {
-  if (value === 0) return "Does not matter";
+  if (value === 0) return "Ignore";
   if (value < 35) return "A little";
-  return value < 70 ? "Matters" : "Matters a lot";
+  if (value < 60) return "Some";
+  return value < 85 ? "Important" : "Very important";
+}
+
+/** How a person moved. Positions start at 1, so a smaller one is higher. */
+export function moveWords(before: number, after: number): string {
+  if (after < before) return `Up ${before - after}`;
+  return after > before ? `Down ${after - before}` : "Same";
+}
+
+/** The leave out entry that keeps this job title off the list, when one can be told. */
+export function ruleLeavingOut(title: string, leaveOut: string[]): string | null {
+  const value = title.toLowerCase();
+  return leaveOut.find((rule) => rule && value.includes(rule.toLowerCase())) ?? null;
 }
