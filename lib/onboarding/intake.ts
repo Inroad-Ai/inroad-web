@@ -1,5 +1,3 @@
-import type { UnderstandResult, UnderstandRow } from "@/lib/api-client/pending-paths";
-
 import type { IntakeTurn, PrefillRowBasis } from "./types";
 
 export type Basis = PrefillRowBasis;
@@ -228,52 +226,4 @@ export function foundFacts(
       value: (row.value ?? "").trim(),
       basis: row.basis ?? "guess",
     }));
-}
-
-const CARD_ROWS: { slot: string; label: string; group: "about" | "goal" }[] = [
-  { slot: "situation", label: "What you do", group: "about" },
-  { slot: "field", label: "Field", group: "about" },
-  { slot: "place", label: "Where", group: "about" },
-  { slot: "goal", label: "Looking for", group: "goal" },
-  { slot: "constraints", label: "Also", group: "goal" },
-];
-
-/** Lower case words only, so "AI" matches the word "AI" and not the middle of "Chairman". */
-const words = (text: string) =>
-  text
-    .toLowerCase()
-    .split(/[^\p{L}\p{M}\p{N}+#]+/u)
-    .filter(Boolean)
-    .join(" ");
-
-/** What the conversation learned goes first, in the person's own terms. The reader's own
- * rows follow, except where the card already says the same thing. */
-export function understandingWithCard(
-  result: UnderstandResult,
-  slots: CardSlots | undefined,
-): UnderstandResult {
-  if (!slots) return result;
-  const fromCard = (group: "about" | "goal"): UnderstandRow[] =>
-    CARD_ROWS.filter((row) => row.group === group && slots[row.slot]?.value.trim()).map((row) => ({
-      label: row.label,
-      value: slots[row.slot]!.value.trim(),
-      source: slots[row.slot]!.basis === "guess" ? ("inferred" as const) : ("told" as const),
-    }));
-  const covered = new Set<string>();
-  if (slots.place?.value.trim()) covered.add("Location");
-  if (slots.goal?.value.trim()) covered.add("Looking for");
-  if (slots.situation?.value.trim()) covered.add("Role");
-  const said = Object.values(slots).map((slot) => words(slot.value));
-  const within = (part: string, whole: string) => ` ${whole} `.includes(` ${part} `);
-  const repeats = (value: string) => {
-    const v = words(value);
-    return said.some((s) => s === v || (v.length > 3 && (within(v, s) || within(s, v))));
-  };
-  const rest = (rows: UnderstandRow[]) =>
-    rows.filter((row) => !covered.has(row.label) && !repeats(row.value));
-  return {
-    ...result,
-    about: [...fromCard("about"), ...rest(result.about)],
-    goal: [...fromCard("goal"), ...rest(result.goal)],
-  };
 }

@@ -1536,6 +1536,8 @@ export async function saveOnboardingDraft(
       goal: draft.goal,
       journey: draft.journey,
       confirmed: draft.confirmed ?? null,
+      // Null keeps the stored resume; a resume with every list empty removes it.
+      resume: draft.resume ?? null,
     },
     headers: authHeaders(accessToken),
   });

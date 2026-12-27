@@ -2,7 +2,18 @@
 
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
+import type { PrefillRow } from "@/lib/api-client/pending-paths";
+import { MAX_ABOUT, MAX_GOAL } from "@/lib/onboarding/intake";
+import { addToText, fallbackSuggestions, unused } from "@/lib/onboarding/suggest";
+import { wordsSummary } from "@/lib/onboarding/summary";
 
+import { EffectsPanel } from "./EffectsPanel";
+import { OnboardingFrame } from "./OnboardingFrame";
+import { describedBy, Question } from "./Question";
+import { SetupFooter } from "./SetupFooter";
+import { SuggestionRow } from "./SuggestionRow";
+
+/** The quick starts the intake conversation offers too. */
 export const STARTERS = [
   { label: "Find my next role", goal: "Find my next role" },
   { label: "Find customers for my product", goal: "Find customers for my product" },
@@ -10,84 +21,105 @@ export const STARTERS = [
   { label: "Meet people", goal: "Meet people in my field" },
 ];
 
+const ABOUT_HINT = "Used to suggest your pipeline and to fill the next screens.";
+const GOAL_HINT = "A job, customers, people to meet, or a market to understand.";
+
+/** Step 2, In your own words: who they are and what they want. */
 export function StepTell({
   about,
   goal,
+  rows,
   unreadable,
   error,
-  disabled = false,
+  busy,
   onChange,
+  onBack,
+  onNext,
 }: {
   about: string;
   goal: string;
+  /** What step 1 found, for the suggestion under "who you are". */
+  rows: PrefillRow[];
   unreadable: boolean;
   error: string | null;
   /** True while the answers are being read, so nothing typed then is lost. */
-  disabled?: boolean;
+  busy: boolean;
   onChange: (next: { about?: string; goal?: string }) => void;
+  onBack: () => void;
+  onNext: () => void;
 }) {
+  const summary = wordsSummary({ about, goal });
+  const aboutIdeas = unused(fallbackSuggestions("about", { rows }), about);
+  const goalIdeas = unused(fallbackSuggestions("goal"), goal);
+  const aboutError = unreadable
+    ? "We did not understand that. Write a few words about what you do."
+    : null;
+
   return (
-    <div>
-      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
-        Two questions about you.
-      </h1>
-      <p className="mt-3 text-sm text-ink-muted">
-        Then you check what we understood and pick where to start.
-      </p>
-      <div className="mt-8 grid gap-8">
-        <div>
-          <label htmlFor="about" className="text-base font-sans-semibold text-ink">
-            Who are you in one sentence?
-          </label>
-          <p id="about-hint" className="mt-1 text-sm text-ink-muted">
-            Your background, what you do, however you would introduce yourself.
-          </p>
+    <OnboardingFrame
+      step={2}
+      width="wide"
+      title="In your own words"
+      subtitle="Two short answers. They pick your pipeline and fill the next screens, so you type less later."
+      panel={<EffectsPanel summary={summary} />}
+      peek={{ label: "What this changes", line: summary.line }}
+      footer={
+        <SetupFooter
+          onBack={onBack}
+          label="Continue"
+          disabled={!about.trim()}
+          loading={busy}
+          onNext={onNext}
+        />
+      }
+    >
+      <div className="grid gap-6">
+        <Question
+          id="about"
+          label="Who are you in one sentence?"
+          hint={ABOUT_HINT}
+          error={aboutError}
+        >
           <Textarea
             id="about"
-            aria-describedby="about-hint"
-            className="mt-3"
+            className="max-sm:text-base"
+            placeholder="What you do"
+            maxLength={MAX_ABOUT}
+            aria-describedby={describedBy("about", ABOUT_HINT, aboutError)}
+            aria-invalid={unreadable || undefined}
             value={about}
-            disabled={disabled}
-            onChange={(e) => onChange({ about: e.target.value })}
+            disabled={busy}
+            onChange={(event) => onChange({ about: event.target.value })}
           />
-          {unreadable ? (
-            <Notice boxed className="mt-3">
-              We did not understand that. Write a few words about what you do.
-            </Notice>
-          ) : null}
-        </div>
-        <div>
-          <label htmlFor="goal" className="text-base font-sans-semibold text-ink">
-            What do you want in the next 90 days?{" "}
-            <span className="font-sans text-ink-muted">(optional)</span>
-          </label>
-          <p id="goal-hint" className="mt-1 text-sm text-ink-muted">
-            A role, customers, collaborators, learning, anything.
-          </p>
+          <SuggestionRow
+            items={aboutIdeas}
+            disabled={busy}
+            onPick={(text) => onChange({ about: addToText(about, text) })}
+          />
+        </Question>
+        <Question
+          id="goal"
+          label="What do you want in the next 90 days? (optional)"
+          hint={GOAL_HINT}
+        >
           <Textarea
             id="goal"
-            aria-describedby="goal-hint"
-            className="mt-3"
+            className="max-sm:text-base"
+            placeholder="In a few words"
+            maxLength={MAX_GOAL}
+            aria-describedby={describedBy("goal", GOAL_HINT)}
             value={goal}
-            disabled={disabled}
-            onChange={(e) => onChange({ goal: e.target.value })}
+            disabled={busy}
+            onChange={(event) => onChange({ goal: event.target.value })}
           />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {STARTERS.map((starter) => (
-              <button
-                key={starter.label}
-                type="button"
-                disabled={disabled}
-                onClick={() => onChange({ goal: starter.goal })}
-                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:border-accent-line disabled:opacity-50 disabled:hover:border-line-strong"
-              >
-                {starter.label}
-              </button>
-            ))}
-          </div>
-        </div>
+          <SuggestionRow
+            items={goalIdeas}
+            disabled={busy}
+            onPick={(text) => onChange({ goal: addToText(goal, text) })}
+          />
+        </Question>
         {error ? <Notice boxed>{error}</Notice> : null}
       </div>
-    </div>
+    </OnboardingFrame>
   );
 }
