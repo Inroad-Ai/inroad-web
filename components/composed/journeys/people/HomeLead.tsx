@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
@@ -9,9 +11,12 @@ import { titleLine } from "@/lib/data/meet-list";
 export function HomeLead({
   need,
   message,
+  reach = null,
 }: {
   need: Need;
   message: { note: string; text: string } | null;
+  /** How to get an email, for someone who has none. */
+  reach?: ReactNode;
 }) {
   const { tag, title, quote } = leadWords(need);
   return (
@@ -38,7 +43,12 @@ export function HomeLead({
             </span>
           </p>
         </div>
-        <Button href={need.href} className="mt-4 max-sm:h-11">
+        {reach ? <div className="mt-4">{reach}</div> : null}
+        <Button
+          href={need.href}
+          variant={reach ? "quiet" : "primary"}
+          className={`mt-4 max-sm:h-11 ${reach ? "border-solid" : ""}`}
+        >
           {need.button}
         </Button>
       </div>

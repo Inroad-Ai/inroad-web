@@ -8,6 +8,7 @@ import {
   arrivingPeople,
   isRunning,
   previewPeople,
+  settledPeople,
   uniquePeople,
   viewOf,
   type MeetView,
@@ -20,7 +21,8 @@ export interface MeetFrame {
   run: MeetPeopleRun | null;
   view: MeetView;
   running: boolean;
-  /** Everyone any search of the goal found, once each. */
+  /** Everyone any search of the goal found, once each, without the ones a running
+   * search is still checking. */
   everyone: MeetPerson[];
   /** People a running search has named, before they are scored. */
   arriving: MeetPerson[];
@@ -45,12 +47,13 @@ export function useMeetFrame(goal: Goal): MeetFrame {
     people.data.total === 0;
   const first = useFirstSearch(goal.id, neverSearched);
 
-  const everyone = useMemo(
+  const listed = useMemo(
     () => (people.status === "ready" ? uniquePeople(people.data) : []),
     [people],
   );
 
   const run = search.status === "ready" ? search.data : null;
+  const everyone = useMemo(() => settledPeople(run, listed), [run, listed]);
   const view = viewOf(run);
   const arriving = arrivingPeople(run, everyone);
   return {

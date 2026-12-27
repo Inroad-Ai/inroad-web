@@ -3954,6 +3954,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/meet-people/search/{run_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Search
+         * @description The run as server-sent events, each time it changed, until it ends.
+         */
+        get: operations["stream_search_api_goals__goal_id__meet_people_search__run_id__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search/{run_id}": {
         parameters: {
             query?: never;
@@ -6261,6 +6281,11 @@ export interface components {
             you_ask?: string | null;
             /** You Give */
             you_give?: string | null;
+            /**
+             * Enough Known
+             * @default true
+             */
+            enough_known: boolean;
         };
         /** IntroductionChangeIn */
         IntroductionChangeIn: {
@@ -6818,6 +6843,20 @@ export interface components {
             place?: string | null;
             /** Source Url */
             source_url?: string | null;
+            /** Fit */
+            fit?: number | null;
+            /** Shared */
+            shared?: string | null;
+            /**
+             * Open To Talk
+             * @default false
+             */
+            open_to_talk: boolean;
+            /**
+             * Checked
+             * @default false
+             */
+            checked: boolean;
         };
         /**
          * MeetProgressStep
@@ -6832,6 +6871,10 @@ export interface components {
             label: string;
             /** Detail */
             detail?: string | null;
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            };
         };
         /**
          * MeetRunIntent
@@ -18411,6 +18454,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetPeopleRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_search_api_goals__goal_id__meet_people_search__run_id__stream_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */

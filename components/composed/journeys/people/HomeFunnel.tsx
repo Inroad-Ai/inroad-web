@@ -3,7 +3,11 @@ import { riverPath } from "@/lib/data/meet-home";
 
 const WIDTH = 1140;
 const HEIGHT = 92;
-const COLUMNS: Record<number, string> = { 5: "sm:grid-cols-5", 6: "sm:grid-cols-6" };
+const COLUMNS: Record<number, string> = {
+  5: "sm:grid-cols-5",
+  6: "sm:grid-cols-6",
+  7: "sm:grid-cols-7",
+};
 const tone = (name: string) => ({ stopColor: `rgb(var(--color-${name}))` });
 
 /** The narrowing band: how many at each step, and a shape that thins with them. */
