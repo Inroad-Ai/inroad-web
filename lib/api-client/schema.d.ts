@@ -1897,6 +1897,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/llm/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Llm Models
+         * @description The models a user may choose per provider. The web shows only these.
+         */
+        get: operations["list_llm_models_api_settings_llm_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/llm/{purpose}": {
         parameters: {
             query?: never;
@@ -6374,6 +6394,23 @@ export interface components {
             provider: "openai" | "groq" | "modelscope" | "gemini";
             /** Model */
             model?: string | null;
+        };
+        /** LLMModelsOut */
+        LLMModelsOut: {
+            /** Providers */
+            providers: components["schemas"]["LLMProviderModels"][];
+        };
+        /** LLMProviderModels */
+        LLMProviderModels: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "groq" | "modelscope" | "gemini";
+            /** Models */
+            models: string[];
+            /** Default */
+            default: string;
         };
         /** LanguageEntry */
         LanguageEntry: {
@@ -13680,6 +13717,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LLMAssignmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_llm_models_api_settings_llm_models_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LLMModelsOut"];
                 };
             };
             /** @description Validation Error */
