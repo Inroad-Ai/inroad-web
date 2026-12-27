@@ -7,6 +7,7 @@ import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { Badge } from "@/components/ui/Badge";
 import { TextLink } from "@/components/ui/TextLink";
+import { postingLinkText } from "@/lib/posting-link";
 import { safeHref } from "@/lib/safe-href";
 import type { CompanyDetail } from "@/lib/types";
 import type { Company } from "@/lib/workspace/types";
@@ -44,7 +45,7 @@ export function CompanySummary({ detail, company }: { detail: CompanyDetail; com
             {detail.matched_posted_text}
           </blockquote>
           <p className="mt-1">
-            <Link url={detail.matched_role_url}>Open the posting</Link>
+            <Link url={detail.matched_role_url}>{postingLinkText(detail.matched_role_url)}</Link>
           </p>
         </Section>
       ) : null}
