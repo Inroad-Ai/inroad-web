@@ -127,7 +127,7 @@ export interface Reach {
 /** The way in the search chose, in words. */
 export function routeLabel(route: string): string {
   if (route === "email") return "Email";
-  if (route === "none") return "None found";
+  if (route === "none") return "No way in yet";
   return LINK_TEXT[route] ?? route.replace(/_/g, " ");
 }
 

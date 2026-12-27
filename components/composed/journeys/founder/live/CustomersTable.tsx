@@ -6,8 +6,10 @@ import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
 import { companyKey, domainOf, KIND_LABEL, listDate } from "@/lib/founder/customers";
 import type { Lead } from "@/lib/founder/leads";
+import type { ProductRef } from "@/lib/data/founder";
 
 import { LeadStatus } from "./LeadStatus";
+import { WriteMessage } from "./WriteMessage";
 
 const COLUMNS = [
   { key: "company", label: "Company" },
@@ -20,12 +22,16 @@ const COLUMNS = [
 /** A row per company: why now, who to write to and where it is. The rest opens in the drawer. */
 export function CustomersTable({
   hrefOf,
+  target,
+  runId,
   leads,
   fresh = new Set(),
   onOpen,
 }: {
   /** The company's page. */
   hrefOf: (lead: Lead) => string;
+  target: ProductRef;
+  runId: string;
   leads: Lead[];
   /** Numbers of the companies the newest search found first. */
   fresh?: ReadonlySet<number>;
@@ -58,7 +64,9 @@ export function CustomersTable({
             </div>
           </div>
         ),
-        why: <p className="line-clamp-2 max-w-md text-ink">{customer.why || "Not found"}</p>,
+        why: (
+          <p className="line-clamp-2 max-w-md text-ink">{customer.why || "No reason read yet"}</p>
+        ),
         who: person ? (
           <div className="flex items-center gap-2">
             <Avatar name={person.name} size="xs" />
@@ -72,7 +80,18 @@ export function CustomersTable({
         ) : (
           <span className="text-ink-muted">Nobody found yet</span>
         ),
-        status: <LeadStatus lead={lead} />,
+        status: (
+          <div className="flex flex-col items-start gap-2">
+            <LeadStatus lead={lead} />
+            <WriteMessage
+              target={target}
+              runId={runId}
+              customer={customer}
+              compact
+              showStatus={false}
+            />
+          </div>
+        ),
         found: <span className="text-ink-muted">{listDate(customer.found_at) || ""}</span>,
       },
     };

@@ -6,7 +6,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { FounderRun } from "@/lib/api-client/client";
 import { companyKey } from "@/lib/founder/customers";
 import { bestCustomers } from "@/lib/founder/home";
-import { isSearching, liveCustomerHref } from "@/lib/founder/live";
+import { liveCustomerHref } from "@/lib/founder/live";
 
 /** The top few customers of a run, each with its buyer and a way to open it. Also used while
  * a search runs, with what it has found so far. */
@@ -22,7 +22,7 @@ export function BestCustomers({
   note?: string;
   action?: ReactNode;
 }) {
-  const top = bestCustomers(run, count);
+  const top = bestCustomers(run.customers ?? [], count);
   if (top.length === 0) return null;
   return (
     <section>
@@ -46,15 +46,15 @@ export function BestCustomers({
                   {person ? (
                     <>
                       <Avatar name={person.name} size="xs" />
-                      {person.name}
-                      {person.title ? (
-                        <span className="text-ink-muted">, {person.title}</span>
-                      ) : null}
+                      <span className="min-w-0">
+                        {person.name}
+                        {person.title ? (
+                          <span className="text-ink-muted">, {person.title}</span>
+                        ) : null}
+                      </span>
                     </>
                   ) : (
-                    <span className="text-ink-muted">
-                      {isSearching(run) ? "Buyer not found yet" : "Buyer not found"}
-                    </span>
+                    <span className="text-ink-muted">Nobody found yet</span>
                   )}
                 </p>
               </div>

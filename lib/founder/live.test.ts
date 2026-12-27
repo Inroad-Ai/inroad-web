@@ -181,9 +181,9 @@ describe("customer addresses while a search runs", () => {
 });
 
 describe("bestCustomers", () => {
-  it("takes the best by rank", () => {
-    const list = run({ customers: [customer("C", 3), customer("A", 1), customer("B", 2)] });
+  it("takes the best found so far by rank while no buyer is named yet", () => {
+    const list = [customer("C", 3), customer("A", 1), customer("B", 2)];
     expect(bestCustomers(list, 2).map((c) => c.name)).toEqual(["A", "B"]);
-    expect(bestCustomers(run({ customers: undefined }), 3)).toEqual([]);
+    expect(bestCustomers([], 3)).toEqual([]);
   });
 });

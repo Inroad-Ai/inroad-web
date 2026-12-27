@@ -17,10 +17,9 @@ export function homeCard(
   return run ? "failed" : "ready";
 }
 
-/** The best customers first, by the API's rank. */
-export function bestCustomers(
-  run: Pick<FounderRun, "customers">,
-  count: number,
-): FounderCustomer[] {
-  return [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank).slice(0, count);
+/** The few customers Home leads with: ones with a named buyer first, since those can be written
+ * to now, each group in the search's own order. */
+export function bestCustomers(customers: FounderCustomer[], count: number): FounderCustomer[] {
+  const named = (customer: FounderCustomer) => (customer.contact.person ? 0 : 1);
+  return [...customers].sort((a, b) => named(a) - named(b) || a.rank - b.rank).slice(0, count);
 }
