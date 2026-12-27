@@ -28,7 +28,8 @@ export function WhatChanges({ preview, changed }: { preview: ChoosingPreview; ch
               {person.rank != null ? (
                 <span
                   aria-hidden
-                  className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-surface-raised max-sm:hidden"
+                  // Hidden where the two columns are narrow, so the name can be read.
+                  className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-surface-raised max-sm:hidden lg:max-xl:hidden"
                 >
                   <span
                     className="block h-full rounded-full bg-accent"
