@@ -87,6 +87,18 @@ describe("what needs her most", () => {
     expect(homeLead([], NOW)).toBeNull();
   });
 
+  it("picks someone with a real reason over a thin top pick", () => {
+    const thin = person("Ada", { fit: 95, rank: 95 });
+    const real = person("Bo", {
+      fit: 60,
+      rank: 60,
+      common_ground: [
+        { kind: "same_problem", yours: "heat pumps", theirs: "heat pumps", text: "Heat pumps" },
+      ],
+    });
+    expect(homeLead([thin, real], NOW)?.person.id).toBe("Bo");
+  });
+
   it("lists this week's calls and what she owes", () => {
     const call = person("Di", {
       conversation: "call_booked",

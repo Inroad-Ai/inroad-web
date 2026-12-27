@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSettings } from "@/hooks/useSettings";
 import { useNeverContact } from "@/lib/data/do-not-contact";
-import { useFromAccount } from "@/lib/data/sending";
+import { useFromAccount, useMailbox } from "@/lib/data/sending";
 import { useEmailDraft, type EmailDraft, type Failure } from "@/lib/data/outreach";
 import { describeEmailStatus } from "@/lib/email-trust";
 import { usePeople } from "@/lib/data/people";
@@ -145,6 +145,7 @@ export function LiveDraftEditor({
   const [confirming, setConfirming] = useState(false);
   const never = useNeverContact();
   const from = useFromAccount();
+  const mailbox = useMailbox();
   const { settings, loading: settingsLoading } = useSettings();
   const automatic = settings?.sending_mode === "automatic";
 
@@ -361,10 +362,14 @@ export function LiveDraftEditor({
                         Cancel
                       </Button>
                     </>
+                  ) : !mailbox.loading && !mailbox.connected ? (
+                    <Button size="sm" href="/settings#connections">
+                      Connect Gmail to send
+                    </Button>
                   ) : (
                     <Button
                       size="sm"
-                      disabled={busy || !address}
+                      disabled={busy || !address || !mailbox.connected}
                       onClick={() => setConfirming(true)}
                     >
                       Send email
