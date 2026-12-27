@@ -41,9 +41,15 @@ import {
 import { FEATURES } from "@/lib/features";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { suggestJourney } from "@/lib/journeys/suggest";
-import { confirmAnswers, hasFullName } from "@/lib/onboarding/confirm";
+import { regionsToSave } from "@/lib/onboarding";
+import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
-import { EMPTY_RESUME, resumeFromParse, resumeProfileFields } from "@/lib/onboarding/resume";
+import {
+  EMPTY_RESUME,
+  hasResume,
+  resumeFromParse,
+  resumeProfileFields,
+} from "@/lib/onboarding/resume";
 import { NO_TALK, talkFromDraft } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
@@ -69,6 +75,7 @@ import { StepCheckProduct } from "./StepCheckProduct";
 import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepIntake } from "./StepIntake";
+import { StepJob } from "./StepJob";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepProduct } from "./StepProduct";
 import { StepReading } from "./StepReading";
@@ -375,10 +382,10 @@ export function OnboardingFlow() {
       last_name: last,
       email,
       phone: null,
-      location: value("location") ?? fields.location,
+      location: value("location")?.trim() || fields.location,
       target_roles: fields.target_roles,
       work_preference: fields.work_preference,
-      regions: fields.regions,
+      regions: regionsToSave(fields.work_preference, fields.regions),
       ...resumeProfileFields(draft.resume, fields.skills),
       // Read from "who you are"; omitted when not stated so a saved answer stays.
       stated_years: fields.years_experience ?? undefined,
@@ -388,6 +395,28 @@ export function OnboardingFlow() {
       x_url: value("x"),
       summary: draft.about,
     };
+  }
+
+  function setFields(next: Partial<ConfirmedAnswers["fields"]>) {
+    if (!draft.confirmed) return;
+    patch({
+      confirmed: { ...draft.confirmed, fields: { ...draft.confirmed.fields, ...next } },
+    });
+  }
+
+  /** The `location` row wins over the read location on the profile, so both change. */
+  function setLocation(text: string) {
+    const value = text.trim() ? text : null;
+    const rest = draft.rows.filter((row) => row.key !== "location");
+    patch({
+      rows: value ? [...rest, { key: "location", value, source: "told", basis: "told" }] : rest,
+      confirmed: draft.confirmed
+        ? {
+            ...draft.confirmed,
+            fields: { ...draft.confirmed.fields, location: value?.trim() ?? null },
+          }
+        : draft.confirmed,
+    });
   }
 
   /** Keeps the picked pipeline and what was already read for it, then opens its screen. */
@@ -415,16 +444,10 @@ export function OnboardingFlow() {
       return;
     }
     setDraft((current) => ({ ...current, journey }));
-    let sent = intent;
-    if (journey === "job_seeker") {
-      const role = typeof intent.target_role === "string" ? intent.target_role.trim() : "";
-      if (role) profile.target_roles = [role];
-      sent = {};
-    }
     finishing.current = true;
     await run(async () => {
       try {
-        await completeOnboarding({ journey, profile, title: draft.goal, intent: sent }, token);
+        await completeOnboarding({ journey, profile, title: draft.goal, intent }, token);
       } catch (caught) {
         finishing.current = false;
         throw caught;
@@ -639,6 +662,23 @@ export function OnboardingFlow() {
         onAddMore={changeAnswers}
         onBack={() => go(STEP.words)}
         onPick={pickPipeline}
+      />
+    );
+  }
+
+  if (draft.journey === "job_seeker" && draft.confirmed) {
+    return (
+      <StepJob
+        fields={draft.confirmed.fields}
+        rows={draft.rows}
+        hasResume={hasResume(draft.resume)}
+        resumeCard={resumeCard("job")}
+        busy={busy}
+        error={error}
+        onFields={setFields}
+        onLocation={setLocation}
+        onBack={() => go(STEP.pick)}
+        onFinish={() => void chooseJourney("job_seeker", {})}
       />
     );
   }
