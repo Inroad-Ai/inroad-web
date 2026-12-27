@@ -12,16 +12,27 @@ import {
 import {
   AS_WIDE_AS_IT_GETS,
   cancelMeeting,
+  fetchChoosing,
+  fetchIntroduction,
   fetchLatestMeetPeopleSearch,
+  fetchMeetConnections,
   fetchMeetGoalPeople,
   prepareMeeting,
+  saveChoosing,
+  saveIntroduction,
   saveMeetGoal,
   saveMeeting,
   saveMeetingOutcome,
   startMeetPeopleSearch,
   stopMeetPeopleSearch,
   summarizeMeeting,
+  writeIntroduction,
   writeReply,
+  type Choosing,
+  type Connections,
+  type Introduction,
+  type IntroLength,
+  type Weights,
   type MeetingOutcome,
   type MeetingTime,
   type MeetGoalPeople,
@@ -271,4 +282,47 @@ export async function replyTo(
   wish: string,
 ): Promise<string> {
   return writeReply(goalId, personId, theirMessage, wish, await requireAccessToken());
+}
+
+export function useMeetConnections(goalId: string): Reloadable<Connections> {
+  return useLive(
+    (token, signal) => fetchMeetConnections(goalId, token, signal),
+    `meet-people:${goalId}:connections`,
+  );
+}
+
+export function useIntroduction(goalId: string): Reloadable<Introduction> {
+  return useLive(
+    (token, signal) => fetchIntroduction(goalId, token, signal),
+    `meet-people:${goalId}:introduction`,
+  );
+}
+
+export async function writeMyIntroduction(goalId: string, replace: boolean): Promise<void> {
+  await writeIntroduction(goalId, replace, await requireAccessToken());
+  invalidate(`meet-people:${goalId}:introduction`);
+}
+
+export async function saveMyIntroduction(
+  goalId: string,
+  texts: Partial<Record<IntroLength, string>>,
+): Promise<void> {
+  await saveIntroduction(goalId, texts, await requireAccessToken());
+  invalidate(`meet-people:${goalId}:introduction`);
+}
+
+export function useChoosing(goalId: string): Reloadable<Choosing> {
+  return useLive(
+    (token, signal) => fetchChoosing(goalId, token, signal),
+    `meet-people:${goalId}:choosing`,
+  );
+}
+
+export async function saveMyChoosing(
+  goalId: string,
+  changes: { weights?: Weights; leave_out_titles?: string[] },
+): Promise<void> {
+  await saveChoosing(goalId, changes, await requireAccessToken());
+  invalidate(`meet-people:${goalId}:choosing`);
+  reloadPeople(goalId);
 }
