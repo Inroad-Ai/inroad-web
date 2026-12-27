@@ -56,6 +56,19 @@ const STEP_OF: Record<string, number> = {
 export const isRunning = (run: MeetPeopleRun | null): boolean =>
   run?.status === "pending" || run?.status === "running";
 
+export interface StreamedRun {
+  run: MeetPeopleRun;
+  /** The read that was on screen when this arrived. */
+  over: MeetPeopleRun | null;
+}
+
+/** What arrived last: the stream's run until a newer read replaces the one it arrived
+ * over, so nothing older shows while the read after the stream is on its way. */
+export const newestRun = (
+  read: MeetPeopleRun | null,
+  streamed: StreamedRun | null,
+): MeetPeopleRun | null => (streamed && streamed.over === read ? streamed.run : read);
+
 export function viewOf(run: MeetPeopleRun | null): MeetView {
   if (!run) return "none";
   if (isRunning(run)) return "running";

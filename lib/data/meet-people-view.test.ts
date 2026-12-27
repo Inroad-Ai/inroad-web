@@ -40,6 +40,7 @@ import {
   livePeople,
   settledPeople,
   needsAccounts,
+  newestRun,
   noNewPeople,
   placeIntent,
   previewPeople,
@@ -129,6 +130,22 @@ describe("livePeople", () => {
   it("is empty when no search runs", () => {
     expect(livePeople(null)).toEqual([]);
     expect(livePeople(run())).toEqual([]);
+  });
+});
+
+describe("newestRun", () => {
+  const read = run({ status: "running", people: [] });
+  const done = run({ status: "completed" });
+
+  it("keeps the stream's last word until a newer read comes in", () => {
+    expect(newestRun(read, { run: done, over: read })).toBe(done);
+  });
+
+  it("gives way to a read that came in later", () => {
+    const later = run({ status: "running" });
+    expect(newestRun(later, { run: done, over: read })).toBe(later);
+    expect(newestRun(read, null)).toBe(read);
+    expect(newestRun(null, null)).toBeNull();
   });
 });
 

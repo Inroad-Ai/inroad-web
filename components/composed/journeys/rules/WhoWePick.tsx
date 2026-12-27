@@ -1,5 +1,12 @@
 import type { Weights } from "@/lib/api-client/meet-people";
-import { WEIGHT_FIELDS, sameWeights, weightWords } from "@/lib/data/choosing";
+import {
+  WEIGHT_FIELDS,
+  WEIGHT_STEPS,
+  sameWeights,
+  stepOf,
+  valueAt,
+  weightWords,
+} from "@/lib/data/choosing";
 
 /** One line for each thing that counts: its name, a slider and a word. */
 export function WhoWePick({
@@ -38,16 +45,27 @@ export function WhoWePick({
               id={`weight-${key}`}
               type="range"
               min={0}
-              max={100}
-              step={5}
-              value={weights[key]}
+              max={WEIGHT_STEPS.length - 1}
+              value={stepOf(weights[key])}
               aria-valuetext={weightWords(weights[key])}
+              aria-describedby={`weight-${key}-meaning`}
               className="h-11 w-full accent-accent max-sm:order-last max-sm:col-span-2 sm:h-6"
-              onChange={(event) => onChange({ ...weights, [key]: Number(event.target.value) })}
+              onChange={(event) =>
+                onChange({
+                  ...weights,
+                  [key]: valueAt(Number(event.target.value), defaults[key]),
+                })
+              }
             />
             <span className="text-sm text-accent-hover max-sm:text-right">
               {weightWords(weights[key])}
             </span>
+            <p
+              id={`weight-${key}-meaning`}
+              className="text-xs text-ink-muted max-sm:order-last max-sm:col-span-2 sm:col-span-2 sm:col-start-2"
+            >
+              {WEIGHT_STEPS[stepOf(weights[key])]?.meaning}
+            </p>
           </div>
         ))}
       </div>
