@@ -2289,12 +2289,13 @@ export function sendAskMessage(
   threadId: string,
   text: string,
   goalId: string | null,
+  viewingId: string | null,
   accessToken: string,
   onEvent: (event: AskEvent) => void,
 ): Promise<void> {
   return streamAsk(
     `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
-    { text, goal_id: goalId },
+    { text, goal_id: goalId, viewing_id: viewingId },
     accessToken,
     onEvent,
   );

@@ -4010,6 +4010,8 @@ export interface components {
             text: string;
             /** Goal Id */
             goal_id?: string | null;
+            /** Viewing Id */
+            viewing_id?: string | null;
         };
         /** AskResumeIn */
         AskResumeIn: {
