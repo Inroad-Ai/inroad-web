@@ -22,4 +22,8 @@ export const GATED_PREFIXES = [
   "/live",
   "/reports",
   "/rules",
+  "/conversations",
+  "/connections",
+  "/introduction",
+  "/writing",
 ] as const;

@@ -53,9 +53,6 @@ const item = (
 
 /** Competitors and investors live under /companies but have their own menu entries. */
 const isMarket = under("/companies/competitors", "/companies/investors");
-const isInTouch = (path: string, query?: URLSearchParams) =>
-  path.startsWith("/contacts") && query?.get("status") === "in_touch";
-
 const isIndustryPeople = (path: string) => /^\/explore(\/[^/]+)?\/people/.test(path);
 const isPrimer = (path: string) => /^\/explore(\/[^/]+)?\/primer/.test(path);
 
@@ -77,9 +74,11 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("People", "/contacts", "users"),
   ],
   meet_people: [
-    item("People", "/contacts", "users", (p, q) => p.startsWith("/contacts") && !isInTouch(p, q)),
+    item("People", "/contacts", "users"),
     item("Messages", "/messages", "mail"),
-    item("Conversations", "/contacts?status=in_touch", "kanban", isInTouch),
+    item("Conversations", "/conversations", "kanban"),
+    item("How you are connected", "/connections", "globe"),
+    item("Your introduction", "/introduction", "user"),
   ],
   explore: [
     item(
@@ -120,6 +119,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
 
   const decide: NavItem[] = [];
   if (journey !== "general") decide.push(item("How we choose", "/rules", "filter"));
+  if (journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
   decide.push(item("What Inroad knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
 

@@ -43,9 +43,33 @@ describe("navFor", () => {
     }
   });
 
-  it("marks Conversations and not People for status in_touch", () => {
-    expect(onItems("meet_people", "/contacts", "status=in_touch")).toEqual(["Conversations"]);
+  it("lists the meet people menu in order", () => {
+    expect(labels("meet_people").filter((label) => label !== "Ask Inroad")).toEqual([
+      "Home",
+      "People",
+      "Messages",
+      "Conversations",
+      "How you are connected",
+      "Your introduction",
+      "Live work",
+      "How we choose",
+      "How we write",
+      "What Inroad knows",
+      "Connections",
+    ]);
+  });
+
+  it("marks one item on each meet people page", () => {
+    expect(onItems("meet_people", "/conversations/p1/before")).toEqual(["Conversations"]);
+    expect(onItems("meet_people", "/connections")).toEqual(["How you are connected"]);
+    expect(onItems("meet_people", "/integrations")).toEqual(["Connections"]);
     expect(onItems("meet_people", "/contacts")).toEqual(["People"]);
+  });
+
+  it("shows How we write to meet people only", () => {
+    for (const journey of ["founder", "job_seeker", "explore", "general"] as const) {
+      expect(labels(journey)).not.toContain("How we write");
+    }
   });
 
   it("keeps competitors out of Companies", () => {
