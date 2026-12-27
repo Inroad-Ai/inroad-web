@@ -9,11 +9,11 @@ import {
   type Connection,
   type LlmAssignment,
   type LlmAssignmentProvider,
+  type LlmProviderModels,
 } from "@/lib/api-client/client";
 import { ensureValidAccessToken, SESSION_EXPIRED } from "@/lib/auth-native/browser";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import { LLM_PROVIDER_LABELS, type LlmPurposeMeta } from "@/lib/llm-purposes";
@@ -27,12 +27,14 @@ export function LlmAssignmentRow({
   purpose,
   assignment,
   connections,
+  models,
   onSaved,
   onCleared,
 }: {
   purpose: LlmPurposeMeta;
   assignment: LlmAssignment | null;
   connections: Connection[];
+  models: LlmProviderModels[];
   onSaved: (assignment: LlmAssignment) => void;
   onCleared: () => void;
 }) {
@@ -64,6 +66,9 @@ export function LlmAssignmentRow({
   const usingDefault = selected === DEFAULT;
   const providerConnected = !usingDefault && statusOf(selected) === "connected";
   const canSave = usingDefault ? assignment !== null : providerConnected;
+  // Only models the api offers can be picked; anything else shows its default.
+  const offered = models.find((entry) => entry.provider === selected) ?? null;
+  const chosenModel = offered && offered.models.includes(model) ? model : (offered?.default ?? "");
 
   async function withToken(run: (token: string) => Promise<void>) {
     setBusy(true);
@@ -98,7 +103,7 @@ export function LlmAssignmentRow({
       const saved = await setLlmAssignment(
         purpose.id,
         selected as LlmAssignmentProvider,
-        model.trim() || null,
+        chosenModel || null,
         token,
       );
       onSaved(saved);
@@ -123,6 +128,7 @@ export function LlmAssignmentRow({
             value={selected}
             onChange={(event) => {
               setSelected(event.target.value);
+              setModel("");
               setSaved(null);
             }}
             className="w-full sm:w-52"
@@ -144,19 +150,23 @@ export function LlmAssignmentRow({
           </Select>
         </Field>
 
-        {usingDefault ? null : (
-          <Field label="Model" htmlFor={modelId} hint="Leave blank for the provider's default.">
-            <Input
+        {usingDefault || !offered ? null : (
+          <Field label="Model" htmlFor={modelId}>
+            <Select
               id={modelId}
-              value={model}
+              value={chosenModel}
               onChange={(event) => {
                 setModel(event.target.value);
                 setSaved(null);
               }}
-              placeholder="Default model"
-              autoComplete="off"
               className="w-full sm:w-56"
-            />
+            >
+              {offered.models.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
           </Field>
         )}
 

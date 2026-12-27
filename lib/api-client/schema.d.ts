@@ -1163,6 +1163,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/outreach/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scheduled
+         * @description Every email queued to go out, across goals, soonest first.
+         */
+        get: operations["list_scheduled_api_outreach_scheduled_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outreach/scheduled/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel Scheduled */
+        delete: operations["cancel_scheduled_api_outreach_scheduled__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/job-seeker/outreach/approve-batch": {
         parameters: {
             query?: never;
@@ -1179,6 +1216,43 @@ export interface paths {
          */
         post: operations["approve_batch_api_goals__goal_id__job_seeker_outreach_approve_batch_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/outreach/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scheduled
+         * @description Every email queued to go out, across goals, soonest first.
+         */
+        get: operations["list_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/outreach/scheduled/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel Scheduled */
+        delete: operations["cancel_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled__draft_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1440,6 +1514,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Removes the account and everything held for it. Cannot be undone.
+         */
+        post: operations["delete_account_api_auth_delete_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/refresh": {
         parameters: {
             query?: never;
@@ -1686,6 +1780,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/gmail/mailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gmail Mailbox
+         * @description The account email goes out from, so it can be shown before a send.
+         */
+        get: operations["gmail_mailbox_api_connections_gmail_mailbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connections/{provider}": {
         parameters: {
             query?: never;
@@ -1775,6 +1889,26 @@ export interface paths {
         };
         /** List Llm Assignments */
         get: operations["list_llm_assignments_api_settings_llm_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/llm/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Llm Models
+         * @description The models a user may choose per provider. The web shows only these.
+         */
+        get: operations["list_llm_models_api_settings_llm_models_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2773,6 +2907,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Saved */
+        get: operations["list_saved_api_saved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved/{kind}/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Item */
+        put: operations["save_item_api_saved__kind___key__put"];
+        post?: never;
+        /** Remove Item */
+        delete: operations["remove_item_api_saved__kind___key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journey-recommendation": {
         parameters: {
             query?: never;
@@ -2942,6 +3111,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/not-a-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Not A Fit
+         * @description Leaves one company out of this product's list and later searches.
+         */
+        put: operations["mark_not_a_fit_api_goals__goal_id__founder_products__product_id__not_a_fit_put"];
+        post?: never;
+        /** Put Back */
+        delete: operations["put_back_api_goals__goal_id__founder_products__product_id__not_a_fit_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/founder/products/{product_id}/customers": {
         parameters: {
             query?: never;
@@ -3093,6 +3283,242 @@ export interface paths {
         patch: operations["set_contact_email_api_goals__goal_id__founder_outreach__person_id__patch"];
         trace?: never;
     };
+    "/api/explore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Industries */
+        get: operations["list_industries_api_explore_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_explore_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/industries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask For Industry
+         * @description Any industry the person typed: ours now, or defined and built for them.
+         */
+        post: operations["ask_for_industry_api_explore_industries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search History
+         * @description The industries this person searched for, newest first.
+         */
+        get: operations["search_history_api_explore_searches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/searches/{search_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hide Search
+         * @description Removes one search from this person's history.
+         */
+        delete: operations["hide_search_api_explore_searches__search_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Related Industries
+         * @description Industries close to this one: shared companies first, then shared words.
+         */
+        get: operations["related_industries_api_explore__industry__related_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Industry State
+         * @description Whether an industry asked for is open yet; asked again while building.
+         */
+        get: operations["industry_state_api_explore__industry__state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Feed */
+        get: operations["get_feed_api_explore_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Industry */
+        get: operations["get_industry_api_explore__industry__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get People */
+        get: operations["get_people_api_explore__industry__people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/moving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Moving */
+        get: operations["get_moving_api_explore__industry__moving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/primer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Primer */
+        get: operations["get_primer_api_explore__industry__primer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/problems/{problem}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Problem */
+        get: operations["get_problem_api_explore__industry__problems__problem__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/meet-people/search": {
         parameters: {
             query?: never;
@@ -3199,6 +3625,17 @@ export interface components {
          * @enum {string}
          */
         ApplyUrlState: "verified" | "board" | "fallback" | "unverified";
+        /** ApproachOut */
+        ApproachOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Software Roles 90D */
+            software_roles_90d: number;
+            /** Companies */
+            companies: components["schemas"]["CompanyCard"][];
+        };
         /** AskMessageIn */
         AskMessageIn: {
             /** Text */
@@ -3561,6 +3998,37 @@ export interface components {
             complete: boolean;
             /** Missing Fields */
             missing_fields: string[];
+        };
+        /** CompanyCard */
+        CompanyCard: {
+            /** Domain */
+            domain: string;
+            /** Name */
+            name: string;
+            /** Sub Industry */
+            sub_industry: string | null;
+            /** Problem */
+            problem: string | null;
+            /** Problem Slug */
+            problem_slug: string | null;
+            /** Approach */
+            approach: string | null;
+            /** One Line */
+            one_line: string | null;
+            /** Quote */
+            quote: string;
+            /** Quote Url */
+            quote_url: string | null;
+            /** Sources */
+            sources: components["schemas"]["PublishedSourceRef"][];
+            /** Role Words */
+            role_words: string[];
+            /** Software Roles 90D */
+            software_roles_90d: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number;
         };
         /** CompanyDetail */
         CompanyDetail: {
@@ -4079,6 +4547,13 @@ export interface components {
             /** Buyer Titles */
             buyer_titles?: string[];
         };
+        /** DeleteAccountRequest */
+        DeleteAccountRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password?: string | null;
+        };
         /** DiscoverQueryOut */
         DiscoverQueryOut: {
             /** Slug */
@@ -4288,10 +4763,64 @@ export interface components {
             /** Kinds */
             kinds?: ("giants" | "chains" | "agencies" | "competitors" | "government")[];
         };
+        /** ExploreAskIn */
+        ExploreAskIn: {
+            /** Question */
+            question: string;
+        };
+        /** ExploreAskOut */
+        ExploreAskOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "not_covered";
+            /** Href */
+            href?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Problem */
+            problem?: string | null;
+            /** Filter */
+            filter?: ("hiring" | "funding" | "launches") | null;
+            /** Covered */
+            covered?: string[];
+        };
         /** ExploreIn */
         ExploreIn: {
             /** Industry */
             industry: string;
+        };
+        /**
+         * ExploreSearch
+         * @description One industry the person searched for, newest first.
+         */
+        ExploreSearch: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Words */
+            words: string;
+            /** Location */
+            location: string | null;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Ready */
+            ready: boolean;
+            /**
+             * Searched At
+             * Format: date-time
+             */
+            searched_at: string;
+        };
+        /** ExploreSearchList */
+        ExploreSearchList: {
+            /** Searches */
+            searches: components["schemas"]["ExploreSearch"][];
         };
         /** Fact */
         Fact: {
@@ -4316,6 +4845,48 @@ export interface components {
          * @enum {string}
          */
         FactKind: "work" | "bio" | "page" | "reason";
+        /** FeedItem */
+        FeedItem: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "funding" | "hiring" | "launch" | "other";
+            /** Title */
+            title: string;
+            /** Domain */
+            domain: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Happened On
+             * Format: date
+             */
+            happened_on: string;
+            /** Proof */
+            proof: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Source Name */
+            source_name: string;
+            /** Industry Slug */
+            industry_slug: string;
+            /** Industry Name */
+            industry_name: string;
+            /** Because */
+            because?: string | null;
+        };
+        /** FeedOut */
+        FeedOut: {
+            /** Following */
+            following: number;
+            /** Items */
+            items: components["schemas"]["FeedItem"][];
+            /** Newest */
+            newest: components["schemas"]["FeedItem"][];
+        };
         /** FieldOut */
         FieldOut: {
             /** Key */
@@ -4365,6 +4936,8 @@ export interface components {
             match: components["schemas"]["RoleMatchOut"];
             /** Reason */
             reason: string;
+            /** Posted At */
+            posted_at?: string | null;
         };
         /**
          * FollowUpCadence
@@ -4406,6 +4979,10 @@ export interface components {
             run_id: string;
             /** Rank */
             rank: number;
+            /** Name */
+            name?: string | null;
+            /** Company Key */
+            company_key?: string | null;
         };
         /** FounderContactOut */
         FounderContactOut: {
@@ -4466,6 +5043,8 @@ export interface components {
             customer_types?: components["schemas"]["CustomerType"][];
             where?: components["schemas"]["Where"] | null;
             exclude?: components["schemas"]["Exclude"];
+            /** Not A Fit */
+            not_a_fit?: components["schemas"]["NotAFit"][];
         };
         /** FounderProduct */
         FounderProduct: {
@@ -4564,6 +5143,8 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
             product: components["schemas"]["FounderRunProduct"];
+            /** Left Out */
+            left_out?: components["schemas"]["NotAFit"][];
             /** Progress */
             progress?: {
                 [key: string]: unknown;
@@ -4842,6 +5423,156 @@ export interface components {
              */
             logo_url?: string | null;
         };
+        /** IndustryAskIn */
+        IndustryAskIn: {
+            /** Words */
+            words: string;
+            /** Location */
+            location?: string | null;
+        };
+        /**
+         * IndustryAskOut
+         * @description ready: open it now. building: being read and sorted, ask the state
+         *     again. collecting: built, too few companies yet. The rest: nothing to
+         *     open, with the reason.
+         */
+        IndustryAskOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "building" | "collecting" | "failed" | "not_an_industry" | "user_limit" | "daily_limit" | "unavailable";
+            /** Slug */
+            slug?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Companies */
+            companies?: number | null;
+            progress?: components["schemas"]["IndustryProgress"] | null;
+        };
+        /** IndustryCard */
+        IndustryCard: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Blurb */
+            blurb: string;
+            /** Companies */
+            companies: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number | null;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number | null;
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /** Version */
+            version: number;
+        };
+        /** IndustryList */
+        IndustryList: {
+            /** Industries */
+            industries: components["schemas"]["IndustryCard"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Has More */
+            has_more: boolean;
+        };
+        /** IndustryOut */
+        IndustryOut: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Blurb */
+            blurb: string;
+            /** Summary */
+            summary: string | null;
+            /** Sub Industries */
+            sub_industries: components["schemas"]["PublishedSubIndustryCounts"][];
+            /** Companies Total */
+            companies_total: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number | null;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number | null;
+            /** Sources Note */
+            sources_note: string;
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /** Problems */
+            problems: components["schemas"]["ProblemCard"][];
+            /** Problems Shown First */
+            problems_shown_first: number;
+            /** Companies */
+            companies: components["schemas"]["CompanyCard"][];
+            /** Companies Limit */
+            companies_limit: number;
+            /** Companies Offset */
+            companies_offset: number;
+            /** Companies Has More */
+            companies_has_more: boolean;
+            /** Primer Ready */
+            primer_ready: boolean;
+            /** Missing */
+            missing: string[];
+            /** Notes */
+            notes: string[];
+            /** Version */
+            version: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+        };
+        /**
+         * IndustryProgress
+         * @description What a build is doing now. step: search, then collect, sort, count,
+         *     moving, people, problems, primer, publish; copy is this app's own.
+         */
+        IndustryProgress: {
+            /** Step */
+            step: string;
+            /** Searches Done */
+            searches_done?: number | null;
+            /** Searches Total */
+            searches_total?: number | null;
+            /** Found Search */
+            found_search?: number | null;
+            /** Found Wikidata */
+            found_wikidata?: number | null;
+            /** News Done */
+            news_done?: number | null;
+            /** News Total */
+            news_total?: number | null;
+            /** News Found */
+            news_found?: number | null;
+            /** Candidates */
+            candidates?: number | null;
+            /** Sites Read */
+            sites_read?: number | null;
+            /** Sites Total */
+            sites_total?: number | null;
+            /** Companies */
+            companies?: number | null;
+            /** Problems */
+            problems?: number | null;
+            /** People */
+            people?: number | null;
+            /** News */
+            news?: number | null;
+        };
         /**
          * IntakeCardOut
          * @description What the intake conversation knows so far. The person's quotes stay on the server.
@@ -5001,7 +5732,7 @@ export interface components {
              * @default firm
              * @enum {string}
              */
-            kind?: "firm" | "angel";
+            kind: "firm" | "angel";
             /** Backs */
             backs: components["schemas"]["InvestorBacking"][];
             /** Found In */
@@ -5056,6 +5787,23 @@ export interface components {
             provider: "openai" | "groq" | "modelscope" | "gemini";
             /** Model */
             model?: string | null;
+        };
+        /** LLMModelsOut */
+        LLMModelsOut: {
+            /** Providers */
+            providers: components["schemas"]["LLMProviderModels"][];
+        };
+        /** LLMProviderModels */
+        LLMProviderModels: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "openai" | "groq" | "modelscope" | "gemini";
+            /** Models */
+            models: string[];
+            /** Default */
+            default: string;
         };
         /** LanguageEntry */
         LanguageEntry: {
@@ -5170,6 +5918,11 @@ export interface components {
         LogoutRequest: {
             /** Refresh Token */
             refresh_token: string;
+        };
+        /** MailboxOut */
+        MailboxOut: {
+            /** Email */
+            email?: string | null;
         };
         /** MatchPartOut */
         MatchPartOut: {
@@ -5526,6 +6279,49 @@ export interface components {
              */
             updated_at: string;
         };
+        /** MoveOut */
+        MoveOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "funding" | "hiring" | "launch" | "other";
+            /** Title */
+            title: string;
+            /** Domain */
+            domain: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Happened On
+             * Format: date
+             */
+            happened_on: string;
+            /** Proof */
+            proof: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Source Name */
+            source_name: string;
+        };
+        /** MovingOut */
+        MovingOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Before */
+            before: string | null;
+            /** Items */
+            items: components["schemas"]["MoveOut"][];
+            /** Older Before */
+            older_before: string | null;
+        };
         /** NewsItem */
         NewsItem: {
             /** Title */
@@ -5616,6 +6412,34 @@ export interface components {
             has_email: boolean;
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * NotAFit
+         * @description A company the founder said is wrong, and why.
+         */
+        NotAFit: {
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "too_big" | "chain" | "agency" | "competitor" | "government" | "already_customer" | "wrong_kind" | "wrong_place" | "other";
+        };
+        /** NotAFitIn */
+        NotAFitIn: {
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "too_big" | "chain" | "agency" | "competitor" | "government" | "already_customer" | "wrong_kind" | "wrong_place" | "other";
+            /**
+             * Leave Out Kind
+             * @default false
+             */
+            leave_out_kind: boolean;
         };
         /**
          * NotificationAction
@@ -5957,6 +6781,15 @@ export interface components {
             reason: "number_not_in_source" | "trimmed" | "roles_dropped" | "stories_dropped" | "section_failed" | "strengths_dropped";
             /** Value */
             value?: string | null;
+        };
+        /** PeopleOut */
+        PeopleOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** People */
+            people: components["schemas"]["PublishedPerson"][];
+            /** Communities */
+            communities: components["schemas"]["PublishedCommunity"][];
         };
         /** PeopleResult */
         PeopleResult: {
@@ -6368,6 +7201,74 @@ export interface components {
             /** Person Id */
             person_id?: string | null;
         };
+        /** PrimerOut */
+        PrimerOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** Industry Name */
+            industry_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "not_ready";
+            /** Audience */
+            audience: string;
+            /** Written On */
+            written_on: string | null;
+            /** Sections */
+            sections: components["schemas"]["PublishedPrimerSection"][];
+            /** Sources */
+            sources: components["schemas"]["PublishedPrimerSource"][];
+            /** Courses */
+            courses: components["schemas"]["PublishedCourse"][];
+        };
+        /** ProblemCard */
+        ProblemCard: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "shared" | "other" | "unknown";
+            /** Company Count */
+            company_count: number;
+        };
+        /** ProblemOut */
+        ProblemOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** Industry Name */
+            industry_name: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "shared" | "other" | "unknown";
+            /** Active */
+            active: boolean;
+            /** Software Fit */
+            software_fit: string | null;
+            /** Software Roles 90D */
+            software_roles_90d: number;
+            /** Software Roles */
+            software_roles: components["schemas"]["SoftwareRoleOut"][];
+            /** Approaches */
+            approaches: components["schemas"]["ApproachOut"][];
+            /** Other Companies */
+            other_companies: components["schemas"]["CompanyCard"][];
+        };
         /** ProductReadRun */
         ProductReadRun: {
             product?: components["schemas"]["ProductSuggestion"] | null;
@@ -6627,6 +7528,93 @@ export interface components {
             /** Cache Hits */
             cache_hits?: number | null;
         };
+        /** PublishedCommunity */
+        PublishedCommunity: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Why Join */
+            why_join: string;
+        };
+        /** PublishedCourse */
+        PublishedCourse: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** PublishedPerson */
+        PublishedPerson: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Kind */
+            kind: string;
+            /** Domain */
+            domain?: string | null;
+            /** Company Name */
+            company_name?: string | null;
+            /** Why */
+            why: string;
+            /** Source Url */
+            source_url?: string | null;
+            /**
+             * Source
+             * @default company_site
+             */
+            source: string;
+            /** Backs */
+            backs?: string[];
+        };
+        /** PublishedPrimerSection */
+        PublishedPrimerSection: {
+            /** Heading */
+            heading: string;
+            /** Sentences */
+            sentences: components["schemas"]["PublishedPrimerSentence"][];
+        };
+        /** PublishedPrimerSentence */
+        PublishedPrimerSentence: {
+            /** Text */
+            text: string;
+            /** Sources */
+            sources: number[];
+        };
+        /** PublishedPrimerSource */
+        PublishedPrimerSource: {
+            /** N */
+            n: number;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
+            /** On */
+            on?: string | null;
+        };
+        /** PublishedSourceRef */
+        PublishedSourceRef: {
+            /** Source */
+            source: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** PublishedSubIndustryCounts */
+        PublishedSubIndustryCounts: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Companies */
+            companies: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number | null;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number | null;
+        };
         /**
          * QuestionAnswers
          * @description Only the answers the person gave; an omitted one leaves the profile as
@@ -6803,6 +7791,22 @@ export interface components {
          * @enum {string}
          */
         RegionOption: "pakistan" | "middle_east" | "gulf_saudi" | "uae" | "europe" | "uk" | "us" | "canada" | "worldwide";
+        /** RelatedIndustry */
+        RelatedIndustry: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Blurb */
+            blurb: string;
+            /** Why */
+            why: string;
+        };
+        /** RelatedList */
+        RelatedList: {
+            /** Industries */
+            industries: components["schemas"]["RelatedIndustry"][];
+        };
         /** Removed */
         Removed: {
             /**
@@ -7180,6 +8184,52 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** SaveIn */
+        SaveIn: {
+            /** Title */
+            title: string;
+            /** Href */
+            href: string;
+            /**
+             * Relation
+             * @default saved
+             * @enum {string}
+             */
+            relation: "saved" | "followed";
+        };
+        /** SavedItemOut */
+        SavedItemOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+            /** Key */
+            key: string;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "saved" | "followed";
+            /** Title */
+            title: string;
+            /** Href */
+            href: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+        };
+        /** SavedList */
+        SavedList: {
+            /** Items */
+            items: components["schemas"]["SavedItemOut"][];
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
+        };
         /** ScheduleSendIn */
         ScheduleSendIn: {
             /**
@@ -7187,6 +8237,44 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /**
+         * ScheduledEmail
+         * @description An email queued to go out on its own.
+         */
+        ScheduledEmail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Company Name */
+            company_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Sequence Index */
+            sequence_index: number;
+            /** Subject */
+            subject?: string | null;
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
+            /** Automatic */
+            automatic: boolean;
+        };
+        /** ScheduledEmailList */
+        ScheduledEmailList: {
+            /** Items */
+            items: components["schemas"]["ScheduledEmail"][];
         };
         /**
          * SearchSummary
@@ -7226,6 +8314,10 @@ export interface components {
              * Format: uuid
              */
             person_id: string;
+            /** Person Name */
+            person_name?: string | null;
+            /** Email */
+            email?: string | null;
             /** Sequence Index */
             sequence_index: number;
             /** Action */
@@ -7290,6 +8382,22 @@ export interface components {
              * @default 3
              */
             days: number;
+        };
+        /** SoftwareRoleOut */
+        SoftwareRoleOut: {
+            /** Title */
+            title: string;
+            /** Company Name */
+            company_name: string;
+            /** Domain */
+            domain: string;
+            /** Url */
+            url: string;
+            /**
+             * Seen On
+             * Format: date
+             */
+            seen_on: string;
         };
         /** SourceDocumentRef */
         SourceDocumentRef: {
@@ -7687,6 +8795,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Email */
+            email?: string | null;
             evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
         /** WeeklyCompanyCount */
@@ -10075,6 +11185,68 @@ export interface operations {
             };
         };
     };
+    list_scheduled_api_outreach_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledEmailList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_api_outreach_scheduled__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     approve_batch_api_goals__goal_id__job_seeker_outreach_approve_batch_post: {
         parameters: {
             query?: never;
@@ -10098,6 +11270,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BatchApproveOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledEmailList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_api_goals__goal_id__job_seeker_outreach_scheduled__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -10559,6 +11793,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_api_auth_delete_account_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
                 };
             };
             /** @description Validation Error */
@@ -11170,6 +12439,37 @@ export interface operations {
             };
         };
     };
+    gmail_mailbox_api_connections_gmail_mailbox_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_connection_api_connections__provider__put: {
         parameters: {
             query?: never;
@@ -11392,6 +12692,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LLMAssignmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_llm_models_api_settings_llm_models_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LLMModelsOut"];
                 };
             };
             /** @description Validation Error */
@@ -13595,6 +14926,109 @@ export interface operations {
             };
         };
     };
+    list_saved_api_saved_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_item_api_saved__kind___key__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_item_api_saved__kind___key__delete: {
+        parameters: {
+            query?: {
+                relation?: "saved" | "followed";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     recommend_api_journey_recommendation_post: {
         parameters: {
             query?: never;
@@ -14071,6 +15505,80 @@ export interface operations {
             };
         };
     };
+    mark_not_a_fit_api_goals__goal_id__founder_products__product_id__not_a_fit_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotAFitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_back_api_goals__goal_id__founder_products__product_id__not_a_fit_delete: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_search_api_goals__goal_id__founder_products__product_id__customers_post: {
         parameters: {
             query?: never;
@@ -14342,6 +15850,441 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FounderContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_industries_api_explore_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_explore_ask_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExploreAskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploreAskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_industry_api_explore_industries_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndustryAskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryAskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_history_api_explore_searches_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExploreSearchList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_search_api_explore_searches__search_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    related_industries_api_explore__industry__related_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    industry_state_api_explore__industry__state_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryAskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_feed_api_explore_feed_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_industry_api_explore__industry__get: {
+        parameters: {
+            query?: {
+                companies_limit?: number;
+                companies_offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_people_api_explore__industry__people_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_moving_api_explore__industry__moving_get: {
+        parameters: {
+            query?: {
+                kind?: ("hiring" | "funding" | "launches") | null;
+                before?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_primer_api_explore__industry__primer_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrimerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_problem_api_explore__industry__problems__problem__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+                problem: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"];
                 };
             };
             /** @description Validation Error */
