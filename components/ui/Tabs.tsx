@@ -12,20 +12,19 @@ export interface TabItem {
 type Variant = "segmented" | "underline";
 
 const LIST: Record<Variant, string> = {
-  segmented:
-    "inline-flex max-w-full flex-wrap gap-0.5 rounded-full border border-line bg-ink/5 p-1",
+  segmented: "inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-surface-raised p-1",
   underline: "flex max-w-full flex-wrap gap-1 border-b border-line",
 };
 
 const TAB: Record<Variant, string> = {
-  segmented: "h-8 rounded-full px-3.5 font-sans-semibold transition duration-fast ease-standard",
+  segmented: "h-8 rounded-sm px-3 font-sans-semibold transition duration-fast ease-standard",
   underline:
     "relative h-10 px-3 font-sans-medium transition-colors duration-fast ease-standard after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full",
 };
 
 const ACTIVE: Record<Variant, string> = {
-  segmented: "bg-surface text-ink shadow-nest",
-  underline: "text-ink after:bg-ink",
+  segmented: "bg-surface text-ink shadow-sm",
+  underline: "text-ink after:bg-accent",
 };
 
 /** A tab strip only - the caller owns what renders below it, so this stays

@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderContact } from "@/lib/api-client/client";
-import { webLink } from "@/lib/founder/customers";
+import { useFromAccount } from "@/lib/data/sending";
+import { webLink, whatsAppLink } from "@/lib/founder/customers";
 import { mailtoLink, mainAction, reachFor, type GmailState } from "@/lib/founder/outreach";
 
 import { DidYouSend } from "./DidYouSend";
@@ -42,9 +43,18 @@ export function ReachActions({
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const ready = Boolean(subject.trim() && body.trim());
+  const from = useFromAccount();
   const main = mainAction(reach, gmail, contact.email_status);
 
   if (draft.sentAt) return <SentCard contact={contact} sentAt={draft.sentAt} address={address} />;
+
+  if (context.holding) {
+    return (
+      <Notice tone="neutral" boxed>
+        Waiting a few seconds before it goes to {address}. Press Undo below to stop it.
+      </Notice>
+    );
+  }
 
   async function copy(open: boolean) {
     setCopyError(null);
@@ -129,14 +139,15 @@ export function ReachActions({
           confirming ? (
             <SendConfirm
               address={address ?? ""}
+              from={from}
               trusted={reach.trusted}
               busy={busy}
               ready={ready}
               onCancel={() => setConfirming(false)}
               onSend={async () => {
-                if (!(await context.saveText())) return;
+                if (!(await context.saveText()) || !address) return;
                 // The warning above the button is the second click for an unchecked address.
-                if (await context.send(!reach.trusted)) setConfirming(false);
+                if (context.send(address, !reach.trusted)) setConfirming(false);
               }}
             />
           ) : (
@@ -180,6 +191,14 @@ export function ReachActions({
                 <a href={`tel:${contact.customer.phone}`} className="underline underline-offset-4">
                   {contact.customer.phone}
                 </a>
+                {whatsAppLink(contact.customer.phone) ? (
+                  <>
+                    {" · "}
+                    <TextLink href={whatsAppLink(contact.customer.phone)!} external>
+                      WhatsApp
+                    </TextLink>
+                  </>
+                ) : null}
               </p>
             ) : null}
           </div>
@@ -208,8 +227,8 @@ export function ReachActions({
             variant="quiet"
             disabled={busy || !ready}
             onClick={async () => {
-              if (!(await context.saveText())) return;
-              await context.send(true);
+              if (!(await context.saveText()) || !address) return;
+              context.send(address, true);
             }}
           >
             Send anyway

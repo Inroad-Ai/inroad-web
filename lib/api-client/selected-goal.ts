@@ -38,10 +38,11 @@ export function withSelectedGoal(
   if (!goal) return [input, init];
   if (input instanceof Request) {
     const request = new Request(input, init);
-    request.headers.set(GOAL_HEADER, goal);
+    // A request that names its goal keeps it: a held send must go to the goal it was made in.
+    if (!request.headers.has(GOAL_HEADER)) request.headers.set(GOAL_HEADER, goal);
     return [request, undefined];
   }
   const headers = new Headers(init?.headers);
-  headers.set(GOAL_HEADER, goal);
+  if (!headers.has(GOAL_HEADER)) headers.set(GOAL_HEADER, goal);
   return [input, { ...init, headers }];
 }

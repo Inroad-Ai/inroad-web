@@ -61,4 +61,10 @@ export const ICON_PATHS: Record<string, string> = {
   wave: String.raw`<path d="M2.500 12h3l2.500-6 4 12 3-9 2 3h4.500"/>`,
   more: String.raw`<path d="M5 12h.01M12 12h.01M19 12h.01"/>`,
   grid: String.raw`<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>`,
+  info: String.raw`<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>`,
+  file: String.raw`<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>`,
+  flow: String.raw`<rect x="3.5" y="3.5" width="6" height="6" rx="2"/><rect x="14.5" y="14.5" width="6" height="6" rx="2"/><path d="M6.5 9.5V14a3.5 3.5 0 0 0 3.5 3.5h4.5"/>`,
+  lines: String.raw`<path d="M3 6h18M6 12h12M10 18h4"/>`,
+  play: String.raw`<path d="M7 5v14l12-7z"/>`,
+  stop: String.raw`<rect x="6" y="6" width="12" height="12" rx="2"/>`,
 };

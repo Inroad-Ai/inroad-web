@@ -62,6 +62,54 @@ export interface ProductForm {
 }
 
 export const MAX_CUSTOMER_TYPES = 6;
+
+/** The kinds a founder picks from. "person" stays only on types saved with it. */
+export const CUSTOMER_KINDS: { id: CustomerKind; label: string }[] = [
+  { id: "company", label: "Companies" },
+  { id: "place", label: "Local places" },
+  { id: "community", label: "Groups and communities" },
+];
+
+// Words that name a shop front or a local service, found on a map by city.
+const PLACE_WORDS = (
+  "clinic restaurant salon shop store school gym hotel pharmacy dentist dental cafe bakery " +
+  "bar pub spa barber hospital nursery daycare kindergarten hostel motel florist optician " +
+  "chiropractor physiotherapist vet veterinary garage"
+).split(" ");
+const COMMUNITY_WORDS = "meetup group community forum club subreddit society".split(" ");
+const ONLINE_WORDS = ["online", "ecommerce", "virtual", "digital"];
+
+const isWord = (word: string, base: string) =>
+  word === base ||
+  word === `${base}s` ||
+  word === `${base}es` ||
+  (base.endsWith("y") && word === `${base.slice(0, -1)}ies`);
+
+// What follows these words only narrows the name ("Dental clinics in Leeds").
+const QUALIFIER = /\s(?:in|near|around|across|for|with|that|who)\s.*$/;
+
+/** A first guess at what kind of customer a name is; the founder can change it. The main
+ * word, the last one before any "in ..." or "for ...", decides: "Dental clinics" is a place,
+ * "Dental software resellers" and "Clinic software companies" are companies. */
+export function guessKind(name: string): CustomerKind {
+  const words = name
+    .toLowerCase()
+    .replace(QUALIFIER, "")
+    .split(/[^\p{L}]+/u)
+    .filter(Boolean);
+  const main = words[words.length - 1];
+  if (!main) return "company";
+  // "Online stores" sell on the web, so they are found as companies.
+  if (words.some((word) => ONLINE_WORDS.includes(word))) return "company";
+  if (PLACE_WORDS.some((base) => isWord(main, base))) return "place";
+  if (COMMUNITY_WORDS.some((base) => isWord(main, base))) return "community";
+  return "company";
+}
+
+/** Places are found on a map, city by city, so a place type needs a city to look in. */
+export const needsCity = (form: Pick<ProductForm, "customerTypes">): boolean =>
+  form.customerTypes.some((type) => type.kind === "place");
+
 const MAX_SIGNALS = 10;
 const SHORT = 200;
 const LONG = 4000;
@@ -123,6 +171,75 @@ export function websiteFrom(typed: string): string | null {
   } catch {
     return null;
   }
+}
+
+// Endings that a word like "Node.js" or "e.g." never has, so only real addresses match.
+const SITE_ENDINGS = new Set(
+  "com io ai co app dev net org so xyz tech me us uk pk in de fr ca au eu cloud tools sh gg".split(
+    " ",
+  ),
+);
+
+// Sites where people link a profile or code, never the product itself.
+const PROFILE_HOSTS = [
+  "linkedin.com",
+  "lnkd.in",
+  "github.com",
+  "github.io",
+  "gitlab.com",
+  "bitbucket.org",
+  "twitter.com",
+  "x.com",
+  "facebook.com",
+  "fb.com",
+  "instagram.com",
+  "youtube.com",
+  "youtu.be",
+  "medium.com",
+  "substack.com",
+  "tiktok.com",
+  "threads.net",
+  "producthunt.com",
+  "crunchbase.com",
+  "wellfound.com",
+  "angel.co",
+  "calendly.com",
+];
+
+const isProfileHost = (host: string) =>
+  PROFILE_HOSTS.some((profile) => host === profile || host.endsWith(`.${profile}`));
+
+/** The website in one word of text, or null when the word is not clearly one. */
+function siteInWord(word: string): string | null {
+  const bare = word.replace(/^[("'<]+|[)"'>,.;:!?]+$/g, "");
+  if (!bare.includes(".") || bare.includes("@")) return null;
+  const explicit = /^(https?:\/\/|www\.)/i.test(bare);
+  const typedHost = bare.replace(/^https?:\/\//i, "").split(/[/?#:]/)[0];
+  // Every part needs a name, so ".NET" or "a..b" is not an address.
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(typedHost)) return null;
+  // "startups.So far": a capital after the dot is a new sentence missing its space.
+  if (!explicit && /\.[A-Z][a-z]/.test(typedHost)) return null;
+  const site = websiteFrom(bare);
+  if (!site) return null;
+  const host = new URL(site).hostname.replace(/^www\./, "");
+  if (isProfileHost(host)) return null;
+  const ending = host.split(".").pop() ?? "";
+  return explicit || SITE_ENDINGS.has(ending) ? site : null;
+}
+
+/**
+ * The website inside free text, as in "I run olostep.com". Null when there is none, or when
+ * there are two or more, since then it is a guess which one is theirs.
+ */
+export function websiteIn(text: string): string | null {
+  const found = new Map<string, string>();
+  for (const word of text.split(/\s+/)) {
+    const site = siteInWord(word);
+    if (!site) continue;
+    const host = new URL(site).hostname.replace(/^www\./, "");
+    if (!found.has(host)) found.set(host, site);
+  }
+  return found.size === 1 ? [...found.values()][0] : null;
 }
 
 const lines = (text: string) =>
@@ -196,9 +313,34 @@ export function checkForm(form: ProductForm): FormErrors {
   if (form.scope === "cities") {
     if (form.cities.length === 0) errors.cities = "Add at least one city.";
     else eachShort("cities", form.cities, 20);
+  } else if (needsCity(form)) {
+    errors.cities = "Local places are found city by city. Pick Some cities and add one.";
   }
   eachShort("excludeCompanies", form.excludeCompanies, 100);
   return errors;
+}
+
+const FIELD_WORDS: Record<string, string> = {
+  name: "the product's name",
+  oneLiner: "what it does",
+  description: "a description",
+  category: "the kind of product",
+  website: "a working website address",
+  price: "a shorter price",
+  features: "shorter features",
+  worksWith: "what it works with",
+  customerTypes: "who could buy it",
+  countries: "where your customers are",
+  cities: "which cities",
+  excludeCompanies: "who to leave out",
+};
+
+/** The rows with a problem, in plain words. */
+export function missingWords(errors: FormErrors): string[] {
+  const words = Object.keys(errors).map(
+    (field) => FIELD_WORDS[field] ?? (field.startsWith("type.") ? "a kind of customer" : field),
+  );
+  return [...new Set(words)];
 }
 
 /** Fills the parts the API needs but a founder is not asked for, from the one sentence. */

@@ -41,6 +41,7 @@ export function personFromRow(row: ApiPerson, companyName?: string): Person {
       : [],
     talksAbout: [],
     warmPaths: [],
+    ...(row.linkedin_url ? { profileUrl: row.linkedin_url } : {}),
     ...(row.email && status !== "bounced"
       ? {
           email: {

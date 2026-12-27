@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { Panel } from "@/components/ui/Panel";
 import { Provenance } from "@/components/ui/Provenance";
 import type { UnderstandResult, UnderstandRow } from "@/lib/api-client/pending-paths";
 
@@ -58,25 +59,27 @@ export function StepUnderstood({
     >
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section>
-          <h1 className="text-balance font-display text-title text-ink">
+          <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
             Here is how we understood you
           </h1>
           {summary ? (
-            <p className="mt-5 rounded-md border border-line bg-surface-raised px-4 py-3 text-base text-ink">
-              {summary}
-            </p>
+            <div className="mt-5">
+              <Panel tone="accent">
+                <p className="text-base text-ink">{summary}</p>
+              </Panel>
+            </div>
           ) : null}
           <p className="mt-4 text-sm text-ink-muted">
             Check each line. Use Edit to go back and change what you wrote.
           </p>
           {rows.length ? (
-            <ul className="mt-6 divide-y divide-line rounded-md border border-line bg-surface">
+            <ul className="mt-6 divide-y divide-line rounded-card border border-line bg-surface shadow-sm">
               {rows.map((row) => (
                 <Row key={row.label} row={row} onEdit={onEdit} />
               ))}
             </ul>
           ) : (
-            <div className="mt-6 rounded-md border border-line bg-surface px-4 py-4">
+            <div className="mt-6 rounded-card border border-line bg-surface px-4 py-4">
               <p className="text-sm text-ink">
                 We could not pick out any details from what you wrote. Add a sentence or two, or
                 continue and fill in your profile later.
@@ -92,7 +95,7 @@ export function StepUnderstood({
             </Notice>
           ) : null}
         </section>
-        <aside className="grid content-start gap-7">
+        <aside className="grid content-start gap-7 rounded-card bg-surface-raised p-5">
           <div>
             <h2 className="text-sm font-sans-semibold text-ink">What this means</h2>
             <p className="mt-2 text-sm text-ink-muted">{result.meaning}</p>

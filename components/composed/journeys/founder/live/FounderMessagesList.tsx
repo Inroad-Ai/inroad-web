@@ -111,7 +111,11 @@ export function FounderMessagesList({ contacts }: { contacts: FounderContact[] }
                   {statusLabel(contact.status) ?? "Not started"}
                 </Badge>
                 <Link
-                  href={`/messages/${contact.person_id}`}
+                  href={
+                    contact.status === "none" || contact.status === "draft"
+                      ? `/messages/new?person=${contact.person_id}`
+                      : `/messages/${contact.person_id}`
+                  }
                   className="text-sm underline underline-offset-4"
                 >
                   {ACTION[contact.status]}

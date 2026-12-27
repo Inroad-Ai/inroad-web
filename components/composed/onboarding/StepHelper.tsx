@@ -22,7 +22,7 @@ export function StepHelper({
 
   return (
     <div>
-      <h1 className="text-balance font-display text-title text-ink">
+      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
         What can you help others with?
       </h1>
       <p className="mt-3 text-sm text-ink-muted">

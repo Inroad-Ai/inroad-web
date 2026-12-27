@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Ic } from "@/components/ui/kit";
 import { useChosenSearch } from "@/hooks/useChosenSearch";
@@ -17,6 +17,7 @@ import {
   useFounderSearch,
   type ProductRef,
 } from "@/lib/data/founder";
+import { isSearching, liveRun } from "@/lib/founder/live";
 import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
 import { ALL_SEARCHES, chosenSearch, forSearch, shownRun } from "@/lib/founder/searches";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
@@ -34,6 +35,18 @@ export interface FinishedSearch {
   searchPicker: ReactNode;
   /** One search is picked, so an empty list may only mean that search found nothing. */
   oneSearch: boolean;
+  /** Back to every search together. */
+  showAll: () => void;
+  /** The first search is still running and `run` holds what it found so far. The list can
+   * grow and change order until it ends. Only pages that ask with `whileRunning` get this. */
+  searching: boolean;
+  /** A search is running, first or not, so numbers can change between two looks at the list.
+   * Links then name the company. */
+  moving: boolean;
+  /** The run whose read made this list. While a new search runs `run` stands in under the
+   * last finished search's id, but the list (renumbered) is the new run's; writing to a
+   * customer names this run, so the server reads the same list. */
+  listRunId: string;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
@@ -152,13 +165,17 @@ function NoResults({
 }
 
 /** Above the earlier results while a new search runs, or after it failed. */
+/** An error as a whole sentence, whether or not the server ended it with a full stop. */
+const sentence = (error: string | null | undefined) =>
+  `${(error ?? "something went wrong on our side").replace(/[.\s]+$/, "")}.`;
+
 function LatestSearch({ run }: { run: FounderRun }) {
   const seconds = useElapsedSeconds(Date.parse(run.created_at));
   if (run.status === "failed") {
     return (
       <Notice boxed className="mb-5">
-        The new search did not finish: {run.error ?? "something went wrong on our side"}. Your
-        earlier results are below. Try again with Search again.
+        The new search did not finish: {sentence(run.error)} Your earlier results are below. Try
+        again with Find more companies.
       </Notice>
     );
   }
@@ -167,7 +184,7 @@ function LatestSearch({ run }: { run: FounderRun }) {
       <Spinner />
       <p role="status" className="text-ink">
         A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        ). New leads join this list when it ends; nothing here is removed.
+        ). New companies join this list as they are found; nothing here is removed.
       </p>
     </div>
   );
@@ -179,6 +196,7 @@ function Finished({
   shown,
   product,
   bySearch,
+  searching,
   children,
 }: {
   target: ProductRef;
@@ -186,6 +204,7 @@ function Finished({
   shown: FounderRun;
   product: FounderIntent;
   bySearch: boolean;
+  searching: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const { chosen, choose } = useChosenSearch(target.productId);
@@ -196,8 +215,18 @@ function Finished({
   ) : null;
   return (
     <>
-      {latest.status === "completed" ? null : <LatestSearch run={latest} />}
-      {children({ target, run, product, searchPicker, oneSearch: which !== ALL_SEARCHES })}
+      {latest.status === "completed" || searching ? null : <LatestSearch run={latest} />}
+      {children({
+        target,
+        run,
+        product,
+        searchPicker,
+        oneSearch: which !== ALL_SEARCHES,
+        showAll: () => choose(ALL_SEARCHES),
+        searching,
+        moving: isSearching(latest),
+        listRunId: latest.run_id,
+      })}
     </>
   );
 }
@@ -206,18 +235,21 @@ function SearchBody({
   target,
   title,
   bySearch,
+  whileRunning,
   children,
 }: {
   target: ProductRef;
   title: string;
   bySearch: boolean;
+  whileRunning: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const product = useFounderProduct(target);
   const search = useFounderSearch(target);
 
   if (product.status === "ready" && search.status === "ready") {
-    const shown = search.data ? shownRun(search.data) : null;
+    const live = whileRunning ? liveRun(search.data) : null;
+    const shown = search.data ? (shownRun(search.data) ?? live) : null;
     if (search.data && shown) {
       return (
         <Finished
@@ -226,6 +258,7 @@ function SearchBody({
           shown={shown}
           product={product.data}
           bySearch={bySearch}
+          searching={shown === live}
         >
           {children}
         </Finished>
@@ -234,7 +267,7 @@ function SearchBody({
     const isActive = search.data?.status === "pending" || search.data?.status === "running";
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         {search.data && isActive ? (
           <Searching run={search.data} />
         ) : (
@@ -246,7 +279,7 @@ function SearchBody({
   if (product.status === "error" || search.status === "error") {
     return (
       <>
-        <PageTitle title={title} />
+        <PageHeader title={title} />
         <ErrorBlock
           what={title.toLowerCase()}
           message={product.status === "error" ? product.message : undefined}
@@ -263,20 +296,23 @@ function SearchBody({
 
 /** Shows `children` once a search of the product has finished, and what to do next until
  * then. A newer search running or failing shows above the earlier results. `bySearch`: the
- * page can show one search at a time, and `run` holds only what the picked search found. */
+ * page can show one search at a time, and `run` holds only what the picked search found.
+ * `whileRunning`: a first search that has found someone already shows them (`searching`). */
 export function SearchGate({
   title,
   bySearch = false,
+  whileRunning = false,
   children,
 }: {
   title: string;
   bySearch?: boolean;
+  whileRunning?: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   return (
     <ProductGate title={title}>
       {(target) => (
-        <SearchBody target={target} title={title} bySearch={bySearch}>
+        <SearchBody target={target} title={title} bySearch={bySearch} whileRunning={whileRunning}>
           {children}
         </SearchBody>
       )}

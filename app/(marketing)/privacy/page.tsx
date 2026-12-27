@@ -43,8 +43,9 @@ const SECTIONS: readonly LegalSection[] = [
           skills, the roles you are looking for and how you want to work.
         </li>
         <li>
-          <strong>Your goals and your product:</strong> what you tell us you want, and for founders
-          the product, its website and the customers, investors or partners you want to reach.
+          <strong>Your pipelines and your product:</strong> what you tell us you want, and for
+          founders the product, its website and the customers, investors or partners you want to
+          reach.
         </li>
         <li>
           <strong>Your resume:</strong> if you upload one, we read it once to fill in your profile.
@@ -65,8 +66,8 @@ const SECTIONS: readonly LegalSection[] = [
         </li>
         <li>
           <strong>Your browser:</strong> two sign-in cookies that keep you logged in, and browser
-          storage for your theme choice, the path you picked on the home page and an unfinished
-          onboarding form. We use no analytics, advertising or tracking tools.
+          storage for the pipeline you picked and what you typed on the home page, and an unfinished
+          setup form. We use no analytics, advertising or tracking tools.
         </li>
       </ul>
     ),
@@ -118,8 +119,8 @@ const SECTIONS: readonly LegalSection[] = [
         <ul>
           <li>To run your account: sign-in, email verification and password reset.</li>
           <li>
-            To find companies, customers, investors, industries and people that fit your goal, and
-            rank them for you.
+            To find companies, customers, investors, industries and people that fit your pipeline,
+            and rank them for you.
           </li>
           <li>To research them and keep the results you save.</li>
           <li>
@@ -212,11 +213,11 @@ const SECTIONS: readonly LegalSection[] = [
     title: "How long we keep it",
     body: (
       <p>
-        We keep your information while your account exists. When you ask us to delete your account,
-        we delete your account, profile, goals, saved companies and people, notes, drafts, send
-        records and connected account credentials within 30 days. Public company research is not
-        personal to you and may be kept. Verification links last 24 hours, password reset links one
-        hour, and sign-in sessions up to 7 days.
+        We keep your information while your account exists. You can delete your account in Settings,
+        or ask us to. We then delete your account, profile, pipelines, saved companies and people,
+        notes, drafts, send records and connected account credentials within 30 days. Public company
+        research is not personal to you and may be kept. Verification links last 24 hours, password
+        reset links one hour, and sign-in sessions up to 7 days.
       </p>
     ),
   },
@@ -236,14 +237,14 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Your choices and rights",
     body: (
       <ul>
-        <li>You can see and edit your profile, goals and drafts at any time in the app.</li>
+        <li>You can see and edit your profile, pipelines and drafts at any time in the app.</li>
         <li>
           Nothing is sent unless you approve it or turn on automatic sending, which you can switch
           back to manual at any time in settings.
         </li>
         <li>
           You can add addresses or whole domains to your do-not-contact list, and Inroad will not
-          email them from any of your goals.
+          email them from any of your pipelines.
         </li>
         <li>
           You can disconnect Gmail, Apollo, Hunter or Prospeo at any time under Integrations, which

@@ -20,8 +20,8 @@ export function AuthSplit({ aside, children }: { aside: ReactNode; children: Rea
           Nothing sends unless you approve it or turn on automatic sending.
         </p>
       </div>
-      <aside className="hidden border-l border-line bg-surface lg:flex lg:items-center lg:px-16">
-        <div className="w-full max-w-sm">{aside}</div>
+      <aside className="hidden border-l border-line bg-side lg:flex lg:items-center lg:px-16">
+        <div className="w-full max-w-lg">{aside}</div>
       </aside>
     </div>
   );

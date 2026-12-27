@@ -4,6 +4,7 @@ import type { FounderContact } from "@/lib/api-client/client";
 
 import {
   contactFor,
+  contactRequest,
   customerKey,
   filterContacts,
   gmailThreadLink,
@@ -241,5 +242,25 @@ describe("filterContacts", () => {
     expect(filterContacts(list, "all", "competitor ads")).toHaveLength(1);
     expect(filterContacts(list, "all", "tom")).toHaveLength(5);
     expect(filterContacts(list, "draft", "adthena")).toHaveLength(0);
+  });
+});
+
+describe("contactRequest", () => {
+  it("names the company by its key, so a moved rank or a shared name never picks another", () => {
+    const docker = {
+      ...named("https://meetup.com/docker-lahore/"),
+      name: "Docker Lahore",
+      rank: 2,
+    };
+    const twin = { ...named("https://meetup.com/docker-lahore-2"), name: "Docker Lahore", rank: 1 };
+    expect(contactRequest("run-new", docker)).toEqual({
+      runId: "run-new",
+      rank: 2,
+      name: "Docker Lahore",
+      companyKey: "meetup.com/docker-lahore",
+    });
+    expect(contactRequest("run-new", twin).companyKey).not.toBe(
+      contactRequest("run-new", docker).companyKey,
+    );
   });
 });

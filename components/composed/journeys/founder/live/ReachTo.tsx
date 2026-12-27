@@ -1,5 +1,6 @@
 "use client";
 
+import { useFromAccount } from "@/lib/data/sending";
 import { useState } from "react";
 
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
@@ -25,6 +26,7 @@ export function ReachTo({
   goalId: string;
   gmail: GmailState;
 }) {
+  const from = useFromAccount();
   const [editing, setEditing] = useState(false);
   const company = contact.customer.name;
   const who = contact.named_buyer
@@ -73,11 +75,12 @@ export function ReachTo({
 
       {gmail === "missing" ? (
         <Notice tone="neutral" boxed>
-          Connect Gmail to send from Inroad. It sends from your own address, and only when you press
-          Send. <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink>
+          Connect Gmail to send from Inroad. It sends from your own address, when you press Send or
+          under automatic sending if you turn that on.{" "}
+          <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink>
         </Notice>
       ) : gmail === "connected" && contact.email ? (
-        <p className="text-xs text-ink-muted">Sends from your connected Gmail.</p>
+        <p className="break-all text-xs text-ink-muted">Sends {from}.</p>
       ) : null}
     </section>
   );

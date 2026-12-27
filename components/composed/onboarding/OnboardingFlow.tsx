@@ -38,7 +38,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
-import { clearLandingPath, readLandingPath } from "@/lib/journeys/landing-path";
+import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
@@ -51,12 +51,13 @@ import {
   formFrom,
   intentFrom,
   websiteFrom,
+  websiteIn,
   withDefaults,
   type ProductForm,
 } from "@/lib/founder/product";
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 
-import { FOUNDER_STEPS, OnboardingFrame } from "./OnboardingFrame";
+import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
 import { StepCheckProduct } from "./StepCheckProduct";
 import { StepFound, splitFullName, type LookupState } from "./StepFound";
@@ -157,13 +158,15 @@ export function OnboardingFlow() {
         }
         setToken(access);
         setMe(user);
+        const typed = readLandingText();
         if (saved) {
-          setDraft(saved);
+          setDraft(typed && !saved.about.trim() ? { ...saved, about: typed } : saved);
           setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
           if (!initialStep.current && saved.step > 1)
             router.replace(`/onboarding?step=${saved.step}`);
         } else {
+          if (typed) setDraft({ ...EMPTY, about: typed });
           setLookup("nothing");
         }
         setReady(true);
@@ -208,8 +211,10 @@ export function OnboardingFlow() {
     try {
       await retryOnboardingLookup(token);
       setLookup("loading");
-    } catch {
-      setError("We could not start that again. Try in a moment.");
+    } catch (caught) {
+      // Still running on the server: wait for it again rather than call it a failure.
+      if (caught instanceof ApiError && caught.code === "lookup_in_progress") setLookup("loading");
+      else setError("We could not start that again. Try in a moment.");
     }
   }, [token]);
 
@@ -239,7 +244,11 @@ export function OnboardingFlow() {
   }, []);
 
   const [landingPath, setLandingPath] = useState<JourneyId | null>(null);
-  useEffect(() => setLandingPath(readLandingPath()), []);
+  const [landingText, setLandingText] = useState("");
+  useEffect(() => {
+    setLandingPath(readLandingPath());
+    setLandingText(readLandingText());
+  }, []);
 
   const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
@@ -267,11 +276,15 @@ export function OnboardingFlow() {
     }, "We could not read that just now. Try again.");
   }
 
-  function leaveIntake(text: string) {
+  function leaveIntake(text: string, chosen: boolean) {
     setShortForm(true);
     setTalk(NO_TALK);
     // A goal read from answers the person has since rewritten must not survive them.
-    patch(talk.ending ? { about: text, goal: "" } : { about: text });
+    const goal = talk.ending ? "" : draft.goal;
+    patch({ about: text, goal });
+    // What they already wrote answers the short form's first question, so read it instead
+    // of asking it again. The short form stays for when they chose it or the read fails.
+    if (!chosen && text.trim()) void finishIntake({ about: text, goal });
   }
 
   function changeAnswers() {
@@ -510,9 +523,7 @@ export function OnboardingFlow() {
         width="wide"
         footer={
           <>
-            <Button variant="ghost" onClick={() => go(2)} disabled={!named}>
-              Skip
-            </Button>
+            <span />
             <Button onClick={() => go(2)} disabled={!named}>
               Continue
             </Button>
@@ -599,6 +610,7 @@ export function OnboardingFlow() {
           goal={draft.goal}
           unreadable={error === "unreadable"}
           error={error && error !== "unreadable" ? error : null}
+          disabled={busy}
           onChange={(next) => patch(next)}
         />
       </OnboardingFrame>
@@ -623,7 +635,7 @@ export function OnboardingFlow() {
             <p className="mt-3 text-sm text-ink-muted">
               Nothing to read yet.{" "}
               <button className="underline" onClick={() => go(2)}>
-                Go to step 2
+                Go back to your answers
               </button>
             </p>
           ) : null}
@@ -672,7 +684,7 @@ export function OnboardingFlow() {
 
   if (reading) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+      <OnboardingFrame step={5} stage="results">
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
       </OnboardingFrame>
     );
@@ -680,7 +692,7 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} total={FOUNDER_STEPS}>
+      <OnboardingFrame step={5} stage="results">
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
@@ -696,18 +708,21 @@ export function OnboardingFlow() {
   }
 
   if (draft.journey === "founder") {
-    const answers = product ?? firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null);
+    const answers = product ?? {
+      ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
+      website: websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "",
+    };
+    const readsSite = answers.hasSite && websiteFrom(answers.website) !== null;
     return (
       <OnboardingFrame
         step={5}
-        total={FOUNDER_STEPS}
         footer={
           <>
             <Button variant="ghost" disabled={busy} onClick={() => go(4)}>
               Back
             </Button>
             <Button loading={busy} onClick={() => void finishFounder(answers)}>
-              Finish and find customers
+              {readsSite ? "Read my website" : "Finish and find customers"}
             </Button>
           </>
         }

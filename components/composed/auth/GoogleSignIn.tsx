@@ -12,7 +12,7 @@ function GoogleIcon() {
   );
 }
 
-/** Continue with Google, then the "or with email" divider that leads into the form. */
+/** Continue with Google, then the "or" divider that leads into the form. */
 export function GoogleSignIn() {
   return (
     <div className="grid gap-5">
@@ -30,7 +30,7 @@ export function GoogleSignIn() {
       </Button>
       <div className="flex items-center gap-3" aria-hidden>
         <span className="h-px flex-1 bg-line" />
-        <span className="utility-label text-ink-faint">or with email</span>
+        <span className="utility-label text-ink-faint">or</span>
         <span className="h-px flex-1 bg-line" />
       </div>
     </div>

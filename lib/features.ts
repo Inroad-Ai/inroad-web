@@ -15,12 +15,6 @@ export const FEATURES = {
 } as const;
 
 /** Journeys the API can create a goal for. */
-const LIVE_JOURNEYS: readonly string[] = [
-  "job_seeker",
-  "founder",
-  "explore",
-  "meet_people",
-  "general",
-];
+const LIVE_JOURNEYS: readonly string[] = ["job_seeker", "founder", "explore", "meet_people"];
 
 export const journeyAvailable = (id: string): boolean => LIVE_JOURNEYS.includes(id);

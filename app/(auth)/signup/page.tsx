@@ -17,7 +17,7 @@ export default async function SignupPage({
   const startingPath = parseLandingPath(Array.isArray(path) ? path[0] : path);
 
   return (
-    <AuthSplit aside={<SignupAside />}>
+    <AuthSplit aside={<SignupAside path={startingPath} />}>
       {startingPath ? <LandingPathSync path={startingPath} /> : null}
       <AuthEntry mode="signup" path={startingPath} />
     </AuthSplit>

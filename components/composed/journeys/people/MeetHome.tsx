@@ -1,158 +1,149 @@
 "use client";
 
-import Link from "next/link";
-
-import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { Panel } from "@/components/ui/Panel";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Spinner } from "@/components/ui/Spinner";
+import {
+  funnelOf,
+  homeLead,
+  homeLine,
+  needsOf,
+  newPeople,
+  nextToWrite,
+  weekRows,
+  type Need,
+} from "@/lib/data/meet-home";
 import { useLiveReview } from "@/lib/data/review";
-import { inTouchPeople, nextUp } from "@/lib/data/meet-people-view";
+import { invalidate } from "@/lib/data/use-live";
+import { FEATURES } from "@/lib/features";
+import { useCurrentUser } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
+import { HomeAsk } from "./HomeAsk";
+import { HomeFunnel } from "./HomeFunnel";
+import { HomeLead } from "./HomeLead";
+import { NeedsYourYes, NewPeople } from "./HomeLists";
+import { ThisWeek, WorkingNow } from "./HomeSide";
+import { NobodyYet } from "./MeetListStates";
 import { PeopleList } from "./MeetPeople";
-import { GoalBar, SearchStatus } from "./MeetTop";
+import { SearchStatus } from "./MeetTop";
 import { PreviewList } from "./PreviewList";
 import { useMeetFrame } from "./useMeetFrame";
+import { useSearchControls } from "./useSearchControls";
 
-function Section({
-  title,
-  sub,
-  action,
-  children,
-}: {
-  title: string;
-  sub?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function Loading() {
   return (
-    <section>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="font-serif text-xl text-ink">{title}</h2>
-          {sub ? <p className="text-sm text-ink-muted">{sub}</p> : null}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** Drafts written and not sent yet. */
-function WaitingInReview() {
-  const review = useLiveReview();
-  const count = review.items.length;
-  if (count === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line-strong px-4 py-3">
-      <p className="text-sm text-ink">
-        <span className="font-sans-semibold">
-          {count === 1 ? "1 message waits" : `${count} messages wait`}
-        </span>{" "}
-        for you to read.
+    <div className="grid grid-cols-1 gap-4">
+      <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
+        <Spinner />
+        Reading your people and messages
       </p>
-      <Button href="/messages/review" size="sm">
-        Read them
-      </Button>
+      <Skeleton className="h-44 rounded-card" />
+      <Skeleton className="h-60 rounded-card" />
+      <Skeleton className="h-40 rounded-card" />
     </div>
   );
 }
 
 function Home({ goal }: { goal: Goal }) {
+  const { firstName } = useCurrentUser();
   const frame = useMeetFrame(goal);
-  if (frame.loading) return <Skeleton className="h-48" />;
+  const controls = useSearchControls(goal, frame, "quiet");
+  const drafts = useLiveReview().items;
+  const people = frame.everyone;
+  const searching = frame.running || frame.starting;
+  const lead = homeLead(people);
+  const needs = needsOf(people).filter((need) => need.person.id !== lead?.person.id);
 
-  const next = nextUp(frame.everyone);
-  const waiting = inTouchPeople(frame.everyone);
-  const total = frame.everyone.length;
+  const fresh = newPeople(people);
+  const shown = [lead, ...needs.slice(0, 3)].flatMap((need) => (need ? [need.person.id] : []));
+  const second = fresh.length
+    ? { title: "New since the last search", people: fresh }
+    : { title: "Next to write to", people: nextToWrite(people, shown) };
+
+  // The saved reply to their answer, or the written message, beside the large card.
+  const beside = (need: Need) => {
+    const answer = need.person.answer?.draft;
+    if (need.kind === "answered") {
+      return answer ? { note: "Your answer, saved", text: answer } : null;
+    }
+    const draft = drafts.find((d) => d.person_id === need.person.id);
+    return draft ? { note: "The message is written", text: draft.body } : null;
+  };
+
+  const greeting = people.length ? greetingFor(new Date()) : "Welcome";
+  const line = frame.loading
+    ? ""
+    : people.length
+      ? homeLine(people)
+      : searching
+        ? "We are looking for your first people."
+        : "Nobody to show yet.";
+
   return (
-    <div className="grid gap-6">
-      <h1 className="sr-only">People worth meeting</h1>
-      <GoalBar goal={goal} frame={frame} />
-      <SearchStatus goal={goal} frame={frame} />
-      <WaitingInReview />
-
-      {frame.arriving.length || frame.preview.length ? (
-        <Section title="Found so far" sub="Fit and emails are still being checked.">
-          <div className="grid gap-3">
-            {frame.arriving.length ? <PeopleList people={frame.arriving} goalId={goal.id} /> : null}
-            {frame.preview.length ? <PreviewList people={frame.preview} /> : null}
-          </div>
-        </Section>
-      ) : null}
-
-      {next.length ? (
-        <Section
-          title="Write to these first"
-          sub="Your strongest matches you have not written to."
-          action={
-            total > next.length ? (
-              <Button href="/contacts" variant="quiet" size="sm">
-                All {total} people
-              </Button>
-            ) : undefined
-          }
-        >
-          <PeopleList people={next} goalId={goal.id} />
-        </Section>
-      ) : null}
-
-      {waiting.length ? (
-        <Section
-          title="Waiting for a reply"
-          action={
-            waiting.length > 3 ? (
-              <Button href="/contacts?status=in_touch" variant="quiet" size="sm">
-                All {waiting.length}
-              </Button>
-            ) : undefined
-          }
-        >
-          <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-surface">
-            {waiting.slice(0, 3).map((person) => (
-              <li key={person.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Avatar name={person.name} />
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/contacts/${person.id}`}
-                    className="text-sm font-sans-semibold text-ink underline-offset-4 hover:underline"
-                  >
-                    {person.name}
-                  </Link>
-                  <p className="truncate text-sm text-ink-muted">
-                    {[person.title, person.org].filter(Boolean).join(" at ")}
-                  </p>
+    <div className="grid grid-cols-1 min-w-0 gap-4">
+      <PageHeader title="Home" icon="home" actions={controls.find} />
+      <div>
+        <h2 className="text-2xl font-sans-semibold text-ink">
+          {greeting}
+          {firstName ? `, ${firstName}` : ""}
+        </h2>
+        {line ? <p className="mt-1 text-ink-muted">{line}</p> : null}
+      </div>
+      {frame.loading ? (
+        <Loading />
+      ) : (
+        <>
+          {controls.below}
+          {searching ? null : <SearchStatus goal={goal} frame={frame} />}
+          {frame.peopleError ? (
+            <ErrorBlock
+              what="your people"
+              message={frame.peopleError}
+              onRetry={() => invalidate(`meet-people:${goal.id}`)}
+            />
+          ) : null}
+          {people.length ? <HomeFunnel stages={funnelOf(people, frame.run)} /> : null}
+          <div className="grid grid-cols-1 min-w-0 items-start gap-4 lg:grid-cols-main-side">
+            <div className="grid grid-cols-1 min-w-0 gap-4">
+              {lead ? <HomeLead need={lead} message={beside(lead)} /> : null}
+              {frame.arriving.length || frame.preview.length ? (
+                <Panel title="Found so far">
+                  <div className="grid grid-cols-1 gap-3">
+                    {frame.arriving.length ? (
+                      <PeopleList people={frame.arriving} goalId={goal.id} />
+                    ) : null}
+                    {frame.preview.length ? <PreviewList people={frame.preview} /> : null}
+                  </div>
+                </Panel>
+              ) : null}
+              {people.length ? (
+                <div
+                  className={`grid grid-cols-1 min-w-0 items-start gap-4 ${second.people.length ? "md:grid-cols-2" : ""}`}
+                >
+                  <NeedsYourYes needs={needs} />
+                  <NewPeople title={second.title} people={second.people} />
                 </div>
-                <Badge tone="teal">{person.stage === "replied" ? "Replied" : "Contacted"}</Badge>
-                <Button href={`/messages/new?person=${person.id}`} size="xs" variant="quiet">
-                  Open conversation
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
-      {total > 0 && !next.length && !waiting.length ? (
-        <p className="text-sm text-ink-muted">
-          Everyone found is written to or set aside. Find more people, or refine the search.
-        </p>
-      ) : null}
-
-      {total > 0 && !next.length ? (
-        <p className="text-sm">
-          <Link href="/contacts" className="text-ink underline underline-offset-4">
-            See all {total} {total === 1 ? "person" : "people"}
-          </Link>
-        </p>
-      ) : null}
+              ) : searching || frame.peopleError || frame.view === "none" ? null : (
+                <NobodyYet onChange={controls.change} />
+              )}
+            </div>
+            <div className="grid grid-cols-1 min-w-0 gap-4">
+              {people.length ? <ThisWeek rows={weekRows(people)} /> : null}
+              {searching ? <WorkingNow goalId={goal.id} run={frame.run} /> : null}
+            </div>
+          </div>
+          {FEATURES.askInroad ? <HomeAsk /> : null}
+        </>
+      )}
     </div>
   );
 }
 
-/** The meet people home: the search on top, then only what needs the person next. */
+/** The meet people home: what needs her, how far the search has come, and the week. */
 export function MeetHome({ goal }: { goal: Goal | undefined }) {
   return goal ? <Home goal={goal} /> : null;
 }

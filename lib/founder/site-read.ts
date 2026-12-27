@@ -2,7 +2,7 @@
 
 import type { ProductSuggestion } from "@/lib/api-client/client";
 
-import { emptyCustomerType, type CustomerTypeForm, type ProductForm } from "./product";
+import { emptyCustomerType, guessKind, type CustomerTypeForm, type ProductForm } from "./product";
 
 type Sourced = NonNullable<ProductSuggestion["price"]>;
 
@@ -31,10 +31,23 @@ const list = (label: string, found: Sourced[] | undefined): SiteRow[] =>
       ]
     : [];
 
+const NAME_MAX = 60;
+const NAME_MAX_WORDS = 8;
+
+/** A read can hand back a headline or a paragraph as the name; that is not a name. */
+export function productName(value: string | undefined): string {
+  const name = value?.trim() ?? "";
+  const looksLikeOne =
+    name.length <= NAME_MAX &&
+    name.split(/\s+/).length <= NAME_MAX_WORDS &&
+    !/[.!?]\s|\n/.test(name);
+  return looksLikeOne ? name : "";
+}
+
 /** What the page shows, in the order of the Your product rows. */
 export function siteRows(found: ProductSuggestion): SiteRow[] {
   return [
-    ...row("Product name", found.name),
+    ...row("Product name", productName(found.name?.value) ? found.name : null),
     ...row("What it does", found.one_liner),
     ...row("Description", found.description),
     ...row("Category", found.category),
@@ -86,7 +99,7 @@ export function segmentTypes(found: ProductSuggestion): CustomerTypeForm[] {
   const titles = (found.who_pays ?? []).map((item) => item.value);
   return (found.segments ?? []).map((segment) => ({
     ...emptyCustomerType(),
-    kind: "company",
+    kind: guessKind(segment.name),
     name: segment.name,
     description: segment.why,
     signals: segment.why,
@@ -105,7 +118,7 @@ export function fillFromSite(
   const segments = segmentTypes(found);
   const typed = form.customerTypes.filter((type) => !isBlank(type));
   const named = (found.customers_named ?? []).map((item) => item.value);
-  const name = form.name || found.name?.value || hostOf(website);
+  const name = form.name || productName(found.name?.value) || hostOf(website);
   const description = form.description || found.description?.value || "";
   // A site rarely states every field; anything missing is taken from what it did say,
   // so the first search never waits on an optional detail.
@@ -119,10 +132,14 @@ export function fillFromSite(
     ONE_LINER_MAX,
   );
   const category = clip(form.category || found.category?.value || oneLiner, CATEGORY_MAX);
+  const fallbackName = clip(
+    titles[0] ? `Teams with a ${titles[0]}` : `Buyers of ${category}`,
+    CATEGORY_MAX,
+  );
   const fallbackType: CustomerTypeForm = {
     ...emptyCustomerType(),
-    kind: "company",
-    name: clip(titles[0] ? `Teams with a ${titles[0]}` : `Buyers of ${category}`, CATEGORY_MAX),
+    kind: guessKind(fallbackName),
+    name: fallbackName,
     description: oneLiner,
     signals: oneLiner,
     buyerTitles: titles,

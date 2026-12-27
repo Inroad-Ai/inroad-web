@@ -35,7 +35,7 @@ import type { IntakeTurn } from "@/lib/onboarding/types";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
-import { withSelectedGoal } from "./selected-goal";
+import { GOAL_HEADER, withSelectedGoal } from "./selected-goal";
 
 export type TokenPair = components["schemas"]["TokenPair"];
 export type CurrentUser = components["schemas"]["CurrentUser"];
@@ -108,8 +108,16 @@ async function apiFetch(
   rawInit?: RequestInit,
 ): Promise<Response> {
   const [input, init] = withSelectedGoal(rawInput, rawInit);
-  return fetch(input, init);
+  try {
+    return await fetch(input, init);
+  } catch (caught) {
+    // The browser only says "Failed to fetch", which tells a person nothing.
+    if (caught instanceof TypeError) throw new ApiError(UNREACHABLE, 0, "unreachable");
+    throw caught;
+  }
 }
+
+const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
 
 const client = createClient<ClientPaths>({
   baseUrl: BASE_URL,
@@ -771,6 +779,22 @@ export async function fetchOutreachDrafts(
   return unwrap(result, OUTREACH_UNREACHABLE) as OutreachDraft[];
 }
 
+export type EvidencePack = components["schemas"]["EvidencePack"];
+
+/** The facts about a person that a draft to them may use. */
+export async function fetchOutreachEvidence(
+  personId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<EvidencePack> {
+  const result = await client.GET("/api/people/{person_id}/outreach-evidence", {
+    params: { path: { person_id: personId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 export type WaitingDraft = components["schemas"]["WaitingDraft"];
 
 /** Every unsent draft for the current goal, with its person and company. */
@@ -897,17 +921,51 @@ export async function sendOutreachEmail(
   accessToken: string,
   signal?: AbortSignal,
   allowRisky = false,
+  /** The goal the send was made in, when the person may have switched since. */
+  goalId?: string | null,
 ): Promise<GmailSend> {
   const result = await client.POST("/api/people/{person_id}/outreach/send/{sequence_index}", {
     params: {
       path: { person_id: personId, sequence_index: sequenceIndex },
       query: allowRisky ? { allow_risky: true } : undefined,
     },
-    headers: authHeaders(accessToken),
+    headers: { ...authHeaders(accessToken), ...(goalId ? { [GOAL_HEADER]: goalId } : {}) },
     signal,
   });
 
   return unwrap(result, OUTREACH_UNREACHABLE) as GmailSend;
+}
+
+export type Mailbox = components["schemas"]["MailboxOut"];
+export type ScheduledSend = components["schemas"]["ScheduledEmail"];
+
+/** The Gmail account email goes out from. */
+export async function fetchMailbox(accessToken: string, signal?: AbortSignal): Promise<Mailbox> {
+  const result = await client.GET("/api/connections/gmail/mailbox", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+/** Every email waiting to go out, across goals, soonest first. */
+export async function fetchScheduledSends(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ScheduledSend[]> {
+  const result = await client.GET("/api/outreach/scheduled", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE).items;
+}
+
+export async function cancelScheduledSend(draftId: string, accessToken: string): Promise<void> {
+  const result = await client.DELETE("/api/outreach/scheduled/{draft_id}", {
+    params: { path: { draft_id: draftId } },
+    headers: authHeaders(accessToken),
+  });
+  if (result.response.status !== 204) unwrap(result, OUTREACH_UNREACHABLE);
 }
 
 /** Sends the saved email draft at `sendAt`; an edit or redraft takes it back. */
@@ -1207,65 +1265,6 @@ export async function resetLearning(accessToken: string): Promise<Learning> {
 
 // --- notifications ---
 
-// --- discover query cards ---
-
-export type DiscoverQuery = components["schemas"]["DiscoverQueryOut"];
-export type DiscoverResultItem = components["schemas"]["DiscoverResultItem"];
-export type DiscoverQueryResults = components["schemas"]["DiscoverQueryResultsOut"];
-
-const DISCOVER_UNREACHABLE = "Could not reach the discover service.";
-
-export async function fetchDiscoverQueries(
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<DiscoverQuery[]> {
-  const result = await client.GET("/api/discover/queries", {
-    headers: authHeaders(accessToken),
-    signal,
-  });
-
-  return unwrap(result, DISCOVER_UNREACHABLE);
-}
-
-export type DiscoverChip = components["schemas"]["ChipOut"];
-export type DiscoverChips = components["schemas"]["ChipsOut"];
-
-/** Chips built from the signed-in user's profile. */
-export async function fetchDiscoverChips(
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<DiscoverChips> {
-  const result = await client.GET("/api/discover/chips", {
-    headers: authHeaders(accessToken),
-    signal,
-  });
-
-  return unwrap(result, DISCOVER_UNREACHABLE);
-}
-export async function fetchDiscoverQueryResults(
-  slug: string,
-  accessToken: string,
-  signal?: AbortSignal,
-): Promise<DiscoverQueryResults> {
-  const result = await client.POST("/api/discover/query-results", {
-    body: { slug, refresh: false },
-    headers: authHeaders(accessToken),
-    signal,
-  });
-
-  if (result.response.status === 404) {
-    throw new ApiError("This query doesn't exist.", 404, "query_not_found");
-  }
-  if (result.response.status === 503) {
-    throw new ApiError(
-      "Discover is temporarily unavailable. Try again in a minute.",
-      503,
-      "discover_unavailable",
-    );
-  }
-  return unwrap(result, DISCOVER_UNREACHABLE);
-}
-
 const NOTIFICATIONS_UNREACHABLE = "Could not reach the notifications service.";
 
 /** Newest first; pass `nextCursor` back for the next, older page. */
@@ -1455,6 +1454,19 @@ export async function changePassword(
   return unwrap(result, AUTH_UNREACHABLE);
 }
 
+/** Removes the account and everything held for it. Cannot be undone. */
+export async function deleteAccount(
+  email: string,
+  password: string | null,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST("/api/auth/delete-account", {
+    body: { email, password },
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, AUTH_UNREACHABLE);
+}
+
 /** Throws on an invalid/expired/revoked refresh token; callers treat that
  * as "sign the user out locally," not a retryable failure. */
 export async function refreshNative(refreshToken: string): Promise<string> {
@@ -1469,23 +1481,6 @@ export async function refreshNative(refreshToken: string): Promise<string> {
  * succeeds, so a network error here shouldn't stop sign-out. */
 export async function logoutNative(refreshToken: string): Promise<void> {
   await client.POST("/api/auth/logout", { body: { refresh_token: refreshToken } });
-}
-
-/** "exists" only comes back for a sign-up with an address that already has an account. */
-export async function requestMagicLink(
-  email: string,
-  mode: "signup" | "login",
-): Promise<"sent" | "exists"> {
-  const result = await client.POST("/api/auth/magic-link", { body: { email, mode } });
-
-  return unwrap(result, AUTH_UNREACHABLE).status;
-}
-
-/** A 410 with code "link_expired" means the link is too old; ask for a new one. */
-export async function verifyMagicLink(token: string): Promise<TokenPair> {
-  const result = await client.POST("/api/auth/magic-link/verify", { body: { token } });
-
-  return unwrap(result, AUTH_UNREACHABLE);
 }
 
 // --- onboarding, goals, helpers ---
@@ -2126,6 +2121,39 @@ export async function saveFounderProductRow(
   return unwrap(result, FOUNDER_UNREACHABLE);
 }
 
+export type NotAFit = components["schemas"]["NotAFit"];
+export type NotAFitBody = components["schemas"]["NotAFitIn"];
+
+export async function markNotAFit(
+  goalId: string,
+  productId: string,
+  body: NotAFitBody,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.PUT("/api/goals/{goal_id}/founder/products/{product_id}/not-a-fit", {
+    params: { path: { goal_id: goalId, product_id: productId } },
+    body,
+    headers: authHeaders(accessToken),
+  });
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function putBackCompany(
+  goalId: string,
+  productId: string,
+  name: string,
+  accessToken: string,
+): Promise<void> {
+  const result = await client.DELETE(
+    "/api/goals/{goal_id}/founder/products/{product_id}/not-a-fit",
+    {
+      params: { path: { goal_id: goalId, product_id: productId }, query: { name } },
+      headers: authHeaders(accessToken),
+    },
+  );
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
 export async function deleteFounderProductRow(
   goalId: string,
   productId: string,
@@ -2424,12 +2452,17 @@ export { authHeaders, client as apiClient, unwrap };
 export async function startFounderContact(
   goalId: string,
   productId: string,
-  body: { runId: string; rank: number },
+  body: { runId: string; rank: number; name?: string; companyKey?: string },
   accessToken: string,
 ): Promise<FounderContact> {
   const result = await client.POST("/api/goals/{goal_id}/founder/products/{product_id}/outreach", {
     params: { path: { goal_id: goalId, product_id: productId } },
-    body: { run_id: body.runId, rank: body.rank },
+    body: {
+      run_id: body.runId,
+      rank: body.rank,
+      name: body.name ?? null,
+      company_key: body.companyKey ?? null,
+    },
     headers: authHeaders(accessToken),
   });
   return unwrap(result, FOUNDER_UNREACHABLE);

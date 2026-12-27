@@ -1,0 +1,109 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { Pagination } from "@/components/ui/Pagination";
+import { usePagination } from "@/hooks/usePagination";
+import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import {
+  blockingFilters,
+  filtersFromQuery,
+  listSummary,
+  queryWithFilters,
+  reasonsIn,
+} from "@/lib/data/meet-list";
+import {
+  NO_FILTERS,
+  agoText,
+  facetsOf,
+  filterPeople,
+  sortPeople,
+  statusCounts,
+  type MeetFilters,
+} from "@/lib/data/meet-people-view";
+
+import { NoMatch } from "./MeetListStates";
+import { MeetPeopleTable } from "./MeetPeopleTable";
+import { MeetToolbar } from "./MeetToolbar";
+
+const PAGE_SIZE = 20;
+
+/** Everyone the goal's searches found, as one list. The tab, place, reason and order
+ * are kept in the address. */
+export function PeopleBrowser({
+  everyone,
+  goalId,
+  run,
+}: {
+  everyone: MeetPerson[];
+  goalId: string;
+  run: MeetPeopleRun | null;
+}) {
+  const router = useRouter();
+  const path = usePathname();
+  const search = useSearchParams();
+  const [query, setQuery] = useState("");
+  const filters = { ...filtersFromQuery(search), query };
+  const change = (next: MeetFilters) => {
+    setQuery(next.query);
+    const to = queryWithFilters(search.toString(), next);
+    if (to !== search.toString()) {
+      router.replace(to ? `${path}?${to}` : path, { scroll: false });
+    }
+  };
+
+  const counts = useMemo(() => statusCounts(everyone), [everyone]);
+  const places = useMemo(() => facetsOf(everyone).places.map((place) => place.name), [everyone]);
+  const reasons = useMemo(() => reasonsIn(everyone), [everyone]);
+  const shown = sortPeople(filterPeople(everyone, filters), filters.sort);
+  const pages = usePagination(shown, PAGE_SIZE);
+  const summary = listSummary(shown);
+  const searched = agoText(run?.finished_at);
+
+  return (
+    <div className="grid grid-cols-1 min-w-0 gap-4">
+      <MeetToolbar
+        filters={filters}
+        onChange={change}
+        counts={counts}
+        places={places}
+        reasons={reasons}
+        total={counts[filters.status]}
+      />
+      {shown.length ? (
+        <>
+          <MeetPeopleTable people={pages.pageItems} goalId={goalId} />
+          {pages.pageCount > 1 ? (
+            <Pagination
+              page={pages.page}
+              pageCount={pages.pageCount}
+              total={pages.total}
+              pageSize={pages.pageSize}
+              onChange={pages.setPage}
+            />
+          ) : null}
+          <p className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm text-ink-muted">
+            <span>
+              <b className="text-ink">{summary.total}</b>{" "}
+              {summary.total === 1 ? "person" : "people"}
+            </span>
+            <span>
+              <b className="text-ink">{summary.open}</b> say they are open to talk
+            </span>
+            <span>
+              <b className="text-ink">{summary.canHelp}</b> you can help
+            </span>
+            {searched ? <span className="sm:ml-auto">Last search {searched}</span> : null}
+          </p>
+        </>
+      ) : (
+        <NoMatch
+          blocking={blockingFilters(everyone, filters)}
+          onRemove={(key) => change({ ...filters, [key]: "" })}
+          onClear={() => change({ ...NO_FILTERS, sort: filters.sort })}
+        />
+      )}
+    </div>
+  );
+}
