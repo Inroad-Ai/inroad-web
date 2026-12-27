@@ -13,6 +13,7 @@ export function PageHeader({
   icon,
   info,
   actions,
+  oneLine,
 }: {
   title: string;
   /** An icon name from icon-paths, or a node. */
@@ -20,12 +21,17 @@ export function PageHeader({
   /** One short sentence about the page, behind an info button. */
   info?: string;
   actions?: ReactNode;
+  /** A long title with its info button: on a phone they take a row of their own. */
+  oneLine?: boolean;
 }) {
   const slot = useContext(PageHeaderSlot);
   const infoId = useId();
 
   const content = (
-    <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:flex-wrap">
+    <div
+      data-own-row={oneLine || undefined}
+      className={`flex min-w-0 flex-1 items-center gap-2 ${oneLine ? "" : "max-sm:flex-wrap"}`}
+    >
       {icon ? (
         <span className="shrink-0 text-accent">
           {typeof icon === "string" ? <Ic n={icon} /> : icon}

@@ -18,7 +18,6 @@ function ForPipeline() {
   if (!active) return null;
   if (active.journey === "job_seeker") return <JobRules />;
   if (active.journey === "founder") return <FounderRules goalId={active.id} />;
-  if (active.journey === "meet_people") return <MeetRules goal={active} />;
   return (
     <Panel title="Your industry">
       <p className="text-sm text-ink">
@@ -30,6 +29,15 @@ function ForPipeline() {
 }
 
 export function RulesPage() {
+  const { active } = useGoals();
+  // Meet people has its own header and two columns.
+  if (active?.journey === "meet_people") {
+    return (
+      <Screen>
+        <MeetRules goal={active} />
+      </Screen>
+    );
+  }
   return (
     <Screen>
       <PageHeader title="How we choose" icon="target" />

@@ -99,7 +99,7 @@ export function BriefForm({
           <Button size="sm" loading={busy} onClick={() => void startNew()}>
             Start a new pipeline
           </Button>
-          <Button size="sm" variant="quiet" disabled={busy} onClick={keep}>
+          <Button size="sm" className="border-solid" variant="quiet" disabled={busy} onClick={keep}>
             Keep it in this pipeline
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setAsking(false)}>

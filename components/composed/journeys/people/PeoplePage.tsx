@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
@@ -209,6 +210,14 @@ function PeopleBody() {
 export function PeoplePage() {
   const { active } = useGoals();
   const meet = active?.journey === "meet_people";
+  const router = useRouter();
+  const status = useSearchParams().get("status");
+  const toConversations = meet && status === "in_touch";
+  // Conversations has its own page now; the old address keeps working.
+  useEffect(() => {
+    if (toConversations) router.replace("/conversations");
+  }, [toConversations, router]);
+  if (toConversations) return null;
   if (meet) {
     return (
       <Screen>

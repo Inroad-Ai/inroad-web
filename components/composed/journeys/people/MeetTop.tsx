@@ -6,15 +6,10 @@ import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { Ic } from "@/components/ui/kit";
 import { Spinner } from "@/components/ui/Spinner";
 import { Notice } from "@/components/ui/Notice";
-import {
-  SearchAsWideAsItGets,
-  actionError,
-  findMore,
-  searchAgainWith,
-  startMeetSearch,
-} from "@/lib/data/meet-people";
+import { searchAgainWith, startMeetSearch } from "@/lib/data/meet-people";
 import {
   detailIntent,
   fewTitle,
@@ -24,113 +19,11 @@ import {
 } from "@/lib/data/meet-people-view";
 import type { Goal } from "@/lib/workspace/types";
 
-import { BriefDialog, RefineDialog } from "./MeetDialogs";
 import { StopSearch } from "./StopSearch";
+import { useAction } from "./useAction";
 import type { MeetFrame } from "./useMeetFrame";
 
 const DETAIL_CHIPS = ["Founders", "Engineers", "Designers", "Product managers", "Investors"];
-
-function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (caught) {
-      setError(actionError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error, run };
-}
-
-/** The search in one line, with the three things done to it: find more, refine, edit. This is the
- * top of every page of the journey, so the search is never more than a tap away. */
-export function GoalBar({ goal, frame }: { goal: Goal; frame: MeetFrame }) {
-  const intent = intentFrom(goal.intent);
-  const [dialog, setDialog] = useState<"edit" | "refine" | null>(null);
-  const [asWide, setAsWide] = useState<string | null>(null);
-  const action = useAction();
-  const hasRun = frame.run !== null;
-  const running = frame.running ? frame.run : null;
-
-  const more = () =>
-    action.run(async () => {
-      try {
-        await findMore(goal.id);
-        setAsWide(null);
-      } catch (caught) {
-        if (caught instanceof SearchAsWideAsItGets) {
-          setAsWide(caught.message);
-          return;
-        }
-        throw caught;
-      }
-    });
-
-  return (
-    <section
-      aria-label="Your search"
-      className="rounded-md border border-line bg-surface px-4 py-3"
-    >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1 basis-60">
-          <p className="text-2xs font-sans-medium uppercase tracking-wide text-ink-faint">
-            Looking for
-          </p>
-          <p className="truncate text-sm font-sans-semibold text-ink" title={intent.who}>
-            {intent.who}
-            {intent.where?.length ? (
-              <span className="font-sans text-ink-muted"> · {intent.where.join(", ")}</span>
-            ) : null}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasRun ? (
-            <Button
-              size="sm"
-              loading={action.busy}
-              disabled={frame.running}
-              onClick={() => void more()}
-            >
-              Find more people
-            </Button>
-          ) : null}
-          <Button size="sm" variant="quiet" onClick={() => setDialog("refine")}>
-            Refine
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDialog("edit")}>
-            Edit
-          </Button>
-        </div>
-      </div>
-      {asWide ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-sm text-ink">
-          <p className="min-w-0 flex-1">{asWide}</p>
-          <Button size="xs" variant="quiet" onClick={() => setDialog("edit")}>
-            Change who or where
-          </Button>
-        </div>
-      ) : null}
-      {action.error ? <Notice className="mt-3">{action.error}</Notice> : null}
-      {dialog === "edit" ? (
-        <BriefDialog goal={goal} running={running} onClose={() => setDialog(null)} />
-      ) : null}
-      {dialog === "refine" ? (
-        <RefineDialog
-          goal={goal}
-          options={frame.run?.refine_options ?? []}
-          running={running}
-          onClose={() => setDialog(null)}
-          onEdit={() => setDialog("edit")}
-        />
-      ) : null}
-    </section>
-  );
-}
 
 function Answer({
   label,
@@ -172,8 +65,8 @@ function Strip({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-md border border-line px-4 py-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="rounded-card border border-accent-line bg-accent-subtle px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Spinner />
         <p role="status" className="font-sans-semibold text-ink">
           {title}
@@ -250,17 +143,30 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
 
   if (view === "failed" && run) {
     return (
-      <div className="rounded-md border border-line px-4 py-3 text-sm">
-        <p className="font-sans-semibold text-ink">The search did not finish</p>
-        <p className="mt-1 text-ink-muted">
-          {run.error ?? "Something went wrong on our side."}{" "}
-          {frame.everyone.length
-            ? "The people you already have are still in your list."
-            : "Nobody was found this time."}
-        </p>
-        <Button className="mt-3" size="sm" onClick={() => void start()} loading={action.busy}>
-          Try again
-        </Button>
+      <div className="rounded-card border border-warning/30 bg-warning-subtle px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-warning">
+            <Ic n="info" />
+          </span>
+          <div className="min-w-0 flex-1 basis-52">
+            <p className="font-sans-semibold text-ink">The search did not finish</p>
+            <p className="text-ink-muted">
+              {run.error ?? "Something went wrong on our side."}{" "}
+              {frame.everyone.length
+                ? "The people you already have are still in your list."
+                : "Nobody was found this time."}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            className="border-solid"
+            variant="quiet"
+            onClick={() => void start()}
+            loading={action.busy}
+          >
+            Try again
+          </Button>
+        </div>
         {action.error ? <Notice className="mt-3">{action.error}</Notice> : null}
       </div>
     );
@@ -290,6 +196,7 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
             <Button
               key={chip}
               size="xs"
+              className="border-solid"
               variant="quiet"
               disabled={action.busy}
               onClick={() => void search(chip)}
@@ -321,6 +228,7 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
               <Button
                 key={p}
                 size="xs"
+                className="border-solid"
                 variant={prompt === p ? "primary" : "quiet"}
                 onClick={() => setPrompt(p)}
               >

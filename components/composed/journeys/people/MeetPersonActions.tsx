@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { actionError, setContacted, setNotRelevant } from "@/lib/data/meet-people";
-import { isInTouch, isNotRelevant, wayIn } from "@/lib/data/meet-people-view";
+import { isInTouch, isNotRelevant } from "@/lib/data/meet-people-view";
 
-/** The one thing to do with this person, and the rest behind a menu. */
+/** The small menu at the end of a row. Everything else is in the person's panel. */
 export function MeetPersonActions({
   person,
   goalId,
@@ -22,7 +22,6 @@ export function MeetPersonActions({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const turnedDown = isNotRelevant(person);
-  const inTouch = isInTouch(person);
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     onError(null);
@@ -35,7 +34,12 @@ export function MeetPersonActions({
     }
   };
   const items: MenuItem[] = [
-    ...(goalId && !turnedDown && !inTouch
+    {
+      key: "open",
+      label: "Open their page",
+      onSelect: () => router.push(`/contacts/${person.id}`, { scroll: false }),
+    },
+    ...(goalId && !turnedDown && !isInTouch(person)
       ? [
           {
             key: "contacted",
@@ -53,43 +57,14 @@ export function MeetPersonActions({
           },
         ]
       : []),
-    {
-      key: "open",
-      label: "Open their page",
-      onSelect: () => router.push(`/contacts/${person.id}`, { scroll: false }),
-    },
   ];
   return (
-    <div className="flex shrink-0 items-center justify-end gap-1.5">
-      {turnedDown ? (
-        goalId ? (
-          <Button
-            size="xs"
-            variant="quiet"
-            disabled={busy}
-            onClick={() => void run(() => setNotRelevant(goalId, person.id, false))}
-          >
-            Bring back
-          </Button>
-        ) : null
-      ) : !inTouch && wayIn(person).kind === "none" ? (
-        <Button href={`/contacts/${person.id}`} size="xs" variant="quiet">
-          Find a way to reach them
-        </Button>
-      ) : (
-        <Button
-          href={inTouch ? `/messages/${person.id}` : `/messages/new?person=${person.id}`}
-          size="xs"
-        >
-          {inTouch ? "Open conversation" : "Write to them"}
-        </Button>
-      )}
-      <Menu
-        label={`More for ${person.name}`}
-        items={items}
-        size="compact"
-        trigger={<span aria-hidden>⋯</span>}
-      />
-    </div>
+    <Menu
+      label={`More for ${person.name}`}
+      items={items}
+      disabled={busy}
+      triggerClassName="grid h-11 w-11 place-items-center rounded-sm text-ink-muted hover:bg-ink/5 hover:text-ink md:h-7 md:w-7"
+      trigger={<Ic n="more" />}
+    />
   );
 }

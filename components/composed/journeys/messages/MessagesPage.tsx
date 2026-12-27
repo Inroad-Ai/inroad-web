@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { FounderMessagesList } from "@/components/composed/journeys/founder/live/FounderMessagesList";
+import { MeetMessagesPage } from "@/components/composed/journeys/meet/MeetMessagesPage";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -201,6 +202,8 @@ export function MessagesPage() {
   const view = useSearchParams().get("view") === "all" ? "all" : "write";
   const { journey } = useGoals();
   const { items } = useLiveReview();
+  // Meet people reads one message at a time in its own look; "All messages" stays as it is.
+  if (journey === "meet_people" && view === "write") return <MeetMessagesPage />;
   return (
     <Screen>
       <PageHeader
@@ -208,7 +211,11 @@ export function MessagesPage() {
         icon="mail"
         info="Inroad checks your Gmail for replies every 30 minutes."
         actions={
-          <Button href="/settings#sending" variant="quiet" size="sm">
+          <Button
+            href={journey === "meet_people" ? "/writing" : "/settings#sending"}
+            variant="quiet"
+            size="sm"
+          >
             How we write
           </Button>
         }

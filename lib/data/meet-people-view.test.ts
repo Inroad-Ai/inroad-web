@@ -9,6 +9,7 @@ import {
   activeFilters,
   agoText,
   cleanQuote,
+  conversationOf,
   facetsOf,
   inTouchPeople,
   isBigChange,
@@ -52,6 +53,8 @@ function person(name: string, extra: Partial<MeetPerson> = {}): MeetPerson {
     org: "Payfast",
     stage: "found",
     is_new: false,
+    has_draft: false,
+    conversation: "none",
     links: {},
     found_by: ["event"],
     sources: [
@@ -247,7 +250,7 @@ describe("why a fit", () => {
     expect(fitRows(p)).toEqual([
       { criterion: "Role", result: "match", evidence: "Head of Product", points: 50 },
       { criterion: "Field", result: "partial", evidence: "payments", points: 12 },
-      { criterion: "Place", result: "unknown", evidence: "not stated", points: 3 },
+      { criterion: "Place", result: "unknown", evidence: "", points: 3 },
     ]);
     expect(fitSource(p)).toBe("sadapay.pk");
     expect(fitRows(person("A B"))).toEqual([]);
@@ -606,5 +609,40 @@ describe("what needs the person now", () => {
 
   it("lists who has been written to", () => {
     expect(inTouchPeople(people).map((p) => p.name)).toEqual(["Ben Two"]);
+  });
+});
+
+describe("why you two, open to talk and where it is", () => {
+  const person = (id: string, extra: Partial<MeetPerson> = {}): MeetPerson => ({
+    id,
+    name: id,
+    stage: "new",
+    is_new: false,
+    has_draft: false,
+    conversation: "none",
+    ...extra,
+  });
+
+  it("takes where someone stands from the API, not from the stage", () => {
+    expect(conversationOf(person("a", { stage: "replied", conversation: "met" }))).toBe("met");
+  });
+
+  it("orders by her weighted rank first, then fit", () => {
+    const people = [
+      person("low", { fit: 90, rank: 40 }),
+      person("high", { fit: 60, rank: 80 }),
+      person("none", { fit: 99 }),
+    ];
+    expect(sortPeople(people, "fit").map((p) => p.id)).toEqual(["high", "low", "none"]);
+  });
+
+  it("filters and sorts by what someone said about being open to talk", () => {
+    const open = { quote: "Write to me", source_url: "https://example.com" };
+    const people = [person("quiet", { fit: 90 }), person("open", { fit: 70, open_to_talk: open })];
+    expect(filterPeople(people, { ...NO_FILTERS, openToTalk: true }).map((p) => p.id)).toEqual([
+      "open",
+    ]);
+    expect(sortPeople(people, "open").map((p) => p.id)).toEqual(["open", "quiet"]);
+    expect(facetsOf(people).openToTalk).toBe(1);
   });
 });

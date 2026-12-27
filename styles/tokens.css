@@ -208,6 +208,16 @@
   --size-popover: calc(100vw - 1.5rem);
 
   --grid-main-aside: minmax(0, 1fr) 17rem;
+  --grid-weight: minmax(0, 1fr) minmax(0, 1.3fr) 7rem; /* How we choose: name, slider, word */
+  --grid-weight-phone: minmax(0, 1fr) auto;
+  --grid-lead: minmax(0, 1.24fr) minmax(0, 1fr); /* Meet people home: the card and its side */
+  --grid-main-side: minmax(0, 1fr) 19.75rem;
+  /* The soft blue light behind the drawing of how you are connected. */
+  --gradient-glow: radial-gradient(
+    circle at 50% 48%,
+    rgb(var(--color-accent-subtle)) 0,
+    rgb(var(--color-surface)) 55%
+  );
   --grid-footer: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   --grid-console: 14.5rem minmax(0, 1fr);
   --grid-story: minmax(0, 0.95fr) minmax(0, 1.05fr);
@@ -218,6 +228,11 @@
   --grid-sources-wide: 2rem minmax(0, 1fr) auto 6rem;
   --grid-meter: 6rem minmax(0, 1fr) 2rem;
   --grid-checklist: 4.5rem minmax(0, 1fr) auto;
+  /* The stage columns reach down the page, as tall as the window allows. */
+  --height-board: max(36rem, calc(100vh - 18rem));
+  --grid-board: minmax(0, 1.12fr) minmax(0, 1fr) repeat(3, minmax(0, 1.12fr)); /* Meet people: five stages */
+  --grid-call: minmax(0, 1fr) 20rem; /* a call: the page and its side column */
+  --grid-reply: 25rem minmax(0, 1fr); /* a conversation: their words, your answer */
 
   /* ---- Border radius ---- */
   /* Chips 7px, controls 9 to 10px, panels 14px, pills full. */
