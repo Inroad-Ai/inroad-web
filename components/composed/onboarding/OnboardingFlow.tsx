@@ -41,6 +41,7 @@ import {
 import { FEATURES } from "@/lib/features";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { hasFullName } from "@/lib/onboarding/confirm";
+import { EMPTY_RESUME, resumeFromParse, resumeProfileFields } from "@/lib/onboarding/resume";
 import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
 import {
   checkAnswers,
@@ -61,7 +62,7 @@ import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read"
 
 import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
-import { ResumeCard } from "./ResumeCard";
+import { ResumeCard, type ResumePlace } from "./ResumeCard";
 import { StepCheckProduct } from "./StepCheckProduct";
 import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
@@ -266,12 +267,12 @@ export function OnboardingFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, understood, token, ready, answered, busy]);
 
-  /** Name and place from a resume fill only what is still empty. */
-  function keepResumeBasics(parsed: ResumeParseResult) {
+  /** Keeps what the resume holds. Its name and place fill only what is still empty. */
+  function addResume(parsed: ResumeParseResult) {
     const location = rowsByKey.get("location")?.value ? null : parsed.location?.trim() || null;
     const named = !draft.name?.trim() && hasFullName(parsed.full_name);
-    if (!named && !location) return;
     patch({
+      resume: resumeFromParse(parsed),
       name: named ? (parsed.full_name?.trim() ?? null) : draft.name,
       rows: location
         ? [
@@ -281,6 +282,16 @@ export function OnboardingFlow() {
         : draft.rows,
     });
   }
+
+  const resumeCard = (place: ResumePlace) => (
+    <ResumeCard
+      place={place}
+      resume={draft.resume}
+      token={token}
+      onParsed={addResume}
+      onRemove={() => patch({ resume: EMPTY_RESUME })}
+    />
+  );
 
   async function finishIntake(text: { about: string; goal: string }) {
     if (!token) return;
@@ -372,7 +383,7 @@ export function OnboardingFlow() {
       target_roles: fields.target_roles,
       work_preference: fields.work_preference,
       regions: fields.regions,
-      skills: fields.skills.length ? fields.skills : undefined,
+      ...resumeProfileFields(draft.resume, fields.skills),
       // Read from "who you are"; omitted when not stated so a saved answer stays.
       stated_years: fields.years_experience ?? undefined,
       linkedin_url: value("linkedin"),
@@ -539,7 +550,9 @@ export function OnboardingFlow() {
         draft={draft}
         token={token}
         error={error}
-        resumeBox={<ResumeCard token={token} onParsed={(parsed) => keepResumeBasics(parsed)} />}
+        resume={draft.resume}
+        jobs={draft.resume?.work_history ?? []}
+        resumeBox={resumeCard("about")}
         onChange={(rows, name) => patch({ rows, name })}
         onRetry={retryLookup}
         onAbout={(about) => {
