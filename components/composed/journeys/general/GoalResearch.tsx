@@ -154,11 +154,10 @@ export function GoalResearch() {
 function Reach({ item }: { item: NonNullable<Research["results"]["items"]>[number] }) {
   const ways = waysToReach(item);
   if (!ways) return null;
-  if ("note" in ways) return <p className="mt-2 text-ink-muted">{ways.note}</p>;
   return (
     <div className="mt-3">
       <Button size="sm" variant="quiet" href={ways.href}>
-        Write a message
+        {ways.label}
       </Button>
     </div>
   );

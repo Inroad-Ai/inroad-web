@@ -18,11 +18,13 @@ describe("waysToReach", () => {
   it("opens the message screen for a person with an address", () => {
     expect(waysToReach({ person_id: "p1", has_email: true })).toEqual({
       href: "/messages/new?person=p1",
+      label: "Write a message",
     });
   });
-  it("says why a person without an address cannot be written to yet", () => {
+  it("offers to look the address up when there is none", () => {
     expect(waysToReach({ person_id: "p1", has_email: false })).toEqual({
-      note: "No public email found",
+      href: "/messages/new?person=p1",
+      label: "Find their email",
     });
   });
   it("offers nothing on a company or an API that does not name the person", () => {
