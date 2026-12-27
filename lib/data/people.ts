@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import type { MeetPerson } from "@/lib/api-client/meet-people";
+import { findsPeople } from "@/lib/journeys/config";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Person } from "@/lib/workspace/types";
 
@@ -51,12 +52,12 @@ export function personFromMeet(person: MeetPerson): Person {
   };
 }
 
-/** Every person across the user's companies, or the people a meet people goal
- * found, ready to be read by id. */
+/** Every person across the user's companies, or the people a goal's people
+ * search found, ready to be read by id. */
 export function usePeople(): DataState<Person[]> {
   const job = useHasJobGoal();
   const { active } = useGoals();
-  const meetGoal = active?.journey === "meet_people" ? active.id : undefined;
+  const meetGoal = findsPeople(active?.journey) ? active?.id : undefined;
   const meet = useMeetGoalPeople(meetGoal);
   const meetPeople = useMemo<DataState<Person[]>>(
     () =>

@@ -97,6 +97,11 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
 
 export const SETTINGS_ITEM: NavItem = item("Settings", "/settings", "sliders");
 
+/** Goals whose people come from a people search, so their addresses are read from it. */
+export function findsPeople(journey: JourneyKey | undefined): boolean {
+  return journey === "meet_people" || journey === "general";
+}
+
 /** The founder journey works per product. */
 export function hasProductNav(journey: JourneyKey): boolean {
   return journey === "founder";

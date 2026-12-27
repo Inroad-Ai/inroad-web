@@ -4050,6 +4050,8 @@ export interface components {
             text: string;
             /** Goal Id */
             goal_id?: string | null;
+            /** Viewing Id */
+            viewing_id?: string | null;
         };
         /** AskResumeIn */
         AskResumeIn: {
@@ -5451,6 +5453,26 @@ export interface components {
             /** Asks Shifts */
             asks_shifts: boolean;
             proof: components["schemas"]["app__services__career_fields__Proof"];
+        };
+        /**
+         * FindingOut
+         * @description One thing agents' research found, with the words that say so and their page.
+         */
+        FindingOut: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Quote */
+            quote: string;
+            /** Url */
+            url: string;
+            /** Why */
+            why?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
         };
         /**
          * FitCheck
@@ -8852,6 +8874,8 @@ export interface components {
             /** Suggestions */
             suggestions: components["schemas"]["SuggestionOut"][];
             results: components["schemas"]["GoalResults"];
+            /** Findings */
+            findings?: components["schemas"]["FindingOut"][];
         };
         /**
          * ResearchRunSummary
@@ -8932,6 +8956,8 @@ export interface components {
             person?: string | null;
             /** Person Title */
             person_title?: string | null;
+            /** Person Id */
+            person_id?: string | null;
             /**
              * Has Email
              * @default false
