@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
 import { Menu } from "@/components/ui/Menu";
 import { Textarea } from "@/components/ui/Textarea";
-import { useFromAccount } from "@/lib/data/sending";
+import { useFromAccount, useMailbox } from "@/lib/data/sending";
 import { linesOf, marksFor, isNothing, type Proof } from "@/lib/data/meet-message";
 import { describeEmailStatus } from "@/lib/email-trust";
 
@@ -44,6 +44,7 @@ export function MeetLetter({
   const [confirming, setConfirming] = useState(false);
   const [later, setLater] = useState(false);
   const from = useFromAccount();
+  const mailbox = useMailbox();
   const sent = Boolean(draft.sentAt);
   const locked = sent || holding;
   const lines = linesOf(body);
@@ -174,10 +175,14 @@ export function MeetLetter({
                     Cancel
                   </Button>
                 </>
+              ) : !mailbox.loading && !mailbox.connected ? (
+                <Button icon={<Ic n="send" />} href="/settings#connections">
+                  Connect Gmail to send
+                </Button>
               ) : (
                 <Button
                   icon={<Ic n="send" />}
-                  disabled={busy || !address}
+                  disabled={busy || !address || !mailbox.connected}
                   onClick={() => setConfirming(true)}
                 >
                   Send email

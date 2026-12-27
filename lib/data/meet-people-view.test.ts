@@ -713,6 +713,22 @@ describe("why you two, open to talk and where it is", () => {
     expect(sortPeople(people, "fit").map((p) => p.id)).toEqual(["high", "low", "none"]);
   });
 
+  it("puts people with no reason last in Best reason first", () => {
+    const ground = [
+      {
+        kind: "same_problem" as const,
+        yours: "heat pumps",
+        theirs: "heat pumps",
+        text: "Both wrote about heat pumps",
+      },
+    ];
+    const people = [
+      person("none", { fit: 99, rank: 90 }),
+      person("some", { fit: 50, rank: 40, common_ground: ground }),
+    ];
+    expect(sortPeople(people, "fit").map((p) => p.id)).toEqual(["some", "none"]);
+  });
+
   it("filters and sorts by what someone said about being open to talk", () => {
     const open = { quote: "Write to me", source_url: "https://example.com" };
     const people = [person("quiet", { fit: 90 }), person("open", { fit: 70, open_to_talk: open })];
