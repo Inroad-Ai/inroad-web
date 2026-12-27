@@ -63,6 +63,11 @@ const GAP = 4;
 const AVATAR_AT = 26;
 const YOU = { w: 84, h: 104, avatarAt: 40 };
 const STEP = 6;
+/** Air kept round a pill. */
+const PILL_AIR = 4;
+/** How much taller each try is, and where to stop trying. */
+const TALLER = 40;
+const TALLEST = 2400;
 
 export const isCompact = (width: number): boolean => width < COMPACT_BELOW;
 
@@ -235,11 +240,35 @@ export function layoutConnections(
       y: youAvatar.y + (mean.y - youAvatar.y) * 0.52,
     };
     const size = pillSize(group.label, box.width);
-    const rect = freeSpot(wanted, size, taken, box) ?? { ...wanted, ...size };
+    const held = taken.map((r) => ({ ...r, w: r.w + PILL_AIR * 2, h: r.h + PILL_AIR * 2 }));
+    const rect = freeSpot(wanted, size, held, box) ??
+      freeSpot(wanted, size, taken, box) ?? { ...wanted, ...size };
     taken.push(rect);
     pills.push({ kind: group.kind, label: group.label, rect });
   }
   return { you, youAvatar, people, pills };
+}
+
+function fits(layout: Layout, box: Box): boolean {
+  const all = [layout.you, ...layout.people.map((p) => p.rect), ...layout.pills.map((p) => p.rect)];
+  return all.every((rect) => inside(rect, box)) && clear(all);
+}
+
+/** The drawing at this width, as tall as it has to be for nothing to cover
+ * anything: a phone with many people needs more than the usual panel. */
+export function fitConnections(
+  groups: LayoutGroup[],
+  width: number,
+  reached: Reached[] = [],
+): { layout: Layout; box: Box } {
+  const people = groups.reduce((sum, group) => sum + group.people.length, reached.length);
+  let box = { width, height: boxHeight(people, width) };
+  let layout = layoutConnections(groups, box, reached);
+  while (!fits(layout, box) && box.height < TALLEST) {
+    box = { width, height: box.height + TALLER };
+    layout = layoutConnections(groups, box, reached);
+  }
+  return { layout, box };
 }
 
 const at = (p: Point) => `${Math.round(p.x)} ${Math.round(p.y)}`;

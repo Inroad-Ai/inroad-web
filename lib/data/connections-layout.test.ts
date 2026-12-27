@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   boxHeight,
   bowed,
+  fitConnections,
   freeSpot,
   inside,
   layoutConnections,
@@ -95,6 +96,57 @@ describe("layoutConnections", () => {
       const low = Math.max(...rects.map((r) => r.y + r.h / 2));
       expect((high + low) / 2).toBeCloseTo(box.height / 2);
     }
+  });
+});
+
+describe("fitConnections", () => {
+  // The panel's width in a 375, 768, 1280 and 1440 wide window.
+  const panels = [333, 726, 620, 780];
+  const labels = [
+    "You can help them",
+    "Same kind of work",
+    "They can help you with hiring",
+    "Same problem",
+    "Same school",
+    "You met",
+  ];
+  /** Groups of uneven size, since real ones are. */
+  const uneven = (people: number, groups: number, first: number): LayoutGroup[] => {
+    const sizes = Array.from({ length: groups }, () => 1);
+    for (let left = people - groups, i = 0; left > 0; left -= 1, i += 1) {
+      sizes[i % Math.min(first, groups)] += 1;
+    }
+    let n = 0;
+    return sizes.map((size, g) => ({
+      kind: `k${g}`,
+      label: labels[g],
+      people: Array.from({ length: size }, () => `p${n++}`),
+    }));
+  };
+
+  it.each(panels)("covers nobody and nothing in a panel %i wide", (width) => {
+    const bad: string[] = [];
+    for (const people of [1, 3, 9, 15]) {
+      for (let groups = 1; groups <= Math.min(6, people); groups += 1) {
+        for (let first = 1; first <= groups; first += 1) {
+          const drawn = uneven(people, groups, first);
+          const { layout, box } = fitConnections(drawn, width);
+          const found = problems(layout, box);
+          if (layout.people.length !== people) found.push("someone is missing");
+          if (layout.pills.length !== groups) found.push("a pill is missing");
+          bad.push(...found.map((what) => `${people} people ${groups} groups: ${what}`));
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("is only taller than usual when the usual panel is too small", () => {
+    const few = fitConnections(uneven(3, 1, 1), 780);
+    expect(few.box.height).toBe(boxHeight(3, 780));
+    const many = fitConnections(uneven(15, 6, 1), 333);
+    expect(many.box.height).toBeGreaterThanOrEqual(boxHeight(15, 333));
+    expect(many.box.height).toBeLessThan(1200);
   });
 });
 

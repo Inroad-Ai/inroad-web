@@ -7,9 +7,9 @@ import {
   bowed,
   boxHeight,
   curve,
+  fitConnections,
   freeSpot,
   isCompact,
-  layoutConnections,
   straight,
   type Layout,
   type LayoutGroup,
@@ -110,10 +110,12 @@ export function ConnectionsGraph({
   onChoose: (personId: string) => void;
 }) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
+  const fitted = width ? fitConnections(groups, width, reached) : null;
+  const layout = fitted?.layout ?? null;
+  // Before the width is known, the usual panel holds the place.
   const count = groups.reduce((sum, group) => sum + group.people.length, reached.length);
-  const height = boxHeight(count, width || 730);
-  const box = { width, height };
-  const layout = width ? layoutConnections(groups, box, reached) : null;
+  const box = fitted?.box ?? { width, height: boxHeight(count, 730) };
+  const { height } = box;
   const byId = new Map(people.map((p) => [p.person_id, p]));
 
   const on = new Set<string>(chosen ? [chosen] : []);
