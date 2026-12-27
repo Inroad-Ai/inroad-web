@@ -40,6 +40,7 @@ import {
 } from "@/lib/data/founder";
 import { FEATURES } from "@/lib/features";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
+import { suggestJourney } from "@/lib/journeys/suggest";
 import { confirmAnswers, hasFullName } from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
 import { EMPTY_RESUME, resumeFromParse, resumeProfileFields } from "@/lib/onboarding/resume";
@@ -278,7 +279,8 @@ export function OnboardingFlow() {
     setLandingText(readLandingText());
   }, []);
 
-  const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
+  const suggested: JourneyId =
+    understood?.suggested_journey ?? suggestJourney(draft.goal, draft.about);
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const ending = shortForm ? null : talk.ending;
 
@@ -386,6 +388,15 @@ export function OnboardingFlow() {
       x_url: value("x"),
       summary: draft.about,
     };
+  }
+
+  /** Keeps the picked pipeline and what was already read for it, then opens its screen. */
+  function pickPipeline(journey: JourneyId, seed: Record<string, string>) {
+    const confirmed = draft.confirmed
+      ? { ...draft.confirmed, intent: { ...seed, ...(draft.confirmed.intent ?? {}) } }
+      : draft.confirmed;
+    patch({ journey, confirmed }, STEP.pipeline);
+    go(STEP.pipeline);
   }
 
   async function chooseJourney(journey: JourneyId, intent: PathIntent) {
@@ -614,29 +625,35 @@ export function OnboardingFlow() {
     );
   }
 
-  if (step === STEP.pick || draft.journey !== "founder") {
+  if (step === STEP.pick) {
+    return (
+      <StepPath
+        suggested={suggested}
+        preferred={landingPath}
+        saved={draft.journey}
+        about={draft.about}
+        goal={draft.goal}
+        intake={ending}
+        busy={busy}
+        error={error}
+        onAddMore={changeAnswers}
+        onBack={() => go(STEP.words)}
+        onPick={pickPipeline}
+      />
+    );
+  }
+
+  if (draft.journey !== "founder") {
     return (
       <OnboardingFrame
-        step={STEP.pick}
+        step={STEP.pipeline}
         footer={
-          <Button variant="ghost" disabled={busy} onClick={() => go(STEP.words)}>
+          <Button variant="ghost" onClick={() => go(STEP.pick)}>
             Back
           </Button>
         }
       >
-        <StepPath
-          suggested={suggested}
-          preferred={landingPath}
-          about={draft.about}
-          goal={draft.goal}
-          initialIntent={draft.confirmed?.intent ?? {}}
-          askJobTitle={(draft.confirmed?.fields.target_roles.length ?? 0) === 0}
-          busy={busy}
-          error={error}
-          intake={ending}
-          onAddMore={changeAnswers}
-          onChoose={chooseJourney}
-        />
+        <Notice tone="neutral">This pipeline&apos;s questions are not ready yet.</Notice>
       </OnboardingFrame>
     );
   }
