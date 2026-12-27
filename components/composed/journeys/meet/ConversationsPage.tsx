@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
-import { BOARD_COLUMNS, boardOf, callTime, type BoardColumn } from "@/lib/data/conversations";
+import {
+  BOARD_COLUMNS,
+  boardOf,
+  callIsOver,
+  callTime,
+  type BoardColumn,
+} from "@/lib/data/conversations";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
 
@@ -17,14 +23,15 @@ import { MeetGate } from "./MeetGate";
 function Card({ person, column }: { person: MeetPerson; column: BoardColumn }) {
   const base = `/conversations/${person.id}`;
   const meeting = person.meeting;
+  const over = meeting ? callIsOver(meeting) : false;
   const owed = meeting?.promises?.filter((promise) => !promise.done) ?? [];
   const actions: { label: string; href: string }[] = {
     written: [{ label: "Read the message", href: `/messages/new?person=${person.id}` }],
     sent: [{ label: "They answered", href: base }],
     answered: [{ label: "Answer them", href: base }],
     call_booked: [
-      { label: "Prepare the call", href: `${base}/before` },
-      { label: "After the call", href: `${base}/after` },
+      ...(over ? [] : [{ label: "Prepare the call", href: `${base}/before` }]),
+      { label: over ? "Say how it went" : "After the call", href: `${base}/after` },
       { label: "Change the time", href: base },
     ],
     met: [{ label: "See what is next", href: `${base}/after` }],

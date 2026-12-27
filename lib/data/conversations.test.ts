@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 
-import { boardOf, composeLink, toLocalInput, toUtc } from "./conversations";
+import { boardOf, callIsOver, callTime, composeLink, toLocalInput, toUtc } from "./conversations";
 
 const person = (id: string, extra: Partial<MeetPerson> = {}): MeetPerson => ({
   id,
@@ -66,5 +66,19 @@ describe("composeLink", () => {
     const url = new URL(composeLink("a@example.com", "Hi & thanks"));
     expect(url.searchParams.get("body")).toBe("Hi & thanks");
     expect(url.searchParams.get("to")).toBe("a@example.com");
+  });
+});
+
+describe("a call's time", () => {
+  it("is over only once its minutes have passed", () => {
+    const call = meeting("2026-12-30T10:00:00Z");
+    expect(callIsOver(call, Date.parse("2026-12-30T10:29:00Z"))).toBe(false);
+    expect(callIsOver(call, Date.parse("2026-12-30T10:30:00Z"))).toBe(true);
+  });
+
+  it("shows the year only when it is not this year", () => {
+    const now = new Date("2026-12-27T00:00:00Z");
+    expect(callTime("2026-12-30T10:00:00Z", now)).not.toContain("2026");
+    expect(callTime("2027-01-05T10:00:00Z", now)).toContain("2027");
   });
 });

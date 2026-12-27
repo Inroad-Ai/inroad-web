@@ -58,7 +58,7 @@ export function ReplyHelper({ person, goalId }: { person: MeetPerson; goalId: st
         }}
       >
         <p className="text-sm text-ink-muted">
-          InRoad can see that someone answered, not what they wrote. Paste their words here.
+          Inroad can see that someone answered, not what they wrote. Paste their words here.
         </p>
         <Field label="Their answer" htmlFor="their-message">
           <Textarea

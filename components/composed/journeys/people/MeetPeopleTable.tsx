@@ -24,7 +24,7 @@ const COLUMNS = [
   { key: "person", label: "Person" },
   { key: "share", label: "Why you two", className: "hidden lg:table-cell" },
   { key: "match", label: "Match", className: "whitespace-nowrap" },
-  { key: "open", label: "Open to talk", className: "hidden xl:table-cell" },
+  { key: "open", label: "Open to talk", className: "hidden 2xl:table-cell" },
   { key: "way", label: "How to reach", className: "hidden md:table-cell" },
   { key: "where", label: "Where it is", className: "hidden sm:table-cell" },
   { key: "menu", label: "" },
@@ -73,10 +73,18 @@ export function MeetPeopleTable({ people, goalId }: { people: MeetPerson[]; goal
             </div>
           </div>
         ),
-        share: person.common_ground?.length ? (
-          <p className="line-clamp-2 max-w-md text-ink">{person.common_ground[0]?.text}</p>
-        ) : (
-          <p className="text-ink-muted">Nothing in common found yet</p>
+        share: (
+          <div className="max-w-md">
+            {person.common_ground?.length ? (
+              <p className="line-clamp-2 text-ink">{person.common_ground[0]?.text}</p>
+            ) : (
+              <p className="text-ink-muted">Nothing in common found yet</p>
+            )}
+            {/* The column with this answer needs a wide screen. */}
+            {person.open_to_talk ? (
+              <p className="text-xs text-ink-muted 2xl:hidden">Says they are open to talk</p>
+            ) : null}
+          </div>
         ),
         match:
           band && person.fit != null ? (

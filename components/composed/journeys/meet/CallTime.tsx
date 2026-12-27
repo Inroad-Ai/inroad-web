@@ -109,13 +109,20 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
             {planned ? "Move the call" : "Save the time"}
           </Button>
           {planned && !confirming ? (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(true)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
               Cancel the call
             </Button>
           ) : null}
           {planned && confirming ? (
             <>
               <Button
+                type="button"
                 size="sm"
                 variant="quiet"
                 disabled={busy}
@@ -124,6 +131,7 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
                 Yes, cancel it
               </Button>
               <Button
+                type="button"
                 size="sm"
                 variant="ghost"
                 disabled={busy}

@@ -51,7 +51,17 @@ export function toUtc(local: string): string | null {
 export const timeZoneName = (): string =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || "your time zone";
 
-export function callTime(iso: string): string {
+/** True when a planned call's time is over, so the next step is saying how it went. */
+export function callIsOver(
+  meeting: { starts_at: string; duration_minutes: number },
+  now = Date.now(),
+): boolean {
+  const start = new Date(meeting.starts_at).getTime();
+  return !Number.isNaN(start) && start + meeting.duration_minutes * 60_000 <= now;
+}
+
+/** The year shows only when it is not this year. */
+export function callTime(iso: string, now = new Date()): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
@@ -59,6 +69,7 @@ export function callTime(iso: string): string {
         weekday: "short",
         day: "numeric",
         month: "short",
+        ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" as const }),
         hour: "2-digit",
         minute: "2-digit",
       });

@@ -58,16 +58,24 @@ export function EmailRuleBlock({
 
   const ways = links ? publicWays(person) : [];
   return (
-    <div className={compact ? "grid max-w-xs justify-items-start gap-1.5" : "grid gap-2"}>
-      <p className={compact ? "text-xs text-ink-muted" : "text-sm text-ink"}>{rule.text}</p>
+    <div className={compact ? "grid max-w-44 justify-items-end gap-1.5" : "grid gap-2"}>
+      {/* A table row has room for the button only; the words are on their page. */}
+      {compact && rule.kind !== "nothing_found" ? null : (
+        <p className={compact ? "text-xs text-ink-muted" : "text-sm text-ink"}>{rule.text}</p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {rule.kind === "nothing_connected" ? (
-          <Button href="/integrations" size="xs">
+          <Button href="/integrations" size="xs" variant={compact ? "quiet" : "primary"}>
             Connect Apollo or Hunter
           </Button>
         ) : null}
         {rule.kind === "not_looked" ? (
-          <Button size="xs" loading={busy} onClick={() => void find()}>
+          <Button
+            size="xs"
+            variant={compact ? "quiet" : "primary"}
+            loading={busy}
+            onClick={() => void find()}
+          >
             Find email
           </Button>
         ) : null}

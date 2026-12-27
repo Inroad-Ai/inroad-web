@@ -9,6 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
+import { callIsOver } from "@/lib/data/conversations";
 import { actionError, markAnswered } from "@/lib/data/meet-people";
 import { conversationOf } from "@/lib/data/meet-people-view";
 
@@ -38,7 +39,7 @@ function Answered({ person, goalId }: { person: MeetPerson; goalId: string }) {
         Mark as answered
       </Button>
       <p className="text-sm text-ink-muted">
-        Use this if they answered somewhere InRoad cannot see.
+        Use this if they answered somewhere Inroad cannot see.
       </p>
       {error ? <Notice>{error}</Notice> : null}
     </div>
@@ -47,6 +48,7 @@ function Answered({ person, goalId }: { person: MeetPerson; goalId: string }) {
 
 function Body({ person, goalId }: { person: MeetPerson; goalId: string }) {
   const at = conversationOf(person);
+  const over = at === "call_booked" && person.meeting ? callIsOver(person.meeting) : false;
   return (
     <div className="grid max-w-3xl gap-4">
       <Panel>
@@ -57,17 +59,28 @@ function Body({ person, goalId }: { person: MeetPerson; goalId: string }) {
         <p className="mt-2 text-sm text-ink">
           Where it is: {at === "none" ? "Not started" : CONVERSATION_LABEL[at]}
         </p>
+        {over ? (
+          <p className="mt-1 text-sm text-ink">The time of this call has passed. How did it go?</p>
+        ) : null}
         <div className="mt-3 flex flex-wrap gap-2">
           <Button href={`/contacts/${person.id}`} size="xs" variant="quiet">
             Open their page
           </Button>
           {at === "call_booked" ? (
-            <Button href={`/conversations/${person.id}/before`} size="xs">
+            <Button
+              href={`/conversations/${person.id}/before`}
+              size="xs"
+              variant={over ? "quiet" : "primary"}
+            >
               Before the call
             </Button>
           ) : null}
           {at === "call_booked" || at === "met" ? (
-            <Button href={`/conversations/${person.id}/after`} size="xs" variant="quiet">
+            <Button
+              href={`/conversations/${person.id}/after`}
+              size="xs"
+              variant={over ? "primary" : "quiet"}
+            >
               After the call
             </Button>
           ) : null}
@@ -77,7 +90,7 @@ function Body({ person, goalId }: { person: MeetPerson; goalId: string }) {
         <Answered person={person} goalId={goalId} />
       ) : null}
       <ReplyHelper person={person} goalId={goalId} />
-      <CallTime key={person.meeting?.starts_at ?? "new"} person={person} goalId={goalId} />
+      <CallTime key={person.id} person={person} goalId={goalId} />
     </div>
   );
 }

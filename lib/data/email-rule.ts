@@ -64,9 +64,12 @@ export function emailRule(
   if (finders === null) return { kind: "loading" };
   const name = firstName(person.name);
   if (!finders.length) {
+    const missing = person.email
+      ? `The email we had for ${name} did not work.`
+      : `We found no public email for ${name}.`;
     return {
       kind: "nothing_connected",
-      text: `We found no public email for ${name}. Connect Apollo or Hunter and we can look there too. They do not have everyone.`,
+      text: `${missing} Connect Apollo or Hunter and we can look there too. They do not have everyone.`,
     };
   }
   if (outOfCredit) {

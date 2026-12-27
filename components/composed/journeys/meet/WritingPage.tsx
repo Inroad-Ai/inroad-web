@@ -81,7 +81,12 @@ function Rules({ rules }: { rules: string[] }) {
                     <Button type="submit" size="xs" loading={busy}>
                       Save
                     </Button>
-                    <Button size="xs" variant="ghost" onClick={() => setEditing(null)}>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => setEditing(null)}
+                    >
                       Cancel
                     </Button>
                   </form>

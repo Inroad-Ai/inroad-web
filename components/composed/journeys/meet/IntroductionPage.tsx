@@ -95,9 +95,19 @@ function Body({ goalId, intro }: { goalId: string; intro: Introduction }) {
         </Panel>
       ) : null}
       {!written ? (
-        <p className="text-sm text-ink-muted">
-          A short, true answer to what you do, in three lengths, from facts you confirmed.
-        </p>
+        <div className="grid justify-items-start gap-3">
+          <p className="text-sm text-ink-muted">
+            A short, true answer to what you do, in three lengths, from facts you confirmed.
+          </p>
+          <Button
+            size="sm"
+            loading={busy === "write"}
+            disabled={busy !== null}
+            onClick={() => void write(false)}
+          >
+            Write it
+          </Button>
+        </div>
       ) : null}
       {LENGTHS.map(({ id, label, hint }) => {
         const value = typed[id] ?? intro[id] ?? "";
@@ -138,15 +148,17 @@ function Body({ goalId, intro }: { goalId: string; intro: Introduction }) {
       {error ? <Notice boxed>{error}</Notice> : null}
       {note ? <Notice tone="neutral">{note}</Notice> : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant={written ? "quiet" : "primary"}
-          loading={busy === "write"}
-          disabled={busy !== null}
-          onClick={() => void write(false)}
-        >
-          {written ? "Write again" : "Write it"}
-        </Button>
+        {written ? (
+          <Button
+            size="sm"
+            variant="quiet"
+            loading={busy === "write"}
+            disabled={busy !== null}
+            onClick={() => void write(false)}
+          >
+            Write again
+          </Button>
+        ) : null}
         {intro.edited.length && !confirming ? (
           <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
             Replace my own words too

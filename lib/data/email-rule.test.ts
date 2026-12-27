@@ -72,6 +72,11 @@ describe("emailRule", () => {
     expect(emailRule(bounced, [hunter]).kind).toBe("not_looked");
   });
 
+  it("does not say no email was found for one that bounced", () => {
+    const rule = emailRule(person({ email: "i@example.com", email_status: "bounced" }), []);
+    expect(rule.kind === "nothing_connected" && rule.text).toContain("did not work. Connect");
+  });
+
   it("says when the account is out of searches", () => {
     expect(emailRule(person(), [hunter], "hunter")).toEqual({
       kind: "no_credit",
