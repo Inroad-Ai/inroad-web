@@ -151,6 +151,32 @@ export function placeFromFact(value: string): Place | null {
   return null;
 }
 
+export interface PlaceOffer {
+  place: Place;
+  /** Where it came from, as in "from GitHub". */
+  source: string;
+}
+
+interface FactRow {
+  key: string;
+  value: string | null;
+  source: string;
+  source_name?: string | null;
+}
+
+/** Places to offer under a place box: the location found or told in step 1. Never picked
+ * for the person. */
+export function placeOffers<R extends FactRow>(
+  rows: readonly R[],
+  label: (row: R) => string,
+): PlaceOffer[] {
+  const row = rows.find((r) => r.key === "location" && r.value?.trim());
+  const place = row?.value ? placeFromFact(row.value) : null;
+  if (!row || !place) return [];
+  const source = row.source === "told" ? "from what you told us" : `from ${label(row)}`;
+  return [{ place, source }];
+}
+
 export type AddResult = { places: Place[] } | { error: string } | { needsCountry: true };
 
 /** Meet people: any place, a group stays one entry, at most five. */

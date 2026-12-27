@@ -44,6 +44,9 @@ import { suggestJourney } from "@/lib/journeys/suggest";
 import { regionsToSave } from "@/lib/onboarding";
 import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
+import { MEET_KEYS, replaceKeys } from "@/lib/onboarding/meet";
+import { placeOffers } from "@/lib/onboarding/places";
+import { rowSourceLabel } from "@/lib/onboarding/summary";
 import {
   EMPTY_RESUME,
   hasResume,
@@ -76,6 +79,7 @@ import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepIntake } from "./StepIntake";
 import { StepJob } from "./StepJob";
+import { StepMeet } from "./StepMeet";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepProduct } from "./StepProduct";
 import { StepReading } from "./StepReading";
@@ -404,6 +408,16 @@ export function OnboardingFlow() {
     });
   }
 
+  function setIntent(keys: readonly string[], next: Record<string, unknown>) {
+    if (!draft.confirmed) return;
+    patch({
+      confirmed: {
+        ...draft.confirmed,
+        intent: replaceKeys(draft.confirmed.intent ?? {}, keys, next),
+      },
+    });
+  }
+
   /** The `location` row wins over the read location on the profile, so both change. */
   function setLocation(text: string) {
     const value = text.trim() ? text : null;
@@ -679,6 +693,22 @@ export function OnboardingFlow() {
         onLocation={setLocation}
         onBack={() => go(STEP.pick)}
         onFinish={() => void chooseJourney("job_seeker", {})}
+      />
+    );
+  }
+
+  if (draft.journey === "meet_people" && draft.confirmed) {
+    return (
+      <StepMeet
+        intent={draft.confirmed.intent ?? {}}
+        offers={placeOffers(draft.rows, rowSourceLabel)}
+        hasResume={hasResume(draft.resume)}
+        resumeCard={resumeCard("meet")}
+        busy={busy}
+        error={error}
+        onIntent={(next) => setIntent(MEET_KEYS, next)}
+        onBack={() => go(STEP.pick)}
+        onFinish={(intent) => void chooseJourney("meet_people", intent)}
       />
     );
   }

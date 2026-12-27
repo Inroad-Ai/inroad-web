@@ -8,6 +8,7 @@ import {
   MIXED_FROM_COUNTRY,
   placeFromFact,
   placeFromText,
+  placeOffers,
   placesFromWhere,
   searchPlaces,
   type Place,
@@ -49,6 +50,20 @@ describe("placeFromText", () => {
   it("offers a fact only when the place is known", () => {
     expect(placeFromFact("Lahore, Pakistan")).toEqual(city("Lahore", "PK"));
     expect(placeFromFact("Somewhere small")).toBeNull();
+  });
+
+  it("offers the location from step 1 with its source", () => {
+    const label = () => "GitHub";
+    expect(
+      placeOffers(
+        [{ key: "location", value: "Karachi", source: "public", source_name: "x" }],
+        label,
+      ),
+    ).toEqual([{ place: city("Karachi", "PK"), source: "from GitHub" }]);
+    expect(placeOffers([{ key: "location", value: "Karachi", source: "told" }], label)).toEqual([
+      { place: city("Karachi", "PK"), source: "from what you told us" },
+    ]);
+    expect(placeOffers([{ key: "company", value: "Karachi", source: "told" }], label)).toEqual([]);
   });
 });
 
