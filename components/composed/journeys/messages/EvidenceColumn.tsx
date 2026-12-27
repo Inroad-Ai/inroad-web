@@ -33,7 +33,8 @@ export function EvidenceColumn({ personId, name }: { personId: string; name?: st
                 P{index + 1}
               </span>
               <p className="mt-2 break-words text-ink">
-                {fact.quotable ? `“${fact.text}”` : fact.text}
+                {/* A title or headline is a label about them, not words copied from a page. */}
+                {fact.quotable && fact.kind !== "bio" ? `“${fact.text}”` : fact.text}
               </p>
               {href ? (
                 <p className="mt-2 text-xs text-ink-muted">
