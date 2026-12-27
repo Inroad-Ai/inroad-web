@@ -30,7 +30,7 @@ import { REGION_OPTIONS, regionsToSave, toggleRegion, type RegionOption } from "
 import { invalidate } from "@/lib/data/use-live";
 
 export const LEVEL_LABEL: Record<Readiness["level"], string> = {
-  not_ready: "Not ready to search",
+  not_ready: "Needs more detail",
   basic: "Basic",
   good: "Good",
   strong: "Strong",

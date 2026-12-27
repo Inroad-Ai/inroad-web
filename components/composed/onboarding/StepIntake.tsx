@@ -253,13 +253,7 @@ function Found({ facts, lookup }: { facts: ReturnType<typeof foundFacts>; lookup
       </div>
     );
   }
-  if (facts.length === 0) {
-    return (
-      <p className="mt-10 text-sm text-ink-muted">
-        We could not find anything public about you. That is fine, tell us in your own words.
-      </p>
-    );
-  }
+  if (facts.length === 0) return null;
   return (
     <div className="mt-10">
       <Panel title="What we found about you">

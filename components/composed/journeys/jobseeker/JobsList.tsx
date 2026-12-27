@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useFindCompanies } from "@/components/composed/dashboard/research/useFindCompanies";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
@@ -14,6 +14,7 @@ import { StatStrip } from "@/components/ui/StatStrip";
 import { TextLink } from "@/components/ui/TextLink";
 import { fetchCompanies, fetchOverviewStats } from "@/lib/api-client/client";
 import { useMatch } from "@/lib/data/match";
+import type { MatchSummary } from "@/lib/data/types";
 import { useLive } from "@/lib/data/use-live";
 import type { CompanySort, PipelineStage } from "@/lib/types/company";
 import { stageFrom } from "@/lib/workspace/stage-words";
@@ -31,6 +32,31 @@ export function JobsList() {
     <JobGoalGate>
       <Jobs />
     </JobGoalGate>
+  );
+}
+
+/** What the empty list means: a search is on, one ended with nothing, or none has run. */
+function NoJobs({ match, action }: { match: MatchSummary | null; action: ReactNode }) {
+  if (match?.state === "running") {
+    return (
+      <EmptyBlock title="Looking for jobs that fit you">
+        They appear here as they are found.
+      </EmptyBlock>
+    );
+  }
+  if (match?.state === "done") {
+    return (
+      <EmptyBlock title="The last search found no jobs that fit you" action={action}>
+        {match.checked
+          ? `We checked ${match.checked} ${match.checked === 1 ? "opening" : "openings"}. See About the last search above.`
+          : "Add more to your profile, then search again."}
+      </EmptyBlock>
+    );
+  }
+  return (
+    <EmptyBlock title="No jobs yet" action={action}>
+      Press Find more jobs and we will look for openings that fit you.
+    </EmptyBlock>
   );
 }
 
@@ -92,12 +118,12 @@ function Jobs() {
       ) : find.error ? (
         <Notice boxed>{find.error}</Notice>
       ) : null}
-      {match.status === "ready" ? <JobSearchStatus match={match.data} /> : null}
+      {match.status === "ready" ? (
+        <JobSearchStatus match={match.data} foundNone={data?.total === 0 && !narrowed} />
+      ) : null}
 
       {data && data.total === 0 && !narrowed ? (
-        <EmptyBlock title="No jobs yet" action={findButton}>
-          Press Find more jobs and we will look for openings that fit you.
-        </EmptyBlock>
+        <NoJobs match={match.status === "ready" ? match.data : null} action={findButton} />
       ) : (
         <>
           <JobsControls
