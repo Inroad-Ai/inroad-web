@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { GoalDialog } from "@/components/composed/dashboard/GoalDialog";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
+import { MeetProgress } from "@/components/composed/journeys/people/MeetMenu";
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
@@ -33,6 +34,8 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
 
   if (userId === "anon") return <div className="goalsw" aria-hidden style={{ minHeight: 52 }} />;
 
+  // Meet people shows how many are met where the others show the goal's words.
+  const meet = active?.journey === "meet_people" ? active : null;
   const paused = goals.filter((g) => statusOf(g) === "paused");
 
   const row = (goal: Goal, name: string, on: boolean) => (
@@ -107,7 +110,7 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           label="Switch pipeline"
           align="left"
           items={items}
-          triggerClassName="flex w-full items-center gap-2.5 rounded-card bg-gradient-to-br from-accent to-accent-hover p-3 text-left text-on-ink shadow-pop"
+          triggerClassName={`flex w-full items-center gap-2.5 rounded-card bg-gradient-to-br from-accent to-accent-hover p-3 text-left text-on-ink shadow-pop ${meet ? "flex-wrap" : ""}`}
           trigger={
             <>
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-sm bg-on-ink/20">
@@ -118,9 +121,12 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
                 <span className="block truncate font-sans-semibold">
                   {active ? pathName(active) : "No active pipeline"}
                 </span>
-                {active ? <span className="block truncate text-xs">{active.text}</span> : null}
+                {active && !meet ? (
+                  <span className="block truncate text-xs">{active.text}</span>
+                ) : null}
               </span>
               <Ic n="chevd" size="s" />
+              {meet ? <MeetProgress goalId={meet.id} /> : null}
             </>
           }
         />

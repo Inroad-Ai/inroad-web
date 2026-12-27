@@ -18,8 +18,8 @@ describe("bestWay", () => {
     expect(bestWay(person({ email: "ada@example.com", email_status: "verified" }))).toBe("Email");
   });
 
-  it("says Not found with no email and no public page", () => {
-    expect(bestWay(person())).toBe("Not found");
+  it("says No email yet with no email and no public page", () => {
+    expect(bestWay(person())).toBe("No email yet");
   });
 });
 

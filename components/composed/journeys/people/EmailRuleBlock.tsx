@@ -65,13 +65,19 @@ export function EmailRuleBlock({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {rule.kind === "nothing_connected" ? (
-          <Button href="/integrations" size="xs" variant={compact ? "quiet" : "primary"}>
+          <Button
+            href="/integrations"
+            size="xs"
+            className="border-solid"
+            variant={compact ? "quiet" : "primary"}
+          >
             Connect Apollo or Hunter
           </Button>
         ) : null}
         {rule.kind === "not_looked" ? (
           <Button
             size="xs"
+            className="border-solid"
             variant={compact ? "quiet" : "primary"}
             loading={busy}
             onClick={() => void find()}

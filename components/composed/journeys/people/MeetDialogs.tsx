@@ -90,7 +90,7 @@ export function RefineDialog({
                 type="button"
                 aria-pressed={chosen === option}
                 onClick={() => setChosen(chosen === option ? null : option)}
-                className={`w-full rounded-md border p-3 text-left transition duration-fast ease-standard ${
+                className={`w-full rounded-md border border-solid p-3 text-left transition duration-fast ease-standard ${
                   chosen === option
                     ? "border-accent bg-surface"
                     : "border-line bg-surface hover:border-line-strong"
@@ -128,7 +128,7 @@ export function RefineDialog({
         </div>
       ) : null}
       <div className="mt-5 border-t border-line pt-4">
-        <Button size="sm" variant="quiet" onClick={onEdit}>
+        <Button size="sm" className="border-solid" variant="quiet" onClick={onEdit}>
           Write your own change
         </Button>
       </div>

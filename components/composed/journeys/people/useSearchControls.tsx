@@ -1,0 +1,116 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+
+import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
+import { Notice } from "@/components/ui/Notice";
+import { SearchAsWideAsItGets, findMore } from "@/lib/data/meet-people";
+import { intentFrom } from "@/lib/data/meet-people-view";
+import type { Goal } from "@/lib/workspace/types";
+
+import { BriefDialog, RefineDialog } from "./MeetDialogs";
+import { useAction } from "./useAction";
+import type { MeetFrame } from "./useMeetFrame";
+
+/** The two things done to a search: find more, and change who it looks for. `buttons` go
+ * in the page header, `below` at the top of the page (messages and the dialogs). */
+export function useSearchControls(
+  goal: Goal,
+  frame: MeetFrame,
+  findVariant: "primary" | "quiet" = "primary",
+): { buttons: ReactNode; find: ReactNode; below: ReactNode; change: () => void } {
+  const [dialog, setDialog] = useState<"edit" | "refine" | null>(null);
+  const [asWide, setAsWide] = useState<string | null>(null);
+  const action = useAction();
+  const running = frame.running ? frame.run : null;
+
+  const more = () =>
+    action.run(async () => {
+      try {
+        await findMore(goal.id);
+        setAsWide(null);
+      } catch (caught) {
+        if (caught instanceof SearchAsWideAsItGets) {
+          setAsWide(caught.message);
+          return;
+        }
+        throw caught;
+      }
+    });
+
+  const change = () => setDialog("refine");
+  const find = frame.run ? (
+    <Button
+      size="sm"
+      variant={findVariant}
+      className="border-solid max-sm:h-11"
+      icon={<Ic n="search" size="s" />}
+      loading={action.busy}
+      disabled={frame.running}
+      onClick={() => void more()}
+    >
+      <span className="max-sm:sr-only">Find more people</span>
+    </Button>
+  ) : null;
+
+  return {
+    change,
+    find,
+    buttons: (
+      <>
+        <Button
+          size="sm"
+          variant="quiet"
+          className="border-solid max-sm:h-11 max-sm:w-11"
+          icon={<Ic n="sliders" size="s" />}
+          onClick={change}
+        >
+          <span className="max-sm:sr-only">Change who you look for</span>
+        </Button>
+        {find}
+      </>
+    ),
+    below: (
+      <>
+        {asWide ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-card border border-line px-4 py-3 text-sm text-ink">
+            <p className="min-w-0 flex-1">{asWide}</p>
+            <Button
+              size="xs"
+              className="border-solid"
+              variant="quiet"
+              onClick={() => setDialog("edit")}
+            >
+              Change who or where
+            </Button>
+          </div>
+        ) : null}
+        {action.error ? <Notice boxed>{action.error}</Notice> : null}
+        {dialog === "edit" ? (
+          <BriefDialog goal={goal} running={running} onClose={() => setDialog(null)} />
+        ) : null}
+        {dialog === "refine" ? (
+          <RefineDialog
+            goal={goal}
+            options={frame.run?.refine_options ?? []}
+            running={running}
+            onClose={() => setDialog(null)}
+            onEdit={() => setDialog("edit")}
+          />
+        ) : null}
+      </>
+    ),
+  };
+}
+
+/** Who the search looks for, in one quiet line. */
+export function LookingFor({ goal }: { goal: Goal }) {
+  const intent = intentFrom(goal.intent);
+  const line = [intent.who, intent.where?.join(", ")].filter(Boolean).join(" · ");
+  return (
+    <p className="truncate text-sm text-ink-muted" title={line}>
+      Looking for <span className="text-ink">{line}</span>
+    </p>
+  );
+}

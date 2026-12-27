@@ -27,7 +27,13 @@ export function RunningChoice({
         <Button size="sm" loading={busy} onClick={() => onStop(true)}>
           Stop it, keep its people, search
         </Button>
-        <Button size="sm" variant="quiet" disabled={busy} onClick={() => onStop(false)}>
+        <Button
+          size="sm"
+          className="border-solid"
+          variant="quiet"
+          disabled={busy}
+          onClick={() => onStop(false)}
+        >
           Stop it, discard, search
         </Button>
         <Button size="sm" variant="ghost" disabled={busy} onClick={onWait}>

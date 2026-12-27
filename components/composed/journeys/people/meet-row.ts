@@ -1,9 +1,11 @@
 import type { Conversation, MeetPerson } from "@/lib/api-client/meet-people";
 import { reachOf } from "@/lib/data/email-rule";
+import { notNowOf } from "@/lib/data/meet-list";
 import { conversationOf, isNotRelevant } from "@/lib/data/meet-people-view";
 
 export function bestWay(person: MeetPerson): string {
-  return reachOf(person).label;
+  const { label } = reachOf(person);
+  return label === "Not found" ? "No email yet" : label;
 }
 
 export const CONVERSATION_LABEL: Record<Exclude<Conversation, "none">, string> = {
@@ -19,11 +21,18 @@ export function whereItIs(person: MeetPerson): {
   tone: "neutral" | "teal" | "warning" | "success";
 } {
   if (isNotRelevant(person)) return { label: "Not relevant", tone: "neutral" };
+  if (notNowOf(person)) return { label: "Not now", tone: "neutral" };
   const at = conversationOf(person);
   if (at !== "none") {
-    const tone = at === "answered" || at === "call_booked" ? "teal" : "neutral";
-    return { label: CONVERSATION_LABEL[at], tone: at === "met" ? "success" : tone };
+    const tones = {
+      written: "warning",
+      sent: "neutral",
+      answered: "teal",
+      call_booked: "teal",
+      met: "success",
+    } as const;
+    return { label: CONVERSATION_LABEL[at], tone: tones[at] };
   }
   if (person.is_new) return { label: "New", tone: "neutral" };
-  return { label: "To write", tone: "warning" };
+  return { label: "To write", tone: "neutral" };
 }

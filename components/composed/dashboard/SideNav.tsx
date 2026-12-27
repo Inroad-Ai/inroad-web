@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { NavCount } from "@/components/composed/journeys/explore/NavCount";
+import { MeetNavCount } from "@/components/composed/journeys/people/MeetMenu";
 import { Ic } from "@/components/ui/kit";
 import type { NavGroup } from "@/lib/journeys/config";
 
@@ -56,7 +57,11 @@ export function SideNav({
               >
                 <Ic n={item.icon} size="s" />
                 {item.label}
-                {item.count ? <NavCount of={item.count} /> : null}
+                {item.count === "saved" || item.count === "follows" ? (
+                  <NavCount of={item.count} />
+                ) : item.count ? (
+                  <MeetNavCount of={item.count} />
+                ) : null}
                 {item.href === "/notifications" && unread > 0 ? (
                   <span className="n red">
                     {unread > 99 ? "99+" : unread}

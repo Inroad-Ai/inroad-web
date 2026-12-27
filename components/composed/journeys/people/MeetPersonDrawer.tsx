@@ -1,57 +1,42 @@
 "use client";
 
-import { useState } from "react";
-
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
-import {
-  actionError,
-  setContacted,
-  setNotRelevant,
-  useMeetGoalPeople,
-} from "@/lib/data/meet-people";
-import { usableEmail } from "@/lib/data/email-rule";
+import { setContacted, setNotRelevant, useMeetGoalPeople } from "@/lib/data/meet-people";
+import { mainAction } from "@/lib/data/meet-list";
 import { isInTouch, isNotRelevant, uniquePeople } from "@/lib/data/meet-people-view";
 
 import { DrawerFrame } from "./DrawerFrame";
 import { MeetPersonBody } from "./MeetPersonBody";
+import { useAction } from "./useAction";
 
 function Actions({ person, goalId }: { person: MeetPerson; goalId: string }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const action = useAction();
   const turnedDown = isNotRelevant(person);
-  const inTouch = isInTouch(person);
-  const written = Boolean(usableEmail(person));
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (caught) {
-      setError(actionError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const main = mainAction(person);
   return (
     <>
-      {inTouch || written ? (
+      {main ? (
         <Button
           size="sm"
-          href={inTouch ? `/conversations/${person.id}` : `/messages/new?person=${person.id}`}
+          className="max-sm:h-11"
+          href={main.href}
+          icon={<Ic n={main.icon} size="s" />}
         >
-          {inTouch ? "Open conversation" : "Read the message"}
+          {main.label}
         </Button>
       ) : null}
-      {!inTouch && !turnedDown ? (
+      {!isInTouch(person) && !turnedDown ? (
         <Button
           size="sm"
           variant="quiet"
-          disabled={busy}
-          onClick={() => void run(() => setContacted(goalId, person.id))}
+          className="border-solid max-sm:h-11"
+          disabled={action.busy}
+          onClick={() => void action.run(() => setContacted(goalId, person.id))}
         >
           Mark as contacted
         </Button>
@@ -59,12 +44,13 @@ function Actions({ person, goalId }: { person: MeetPerson; goalId: string }) {
       <Button
         size="sm"
         variant="ghost"
-        disabled={busy}
-        onClick={() => void run(() => setNotRelevant(goalId, person.id, !turnedDown))}
+        className="max-sm:h-11"
+        disabled={action.busy}
+        onClick={() => void action.run(() => setNotRelevant(goalId, person.id, !turnedDown))}
       >
-        {turnedDown ? "Bring back" : "Not relevant"}
+        {turnedDown ? "Bring back" : "Leave out"}
       </Button>
-      {error ? <Notice>{error}</Notice> : null}
+      {action.error ? <Notice>{action.error}</Notice> : null}
     </>
   );
 }
@@ -97,7 +83,7 @@ export function MeetPersonDrawer({
         <EmptyBlock
           title="We could not find that person"
           action={
-            <Button size="sm" variant="quiet" onClick={onClose}>
+            <Button size="sm" className="border-solid" variant="quiet" onClick={onClose}>
               Back to people
             </Button>
           }
