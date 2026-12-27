@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { MeetPerson } from "@/lib/api-client/meet-people";
+import type { CallPerson } from "@/lib/api-client/meet-calls-pending";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
 
@@ -13,14 +13,17 @@ import { uniquePeople } from "@/lib/data/meet-people-view";
 export function PersonGate({
   goalId,
   personId,
+  loading,
   children,
 }: {
   goalId: string;
   personId: string;
-  children: (person: MeetPerson) => ReactNode;
+  /** Shapes that match the page while it loads. */
+  loading?: ReactNode;
+  children: (person: CallPerson, people: CallPerson[]) => ReactNode;
 }) {
   const state = useMeetGoalPeople(goalId);
-  if (state.status === "loading") return <Skeleton className="h-64" />;
+  if (state.status === "loading") return <>{loading ?? <Skeleton className="h-64" />}</>;
   if (state.status === "error") {
     return (
       <ErrorBlock
@@ -31,13 +34,14 @@ export function PersonGate({
       />
     );
   }
-  const person = uniquePeople(state.data).find((p) => p.id === personId);
+  const people: CallPerson[] = uniquePeople(state.data);
+  const person = people.find((p) => p.id === personId);
   if (!person) {
     return (
       <EmptyBlock
         title="We could not find that person"
         action={
-          <Button href="/conversations" size="sm" variant="quiet">
+          <Button className="border-solid" href="/conversations" size="sm" variant="quiet">
             Back to conversations
           </Button>
         }
@@ -46,5 +50,5 @@ export function PersonGate({
       </EmptyBlock>
     );
   }
-  return <>{children(person)}</>;
+  return <>{children(person, people)}</>;
 }

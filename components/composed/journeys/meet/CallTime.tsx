@@ -20,6 +20,7 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
   const [place, setPlace] = useState(meeting?.place ?? "");
   const [link, setLink] = useState(meeting?.link ?? "");
   const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -56,8 +57,43 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
     );
   }
 
+  if (!planned && !open) {
+    return (
+      <section className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-paper px-4 py-2.5">
+        <p className="mr-auto text-sm text-ink">Agreed on a time?</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="quiet"
+          className="border-solid max-sm:h-11"
+          aria-expanded={false}
+          onClick={() => setOpen(true)}
+        >
+          Book the call
+        </Button>
+        {note ? <Notice tone="neutral">{note}</Notice> : null}
+      </section>
+    );
+  }
+
   return (
-    <Panel title={planned ? "Your call" : "Book a call"}>
+    <Panel
+      title={planned ? "Your call" : "Book a call"}
+      action={
+        planned ? null : (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="max-sm:h-11"
+            aria-expanded
+            onClick={() => setOpen(false)}
+          >
+            Close
+          </Button>
+        )
+      }
+    >
       <form
         className="grid gap-3"
         onSubmit={(event) => {
@@ -74,6 +110,8 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
               id="call-when"
               type="datetime-local"
               required
+              // The button that opened the form is gone, so focus goes to the first field.
+              autoFocus={open}
               value={when}
               onChange={(event) => setWhen(event.target.value)}
             />
@@ -105,13 +143,20 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" size="sm" loading={busy}>
+          <Button
+            type="submit"
+            size="sm"
+            loading={busy}
+            variant={planned ? "quiet" : "primary"}
+            className="border-solid max-sm:h-11"
+          >
             {planned ? "Move the call" : "Save the time"}
           </Button>
           {planned && !confirming ? (
             <Button
               type="button"
               size="sm"
+              className="max-sm:h-11"
               variant="ghost"
               disabled={busy}
               onClick={() => setConfirming(true)}
@@ -124,6 +169,7 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
               <Button
                 type="button"
                 size="sm"
+                className="border-solid max-sm:h-11"
                 variant="quiet"
                 disabled={busy}
                 onClick={() => void run(() => cancelCall(goalId, person.id), "Call cancelled.")}
@@ -133,6 +179,7 @@ export function CallTime({ person, goalId }: { person: MeetPerson; goalId: strin
               <Button
                 type="button"
                 size="sm"
+                className="max-sm:h-11"
                 variant="ghost"
                 disabled={busy}
                 onClick={() => setConfirming(false)}

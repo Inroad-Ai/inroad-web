@@ -1,134 +1,126 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
-import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
-import { Avatar } from "@/components/ui/Avatar";
+import { Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
-import type { MeetPerson } from "@/lib/api-client/meet-people";
-import {
-  BOARD_COLUMNS,
-  boardOf,
-  callIsOver,
-  callTime,
-  type BoardColumn,
-} from "@/lib/data/conversations";
-import { useMeetGoalPeople } from "@/lib/data/meet-people";
+import type { CallChoosing, CallPerson } from "@/lib/api-client/meet-calls-pending";
+import { boardOf, BOARD_COLUMNS, headline, needsToday, notNowBar } from "@/lib/data/conversations";
+import { useChoosing, useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
+import { useGoals } from "@/lib/workspace/goals";
 
+import { BoardColumns } from "./BoardColumns";
+import { BoardEmpty, BoardFailed, BoardLoading } from "./BoardStates";
+import { ConversationList } from "./ConversationList";
 import { MeetGate } from "./MeetGate";
+import { NotNowBar } from "./NotNowBar";
+import { NotNowDialog } from "./NotNowDialog";
 
-function Card({ person, column }: { person: MeetPerson; column: BoardColumn }) {
-  const base = `/conversations/${person.id}`;
-  const meeting = person.meeting;
-  const over = meeting ? callIsOver(meeting) : false;
-  const owed = meeting?.promises?.filter((promise) => !promise.done) ?? [];
-  const actions: { label: string; href: string }[] = {
-    written: [{ label: "Read the message", href: `/messages/new?person=${person.id}` }],
-    sent: [{ label: "They answered", href: base }],
-    answered: [{ label: "Answer them", href: base }],
-    call_booked: [
-      ...(over ? [] : [{ label: "Prepare the call", href: `${base}/before` }]),
-      { label: over ? "Say how it went" : "After the call", href: `${base}/after` },
-      { label: "Change the time", href: base },
-    ],
-    met: [{ label: "See what is next", href: `${base}/after` }],
-  }[column];
+function ViewSwitch({ list }: { list: boolean }) {
+  const views = [
+    { href: "/conversations", label: "By stage", on: !list },
+    { href: "/conversations?view=list", label: "As a list", on: list },
+  ];
   return (
-    <li className="rounded-card border border-line bg-paper p-3 text-sm">
-      <div className="flex items-center gap-2">
-        <Avatar name={person.name} size="sm" />
+    <nav aria-label="View" className="flex gap-0.5 rounded-md bg-surface-raised p-1 text-sm">
+      {views.map((view) => (
         <Link
-          href={base}
-          className="min-w-0 break-words font-sans-semibold text-ink underline-offset-4 hover:underline"
+          key={view.label}
+          href={view.href}
+          replace
+          scroll={false}
+          aria-current={view.on ? "page" : undefined}
+          className={`inline-flex h-8 items-center whitespace-nowrap rounded-sm px-3 max-sm:h-11 ${
+            view.on ? "bg-paper font-sans-semibold text-ink shadow-sm" : "text-ink-muted"
+          }`}
         >
-          {person.name}
+          {view.label}
         </Link>
-      </div>
-      <p className="mt-1 text-ink-muted">{[person.title, person.org].filter(Boolean).join(", ")}</p>
-      {column === "call_booked" && meeting ? (
-        <p className="mt-1 text-ink">{callTime(meeting.starts_at)}</p>
-      ) : null}
-      {column === "met" && owed.length ? (
-        <p className="mt-1 text-ink">You owe: {owed[0]?.text}</p>
-      ) : null}
-      {column === "met" && meeting?.next_step ? (
-        <p className="mt-1 text-ink-muted">Next: {meeting.next_step}</p>
-      ) : null}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {actions.map((action) => (
-          <Button key={action.label} href={action.href} size="xs" variant="quiet">
-            {action.label}
-          </Button>
-        ))}
-      </div>
-    </li>
+      ))}
+    </nav>
   );
 }
 
-function Board({ goalId }: { goalId: string }) {
-  const state = useMeetGoalPeople(goalId);
-  if (state.status === "loading") return <Skeleton className="h-64" />;
-  if (state.status === "error") {
-    return <ErrorBlock what="your conversations" message={state.message} onRetry={state.reload} />;
-  }
-  const board = boardOf(uniquePeople(state.data));
-  if (!BOARD_COLUMNS.some((column) => board[column.id].length)) {
-    return (
-      <EmptyBlock
-        title="No conversations yet"
-        action={
-          <Button href="/contacts" size="sm">
-            Find someone to write to
-          </Button>
-        }
-      >
-        A person shows up here once there is a message for them.
-      </EmptyBlock>
-    );
-  }
+function Board({ goalId, people }: { goalId: string; people: CallPerson[] }) {
+  const list = useSearchParams().get("view") === "list";
+  const choosing = useChoosing(goalId);
+  const [asking, setAsking] = useState<CallPerson | null>(null);
+  const [hidden, setHidden] = useState(false);
+  // The API knows "not now" once it sends the field, set or not.
+  const canSayNotNow = !hidden && people.some((person) => person.not_now !== undefined);
+  const wanted =
+    choosing.status === "ready" ? (choosing.data as CallChoosing).people_to_meet : undefined;
   return (
-    <div className="grid gap-3 lg:grid-cols-5">
-      {BOARD_COLUMNS.map((column) => (
-        <section
-          key={column.id}
-          aria-labelledby={`column-${column.id}`}
-          className="min-w-0 rounded-card bg-surface-raised p-3"
-        >
-          <h2
-            id={`column-${column.id}`}
-            className="flex items-baseline gap-2 text-sm font-sans-semibold text-ink"
-          >
-            {column.label}
-            <span className="text-xs text-ink-muted">{board[column.id].length}</span>
-          </h2>
-          <p className="mb-3 text-xs text-ink-muted">{column.hint}</p>
-          {board[column.id].length ? (
-            <ul className="grid gap-2">
-              {board[column.id].map((person) => (
-                <Card key={person.id} person={person} column={column.id} />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-muted">Nobody here</p>
-          )}
-        </section>
-      ))}
-    </div>
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-sans-semibold text-ink">{headline(needsToday(people))}</h2>
+        <ViewSwitch list={list} />
+      </div>
+      {list ? (
+        <ConversationList people={people} />
+      ) : (
+        <BoardColumns
+          people={people}
+          wanted={wanted}
+          onNotNow={canSayNotNow ? setAsking : undefined}
+        />
+      )}
+      <NotNowBar goalId={goalId} people={people} />
+      {asking ? (
+        <NotNowDialog
+          goalId={goalId}
+          person={asking}
+          onClose={() => setAsking(null)}
+          onMissing={() => setHidden(true)}
+        />
+      ) : null}
+    </>
   );
 }
 
 export function ConversationsPage() {
+  const { active } = useGoals();
+  const goalId = active?.journey === "meet_people" ? active.id : undefined;
+  const state = useMeetGoalPeople(goalId);
+  const people: CallPerson[] = state.status === "ready" ? uniquePeople(state.data) : [];
+  const board = boardOf(people);
+  const waiting = board.written.length;
+  const label = `Read ${waiting} ${waiting === 1 ? "message" : "messages"}`;
   return (
     <Screen>
       <PageHeader
         title="Conversations"
         icon="kanban"
         info="Everyone you write to, from first message to meeting."
+        actions={
+          waiting ? (
+            <Button
+              href="/messages"
+              size="sm"
+              className="max-sm:h-11 max-sm:w-11"
+              icon={<Ic n="mail" />}
+            >
+              <span className="max-sm:sr-only">{label}</span>
+            </Button>
+          ) : null
+        }
       />
-      <MeetGate>{(goal) => <Board goalId={goal.id} />}</MeetGate>
+      <MeetGate>
+        {(goal) => {
+          if (state.status === "loading") return <BoardLoading />;
+          if (state.status === "error") {
+            return <BoardFailed message={state.message} onRetry={state.reload} />;
+          }
+          const onBoard = BOARD_COLUMNS.some((column) => board[column.id].length);
+          if (!onBoard && !notNowBar(people)) return <BoardEmpty />;
+          return <Board goalId={goal.id} people={people} />;
+        }}
+      </MeetGate>
     </Screen>
   );
 }
