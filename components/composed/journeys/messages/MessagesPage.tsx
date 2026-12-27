@@ -208,7 +208,11 @@ export function MessagesPage() {
         icon="mail"
         info="Inroad checks your Gmail for replies every 30 minutes."
         actions={
-          <Button href="/settings#sending" variant="quiet" size="sm">
+          <Button
+            href={journey === "meet_people" ? "/writing" : "/settings#sending"}
+            variant="quiet"
+            size="sm"
+          >
             How we write
           </Button>
         }

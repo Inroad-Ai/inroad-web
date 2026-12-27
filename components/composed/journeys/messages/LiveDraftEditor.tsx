@@ -94,7 +94,7 @@ export function LiveDraftEditor({
   const { active } = useGoals();
   const meetGoalId = active?.journey === "meet_people" ? active.id : undefined;
   const meetPeople = useMeetGoalPeople(meetGoalId);
-  const finders = useEmailFinders();
+  const finders = useEmailFinders(Boolean(meetGoalId));
   const meetPerson =
     meetPeople.status === "ready"
       ? uniquePeople(meetPeople.data).find((p) => p.id === personId)
