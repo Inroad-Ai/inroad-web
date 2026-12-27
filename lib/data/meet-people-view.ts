@@ -12,6 +12,8 @@ import type {
 } from "@/lib/api-client/meet-people";
 import type { LiveStep } from "@/components/composed/progress/LiveSteps";
 
+import { isNothing } from "./meet-message";
+
 export type MeetView =
   "none" | "running" | "failed" | "stopped" | "needs_detail" | "too_few" | "ready";
 
@@ -205,7 +207,8 @@ export const fitRows = (person: MeetPerson): FitRow[] =>
   (person.fit_breakdown ?? []).map((check) => ({
     criterion: CRITERION_LABEL[check.criterion] ?? check.criterion,
     result: check.result,
-    evidence: check.evidence,
+    // "not stated" means nothing was found, so it is not shown.
+    evidence: isNothing(check.evidence) ? "" : check.evidence,
     points: check.points,
   }));
 

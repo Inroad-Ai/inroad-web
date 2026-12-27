@@ -250,7 +250,7 @@ describe("why a fit", () => {
     expect(fitRows(p)).toEqual([
       { criterion: "Role", result: "match", evidence: "Head of Product", points: 50 },
       { criterion: "Field", result: "partial", evidence: "payments", points: 12 },
-      { criterion: "Place", result: "unknown", evidence: "not stated", points: 3 },
+      { criterion: "Place", result: "unknown", evidence: "", points: 3 },
     ]);
     expect(fitSource(p)).toBe("sadapay.pk");
     expect(fitRows(person("A B"))).toEqual([]);

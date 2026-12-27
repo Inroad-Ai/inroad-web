@@ -50,7 +50,7 @@ export function MeetPersonBody({ person, goalId }: { person: MeetPerson; goalId:
                 <FitMark result={row.result} />
                 <span className="min-w-0 flex-1 text-ink">
                   <span className="font-sans-semibold">{row.criterion}</span>
-                  <span className="text-ink-muted"> · {row.evidence}</span>
+                  {row.evidence ? <span className="text-ink-muted"> · {row.evidence}</span> : null}
                 </span>
                 <span className="tabular-nums text-ink-muted">{row.points} pts</span>
               </li>
