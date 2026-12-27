@@ -43,6 +43,10 @@ export interface FinishedSearch {
   /** A search is running, first or not, so numbers can change between two looks at the list.
    * Links then name the company. */
   moving: boolean;
+  /** The run whose read made this list. While a new search runs `run` stands in under the
+   * last finished search's id, but the list (renumbered) is the new run's; writing to a
+   * customer names this run, so the server reads the same list. */
+  listRunId: string;
 }
 
 /** Starts a search and keeps its error, so every button that starts one behaves the same. */
@@ -221,6 +225,7 @@ function Finished({
         showAll: () => choose(ALL_SEARCHES),
         searching,
         moving: isSearching(latest),
+        listRunId: latest.run_id,
       })}
     </>
   );

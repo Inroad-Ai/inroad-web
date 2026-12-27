@@ -4961,6 +4961,8 @@ export interface components {
             rank: number;
             /** Name */
             name?: string | null;
+            /** Company Key */
+            company_key?: string | null;
         };
         /** FounderContactOut */
         FounderContactOut: {

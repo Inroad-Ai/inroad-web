@@ -30,6 +30,7 @@ export function WriteMessage({
   showStatus = true,
 }: {
   target: ProductRef;
+  /** The run whose read made the list on screen (`listRunId`). */
   runId: string;
   customer: FounderCustomer;
   /** A smaller button for a table row. */
@@ -52,13 +53,7 @@ export function WriteMessage({
     if (contact) return router.push(`/messages/new?person=${contact.person_id}`);
     setBusy(true);
     try {
-      const started = await startContact(
-        target.goalId,
-        target.productId,
-        runId,
-        customer.rank,
-        customer.name,
-      );
+      const started = await startContact(target.goalId, target.productId, runId, customer);
       router.push(`/messages/new?person=${started.person_id}`);
     } catch (caught) {
       setError(

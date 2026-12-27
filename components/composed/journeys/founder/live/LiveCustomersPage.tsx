@@ -61,6 +61,7 @@ function Customers({
   showAll,
   searching,
   moving,
+  listRunId,
 }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const [tab, setTab] = useState(ALL);
@@ -232,7 +233,7 @@ function Customers({
               <CustomersTable
                 hrefOf={(lead) => liveCustomerHref(run, lead.customer, moving)}
                 target={target}
-                runId={run.run_id}
+                runId={listRunId}
                 leads={visible}
                 fresh={fresh}
                 onOpen={(lead) =>

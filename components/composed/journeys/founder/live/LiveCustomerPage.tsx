@@ -193,6 +193,7 @@ export function CustomerView({
   run,
   product,
   moving,
+  listRunId,
   rank,
 }: FinishedSearch & { rank: string }) {
   const router = useRouter();
@@ -269,7 +270,7 @@ export function CustomerView({
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
-        <WriteMessage target={target} runId={run.run_id} customer={customer} />
+        <WriteMessage target={target} runId={listRunId} customer={customer} />
         <NotAFitCompany
           key={customer.name}
           target={target}
