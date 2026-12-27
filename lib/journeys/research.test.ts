@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { researchIsBusy } from "./research";
+import { researchIsBusy, waysToReach } from "./research";
 
 describe("researchIsBusy", () => {
   it("is busy while the plan waits or runs", () => {
@@ -11,5 +11,22 @@ describe("researchIsBusy", () => {
     for (const s of ["completed", "failed", "none", "unavailable", undefined]) {
       expect(researchIsBusy(s)).toBe(false);
     }
+  });
+});
+
+describe("waysToReach", () => {
+  it("opens the message screen for a person with an address", () => {
+    expect(waysToReach({ person_id: "p1", has_email: true })).toEqual({
+      href: "/messages/new?person=p1",
+    });
+  });
+  it("says why a person without an address cannot be written to yet", () => {
+    expect(waysToReach({ person_id: "p1", has_email: false })).toEqual({
+      note: "No public email found",
+    });
+  });
+  it("offers nothing on a company or an API that does not name the person", () => {
+    expect(waysToReach({ has_email: false })).toBeNull();
+    expect(waysToReach({ person_id: null, has_email: true })).toBeNull();
   });
 });
