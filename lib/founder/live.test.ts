@@ -4,11 +4,25 @@ import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
 import { companyKey, customerHref, findCustomer } from "./customers";
 import { bestCustomers } from "./home";
+import { contactState, filterLeads, leadsFrom } from "./leads";
 import { shownRun } from "./searches";
-import { foundSoFar, inOrder, liveCustomerHref, liveRun, sameOrder, steadyOrder } from "./live";
+import {
+  checked,
+  foundLine,
+  foundSoFar,
+  inOrder,
+  isChecking,
+  liveCustomerHref,
+  liveRun,
+  POLL_MS,
+  sameOrder,
+  searchPollMs,
+  steadyOrder,
+} from "./live";
 
 const customer = (name: string, rank: number, url: string | null = null): FounderCustomer => ({
   kind: "company",
+  checking: false,
   name,
   url: url ?? `https://${name.toLowerCase()}.example`,
   customer_type: "t1",
@@ -185,5 +199,58 @@ describe("bestCustomers", () => {
     const list = [customer("C", 3), customer("A", 1), customer("B", 2)];
     expect(bestCustomers(list, 2).map((c) => c.name)).toEqual(["A", "B"]);
     expect(bestCustomers([], 3)).toEqual([]);
+  });
+});
+
+describe("companies still being checked", () => {
+  const early = (name: string, rank: number, url: string | null = null): FounderCustomer => ({
+    ...customer(name, rank),
+    url,
+    checking: true,
+    found_by: ["web_search", "job_posts"],
+  });
+
+  it("tells them apart from checked ones", () => {
+    const list = [customer("Acme", 1), early("Early Labs", 2)];
+    expect(list.map(isChecking)).toEqual([false, true]);
+    expect(checked(list).map((c) => c.name)).toEqual(["Acme"]);
+  });
+
+  it("says which search found one, in plain words", () => {
+    expect(foundLine(early("Early Labs", 1))).toBe("Found through Web search, Job posts");
+    expect(foundLine({ ...early("Early Labs", 1), found_by: [] })).toBeNull();
+  });
+
+  it("keeps a company's place when checking gives it a website", () => {
+    const shown = steadyOrder([], [early("Early Labs", 1), customer("Acme", 2)]);
+    const next = [
+      customer("Acme", 1),
+      customer("Early Labs", 2, "https://earlylabs.dev"),
+      early("Newer", 3),
+    ];
+    expect(steadyOrder(shown, next)).toEqual(["earlylabs.dev", "acme.example", "company:newer"]);
+  });
+
+  it("never offers one to write to, and leaves it out of a filtered list", () => {
+    const row = { ...early("Early Labs", 1), phone: "+92 300 1234567" };
+    expect(contactState(row, null)).toBe("none");
+    const leads = leadsFrom([row], [], "product");
+    expect(filterLeads(leads, "any")).toHaveLength(1);
+    expect(filterLeads(leads, "none")).toHaveLength(0);
+  });
+
+  it("puts checked companies first on Home", () => {
+    const list = [early("Early Labs", 1), customer("Acme", 2)];
+    expect(bestCustomers(list, 1).map((c) => c.name)).toEqual(["Acme"]);
+  });
+});
+
+describe("how often a running search is read", () => {
+  const created = "2026-12-28T10:00:00Z";
+  const at = (seconds: number) => Date.parse(created) + seconds * 1000;
+
+  it("is faster in the first 30 seconds", () => {
+    expect(searchPollMs(created, at(5))).toBe(1500);
+    expect(searchPollMs(created, at(31))).toBe(POLL_MS);
   });
 });

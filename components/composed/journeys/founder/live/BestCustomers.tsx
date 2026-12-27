@@ -6,7 +6,9 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { FounderRun } from "@/lib/api-client/client";
 import { companyKey } from "@/lib/founder/customers";
 import { bestCustomers } from "@/lib/founder/home";
-import { liveCustomerHref } from "@/lib/founder/live";
+import { isChecking, liveCustomerHref } from "@/lib/founder/live";
+
+import { CheckingRow } from "./CheckingRow";
 
 /** The top few customers of a run, each with its buyer and a way to open it. Also used while
  * a search runs, with what it has found so far. */
@@ -37,6 +39,13 @@ export function BestCustomers({
       <ol className="divide-y divide-line rounded-md border border-line">
         {top.map((customer) => {
           const person = customer.contact.person;
+          if (isChecking(customer)) {
+            return (
+              <li key={companyKey(customer)} className="p-4">
+                <CheckingRow customer={customer} />
+              </li>
+            );
+          }
           return (
             <li key={companyKey(customer)} className="flex items-start justify-between gap-4 p-4">
               <div className="min-w-0 flex-1">

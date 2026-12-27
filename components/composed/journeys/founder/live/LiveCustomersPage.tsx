@@ -29,7 +29,15 @@ import {
   type ContactFilter,
   type LeadSort,
 } from "@/lib/founder/leads";
-import { foundSoFar, inOrder, liveCustomerHref, sameOrder, steadyOrder } from "@/lib/founder/live";
+import {
+  checked,
+  foundSoFar,
+  inOrder,
+  isChecking,
+  liveCustomerHref,
+  sameOrder,
+  steadyOrder,
+} from "@/lib/founder/live";
 import { isNew } from "@/lib/founder/searches";
 
 import { CustomersTable } from "./CustomersTable";
@@ -81,8 +89,10 @@ function Customers({
   // Remembered between polls, so rows already on screen keep their places as new ones arrive.
   if (steady && !sameOrder(steady, onScreen)) setOnScreen(steady);
   const typeName = typeNamer(product.customer_types);
+  // Ones still being checked have nothing to count, filter by or export yet.
+  const decided = checked(customers);
   const chips = segments(
-    customers,
+    decided,
     product.customer_types.map((type) => type.id),
   );
   const active = chips.length === 1 ? chips[0].id : tab;
@@ -99,7 +109,9 @@ function Customers({
   const messaged = leads.filter((lead) => lead.stage !== "not_started").length;
   const inView = leads.filter(
     ({ customer }) =>
-      (active === ALL || customer.customer_type === active) &&
+      (active === ALL ||
+        customer.customer_type === active ||
+        (isChecking(customer) && !customer.customer_type)) &&
       `${customer.name} ${customer.why}`.toLowerCase().includes(needle),
   );
   const shown = steady
@@ -119,13 +131,11 @@ function Customers({
         info={`Who could buy ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <>
-            {customers.length > 0 ? (
+            {decided.length > 0 ? (
               <Button
                 size="sm"
                 variant="quiet"
-                onClick={() =>
-                  download(`leads-${run.run_id}.csv`, customersCsv(customers, typeName))
-                }
+                onClick={() => download(`leads-${run.run_id}.csv`, customersCsv(decided, typeName))}
               >
                 Export list
               </Button>
@@ -178,7 +188,11 @@ function Customers({
           {customers.length > 0 ? (
             <div className="mb-4 grid gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <LeadFilters leads={inView} value={filter} onChange={setFilter} />
+                <LeadFilters
+                  leads={inView.filter((lead) => !isChecking(lead.customer))}
+                  value={filter}
+                  onChange={setFilter}
+                />
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                   {chips.length > 0 ? (
                     <Select

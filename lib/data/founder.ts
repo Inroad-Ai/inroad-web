@@ -28,13 +28,13 @@ import {
   type FounderIntent,
   type ProductForm,
 } from "@/lib/founder/product";
+import { POLL_MS, searchPollMs } from "@/lib/founder/live";
 import { chooseProduct, useChosenProduct } from "@/lib/founder/selected-product";
 import { fillFromSite } from "@/lib/founder/site-read";
 
 import type { Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
-const POLL_MS = 4000;
 /** Lost connections in a row before a running search is shown as an error. */
 const MAX_FAILED_POLLS = 5;
 
@@ -176,8 +176,8 @@ export function useFounderSearch(target: ProductRef): Reloadable<FounderRun | nu
   const run = live.status === "ready" ? live.data : null;
   const { reload } = live;
   useEffect(() => {
-    if (!isRunning(run)) return;
-    const timer = setTimeout(reload, POLL_MS);
+    if (!run || !isRunning(run)) return;
+    const timer = setTimeout(reload, searchPollMs(run.created_at, Date.now()));
     return () => clearTimeout(timer);
   }, [run, reload]);
 
