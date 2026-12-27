@@ -23,6 +23,25 @@ export function weightWords(value: number): string {
   return value < 85 ? "Important" : "Very important";
 }
 
+/** The five places a slider can stand, each with what it does. `value` is what is saved. */
+export const WEIGHT_STEPS: { value: number; meaning: string }[] = [
+  { value: 0, meaning: "Does not change the order" },
+  { value: 20, meaning: "Only settles close calls" },
+  { value: 50, meaning: "Counts about as much as the rest" },
+  { value: 70, meaning: "Moves people who fit this up" },
+  { value: 90, meaning: "People who fit this come first" },
+];
+
+/** The step a saved value stands on, by the same limits as its word. */
+export function stepOf(value: number): number {
+  const word = weightWords(value);
+  return WEIGHT_STEPS.findIndex((step) => weightWords(step.value) === word);
+}
+
+/** The value a step saves. Back on the step of the default, it is the default again. */
+export const valueAt = (step: number, byDefault: number): number =>
+  stepOf(byDefault) === step ? byDefault : (WEIGHT_STEPS[step]?.value ?? byDefault);
+
 /** How a person moved. Positions start at 1, so a smaller one is higher. */
 export function moveWords(before: number, after: number): string {
   if (after < before) return `Up ${before - after}`;

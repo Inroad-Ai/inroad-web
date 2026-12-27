@@ -122,6 +122,73 @@ export function previewPeople(
   return (run?.preview ?? []).filter((person) => !taken.has(person.name.trim().toLowerCase()));
 }
 
+/** The saved list beside a search. While it runs, people it has not scored yet are left to
+ * the live list. When it has just ended, its people count before the list is read again,
+ * so the page never says "nobody" in between. */
+export function settledPeople(run: MeetPeopleRun | null, listed: MeetPerson[]): MeetPerson[] {
+  if (!run) return listed;
+  const found = run.people ?? [];
+  if (isRunning(run)) {
+    const live = new Set(found.map((person) => person.id));
+    return listed.filter((person) => person.fit != null || !live.has(person.id));
+  }
+  const known = new Set(listed.map((person) => person.id));
+  const missing = found.filter((person) => !known.has(person.id));
+  return missing.length ? [...listed, ...missing] : listed;
+}
+
+/** Someone a running search shows, from the first name to the final score. */
+export interface LivePerson {
+  name: string;
+  /** Null until they are saved, so there is no page to open yet. */
+  id: string | null;
+  line: string;
+  sourceUrl: string | null;
+  fit: number | null;
+  shared: string | null;
+  openToTalk: boolean;
+  /** The full check is done. Before it, the score is a first guess. */
+  checked: boolean;
+}
+
+/** One list for a running search, best first. A name found early and saved later
+ * stays one row; once the full check is done, only those it kept are left. */
+export function livePeople(run: MeetPeopleRun | null): LivePerson[] {
+  if (!run || !isRunning(run)) return [];
+  const nameOf = (person: { name: string }) => person.name.trim().toLowerCase();
+  const saved = new Map((run.people ?? []).map((person) => [nameOf(person), person]));
+  const preview = run.preview ?? [];
+  const early = preview.map((person): LivePerson => ({
+    name: person.name,
+    id: saved.get(nameOf(person))?.id ?? null,
+    line: [person.title, person.org].filter(Boolean).join(", "),
+    sourceUrl: person.source_url ?? null,
+    fit: person.fit ?? null,
+    shared: person.shared ?? null,
+    openToTalk: Boolean(person.open_to_talk),
+    checked: Boolean(person.checked),
+  }));
+  if (early.some((person) => person.checked)) return early;
+  const named = new Set(preview.map(nameOf));
+  const others = [...saved.entries()].flatMap(([name, person]): LivePerson[] =>
+    named.has(name)
+      ? []
+      : [
+          {
+            name: person.name,
+            id: person.id,
+            line: [person.title, person.org].filter(Boolean).join(", "),
+            sourceUrl: person.sources?.[0]?.url ?? null,
+            fit: person.fit ?? null,
+            shared: person.common_ground?.[0]?.text ?? null,
+            openToTalk: Boolean(person.open_to_talk),
+            checked: person.fit != null,
+          },
+        ],
+  );
+  return [...early, ...others];
+}
+
 /** Everyone this search has found so far, saved or only named, each once. */
 export function foundByRun(run: MeetPeopleRun | null): { name: string; line: string }[] {
   const seen = new Set<string>();

@@ -2,7 +2,6 @@
 
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
-import { Panel } from "@/components/ui/Panel";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
@@ -16,34 +15,34 @@ import {
   weekRows,
   type Need,
 } from "@/lib/data/meet-home";
+import { livePeople } from "@/lib/data/meet-people-view";
 import { useLiveReview } from "@/lib/data/review";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
 import { invalidate } from "@/lib/data/use-live";
 import { FEATURES } from "@/lib/features";
 import { useCurrentUser } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
+import { EmailRuleBlock } from "./EmailRuleBlock";
 import { HomeAsk } from "./HomeAsk";
 import { HomeFunnel } from "./HomeFunnel";
 import { HomeLead } from "./HomeLead";
 import { NeedsYourYes, NewPeople } from "./HomeLists";
 import { ThisWeek, WorkingNow } from "./HomeSide";
-import { NobodyYet } from "./MeetListStates";
-import { PeopleList } from "./MeetPeople";
+import { LivePeople } from "./LivePeople";
+import { NobodyYet, SkeletonRows } from "./MeetListStates";
 import { SearchStatus } from "./MeetTop";
-import { PreviewList } from "./PreviewList";
 import { useMeetFrame } from "./useMeetFrame";
 import { useSearchControls } from "./useSearchControls";
 
 function Loading() {
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
-        <Spinner />
-        Reading your people and messages
-      </p>
+    <div className="grid grid-cols-1 gap-4" role="status" aria-label="Loading your people">
       <Skeleton className="h-44 rounded-card" />
-      <Skeleton className="h-60 rounded-card" />
-      <Skeleton className="h-40 rounded-card" />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-main-side">
+        <SkeletonRows rows={4} />
+        <Skeleton className="h-60 rounded-card" />
+      </div>
     </div>
   );
 }
@@ -53,6 +52,7 @@ function Home({ goal }: { goal: Goal }) {
   const frame = useMeetFrame(goal);
   const controls = useSearchControls(goal, frame, "quiet");
   const drafts = useLiveReview().items;
+  const finders = useEmailFinders();
   const people = frame.everyone;
   const searching = frame.running || frame.starting;
   const lead = homeLead(people);
@@ -86,12 +86,20 @@ function Home({ goal }: { goal: Goal }) {
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4">
       <PageHeader title="Home" icon="home" actions={controls.find} />
-      <div>
-        <h2 className="text-2xl font-sans-semibold text-ink">
-          {greeting}
-          {firstName ? `, ${firstName}` : ""}
-        </h2>
-        {line ? <p className="mt-1 text-ink-muted">{line}</p> : null}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-sans-semibold text-ink">
+            {greeting}
+            {firstName ? `, ${firstName}` : ""}
+          </h2>
+          {line ? (
+            <p className="mt-1 flex items-center gap-2 text-ink-muted">
+              {searching && !people.length ? <Spinner /> : null}
+              {line}
+            </p>
+          ) : null}
+        </div>
+        {FEATURES.askInroad ? <HomeAsk /> : null}
       </div>
       {frame.loading ? (
         <Loading />
@@ -106,19 +114,24 @@ function Home({ goal }: { goal: Goal }) {
               onRetry={() => invalidate(`meet-people:${goal.id}`)}
             />
           ) : null}
-          {people.length ? <HomeFunnel stages={funnelOf(people, frame.run)} /> : null}
+          {people.length || searching ? (
+            <HomeFunnel
+              stages={funnelOf(people, frame.run, searching ? livePeople(frame.run).length : null)}
+            />
+          ) : null}
           <div className="grid grid-cols-1 min-w-0 items-start gap-4 lg:grid-cols-main-side">
             <div className="grid grid-cols-1 min-w-0 gap-4">
-              {lead ? <HomeLead need={lead} message={beside(lead)} /> : null}
-              {frame.arriving.length || frame.preview.length ? (
-                <Panel title="Found so far">
-                  <div className="grid grid-cols-1 gap-3">
-                    {frame.arriving.length ? (
-                      <PeopleList people={frame.arriving} goalId={goal.id} />
-                    ) : null}
-                    {frame.preview.length ? <PreviewList people={frame.preview} /> : null}
-                  </div>
-                </Panel>
+              {searching ? <LivePeople goalId={goal.id} run={frame.run} /> : null}
+              {lead ? (
+                <HomeLead
+                  need={lead}
+                  message={beside(lead)}
+                  reach={
+                    lead.kind === "found" ? (
+                      <EmailRuleBlock person={lead.person} goalId={goal.id} finders={finders} />
+                    ) : null
+                  }
+                />
               ) : null}
               {people.length ? (
                 <div
@@ -136,7 +149,6 @@ function Home({ goal }: { goal: Goal }) {
               {searching ? <WorkingNow goalId={goal.id} run={frame.run} /> : null}
             </div>
           </div>
-          {FEATURES.askInroad ? <HomeAsk /> : null}
         </>
       )}
     </div>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSettings } from "@/hooks/useSettings";
 import { useNeverContact } from "@/lib/data/do-not-contact";
@@ -165,7 +166,13 @@ export function LiveDraftEditor({
     (!recipient && (people.status === "loading" || !review.loaded)) ||
     Boolean(meetGoalId && meetPeople.status === "loading");
   if (waitingForLists || never.loading || phase === "loading") {
-    return <p className="text-sm text-ink-muted">Loading.</p>;
+    return (
+      <div role="status" aria-label="Loading the message" className="grid gap-4">
+        <Skeleton className="h-4 w-56 max-w-full" />
+        <Skeleton className="h-10 w-full rounded-md" />
+        <Skeleton className="h-64 w-full rounded-card" />
+      </div>
+    );
   }
   if (!person) {
     return (

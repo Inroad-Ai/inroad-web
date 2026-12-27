@@ -44,6 +44,19 @@ describe("funnelOf", () => {
     expect(funnelOf(people, null)[0]?.label).toBe("Worth meeting");
   });
 
+  it("starts at zero and counts who a running search shows", () => {
+    expect(
+      funnelOf([], null, 0)
+        .slice(0, 3)
+        .map((s) => [s.label, s.value]),
+    ).toEqual([
+      ["Pages read", 0],
+      ["Found now", 0],
+      ["Worth meeting", 0],
+    ]);
+    expect(funnelOf([], run({ pages_read: 4 }), 3)[1]).toEqual({ label: "Found now", value: 3 });
+  });
+
   it("draws a closed outline", () => {
     expect(riverPath([10, 1])).toMatch(/^M0 .*Z$/);
     expect(riverPath([])).toBe("");

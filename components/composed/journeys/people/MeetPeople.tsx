@@ -1,38 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextLink } from "@/components/ui/TextLink";
-import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
 import { invalidate } from "@/lib/data/use-live";
 import { needsAccounts, shownNotes } from "@/lib/data/meet-people-view";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
+import { LivePeople } from "./LivePeople";
 import { ListLoading, NobodyYet } from "./MeetListStates";
-import { MeetPeopleTable } from "./MeetPeopleTable";
 import { SearchStatus } from "./MeetTop";
 import { PeopleBrowser } from "./PeopleBrowser";
-import { PreviewList } from "./PreviewList";
 import { useMeetFrame } from "./useMeetFrame";
 import { LookingFor, useSearchControls } from "./useSearchControls";
-
-export function PeopleList({ people, goalId }: { people: MeetPerson[]; goalId?: string }) {
-  return <MeetPeopleTable people={people} goalId={goalId} />;
-}
-
-function Found({ children }: { children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-base font-sans-semibold text-ink">Found so far</h2>
-      <p className="mt-1 text-sm text-ink-muted">Fit and emails are still being checked.</p>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
 
 function SearchNotes({ run }: { run: MeetPeopleRun }) {
   const notes = shownNotes(run);
@@ -78,12 +61,11 @@ function PeopleScreen({ goal }: { goal: Goal }) {
         <>
           <LookingFor goal={goal} />
           {controls.below}
-          <SearchStatus goal={goal} frame={frame} />
-          {frame.preview.length ? (
-            <Found>
-              <PreviewList people={frame.preview} />
-            </Found>
-          ) : null}
+          {frame.running || frame.starting ? (
+            <LivePeople goalId={goal.id} run={frame.run} />
+          ) : (
+            <SearchStatus goal={goal} frame={frame} />
+          )}
           {frame.peopleError ? (
             <ErrorBlock
               what="your people"
