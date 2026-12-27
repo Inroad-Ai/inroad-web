@@ -51,6 +51,7 @@ import {
   formFrom,
   intentFrom,
   websiteFrom,
+  websiteIn,
   withDefaults,
   type ProductForm,
 } from "@/lib/founder/product";
@@ -210,8 +211,10 @@ export function OnboardingFlow() {
     try {
       await retryOnboardingLookup(token);
       setLookup("loading");
-    } catch {
-      setError("We could not start that again. Try in a moment.");
+    } catch (caught) {
+      // Still running on the server: wait for it again rather than call it a failure.
+      if (caught instanceof ApiError && caught.code === "lookup_in_progress") setLookup("loading");
+      else setError("We could not start that again. Try in a moment.");
     }
   }, [token]);
 
@@ -273,11 +276,15 @@ export function OnboardingFlow() {
     }, "We could not read that just now. Try again.");
   }
 
-  function leaveIntake(text: string) {
+  function leaveIntake(text: string, chosen: boolean) {
     setShortForm(true);
     setTalk(NO_TALK);
     // A goal read from answers the person has since rewritten must not survive them.
-    patch(talk.ending ? { about: text, goal: "" } : { about: text });
+    const goal = talk.ending ? "" : draft.goal;
+    patch({ about: text, goal });
+    // What they already wrote answers the short form's first question, so read it instead
+    // of asking it again. The short form stays for when they chose it or the read fails.
+    if (!chosen && text.trim()) void finishIntake({ about: text, goal });
   }
 
   function changeAnswers() {
@@ -603,6 +610,7 @@ export function OnboardingFlow() {
           goal={draft.goal}
           unreadable={error === "unreadable"}
           error={error && error !== "unreadable" ? error : null}
+          disabled={busy}
           onChange={(next) => patch(next)}
         />
       </OnboardingFrame>
@@ -702,8 +710,9 @@ export function OnboardingFlow() {
   if (draft.journey === "founder") {
     const answers = product ?? {
       ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
-      website: websiteFrom(landingText) ?? "",
+      website: websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "",
     };
+    const readsSite = answers.hasSite && websiteFrom(answers.website) !== null;
     return (
       <OnboardingFrame
         step={5}
@@ -713,7 +722,7 @@ export function OnboardingFlow() {
               Back
             </Button>
             <Button loading={busy} onClick={() => void finishFounder(answers)}>
-              Finish and find customers
+              {readsSite ? "Read my website" : "Finish and find customers"}
             </Button>
           </>
         }

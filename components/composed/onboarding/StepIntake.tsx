@@ -45,8 +45,9 @@ export function StepIntake({
   /** Open a finished conversation ready to be rewritten. */
   reopen: boolean;
   onTalk: (talk: IntakeTalk) => void;
-  /** The server wants the two fixed questions; `text` is everything typed so far. */
-  onFallback: (text: string) => void;
+  /** The short form takes over; `text` is everything typed so far, `chosen` when the person
+   * picked it rather than the server. */
+  onFallback: (text: string, chosen: boolean) => void;
   onDone: (text: { about: string; goal: string }) => void;
 }) {
   const written = talk.answers.join("\n") || initialText;
@@ -70,7 +71,7 @@ export function StepIntake({
       const turn = await intakeTurn({ answer: said, question: asked, restart: editing }, token);
       const view = viewOf(turn);
       if (view.kind === "fallback") {
-        onFallback(editing ? said : [...talk.answers, said].join("\n"));
+        onFallback(editing ? said : [...talk.answers, said].join("\n"), false);
         return;
       }
       const next = talkAfter(talk, said, turn, view, editing);
@@ -230,7 +231,7 @@ export function StepIntake({
             <Button
               type="button"
               variant="ghost"
-              onClick={() => onFallback(editing ? text : talk.answers.join("\n") || text)}
+              onClick={() => onFallback(editing ? text : talk.answers.join("\n") || text, true)}
             >
               Use the short form
             </Button>

@@ -12,6 +12,7 @@ import {
   splitList,
   withDefaults,
   websiteFrom,
+  websiteIn,
   type ProductForm,
 } from "./product";
 
@@ -120,6 +121,44 @@ describe("withDefaults", () => {
 describe("websiteFrom", () => {
   it("adds https to an address typed without it", () => {
     expect(websiteFrom("labsprint.io")).toBe("https://labsprint.io/");
+  });
+});
+
+describe("websiteIn", () => {
+  it("finds the address inside a sentence", () => {
+    expect(websiteIn("I am the founder of labsprint.io, a Docker course.")).toBe(
+      "https://labsprint.io/",
+    );
+    expect(websiteIn("see https://www.example.com/pricing")).toBe(
+      "https://www.example.com/pricing",
+    );
+  });
+
+  it("ignores words that only look like addresses", () => {
+    expect(websiteIn("We build with Node.js and Next.js, e.g. dashboards")).toBeNull();
+    expect(websiteIn("write to ada@example.com")).toBeNull();
+    expect(websiteIn("")).toBeNull();
+  });
+
+  it("skips profile and code sites", () => {
+    expect(websiteIn("linkedin.com/in/ada, building Acme at acme.io")).toBe("https://acme.io/");
+    expect(websiteIn("github.com/ada founder of acme.example.com")).toBe(
+      "https://acme.example.com/",
+    );
+    expect(websiteIn("find me at https://x.com/ada or medium.com/@ada")).toBeNull();
+  });
+
+  it("leaves it empty when two sites could be theirs", () => {
+    expect(websiteIn("Like apollo.io but cheaper, ours is acme.dev")).toBeNull();
+  });
+
+  it("counts the same site twice as one", () => {
+    expect(websiteIn("acme.io, see www.acme.io/pricing")).toBe("https://acme.io/");
+  });
+
+  it("needs a name before the dot and a space between sentences", () => {
+    expect(websiteIn("We are .NET consultants")).toBeNull();
+    expect(websiteIn("I sell to startups.So far 3 customers")).toBeNull();
   });
 });
 

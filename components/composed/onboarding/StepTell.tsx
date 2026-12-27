@@ -15,12 +15,15 @@ export function StepTell({
   goal,
   unreadable,
   error,
+  disabled = false,
   onChange,
 }: {
   about: string;
   goal: string;
   unreadable: boolean;
   error: string | null;
+  /** True while the answers are being read, so nothing typed then is lost. */
+  disabled?: boolean;
   onChange: (next: { about?: string; goal?: string }) => void;
 }) {
   return (
@@ -44,6 +47,7 @@ export function StepTell({
             aria-describedby="about-hint"
             className="mt-3"
             value={about}
+            disabled={disabled}
             onChange={(e) => onChange({ about: e.target.value })}
           />
           {unreadable ? (
@@ -65,6 +69,7 @@ export function StepTell({
             aria-describedby="goal-hint"
             className="mt-3"
             value={goal}
+            disabled={disabled}
             onChange={(e) => onChange({ goal: e.target.value })}
           />
           <div className="mt-3 flex flex-wrap gap-2">
@@ -72,8 +77,9 @@ export function StepTell({
               <button
                 key={starter.label}
                 type="button"
+                disabled={disabled}
                 onClick={() => onChange({ goal: starter.goal })}
-                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:border-accent-line"
+                className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink hover:border-accent-line disabled:opacity-50 disabled:hover:border-line-strong"
               >
                 {starter.label}
               </button>
