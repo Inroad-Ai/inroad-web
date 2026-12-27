@@ -684,7 +684,7 @@ export function OnboardingFlow() {
 
   if (reading) {
     return (
-      <OnboardingFrame step={5} stage="results">
+      <OnboardingFrame step={5}>
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
       </OnboardingFrame>
     );
@@ -692,7 +692,7 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} stage="results">
+      <OnboardingFrame step={5}>
         <StepCheckProduct
           website={rows.website}
           found={rows.found}

@@ -156,6 +156,8 @@ const config: Config = {
         board: "var(--grid-board)",
         call: "var(--grid-call)",
         reply: "var(--grid-reply)",
+        setup: "var(--grid-setup)",
+        "setup-flip": "var(--grid-setup-flip)",
       },
       gridTemplateRows: {
         story: "var(--grid-story-rows)",
