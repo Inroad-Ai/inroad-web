@@ -2576,28 +2576,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/goals/{goal_id}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Goal Report
-         * @description What the meet people report dashboard reads: totals, a weekly chart,
-         *     what shared ground drives answers, how long people take to answer, who
-         *     was left out, and short cards on what to do with the pattern.
-         */
-        get: operations["goal_report_api_goals__goal_id__report_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/ask/threads": {
         parameters: {
             query?: never;
@@ -3359,6 +3337,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/read-sentence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Sentence
+         * @description Read the opening sentence into editable parts, each our guess.
+         */
+        post: operations["read_sentence_api_explore_read_sentence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore/searches": {
         parameters: {
             query?: never;
@@ -3499,6 +3497,26 @@ export interface paths {
         };
         /** Get Moving */
         get: operations["get_moving_api_explore__industry__moving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description How this industry's headline counts moved across the versions we hold.
+         */
+        get: operations["get_changes_api_explore__industry__changes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4393,6 +4411,17 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** ChangesOut */
+        ChangesOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** Name */
+            name: string;
+            current: components["schemas"]["CountPoint"];
+            previous: components["schemas"]["CountPoint"] | null;
+            /** History */
+            history: components["schemas"]["CountPoint"][];
+        };
         /** ChecklistItem */
         ChecklistItem: {
             /** Text */
@@ -4524,6 +4553,17 @@ export interface components {
             funding_rounds_12m: number;
             /** Hiring Posts 90D */
             hiring_posts_90d: number;
+            /** Founded Year */
+            founded_year?: number | null;
+            /** Team Size */
+            team_size?: number | null;
+            /** Country */
+            country?: string | null;
+            /** Charge */
+            charge?: string | null;
+            /** Charge Url */
+            charge_url?: string | null;
+            latest_funding?: components["schemas"]["PublishedLatestFunding"] | null;
         };
         /** CompanyDetail */
         CompanyDetail: {
@@ -5009,6 +5049,31 @@ export interface components {
             source_url: string;
             /** Own Site */
             own_site: boolean;
+        };
+        /** CountPoint */
+        CountPoint: {
+            /** Version */
+            version: number;
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Companies */
+            companies: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number | null;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number | null;
+            /** Known Year */
+            known_year: number;
+            /** Started Recent */
+            started_recent: number;
         };
         /** CredentialAnswer */
         CredentialAnswer: {
@@ -6940,23 +7005,6 @@ export interface components {
             };
         };
         /**
-         * MeetReport
-         * @description Everything the meet people report dashboard reads from the backend.
-         */
-        MeetReport: {
-            totals: components["schemas"]["ReportTotals"];
-            /** Weekly */
-            weekly?: components["schemas"]["ReportWeek"][];
-            /** Reasons Working */
-            reasons_working?: components["schemas"]["ReportReason"][];
-            /** Response Times */
-            response_times?: components["schemas"]["ReportResponseTime"][];
-            /** Left Out */
-            left_out?: components["schemas"]["ReportLeftOut"][];
-            /** Actions */
-            actions?: components["schemas"]["ReportAction"][];
-        };
-        /**
          * MeetRunIntent
          * @description The words the run searched with, its own copy of the goal's.
          */
@@ -8522,6 +8570,23 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PublishedLatestFunding */
+        PublishedLatestFunding: {
+            /** Amount Usd */
+            amount_usd?: number | null;
+            /**
+             * Announced On
+             * Format: date
+             */
+            announced_on: string;
+            /** Stage */
+            stage?: string | null;
+            /**
+             * Is First
+             * @default false
+             */
+            is_first: boolean;
+        };
         /** PublishedPerson */
         PublishedPerson: {
             /** Key */
@@ -8592,6 +8657,16 @@ export interface components {
             funding_rounds_12m: number | null;
             /** Hiring Posts 90D */
             hiring_posts_90d: number | null;
+            /**
+             * Known Year
+             * @default 0
+             */
+            known_year: number;
+            /**
+             * Started Recent
+             * @default 0
+             */
+            started_recent: number;
         };
         /**
          * QuestionAnswers
@@ -8690,6 +8765,27 @@ export interface components {
             title?: string | null;
             /** Page Type */
             page_type: string;
+        };
+        /** ReadSentenceIn */
+        ReadSentenceIn: {
+            /** Sentence */
+            sentence: string;
+        };
+        /**
+         * ReadSentenceOut
+         * @description The opening sentence read into editable parts, each our guess.
+         */
+        ReadSentenceOut: {
+            /** Industry */
+            industry: string | null;
+            /** Question */
+            question: string | null;
+            /** You Are */
+            you_are: string | null;
+            /** Where */
+            where: string | null;
+            /** Growing */
+            growing: string | null;
         };
         /** ReadinessOut */
         ReadinessOut: {
@@ -8876,92 +8972,6 @@ export interface components {
             their_message: string;
             /** Wish */
             wish?: string | null;
-        };
-        /**
-         * ReportAction
-         * @description One of the `What to do with this` cards. The frontend owns the button.
-         */
-        ReportAction: {
-            /** Kind */
-            kind: string;
-            /** Title */
-            title: string;
-            /** Detail */
-            detail: string;
-            /** Button Text */
-            button_text: string;
-        };
-        /**
-         * ReportLeftOut
-         * @description One reason people were left out and how many it covers.
-         */
-        ReportLeftOut: {
-            /** Reason */
-            reason: string;
-            /** Label */
-            label: string;
-            /** Count */
-            count: number;
-        };
-        /**
-         * ReportReason
-         * @description One row of what drives answers: a common-ground kind, sent vs answered.
-         */
-        ReportReason: {
-            /** Kind */
-            kind: string;
-            /** Label */
-            label: string;
-            /** Sent */
-            sent: number;
-            /** Answered */
-            answered: number;
-        };
-        /**
-         * ReportResponseTime
-         * @description How long one person took to answer, so the dashboard can show a slider row.
-         */
-        ReportResponseTime: {
-            /** Person Name */
-            person_name: string;
-            /** Days */
-            days: number;
-        };
-        /**
-         * ReportTotals
-         * @description The one-line headline the dashboard opens with.
-         */
-        ReportTotals: {
-            /**
-             * Sent
-             * @description People the user wrote to in the window.
-             */
-            sent: number;
-            /**
-             * Answered
-             * @description People who answered inside the window.
-             */
-            answered: number;
-            /**
-             * Sub
-             * @default
-             */
-            sub: string;
-        };
-        /**
-         * ReportWeek
-         * @description One bar in the sent + answered chart, from Monday to Monday.
-         */
-        ReportWeek: {
-            /**
-             * Week Start
-             * Format: date
-             */
-            week_start: string;
-            /** Sent */
-            sent: number;
-            /** Answered */
-            answered: number;
         };
         /** ResearchBatchIn */
         ResearchBatchIn: {
@@ -15460,39 +15470,6 @@ export interface operations {
             };
         };
     };
-    goal_report_api_goals__goal_id__report_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                goal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeetReport"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_threads_api_ask_threads_get: {
         parameters: {
             query?: never;
@@ -17240,6 +17217,41 @@ export interface operations {
             };
         };
     };
+    read_sentence_api_explore_read_sentence_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadSentenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadSentenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_history_api_explore_searches_get: {
         parameters: {
             query?: never;
@@ -17491,6 +17503,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_changes_api_explore__industry__changes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
                 };
             };
             /** @description Validation Error */
