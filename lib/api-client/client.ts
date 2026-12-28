@@ -1238,6 +1238,41 @@ export async function fetchGoalWork(
   return unwrap(result, OUTREACH_UNREACHABLE);
 }
 
+export type WorkHistory = components["schemas"]["WorkHistoryOut"];
+export type WorkHistoryItem = components["schemas"]["WorkHistoryItem"];
+export type WorkStats = components["schemas"]["WorkStats"];
+
+export interface WorkHistoryQuery {
+  days: number;
+  /** Minutes ahead of UTC, so a day is the person's own. */
+  utcOffset: number;
+  q?: string;
+  kind?: WorkItem["kind"];
+  outcome?: "completed" | "failed";
+  fromDay?: string;
+  toDay?: string;
+  limit: number;
+  offset: number;
+}
+
+/** What a goal's searches did over a period: each run that ended, and the totals. */
+export async function fetchWorkHistory(
+  goalId: string,
+  { utcOffset, fromDay, toDay, ...query }: WorkHistoryQuery,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WorkHistory> {
+  const result = await client.GET("/api/goals/{goal_id}/work/history", {
+    params: {
+      path: { goal_id: goalId },
+      query: { ...query, utc_offset: utcOffset, from_day: fromDay, to_day: toDay },
+    },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
 export type UsageItem = components["schemas"]["UsageItem"];
 
 /** How much of each limit is used. Reading it uses none. */

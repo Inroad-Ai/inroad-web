@@ -2722,6 +2722,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/work/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Work History
+         * @description What this goal's searches did over a period: each run that ended, and the totals.
+         */
+        get: operations["goal_work_history_api_goals__goal_id__work_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/runs/latest": {
         parameters: {
             query?: never;
@@ -12012,6 +12032,41 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** WorkDay */
+        WorkDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+        };
+        /**
+         * WorkFound
+         * @description One person, company or customer a run found.
+         */
+        WorkFound: {
+            /** Name */
+            name: string;
+            /** Person Id */
+            person_id?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+        };
         /** WorkHistoryEntry */
         WorkHistoryEntry: {
             /** Company */
@@ -12024,6 +12079,50 @@ export interface components {
             end_date?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** WorkHistoryItem */
+        WorkHistoryItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed";
+            /** About */
+            about?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Found */
+            found?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Looked For */
+            looked_for?: string | null;
+            /** First Found */
+            first_found?: components["schemas"]["WorkFound"][];
+        };
+        /** WorkHistoryOut */
+        WorkHistoryOut: {
+            /** Items */
+            items: components["schemas"]["WorkHistoryItem"][];
+            /** Total */
+            total: number;
+            stats: components["schemas"]["WorkStats"];
         };
         /** WorkItem */
         WorkItem: {
@@ -12057,6 +12156,18 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
         };
+        /** WorkKindTotal */
+        WorkKindTotal: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search";
+            /** Runs */
+            runs: number;
+            /** Found */
+            found: number;
+        };
         /** WorkOut */
         WorkOut: {
             /** Running */
@@ -12069,6 +12180,22 @@ export interface components {
          * @enum {string}
          */
         WorkPreferenceOption: "remote" | "hybrid" | "onsite" | "relocation";
+        /**
+         * WorkStats
+         * @description The whole period, whatever is searched or filtered in the list.
+         */
+        WorkStats: {
+            /** Completed */
+            completed: number;
+            /** Failed */
+            failed: number;
+            /** Typical Seconds */
+            typical_seconds: number | null;
+            /** Days */
+            days: components["schemas"]["WorkDay"][];
+            /** Kinds */
+            kinds: components["schemas"]["WorkKindTotal"][];
+        };
         /** WorkingStyle */
         WorkingStyle: {
             /** Feedback */
@@ -17734,6 +17861,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_work_history_api_goals__goal_id__work_history_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                utc_offset?: number;
+                q?: string;
+                kind?: ("job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search") | null;
+                from_day?: string | null;
+                to_day?: string | null;
+                outcome?: ("completed" | "failed") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkHistoryOut"];
                 };
             };
             /** @description Validation Error */
