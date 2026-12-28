@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { fetchMe, saveProfile } from "@/lib/api-client/client";
 import { ensureValidAccessToken, SESSION_EXPIRED } from "@/lib/auth-native/browser";
 import type { WorkPreferenceOption } from "@/lib/onboarding";
+import { mergeForm } from "@/lib/profile-merge";
 import type { ParsedFields } from "@/lib/resume";
 import { useProfile } from "@/hooks/useProfile";
 import {
@@ -17,7 +18,7 @@ import {
   type ValidationErrors,
 } from "./profile-form-state";
 
-export function useProfileForm() {
+export function useProfileForm({ needsSearch = true }: { needsSearch?: boolean } = {}) {
   const { profile, setProfile, loading, error } = useProfile();
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
@@ -25,8 +26,15 @@ export function useProfileForm() {
   const [saved, setSaved] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
+  // What the server last said, to tell typing apart from a change made elsewhere.
+  const loaded = useRef<FormState | null>(null);
   useEffect(() => {
-    if (profile) setForm(toFormState(profile));
+    if (profile) {
+      const next = toFormState(profile);
+      const before = loaded.current ?? emptyFormState();
+      loaded.current = next;
+      setForm((typed) => (typed ? mergeForm(before, typed, next) : next));
+    }
     // No profile yet: start from a blank form so it can be created here.
     else if (!loading && !error) setForm((previous) => previous ?? emptyFormState());
   }, [profile, loading, error]);
@@ -122,7 +130,7 @@ export function useProfileForm() {
   async function save() {
     if (!form) return;
 
-    const errors = validateProfile(form);
+    const errors = validateProfile(form, needsSearch);
     setValidationErrors(errors);
     if (Object.keys(errors).length) {
       setSaveError("Review the highlighted fields before saving.");
@@ -141,7 +149,8 @@ export function useProfileForm() {
       }
 
       const updated = await saveProfile(toProfileUpsert(profile, form), token);
-      setForm(toFormState(updated));
+      loaded.current = toFormState(updated);
+      setForm(loaded.current);
       setProfile(updated);
       setSaved(true);
     } catch (caught) {

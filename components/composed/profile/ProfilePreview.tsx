@@ -8,10 +8,11 @@ import type { CareerArcDocument } from "@/lib/api-client/client";
 import { describeSize, hasContent } from "@/lib/career-arc";
 import { REGION_OPTIONS } from "@/lib/onboarding";
 import { EXCLUDED_REGION_OPTIONS } from "@/lib/profile";
+import type { ProfileTab, ProfileView } from "@/lib/profile-view";
 
 import type { FormState } from "./profile-form-state";
 
-export type EditTarget = "story" | "projects" | "search" | "documents";
+export type EditTarget = ProfileTab;
 
 type Lens = "glance" | "matching" | "outreach";
 
@@ -311,18 +312,25 @@ function ForOutreach({
 /** A read-only look at the profile through the thing it will be used for,
  * with what is still empty and where to fill it in. */
 export function ProfilePreview({
+  view,
   form,
   careerArc,
   unsaved,
   onEdit,
 }: {
+  view: ProfileView;
   form: FormState;
   careerArc: CareerArcDocument | null;
   unsaved: boolean;
   onEdit: (target: EditTarget) => void;
 }) {
   const [lens, setLens] = useState<Lens>("glance");
-  const gaps = gapsFor(lens, form, hasContent(careerArc));
+  // Never ask for what this pipeline does not show.
+  const gaps = gapsFor(lens, form, hasContent(careerArc)).filter(
+    (gap) =>
+      view.tabs.some((tab) => tab.id === gap.target) &&
+      (view.showCareerArc || gap.target !== "documents"),
+  );
 
   return (
     <div style={{ maxWidth: 760 }}>

@@ -44,6 +44,26 @@ export function PersonalDetailsFields({
           />
         </Field>
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Headline" htmlFor="profile-headline">
+          <Input
+            id="profile-headline"
+            maxLength={200}
+            value={form.headline}
+            onChange={(event) => update("headline", event.target.value)}
+            placeholder="What you do, in one line"
+          />
+        </Field>
+        <Field label="Company" htmlFor="profile-company">
+          <Input
+            id="profile-company"
+            maxLength={200}
+            value={form.company}
+            onChange={(event) => update("company", event.target.value)}
+            placeholder="Where you work, or what you are building"
+          />
+        </Field>
+      </div>
       <Field
         label="Email"
         hint="Use the same contact email you confirmed in onboarding."

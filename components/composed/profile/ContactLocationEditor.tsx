@@ -178,7 +178,7 @@ export function ContactLocationEditor({
           />
         </Field>
         <Field
-          label="Phone number"
+          label="Phone number (optional)"
           htmlFor={phoneId}
           error={phoneError}
           errorId={`${phoneId}-error`}

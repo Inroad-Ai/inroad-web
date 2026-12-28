@@ -20,6 +20,8 @@ import { toUpsert } from "@/lib/profile";
 export interface FormState {
   firstName: string;
   lastName: string;
+  headline: string;
+  company: string;
   email: string;
   phone: string;
   location: string;
@@ -57,19 +59,20 @@ export type ValidationErrors = Partial<Record<ValidatedField, string>>;
 
 export type UpdateField = <K extends keyof FormState>(key: K, value: FormState[K]) => void;
 
-export function validateProfile(form: FormState): ValidationErrors {
+/** `needsSearch` is true while a job search is open: it cannot run without a role. */
+export function validateProfile(form: FormState, needsSearch = true): ValidationErrors {
   const checks: Record<ValidatedField, string | null> = {
     firstName: validateName(form.firstName),
     lastName: validateName(form.lastName),
     email: validateEmail(form.email),
-    phone: validatePhone(form.phone),
+    phone: form.phone.trim() ? validatePhone(form.phone) : null,
     location: validateLocation(form.location),
     linkedinUrl: validateUrl(form.linkedinUrl),
     githubUrl: validateUrl(form.githubUrl),
     portfolioUrl: validateUrl(form.portfolioUrl),
     xUrl: validateUrl(form.xUrl),
-    workPreference: form.workPreference.length ? null : "Pick at least one.",
-    targetRoles: form.targetRoles.length ? null : "Add at least one role.",
+    workPreference: form.workPreference.length || !needsSearch ? null : "Pick at least one.",
+    targetRoles: form.targetRoles.length || !needsSearch ? null : "Add at least one role.",
   };
 
   return Object.fromEntries(
@@ -81,6 +84,8 @@ export function toFormState(profile: Profile): FormState {
   return {
     firstName: profile.first_name,
     lastName: profile.last_name,
+    headline: profile.headline ?? "",
+    company: profile.company ?? "",
     email: profile.email,
     phone: profile.phone ?? "",
     location: profile.location ?? "",
@@ -109,6 +114,8 @@ export function emptyFormState(): FormState {
   return {
     firstName: "",
     lastName: "",
+    headline: "",
+    company: "",
     email: "",
     phone: "",
     location: "",
@@ -148,8 +155,10 @@ export function toProfileUpsert(profile: Profile | null, form: FormState): Profi
   const changes: ProfileUpsert = {
     first_name: form.firstName.trim(),
     last_name: form.lastName.trim(),
+    headline: orNull(form.headline),
+    company: orNull(form.company),
     email: form.email.trim(),
-    phone: form.phone.trim(),
+    phone: orNull(form.phone),
     location: orNull(form.location),
     linkedin_url: orNull(form.linkedinUrl),
     github_url: orNull(form.githubUrl),
@@ -170,15 +179,16 @@ export function toProfileUpsert(profile: Profile | null, form: FormState): Profi
   return profile ? toUpsert(profile, changes) : changes;
 }
 
-export function completionPercent(form: FormState): number {
+export function completionPercent(form: FormState, needsSearch = true): number {
   const checks = [
     form.firstName.trim(),
     form.lastName.trim(),
     form.email.trim(),
-    form.phone.trim(),
+    form.headline.trim(),
     form.location.trim(),
-    form.targetRoles.length,
-    form.workPreference.length,
+    ...(needsSearch
+      ? [form.targetRoles.length, form.workPreference.length]
+      : [form.projects.length]),
     form.summary.trim(),
     form.skills.length,
     form.workHistory.length,
@@ -188,31 +198,29 @@ export function completionPercent(form: FormState): number {
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 
-/** Skills and a summary can come from setup or be typed in, so on their own
- * they are not an imported resume. */
+/** Skills and a summary can come from setup or be typed in, and projects from
+ * GitHub, so on their own they are not an imported resume. */
 export function hasResumeData(form: FormState): boolean {
-  return Boolean(
-    form.workHistory.length ||
-    form.education.length ||
-    form.projects.length ||
-    form.certificates.length,
-  );
+  return Boolean(form.workHistory.length || form.education.length || form.certificates.length);
 }
 
-const REQUIRED_FIELDS: { key: "firstName" | "lastName" | "email" | "phone"; label: string }[] = [
+const REQUIRED_FIELDS: { key: "firstName" | "lastName" | "email"; label: string }[] = [
   { key: "firstName", label: "first name" },
   { key: "lastName", label: "last name" },
   { key: "email", label: "email" },
-  { key: "phone", label: "phone" },
 ];
 
 /** The fields a new profile cannot be saved without, still blank. */
-export function missingRequiredFields(form: FormState): string[] {
+export function missingRequiredFields(form: FormState, needsSearch = true): string[] {
   const missing = REQUIRED_FIELDS.filter(({ key }) => !form[key].trim()).map(({ label }) => label);
   // These two live on the Search preferences tab, so name the tab: the person
   // cannot see them from the details tab they start on.
-  if (!form.targetRoles.length) missing.push("a target role (Search preferences)");
-  if (!form.workPreference.length) missing.push("a work preference (Search preferences)");
+  if (needsSearch && !form.targetRoles.length) {
+    missing.push("a target role (Search preferences)");
+  }
+  if (needsSearch && !form.workPreference.length) {
+    missing.push("a work preference (Search preferences)");
+  }
   return missing;
 }
 
