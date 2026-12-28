@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { firstProduct } from "@/lib/founder/first-product";
 
-import { customerErrors, hasLocalBuyers, LOCAL_NEEDS_CITY } from "./customers";
+import {
+  customerErrors,
+  customerOffers,
+  hasLocalBuyers,
+  LOCAL_NEEDS_CITY,
+  whereFromPlace,
+} from "./customers";
 import { customerWhere, placeFromText } from "./places";
 
 const noSite = {
@@ -29,5 +35,31 @@ describe("customerErrors", () => {
   it("needs the short answers without a website", () => {
     const errors = customerErrors({ ...noSite, name: "", oneLiner: "", buyers: [] });
     expect(Object.keys(errors).sort()).toEqual(["buyers", "name", "oneLiner"]);
+  });
+});
+
+describe("place offers", () => {
+  const offer = (name: string) => ({ place: placeFromText(name)!, source: "from GitHub" });
+
+  it("answers with a city and its country, or a whole country", () => {
+    expect(whereFromPlace(placeFromText("Karachi")!)).toEqual({
+      scope: "cities",
+      countries: ["PK"],
+      cities: ["Karachi"],
+    });
+    expect(whereFromPlace(placeFromText("Pakistan")!)).toEqual({
+      scope: "countries",
+      countries: ["PK"],
+      cities: [],
+    });
+  });
+
+  it("leaves out a city with no known country", () => {
+    const offers = [offer("Exampleville"), offer("Karachi")];
+    expect(customerOffers({ scope: "worldwide" }, offers)).toEqual([offers[1]]);
+  });
+
+  it("offers nothing once the founder has picked where", () => {
+    expect(customerOffers({ scope: "countries" }, [offer("Karachi")])).toEqual([]);
   });
 });

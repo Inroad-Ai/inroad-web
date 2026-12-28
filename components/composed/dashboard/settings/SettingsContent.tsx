@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 
+import { FounderSchedule } from "@/components/composed/journeys/founder/settings/FounderSchedule";
 import { AlwaysLeaveOut } from "@/components/composed/journeys/rules/AlwaysLeaveOut";
 import { TextLink } from "@/components/ui/TextLink";
 
@@ -20,6 +21,7 @@ import { SendingModeOptions } from "./SendingModeOptions";
 import { SettingRow } from "./SettingRow";
 import { UsageLines } from "./UsageLines";
 import type { SettingsTabId } from "./settings-tabs";
+import { YourData } from "./YourData";
 
 export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: string }) {
   if (tab === "you") {
@@ -47,6 +49,7 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
   if (tab === "when") {
     return (
       <>
+        <FounderSchedule />
         <DashboardPanel
           id="routine"
           title="Daily drafting"
@@ -106,6 +109,7 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
       </>
     );
   }
+  if (tab === "data") return <YourData />;
   if (tab === "pipelines") {
     return (
       <DashboardPanel

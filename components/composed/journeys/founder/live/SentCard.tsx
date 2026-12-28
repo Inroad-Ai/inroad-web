@@ -31,13 +31,21 @@ export function SentCard({
       </div>
       <p className="text-sm text-ink-muted">
         {replied
-          ? "They answered. Reply to them in Gmail."
+          ? "They answered. Paste their words here and get your reply ready."
           : "Inroad checks your Gmail every 30 minutes. When they answer, this turns Replied and follow-ups stop. A bounce is noticed the same way."}
       </p>
+      <Button
+        href={`/messages/${contact.person_id}/reply`}
+        variant={replied ? "primary" : "quiet"}
+        size="sm"
+        className="mr-2"
+      >
+        {replied ? "Write my answer" : "They answered? Write my reply"}
+      </Button>
       {thread ? (
         <Button
           href={gmailThreadLink(thread)}
-          variant={replied ? "primary" : "quiet"}
+          variant="quiet"
           size="sm"
           target="_blank"
           rel="noopener noreferrer"

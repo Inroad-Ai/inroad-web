@@ -18,6 +18,7 @@ import { ResearchRunsProvider } from "@/lib/research-runs";
 import { FEATURES } from "@/lib/features";
 import { AskButton } from "@/components/composed/ask/AskButton";
 import { AskProvider } from "@/components/composed/ask/AskProvider";
+import { FounderTabBar } from "@/components/composed/journeys/founder/menu/FounderTabBar";
 import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/ReadinessNotice";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
@@ -54,12 +55,14 @@ const TITLES: [string, string][] = [
   ["/skills", "What jobs ask for"],
   ["/live", "Live work"],
   ["/reports", "Reports"],
+  ["/history", "History"],
   ["/rules", "How we choose"],
   ["/projects", "Projects"],
   ["/profile", "What Inroad knows"],
   ["/settings", "Settings"],
   ["/integrations", "Connections"],
   ["/notifications", "Notifications"],
+  ["/tasks", "Tasks"],
 ];
 
 export function DashboardShell({ children }: { children: ReactNode }) {
@@ -89,7 +92,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const needsYou = useNeedsYouSource(path);
   const current = nav
     ?.flatMap((group) => group.items)
-    .find((item) => !item.action && item.match(path, query));
+    .find((item) => !item.action && !item.soon && item.match(path, query));
   const title =
     path === "/product/new"
       ? "Add a product"
@@ -210,6 +213,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   </>
                 )}
               </main>
+              {activeJourney === "founder" ? (
+                <FounderTabBar path={path} onMore={() => setNavOpen(true)} />
+              ) : null}
             </div>
           </div>
         </div>

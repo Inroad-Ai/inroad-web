@@ -4,6 +4,7 @@ export const SETTINGS_TABS = [
   { id: "sending", label: "Sending" },
   { id: "pipelines", label: "Pipelines" },
   { id: "connections", label: "Connections" },
+  { id: "data", label: "Your data" },
 ] as const;
 
 /** Technical choices most people never need: a quiet link under the tabs. */
@@ -17,6 +18,8 @@ const HASH_TO_TAB: Record<string, SettingsTabId> = {
   account: "you",
   usage: "you",
   appearance: "you",
+  when: "when",
+  "search-times": "when",
   routine: "when",
   notifications: "when",
   alerts: "when",
@@ -31,6 +34,8 @@ const HASH_TO_TAB: Record<string, SettingsTabId> = {
   goals: "pipelines",
   pipelines: "pipelines",
   connections: "connections",
+  data: "data",
+  "your-data": "data",
 };
 
 export function tabForHash(hash: string): SettingsTabId {

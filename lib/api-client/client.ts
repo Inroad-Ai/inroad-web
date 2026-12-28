@@ -1642,6 +1642,25 @@ export async function retryOnboardingLookup(accessToken: string): Promise<Onboar
 
 export type LinkRead = components["schemas"]["LinkReadOut"];
 
+export type SuggestRequest = components["schemas"]["SuggestIn"];
+export type SuggestedAnswer = components["schemas"]["Suggestion"];
+
+/** Up to 4 answers to offer under a setup question. Empty when the model is off or slow;
+ * a 429 or any other failure is an ApiError, and the screen shows its fixed ones. */
+export async function suggestOnboarding(
+  body: SuggestRequest,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SuggestedAnswer[]> {
+  const result = await client.POST("/api/onboarding/suggest", {
+    body,
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
+
 /** Facts from a link the person pasted. LinkedIn and other social links come
  * back empty on purpose: they are kept as links and never read. */
 export async function readOnboardingLink(url: string, accessToken: string): Promise<LinkRead> {
@@ -2300,6 +2319,23 @@ export async function fetchLatestProductRead(
     },
   );
   return unwrap(result, READ_UNREACHABLE);
+}
+
+export type ProductFileRead = components["schemas"]["ProductFileRead"];
+
+/** What a file says about the product. Nothing is saved and the file is never stored. */
+export async function readProductFile(file: File, accessToken: string): Promise<ProductFileRead> {
+  const result = await client.POST("/api/founder/product-file", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, "Could not reach the file reader.");
 }
 
 /** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),
