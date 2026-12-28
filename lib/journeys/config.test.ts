@@ -39,6 +39,8 @@ describe("navFor", () => {
     expect(labels("job_seeker")).toEqual(expect.arrayContaining(["Notifications", "Reports"]));
     for (const journey of ["founder", "meet_people", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Notifications");
+    }
+    for (const journey of ["founder", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Reports");
     }
   });
@@ -52,6 +54,7 @@ describe("navFor", () => {
       "How you are connected",
       "Your introduction",
       "Live work",
+      "Reports",
       "How we choose",
       "How we write",
       "What Inroad knows",

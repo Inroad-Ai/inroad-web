@@ -121,6 +121,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
     if (FEATURES.projects) work.push(item("Projects", "/projects", "rocket"));
     work.push(item("Reports", "/reports", "pie"));
   }
+  if (journey === "meet_people") work.push(item("Reports", "/reports", "pie"));
 
   const decide: NavItem[] = [];
   const chooseIcon = journey === "meet_people" ? "lines" : "filter";
