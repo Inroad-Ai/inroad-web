@@ -8,7 +8,7 @@ import { WorkingNow } from "@/components/composed/journeys/WorkingNow";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import {
   useFirstSearch,
@@ -128,10 +128,10 @@ function Product({ target }: { target: ProductRef }) {
     />
   );
   const searchingLine = (count: number) => (
-    <span role="status" className="flex items-center gap-2">
-      <Spinner />
-      Looking for companies with a reason to buy. {count} so far
-    </span>
+    <PipelineLoader
+      variant="inline"
+      heading={`Looking for companies with a reason to buy. ${count} so far`}
+    />
   );
 
   if (!listed) {

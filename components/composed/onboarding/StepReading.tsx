@@ -5,7 +5,6 @@ import { useEffect, useRef } from "react";
 import { CompaniesSoFar } from "@/components/composed/journeys/founder/results/CompaniesSoFar";
 import { WhatWeDo } from "@/components/composed/journeys/founder/results/WhatWeDo";
 import { WhatWeKnow } from "@/components/composed/journeys/founder/results/WhatWeKnow";
-import { Spinner } from "@/components/ui/Spinner";
 import { useProductRead, type ProductRef } from "@/lib/data/founder";
 import type { ProductReadRun } from "@/lib/api-client/client";
 import { knownRows } from "@/lib/founder/results";
@@ -40,10 +39,6 @@ export function StepReading({
     <div className="grid gap-5">
       <div>
         <h1 className="text-balance text-2xl font-sans-semibold text-ink">Reading your website</h1>
-        <p className="mt-1 flex items-center gap-2 text-sm text-ink-muted">
-          <Spinner />
-          <span role="status" className="break-all">{`Opening ${site}`}</span>
-        </p>
         <p className="mt-1 text-sm text-ink-muted">
           Next you check what we found, then we start looking for customers.
         </p>

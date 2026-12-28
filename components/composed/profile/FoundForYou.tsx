@@ -6,7 +6,7 @@ import { DashboardPanel } from "@/components/composed/dashboard/DashboardPanel";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import type { Profile } from "@/lib/api-client/client";
 import { addable, foundSources, groupFound } from "@/lib/profile-found";
 import { plural } from "@/lib/format";
@@ -52,9 +52,11 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
       ) : (
         <div className="space-y-4">
           {looking ? (
-            <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
-              <Spinner /> Looking for public details about you. You can keep editing below.
-            </p>
+            <PipelineLoader
+              variant="inline"
+              heading="Looking for public details about you"
+              tagline="You can keep editing below."
+            />
           ) : null}
           {found.status === "failed" ? (
             <Notice tone="neutral">The last search did not finish. Look again.</Notice>

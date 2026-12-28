@@ -88,7 +88,7 @@ function TodayPanel({ state }: { state: ReturnType<typeof useToday> }) {
 }
 
 function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
-  if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.status === "loading") return <Skeleton className="h-24 rounded-md" />;
   if (state.status === "error") {
     return <ErrorBlock what="your list" message={state.message} onRetry={state.reload} />;
   }

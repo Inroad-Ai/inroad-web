@@ -1,14 +1,14 @@
 "use client";
 
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineSteps } from "@/components/ui/PipelineSteps";
 import { Ic } from "@/components/ui/kit";
 import type { IndustryProgress } from "@/lib/data/explore";
 
 import { GoalFrame } from "./GoalFrame";
 
 // `secs` are typical durations measured on live builds. They weight the
-// overall bar and the "about N min left" estimate; no count is shown.
+// overall bar and the "about N min left" estimate.
 const STEPS = [
   { title: "Finding companies on the web", secs: 40 },
   { title: "Reading each company's website", secs: 130 },
@@ -36,6 +36,12 @@ function shareOf(at: number, p: IndustryProgress): number {
   if (at === 0 && p.searches_total) return n(p.searches_done) / p.searches_total;
   if (at === 1 && p.sites_total) return n(p.sites_read) / p.sites_total;
   return 0.5;
+}
+
+function countOf(at: number, p: IndustryProgress): string | undefined {
+  if (at === 0 && p.searches_total) return `${n(p.searches_done)} of ${p.searches_total} searches`;
+  if (at === 1 && p.sites_total) return `${n(p.sites_read)} of ${p.sites_total} websites read`;
+  return undefined;
 }
 
 /** The goal band while its industry is being built: where it is, and how long is left. */
@@ -77,34 +83,15 @@ export function BuildProgress({
           label={`Preparing ${name}`}
         />
 
-        <ol className="mt-5 grid gap-3 sm:grid-cols-2">
-          {STEPS.map((s, i) => {
-            const past = i < at;
-            const now = i === at;
-            return (
-              <li key={s.title} className="flex items-center gap-2.5 text-sm">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                  {past ? (
-                    <span className="text-success">
-                      <Ic n="check" size="s" />
-                    </span>
-                  ) : now ? (
-                    <Spinner label="In progress" />
-                  ) : (
-                    <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-line-strong" />
-                  )}
-                </span>
-                <span
-                  className={
-                    now ? "font-sans-semibold text-ink" : past ? "text-ink" : "text-ink-muted"
-                  }
-                >
-                  {s.title}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="mt-4">
+          <PipelineSteps
+            steps={STEPS.map((step, i) => ({
+              label: step.title,
+              detail: i === at && progress ? countOf(at, progress) : undefined,
+              state: i < at ? "done" : i === at ? "running" : "pending",
+            }))}
+          />
+        </div>
       </div>
     </GoalFrame>
   );

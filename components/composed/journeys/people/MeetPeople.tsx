@@ -61,11 +61,10 @@ function PeopleScreen({ goal }: { goal: Goal }) {
         <>
           <LookingFor goal={goal} />
           {controls.below}
+          <SearchStatus goal={goal} frame={frame} />
           {frame.running || frame.starting ? (
-            <LivePeople goalId={goal.id} run={frame.run} />
-          ) : (
-            <SearchStatus goal={goal} frame={frame} />
-          )}
+            <LivePeople goalId={goal.id} run={frame.run} stoppable={false} />
+          ) : null}
           {frame.peopleError ? (
             <ErrorBlock
               what="your people"
