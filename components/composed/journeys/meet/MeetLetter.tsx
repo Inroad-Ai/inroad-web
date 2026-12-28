@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
 import { Menu } from "@/components/ui/Menu";
 import { Textarea } from "@/components/ui/Textarea";
+import { useSuggestedSendTime } from "@/hooks/useSuggestedSendTime";
 import { useFromAccount, useMailbox } from "@/lib/data/sending";
 import { linesOf, marksFor, isNothing, type Proof } from "@/lib/data/meet-message";
 import { describeEmailStatus } from "@/lib/email-trust";
@@ -42,7 +43,8 @@ export function MeetLetter({
   const { person, draft, subject, body, address, holding, busy, blocked, note, setNote } = context;
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [later, setLater] = useState(false);
+  const suggested = useSuggestedSendTime();
+  const [later, setLater] = useState(suggested !== "");
   const from = useFromAccount();
   const mailbox = useMailbox();
   const sent = Boolean(draft.sentAt);
@@ -254,6 +256,7 @@ export function MeetLetter({
             {later || draft.scheduledFor ? (
               <SendLater
                 scheduledFor={draft.scheduledFor}
+                suggested={suggested}
                 disabled={busy || empty}
                 onSchedule={async (when) => {
                   if (!(await context.saveText())) return;

@@ -13,6 +13,7 @@ import {
   listSummary,
   queryWithFilters,
   reasonsIn,
+  withReasonFirst,
 } from "@/lib/data/meet-list";
 import {
   NO_FILTERS,
@@ -92,7 +93,7 @@ export function PeopleBrowser({
       {shown.length ? (
         <>
           <MeetPeopleTable
-            people={pages.pageItems}
+            people={pages.pageItems.map((person) => withReasonFirst(person, filters.reason))}
             goalId={goalId}
             selection={selection}
             pageIds={pageIds}

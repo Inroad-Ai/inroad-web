@@ -12,9 +12,11 @@ import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useSuggestedSendTime } from "@/hooks/useSuggestedSendTime";
 import { useEvidence } from "@/lib/data/evidence";
 import { useKnows } from "@/lib/data/meet-knows";
 import { isNothing } from "@/lib/data/meet-message";
+import { sendTimeText } from "@/lib/data/meet-report-actions";
 import { hostOf, seenOn } from "@/lib/data/meet-people-view";
 import { usePeople } from "@/lib/data/people";
 import { useLiveReview } from "@/lib/data/review";
@@ -148,7 +150,9 @@ interface Current {
 
 function Messages({ goalId }: { goalId: string }) {
   const router = useRouter();
-  const param = useSearchParams().get("person");
+  const search = useSearchParams();
+  const param = search.get("person");
+  const suggested = useSuggestedSendTime();
   const { items, loaded } = useLiveReview();
   const people = usePeople();
   const [current, setCurrent] = useState<Current | null>(null);
@@ -189,7 +193,9 @@ function Messages({ goalId }: { goalId: string }) {
     const draft = others[0];
     if (draft) return show(draft.person_id, draft.sequence_index);
     setCurrent(null);
-    if (param) router.replace("/messages");
+    if (!param) return;
+    const day = search.get("day");
+    router.replace(day ? `/messages?day=${encodeURIComponent(day)}` : "/messages");
   }
 
   return (
@@ -209,6 +215,12 @@ function Messages({ goalId }: { goalId: string }) {
               ? "Tap a line to see what it is based on."
               : "Read it, change what you like, then send."}
           </p>
+          {suggested && index >= 0 ? (
+            <p className="mt-1 text-sm text-ink">
+              Send later is set to {sendTimeText(suggested)}. Press Schedule it under each message
+              you want to go out then.
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2 [&_button]:border-solid">
           <NotAFitButton
