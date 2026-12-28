@@ -394,32 +394,7 @@ svg.i.l {
     padding: 20px 20px 64px;
   }
   .dash .top {
-    padding: 8px 16px;
-    height: auto;
-    min-height: var(--size-topbar);
-  }
-  /* A title with buttons gets its own line, or both are cut off. */
-  .dash .top:has([data-page-actions]) {
-    flex-wrap: wrap;
-  }
-  .dash .top:has([data-page-actions]) .page-slot {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .dash .top:has([data-page-actions]) > .menu {
-    margin-right: auto;
-  }
-}
-@media (max-width: 639px) {
-  .dash .top:has([data-own-row]) {
-    flex-wrap: wrap;
-  }
-  .dash .top:has([data-own-row]) .page-slot {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .dash .top:has([data-own-row]) > .menu {
-    margin-right: auto;
+    padding: 0 16px;
   }
 }
 /* The product menu takes the room a page's buttons need, so on a small laptop the
@@ -458,6 +433,11 @@ svg.i.l {
 @media (max-width: 1023px) {
   .dash .iconb.menu {
     display: grid;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgb(var(--color-line-strong));
+    color: rgb(var(--color-ink));
   }
 }
 

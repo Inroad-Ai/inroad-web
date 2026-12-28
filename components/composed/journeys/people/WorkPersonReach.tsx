@@ -5,24 +5,28 @@ import { useState } from "react";
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import { lookupEmail } from "@/lib/data/people";
+import { lookupProblem, NO_EMAIL_FOUND, type LookupProblem } from "@/lib/outreach/lookup-problem";
 import { rankedWarm } from "@/lib/workspace/people-state";
 import type { Person } from "@/lib/workspace/types";
 
+import { LookupNote } from "./LookupNote";
 import { WarmPathDiagram } from "./WarmPathDiagram";
 import { WorkPersonBlock as Block } from "./WorkPersonBlock";
 
 export function WorkPersonReach({ person }: { person: Person }) {
-  const [lookup, setLookup] = useState<"idle" | "looking" | "none" | "failed">("idle");
+  const [looking, setLooking] = useState(false);
+  const [problem, setProblem] = useState<LookupProblem | null>(null);
   const contact = person.email;
   const paths = rankedWarm(person);
   const findEmail = () => {
-    setLookup("looking");
+    setLooking(true);
+    setProblem(null);
     lookupEmail(person.id)
-      .then((found) => setLookup(found ? "idle" : "none"))
-      .catch(() => setLookup("failed"));
+      .then((found) => setProblem(found ? null : NO_EMAIL_FOUND))
+      .catch((caught: unknown) => setProblem(lookupProblem(caught)))
+      .finally(() => setLooking(false));
   };
   return (
     <>
@@ -83,20 +87,15 @@ export function WorkPersonReach({ person }: { person: Person }) {
               className="mt-2"
               size="sm"
               variant="quiet"
-              loading={lookup === "looking"}
+              loading={looking}
               onClick={findEmail}
             >
               Look up email
             </Button>
-            {lookup === "none" ? (
-              <Notice className="mt-2" tone="neutral">
-                None of your connected email finders had an address for them.
-              </Notice>
-            ) : null}
-            {lookup === "failed" ? (
-              <Notice className="mt-2" tone="error">
-                The lookup did not go through. Nothing was changed. Try again later.
-              </Notice>
+            {problem ? (
+              <p className="mt-2">
+                <LookupNote problem={problem} name={person.name} company={person.companyName} />
+              </p>
             ) : null}
           </div>
         )}

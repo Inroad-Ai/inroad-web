@@ -1,22 +1,58 @@
 "use client";
 
-import { Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { WorkItem } from "@/lib/api-client/client";
+import { productName, useProductChoice } from "@/lib/data/founder";
+import { useGoalWork } from "@/lib/data/work";
 import { useGoals } from "@/lib/workspace/goals";
+import type { Goal } from "@/lib/workspace/types";
 
 import { LiveFounder } from "./live/LiveFounder";
 import { LiveJob } from "./live/LiveJob";
 import { LiveMeet } from "./live/LiveMeet";
 import { NothingRunning } from "./live/NothingRunning";
+import { FinishedList, RunningList } from "./live/WorkLists";
+
+/** The steps of the pipeline's main search. `idle`: nothing at all is running. */
+function Steps({ goal, idle }: { goal: Goal; idle: boolean }) {
+  if (goal.journey === "job_seeker") return <LiveJob idle={idle} />;
+  if (goal.journey === "founder") return <LiveFounder goalId={goal.id} idle={idle} />;
+  if (goal.journey === "meet_people") return <LiveMeet goal={goal} idle={idle} />;
+  return idle ? <NothingRunning /> : null;
+}
+
+/** Whether the steps below already say all there is. A founder's steps are those of the
+ * product on screen, so a search for another product still needs its line. */
+function shownBySteps(item: WorkItem, product: string): boolean {
+  if (item.kind === "customer_search") return product !== "" && item.about === product;
+  return item.kind === "job_search" || item.kind === "people_search";
+}
+
+function Work({ goal }: { goal: Goal }) {
+  const work = useGoalWork(goal.id);
+  const { current } = useProductChoice(goal.journey === "founder" ? goal.id : null);
+  const product = current ? productName(current.intent, "") : "";
+  if (work.status === "loading") return <Skeleton className="h-48" />;
+  const { running, finished } = work.status === "ready" ? work.data : { running: [], finished: [] };
+  const alone = running.length === 1 && shownBySteps(running[0], product);
+  return (
+    <div className="grid max-w-3xl gap-4">
+      {work.status === "error" ? (
+        <ErrorBlock what="your live work" message={work.message} onRetry={work.reload} />
+      ) : null}
+      {running.length > 0 && !alone ? <RunningList items={running} /> : null}
+      <Steps goal={goal} idle={work.status === "ready" && running.length === 0} />
+      {finished.length > 0 ? <FinishedList items={finished} /> : null}
+    </div>
+  );
+}
 
 function Body() {
   const { active, goalsLoaded, goalsFailed } = useGoals();
   if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48" />;
-  if (active?.journey === "job_seeker") return <LiveJob />;
-  if (active?.journey === "founder") return <LiveFounder goalId={active.id} />;
-  if (active?.journey === "meet_people") return <LiveMeet goal={active} />;
-  return <NothingRunning />;
+  return active ? <Work key={active.id} goal={active} /> : <NothingRunning />;
 }
 
 export function LiveWorkPage() {

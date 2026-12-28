@@ -40,10 +40,10 @@ export function PersonConversationPage() {
               href={`/contacts/${found.id}`}
               variant="quiet"
               size="sm"
-              className="border-solid max-sm:h-11 max-sm:w-11"
+              className="border-solid max-sm:h-11"
               icon={<Ic n="clock" />}
             >
-              <span className="max-sm:sr-only">See the whole story</span>
+              See the whole story
             </Button>
           ) : null
         }

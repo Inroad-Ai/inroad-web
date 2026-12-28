@@ -1,5 +1,5 @@
 export type ProvenanceKind =
-  "verified" | "public" | "signal" | "inferred" | "told" | "connected" | "unknown";
+  "verified" | "public" | "signal" | "inferred" | "compared" | "told" | "connected" | "unknown";
 
 const MARKS: Record<ProvenanceKind, { label: string; dot: string; text: string; wash: string }> = {
   verified: {
@@ -25,6 +25,12 @@ const MARKS: Record<ProvenanceKind, { label: string; dot: string; text: string; 
     dot: "bg-violet",
     text: "text-violet",
     wash: "bg-violet-subtle",
+  },
+  compared: {
+    label: "Compared with your profile",
+    dot: "bg-blue",
+    text: "text-blue",
+    wash: "bg-blue-subtle",
   },
   told: { label: "You told us", dot: "bg-blue", text: "text-blue", wash: "bg-blue-subtle" },
   connected: {

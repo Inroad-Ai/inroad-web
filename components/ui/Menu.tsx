@@ -94,7 +94,10 @@ export function Menu({
       if (!inside(event.target)) setOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") close(true);
+      if (event.key !== "Escape") return;
+      // Only the menu closes, not the drawer or dialog it sits in.
+      event.stopPropagation();
+      close(true);
     }
     function onScroll(event: Event) {
       // The list scrolling itself is not the page moving away from it.
@@ -105,12 +108,12 @@ export function Menu({
     }
 
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     };

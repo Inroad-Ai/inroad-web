@@ -16,12 +16,12 @@ const AUTO_HIDE_MS = 15_000;
 
 /** The profile-strength banner at the top of any page, for a job search.
  * How often it shows is lib/journeys/readiness-nudge.ts. Not on the profile
- * page, which holds the questions themselves. */
+ * page, which holds the questions themselves, or on Home, where results come first. */
 export function ReadinessNotice() {
   const path = usePathname();
   const { active } = useGoals();
   const goalId = active?.journey === "job_seeker" ? active.id : null;
-  const onProfile = path?.startsWith("/profile") ?? false;
+  const hidden = (path?.startsWith("/profile") || path?.startsWith("/overview")) ?? false;
   const [shown, setShown] = useState<Readiness | null>(null);
   const [held, setHeld] = useState(false);
   // Once up, the banner stays across page changes until it times out or is
@@ -30,7 +30,7 @@ export function ReadinessNotice() {
   showing.current = shown !== null;
 
   useEffect(() => {
-    if (!goalId || onProfile) {
+    if (!goalId || hidden) {
       setShown(null);
       return;
     }
@@ -52,7 +52,7 @@ export function ReadinessNotice() {
       }
     })();
     return () => controller.abort();
-  }, [goalId, onProfile, path]);
+  }, [goalId, hidden, path]);
 
   // Hides on its own, unless the person is reading or using it. Not a
   // dismissal: the usual gap before the next showing applies.

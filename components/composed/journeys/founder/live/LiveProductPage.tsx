@@ -304,6 +304,11 @@ function ShortProduct({
 
   return (
     <div className="max-w-2xl">
+      {goalText ? (
+        <p className="mb-4 text-sm text-ink-muted">
+          You told us: <span className="text-ink">{goalText}</span>
+        </p>
+      ) : null}
       <StepProduct
         answers={answers}
         errors={checking ? checkAnswers(answers) : {}}

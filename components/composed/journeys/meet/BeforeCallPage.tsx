@@ -182,11 +182,11 @@ export function BeforeCallPage() {
               type="button"
               variant="quiet"
               size="sm"
-              className="border-solid max-sm:h-11 max-sm:w-11"
+              className="border-solid max-sm:h-11"
               icon={<Ic n="cal" />}
               onClick={() => download(found.name, meeting)}
             >
-              <span className="max-sm:sr-only">Put it in my calendar</span>
+              Put it in my calendar
             </Button>
           ) : null
         }

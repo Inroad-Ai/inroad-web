@@ -24,8 +24,8 @@ interface UseNotificationsResult {
   act: (notification: Notification, action: NotificationAction) => Promise<void>;
 }
 
-/** Opening the page marks everything seen for the bell, but each item keeps
- * the unread flag it arrived with, so this visit still shows what was new. */
+/** Leaving the page marks everything seen, so while it is open its count, the menu's
+ * and Home's are the same number. */
 export function useNotifications(): UseNotificationsResult {
   const {
     data: page,
@@ -44,14 +44,16 @@ export function useNotifications(): UseNotificationsResult {
 
   useEffect(() => {
     if (!hasUnread) return;
-    void (async () => {
-      try {
-        await markNotificationsSeen(await requireAccessToken());
-        announceNotificationsChanged();
-      } catch {
-        // Stays unread; the next visit marks it again.
-      }
-    })();
+    return () => {
+      void (async () => {
+        try {
+          await markNotificationsSeen(await requireAccessToken());
+          announceNotificationsChanged();
+        } catch {
+          // Stays unread; the next visit marks it again.
+        }
+      })();
+    };
   }, [hasUnread]);
 
   const loadMore = useCallback(async () => {

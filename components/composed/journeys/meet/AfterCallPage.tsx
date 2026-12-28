@@ -42,11 +42,11 @@ export function AfterCallPage() {
               type="button"
               variant="quiet"
               size="sm"
-              className="border-solid max-sm:h-11 max-sm:w-11"
+              className="border-solid max-sm:h-11"
               icon={<Ic n="pen" />}
               onClick={() => setEditing(true)}
             >
-              <span className="max-sm:sr-only">Add a note</span>
+              Add a note
             </Button>
           ) : null
         }

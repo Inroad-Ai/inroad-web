@@ -217,7 +217,6 @@ export function ConnectionsPage() {
       <PageHeader
         title="How you are connected"
         icon="flow"
-        oneLine
         info="Only real things: what you share, and pages that name two people together."
       />
       <MeetGate>{(goal) => <Body key={goal.id} goalId={goal.id} />}</MeetGate>
