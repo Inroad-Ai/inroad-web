@@ -603,7 +603,7 @@ export function sortPeople(people: MeetPerson[], sort: MeetSort): MeetPerson[] {
 }
 
 /** A list this long gets a box to find a name; shorter ones are read at a glance. */
-export const FIND_BOX_MIN = 20;
+export const FIND_BOX_MIN = 8;
 const MAX_PLACES = 6;
 
 export interface MeetFacets {

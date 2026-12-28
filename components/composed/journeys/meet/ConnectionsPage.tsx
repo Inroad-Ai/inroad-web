@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
@@ -8,10 +8,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { Connections, MeetPerson } from "@/lib/api-client/meet-people";
 import {
+  connectionRows,
   drawingOf,
   drawnIds,
   inCommon,
-  MOST_DRAWN,
   sharedPeople,
 } from "@/lib/data/connections-view";
 import { useMeetConnections, useMeetGoalPeople } from "@/lib/data/meet-people";
@@ -53,7 +53,15 @@ function Drawing({
   const finders = useEmailFinders();
   const { fullName } = useCurrentUser();
   const [picked, setPicked] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const side = useRef<HTMLDivElement>(null);
+  const chooseFromList = (id: string) => {
+    setPicked(id);
+    // The list is below what it changes, so bring that back into view.
+    const box = side.current?.getBoundingClientRect();
+    if (box && (box.top < 0 || box.top > window.innerHeight / 2)) {
+      side.current?.scrollIntoView({ block: "start" });
+    }
+  };
 
   const ranked = [...people]
     .sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || (b.fit ?? -1) - (a.fit ?? -1))
@@ -76,7 +84,7 @@ function Drawing({
   const path = connections.paths.find((p) => p.to_person_id === chosenId);
   const drawing = drawingOf(connections, shared, chosenId);
   const drawn = new Set(drawnIds(drawing));
-  const alone = none.filter((p) => !drawn.has(p.person_id));
+  const rows = connectionRows(connections, shared);
   const found = shared.find((p) => p.person_id === chosenId);
   const other = none.find((p) => p.person_id === chosenId);
   const named = everyone.find((p) => p.person_id === chosenId);
@@ -115,46 +123,26 @@ function Drawing({
             </p>
           )}
         </section>
-        {drawing.hidden.length ? (
-          <div className="grid justify-items-start gap-3">
-            <Button
-              type="button"
-              variant="quiet"
-              size="sm"
-              className="border-solid max-sm:h-11"
-              aria-expanded={showAll}
-              onClick={() => setShowAll((now) => !now)}
-            >
-              {showAll ? "Show fewer" : `and ${drawing.hidden.length} more`}
-            </Button>
-            {showAll ? (
-              <ConnectionPeopleList
-                title={`Beyond the ${MOST_DRAWN} drawn`}
-                people={drawing.hidden}
-                chosen={chosenId}
-                onChoose={setPicked}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {alone.length ? (
+        {rows.length ? (
           <ConnectionPeopleList
-            title="Nothing in common found yet"
-            people={alone}
+            rows={rows}
+            groups={connections.groups.map(({ kind, label }) => ({ id: kind, label }))}
             chosen={chosenId}
-            onChoose={setPicked}
+            onChoose={chooseFromList}
           />
         ) : null}
       </div>
       {chosen ? (
-        <ConnectionSide
-          goalId={goalId}
-          chosen={chosen}
-          person={people.find((p) => p.id === chosen.id)}
-          path={path}
-          finders={finders}
-          common={inCommon(connections)}
-        />
+        <div ref={side} className="min-w-0 scroll-mt-20">
+          <ConnectionSide
+            goalId={goalId}
+            chosen={chosen}
+            person={people.find((p) => p.id === chosen.id)}
+            path={path}
+            finders={finders}
+            common={inCommon(connections)}
+          />
+        </div>
       ) : null}
     </div>
   );

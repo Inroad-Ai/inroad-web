@@ -4,10 +4,13 @@ import type { Connections } from "@/lib/api-client/meet-people";
 
 import {
   askText,
+  connectionRows,
   countOfPeople,
   drawingOf,
   drawnIds,
+  filterConnections,
   inCommon,
+  NOTHING_SHARED,
   sharedPeople,
 } from "./connections-view";
 
@@ -107,5 +110,28 @@ describe("words", () => {
     const text = askText("Hana Yousaf", "Mei Tanaka");
     expect(text.startsWith("Hi Hana,")).toBe(true);
     expect(text).toContain("on the same event page. If you know them");
+  });
+});
+
+describe("connectionRows", () => {
+  const some: Connections = {
+    ...connections,
+    none: [{ person_id: "z", name: "Zoe Example", title: "Editor", org: "Kite" }],
+  };
+  const rows = connectionRows(some, sharedPeople(some, []));
+  const ids = (query: string, group = "") =>
+    filterConnections(rows, { query, group }).map((row) => row.id);
+
+  it("lists everyone, those who share something first", () => {
+    expect(rows.map((row) => row.id)).toEqual(["a", "b", "c", "d", "z"]);
+    expect(rows[4]).toMatchObject({ line: "Editor, Kite", groups: [NOTHING_SHARED] });
+  });
+
+  it("finds by name, by role and by any kind of thing shared", () => {
+    expect(ids("zoe")).toEqual(["z"]);
+    expect(ids("kite")).toEqual(["z"]);
+    expect(ids("", "same_place")).toEqual(["a", "c", "d"]);
+    expect(ids("person", "same_school")).toEqual(["a", "b"]);
+    expect(ids("", NOTHING_SHARED)).toEqual(["z"]);
   });
 });
