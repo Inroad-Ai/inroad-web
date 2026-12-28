@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { Notice } from "@/components/ui/Notice";
 import { Pagination } from "@/components/ui/Pagination";
 import { usePagination } from "@/hooks/usePagination";
 import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
@@ -23,9 +24,11 @@ import {
   type MeetFilters,
 } from "@/lib/data/meet-people-view";
 
+import { MeetBulkBar } from "./MeetBulkBar";
 import { NoMatch } from "./MeetListStates";
 import { MeetPeopleTable } from "./MeetPeopleTable";
 import { MeetToolbar } from "./MeetToolbar";
+import { useMeetSelection } from "./useMeetSelection";
 
 const PAGE_SIZE = 20;
 
@@ -60,20 +63,40 @@ export function PeopleBrowser({
   const pages = usePagination(shown, PAGE_SIZE);
   const summary = listSummary(shown);
   const searched = agoText(run?.finished_at);
+  const shownIds = useMemo(() => shown.map((person) => person.id), [shown]);
+  const pageIds = useMemo(() => pages.pageItems.map((person) => person.id), [pages.pageItems]);
+  const selection = useMeetSelection(shownIds);
+  const [bulkError, setBulkError] = useState<string | null>(null);
 
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4">
-      <MeetToolbar
-        filters={filters}
-        onChange={change}
-        counts={counts}
-        places={places}
-        reasons={reasons}
-        total={counts[filters.status]}
-      />
+      {selection.count > 0 ? (
+        <MeetBulkBar
+          count={selection.count}
+          goalId={goalId}
+          pickedIds={selection.ids}
+          onClear={selection.clear}
+          onError={setBulkError}
+        />
+      ) : (
+        <MeetToolbar
+          filters={filters}
+          onChange={change}
+          counts={counts}
+          places={places}
+          reasons={reasons}
+          total={counts[filters.status]}
+        />
+      )}
+      {bulkError ? <Notice boxed>{bulkError}</Notice> : null}
       {shown.length ? (
         <>
-          <MeetPeopleTable people={pages.pageItems} goalId={goalId} />
+          <MeetPeopleTable
+            people={pages.pageItems}
+            goalId={goalId}
+            selection={selection}
+            pageIds={pageIds}
+          />
           {pages.pageCount > 1 ? (
             <Pagination
               page={pages.page}
