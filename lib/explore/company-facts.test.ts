@@ -7,6 +7,9 @@ import {
   foundedLabel,
   fundingLine,
   fundingSummary,
+  moneyLabel,
+  peopleLabel,
+  sourceName,
   teamSizeLabel,
 } from "./company-facts";
 
@@ -78,6 +81,30 @@ describe("fundingSummary and fundingLine", () => {
   it("falls back to just the month when nothing else is known", () => {
     const funding = { amount_usd: null, announced_on: "2026-03-01", stage: null, is_first: false };
     expect(fundingLine(funding)).toBe("Raised March 2026");
+  });
+});
+
+describe("moneyLabel", () => {
+  const round = { amount_usd: null, announced_on: "2026-05-01", stage: null, is_first: false };
+  it("names the month this year and only the year before that", () => {
+    expect(moneyLabel(round, 2026)).toBe("Raised in May");
+    expect(moneyLabel(round, 2027)).toBe("Raised in 2026");
+  });
+  it("says when it was the first round, and is null with none", () => {
+    expect(moneyLabel({ ...round, is_first: true }, 2026)).toBe("First money in May");
+    expect(moneyLabel(null, 2026)).toBeNull();
+  });
+});
+
+describe("peopleLabel and sourceName", () => {
+  it("counts people, and is null when not known", () => {
+    expect(peopleLabel(1300)).toBe("1,300 people");
+    expect(peopleLabel(1)).toBe("1 person");
+    expect(peopleLabel(null)).toBeNull();
+  });
+  it("names a source as people know it", () => {
+    expect(sourceName("yc")).toBe("Y Combinator");
+    expect(sourceName("norway_brreg")).toBe("Norway brreg");
   });
 });
 

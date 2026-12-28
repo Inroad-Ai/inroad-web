@@ -10,6 +10,7 @@ import type {
 
 import {
   liveIndustry,
+  liveMarket,
   liveMoves,
   livePeople,
   livePrimer,
@@ -65,6 +66,34 @@ describe("liveIndustry", () => {
 
   it("leaves the not-placed group out of the problem list", () => {
     expect(liveIndustry(industry).problems.map((p) => p.slug)).toEqual(["grid-storage"]);
+  });
+});
+
+describe("liveMarket", () => {
+  const card = (domain: string, sub_industry: string | null): ApiIndustry["companies"][number] => ({
+    domain,
+    name: domain,
+    sub_industry,
+    problem: null,
+    problem_slug: null,
+    approach: null,
+    one_line: null,
+    quote: "We store power.",
+    quote_url: null,
+    sources: [],
+    role_words: [],
+    software_roles_90d: 0,
+    funding_rounds_12m: 0,
+    hiring_posts_90d: 0,
+  });
+
+  it("names each company's part, and keeps an unknown fact null", () => {
+    const market = liveMarket({
+      ...industry,
+      companies: [card("a.com", "energy-storage"), card("b.com", null)],
+    });
+    expect(market.companies.map((c) => c.subIndustry)).toEqual(["Energy storage", null]);
+    expect(market.companies[0]).toMatchObject({ teamSize: null, foundedYear: null });
   });
 });
 

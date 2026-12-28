@@ -99,6 +99,7 @@ export interface ExploreCompany {
   oneLine: string;
   quote: string;
   quoteUrl?: string;
+  /** The part of the market it is in, by name. */
   subIndustry: string | null;
   problem: string | null;
   problemSlug: string | null;
@@ -223,7 +224,8 @@ function siteLink(c: ApiCompanyCard): ExploreCompanyLink {
 
 const safeOf = (url: string | null | undefined) => (url ? (safeHref(url) ?? undefined) : undefined);
 
-function liveCompany(c: ApiCompanyCard): ExploreCompany {
+function liveCompany(c: ApiCompanyCard, partNames: Map<string, string>): ExploreCompany {
+  const part = c.sub_industry ?? null;
   return {
     key: c.domain,
     name: c.name,
@@ -231,7 +233,7 @@ function liveCompany(c: ApiCompanyCard): ExploreCompany {
     oneLine: c.one_line ?? c.quote,
     quote: c.quote,
     quoteUrl: safeOf(c.quote_url),
-    subIndustry: c.sub_industry ?? null,
+    subIndustry: part && (partNames.get(part) ?? part),
     problem: c.problem ?? null,
     problemSlug: c.problem_slug ?? null,
     foundedYear: c.founded_year ?? null,
@@ -245,6 +247,18 @@ function liveCompany(c: ApiCompanyCard): ExploreCompany {
     hiringPosts90d: c.hiring_posts_90d,
     roleWords: c.role_words,
     sources: c.sources.map((s) => ({ name: s.source, url: safeOf(s.url) })),
+  };
+}
+
+export function liveMarket(a: ApiIndustry): ExploreMarket {
+  // A company card carries only the part's slug; the name is on the industry.
+  const partNames = new Map(a.sub_industries.map((s) => [s.slug, s.name]));
+  return {
+    slug: a.slug,
+    name: a.name,
+    readOn: a.read_on,
+    companiesTotal: a.companies_total,
+    companies: a.companies.map((c) => liveCompany(c, partNames)),
   };
 }
 
@@ -418,14 +432,7 @@ export function useExploreIndustry(slug: string): Reloadable<ExploreIndustry | n
 export function useExploreCompanies(slug: string): Reloadable<ExploreMarket | null> {
   return useLive(async (token, signal) => {
     const a = await fetchIndustry(slug, token, signal);
-    if (!a) return null;
-    return {
-      slug: a.slug,
-      name: a.name,
-      readOn: a.read_on,
-      companiesTotal: a.companies_total,
-      companies: a.companies.map(liveCompany),
-    };
+    return a ? liveMarket(a) : null;
   }, `explore:companies:${slug}`);
 }
 

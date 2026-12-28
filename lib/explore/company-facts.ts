@@ -60,6 +60,37 @@ export function fundingLine(funding: ApiCompanyCard["latest_funding"]): string |
   return head ? `${head}, ${summary.when}` : `Raised ${summary.when}`;
 }
 
+/** The Money column: "Raised in May" this year, "Raised in 2024" before it, and
+ * "First money" when sourcing saw no earlier round. Null when there is no round. */
+export function moneyLabel(funding: ApiCompanyCard["latest_funding"], year: number): string | null {
+  if (!funding) return null;
+  const [month, raisedIn] = formatMonth(funding.announced_on).split(" ");
+  const when = raisedIn === String(year) ? month : raisedIn;
+  return `${funding.is_first ? "First money" : "Raised"} in ${when}`;
+}
+
+/** "320 people", or null when not known. */
+export function peopleLabel(size: number | null | undefined): string | null {
+  const count = teamSizeLabel(size);
+  return count && `${count} ${size === 1 ? "person" : "people"}`;
+}
+
+const SOURCE_NAMES: Record<string, string> = {
+  yc: "Y Combinator",
+  betalist: "BetaList",
+  github_org: "GitHub",
+  sec_edgar: "SEC filings",
+  uk_companies_house: "UK Companies House",
+  company_site: "Their website",
+};
+
+/** A source as people know it: "yc" is "Y Combinator". A code with no name here
+ * still reads as words. */
+export function sourceName(code: string): string {
+  const words = code.replace(/[_-]+/g, " ").trim();
+  return SOURCE_NAMES[code] ?? words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** When the numbers were last counted, for the "counted again" note under a
  * table. `readOn` is a day-precise ISO date ("2026-12-18"), compared in UTC so
  * the reader's time zone never shifts the day. */
