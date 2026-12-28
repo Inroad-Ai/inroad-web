@@ -50,7 +50,7 @@ function Loading() {
 function Home({ goal }: { goal: Goal }) {
   const { firstName } = useCurrentUser();
   const frame = useMeetFrame(goal);
-  const controls = useSearchControls(goal, frame, "quiet");
+  const controls = useSearchControls(goal, frame);
   const drafts = useLiveReview().items;
   const finders = useEmailFinders();
   const people = frame.everyone;
