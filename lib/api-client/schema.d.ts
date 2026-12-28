@@ -1688,6 +1688,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Answers
+         * @description Up to 4 answers to offer under a question. Never an error: an empty list instead.
+         */
+        post: operations["suggest_answers_api_onboarding_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding/lookup/link": {
         parameters: {
             query?: never;
@@ -6754,6 +6774,24 @@ export interface components {
             /** Refresh Token */
             refresh_token: string;
         };
+        /**
+         * LookupSource
+         * @description One place the signup lookup reads, and how far it got.
+         */
+        LookupSource: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "google" | "company_site" | "github" | "gravatar" | "personal_site";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "reading" | "found" | "nothing";
+            /** Keys */
+            keys?: string[];
+        };
         /** MailboxOut */
         MailboxOut: {
             /** Email */
@@ -7611,6 +7649,8 @@ export interface components {
             intake_questions: number;
             /** Intake Answers */
             intake_answers?: string[];
+            /** Sources */
+            sources?: components["schemas"]["LookupSource"][];
         };
         /**
          * OpenToTalk
@@ -8291,6 +8331,36 @@ export interface components {
             after: number;
             /** Rank */
             rank?: number | null;
+            /** Rank Before */
+            rank_before?: number | null;
+            /**
+             * New Here
+             * @default false
+             */
+            new_here: boolean;
+            /** Signals */
+            signals?: components["schemas"]["PreviewSignal"][];
+        };
+        /**
+         * PreviewSignal
+         * @description What was found about someone on one question, and what a new weight for it does.
+         */
+        PreviewSignal: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "role" | "field" | "place" | "subject" | "open_to_talk" | "can_help";
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "match" | "partial" | "unknown" | "no";
+            /**
+             * Effect
+             * @default 0
+             */
+            effect: number;
         };
         /** PrimaryContactUpdate */
         PrimaryContactUpdate: {
@@ -9749,6 +9819,45 @@ export interface components {
          * @enum {integer}
          */
         Strength: 1 | 2 | 3;
+        /**
+         * SuggestIn
+         * @description The question being answered and what the person has typed so far.
+         */
+        SuggestIn: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers";
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Goal
+             * @default
+             */
+            goal: string;
+            /**
+             * Who
+             * @default
+             */
+            who: string;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+        };
+        /**
+         * SuggestOut
+         * @description At most 4. Empty when the model is off, slow or failing: the screen has its own.
+         */
+        SuggestOut: {
+            /** Items */
+            items: components["schemas"]["Suggestion"][];
+        };
         /** SuggestedSegment */
         SuggestedSegment: {
             /** Name */
@@ -9765,6 +9874,13 @@ export interface components {
              * @default
              */
             url: string;
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Text */
+            text: string;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * SuggestionOut
@@ -13704,6 +13820,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnderstandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_answers_api_onboarding_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestOut"];
                 };
             };
             /** @description Validation Error */
@@ -17913,7 +18064,7 @@ export interface operations {
     get_moving_api_explore__industry__moving_get: {
         parameters: {
             query?: {
-                kind?: ("funding" | "hiring" | "launches") | null;
+                kind?: ("hiring" | "funding" | "launches") | null;
                 before?: string | null;
             };
             header?: {
