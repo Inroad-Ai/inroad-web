@@ -67,6 +67,7 @@ describe("navFor", () => {
     expect(onItems("meet_people", "/connections")).toEqual(["How you are connected"]);
     expect(onItems("meet_people", "/integrations")).toEqual(["Connections"]);
     expect(onItems("meet_people", "/contacts")).toEqual(["People"]);
+    expect(onItems("meet_people", "/compare")).toEqual(["People"]);
   });
 
   it("shows How we write to meet people only", () => {

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
+import { canCompare, compareHint, compareHref } from "@/lib/data/compare-people";
 import { actionError, bulkSetContacted, bulkSetNotRelevant } from "@/lib/data/meet-people";
 
 /** The toolbar that replaces filters while people are picked. */
@@ -36,6 +37,8 @@ export function MeetBulkBar({
     }
   };
 
+  const hint = compareHint(count);
+
   return (
     <div
       role="region"
@@ -45,7 +48,13 @@ export function MeetBulkBar({
       <span className="text-sm font-sans-semibold text-ink">
         <b className="text-ink">{count}</b> {count === 1 ? "person" : "people"} picked
       </span>
+      {hint ? <span className="text-sm text-ink-muted">{hint}</span> : null}
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        {canCompare(count) ? (
+          <Button size="sm" variant="quiet" icon={<Ic n="users" />} href={compareHref(pickedIds)}>
+            Compare
+          </Button>
+        ) : null}
         <Button
           size="sm"
           variant="primary"
