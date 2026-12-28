@@ -282,6 +282,27 @@ export async function setContacted(goalId: string, personId: string): Promise<vo
   invalidate(peopleKey(goalId));
 }
 
+/** Marks every person as contacted, reloading the list once at the end. */
+export async function bulkSetContacted(goalId: string, personIds: string[]): Promise<void> {
+  if (personIds.length === 0) return;
+  const token = await requireAccessToken();
+  await Promise.all(personIds.map((id) => updatePersonStage(id, "contacted", token)));
+  invalidate(peopleKey(goalId));
+}
+
+/** Marks every person as not relevant, or brings them back, reloading the list once. */
+export async function bulkSetNotRelevant(
+  goalId: string,
+  personIds: string[],
+  notRelevant: boolean,
+): Promise<void> {
+  if (personIds.length === 0) return;
+  const token = await requireAccessToken();
+  const reason = notRelevant ? "wrong_person" : null;
+  await Promise.all(personIds.map((id) => postPersonOutcome(id, reason, token)));
+  invalidate(peopleKey(goalId));
+}
+
 /** Reloads the goal's people after something about one of them changed. */
 export function reloadPeople(goalId: string): void {
   invalidate(peopleKey(goalId));
