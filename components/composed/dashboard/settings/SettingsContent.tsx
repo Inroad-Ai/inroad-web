@@ -18,6 +18,7 @@ import { OpportunityAlertsToggle } from "./OpportunityAlertsToggle";
 import { ScheduledSends } from "./ScheduledSends";
 import { SendingModeOptions } from "./SendingModeOptions";
 import { SettingRow } from "./SettingRow";
+import { UsageLines } from "./UsageLines";
 import type { SettingsTabId } from "./settings-tabs";
 
 export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: string }) {
@@ -25,15 +26,19 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
     return (
       <>
         <DashboardPanel id="account" title="Account">
-          <SettingRow
-            label="Email"
-            hint="Your sign-in address. Changing it needs re-verification, which isn't built yet."
-          >
+          <SettingRow label="Email" hint="You sign in with this address.">
             <p className="break-all font-mono text-sm text-ink">{email}</p>
           </SettingRow>
           <p className="mt-3 text-sm">
             <TextLink href="/profile">Change your name</TextLink>
           </p>
+        </DashboardPanel>
+        <DashboardPanel
+          id="usage"
+          title="Usage"
+          description="How much you have used. Each count starts again by itself."
+        >
+          <UsageLines />
         </DashboardPanel>
         <DeleteAccount />
       </>

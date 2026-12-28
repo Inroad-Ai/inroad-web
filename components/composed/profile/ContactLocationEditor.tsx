@@ -155,7 +155,7 @@ export function ContactLocationEditor({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="City or address"
+          label="City"
           htmlFor={addressId}
           error={locationError}
           errorId={`${addressId}-error`}
@@ -174,7 +174,7 @@ export function ContactLocationEditor({
                 ),
               )
             }
-            placeholder="City or address"
+            placeholder="Lahore"
           />
         </Field>
         <Field

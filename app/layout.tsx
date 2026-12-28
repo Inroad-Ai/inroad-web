@@ -19,7 +19,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Inroad",
+  // No title here: it would sit beside the one each dashboard page gets from its shell.
   description:
     "Find customers, find a job, meet people or explore a market. Nothing is sent unless you approve it or turn on automatic sending.",
 };

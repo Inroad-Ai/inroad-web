@@ -9,6 +9,7 @@ import {
   intentFrom,
   intentOf,
   websiteFrom,
+  websiteIn,
   type CustomerKind,
   type FounderIntent,
   type ProductForm,
@@ -36,17 +37,33 @@ export const buyerKind = (answers: FirstProduct, buyer: string): CustomerKind =>
 
 const CATEGORY_MAX = 200;
 
+const ARTICLE = /^(?:my|our|an?|the)\s+/i;
+// "for Ledgerly", "for Ledgerly, an invoicing tool": one to three words that all start with a capital.
+const NAMED = /\bfor (?:(?:my|our)\s+)?([A-Z][\w&'-]*(?: [A-Z][\w&'-]*){0,2})(?:,\s*(.+))?$/;
+const DESCRIBED = /\bfor (?:my|our|an?) (.+)$/i;
+const SOLD = /\b(?:sell|make|build|built|run)(?: (?:my|our|an?|the))? (?!to\b)(.+)$/i;
+
+const sentence = (goal: string) => goal.trim().replace(/[.!]+$/, "");
+
+/** "Find customers for Ledgerly, an invoicing tool" gives "Ledgerly". */
+export function productNameFromGoal(goal: string): string {
+  const name = sentence(goal).match(NAMED)?.[1] ?? "";
+  // "for my CRM" is a kind of product written in capitals, not a name.
+  return name === name.toUpperCase() ? "" : name;
+}
+
 /** "Find customers for my invoicing tool" gives "invoicing tool". */
 export function productFromGoal(goal: string): string {
-  const match = goal.trim().match(/\bfor (?:my|our) (.+?)[.!]?$/i);
-  return match ? match[1].trim() : "";
+  const text = sentence(goal);
+  if (productNameFromGoal(goal)) return (text.match(NAMED)?.[2] ?? "").replace(ARTICLE, "").trim();
+  return (text.match(DESCRIBED) ?? text.match(SOLD))?.[1].trim() ?? "";
 }
 
 export function firstProduct(goal: string, company: string | null): FirstProduct {
   return {
     hasSite: true,
-    website: "",
-    name: company ?? "",
+    website: websiteIn(goal) ?? "",
+    name: company ?? productNameFromGoal(goal),
     oneLiner: productFromGoal(goal),
     buyers: [],
     buyerKinds: {},

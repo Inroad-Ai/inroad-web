@@ -32,7 +32,7 @@ export function ProfileNudges() {
   return (
     <section
       aria-label="Ways to improve your profile"
-      className="mb-4 rounded-md border border-line p-4"
+      className="rounded-md border border-line p-4"
     >
       <h2 className="font-sans-semibold text-ink">Add more, and we can find more</h2>
       <ul className="mt-2 divide-y divide-line">
