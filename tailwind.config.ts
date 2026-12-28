@@ -123,6 +123,9 @@ const config: Config = {
       },
       spacing: {
         page: "var(--space-page)",
+        tabbar: "var(--size-tabbar)",
+        "over-tabbar": "var(--size-over-tabbar)",
+        safe: "var(--space-safe)",
       },
       height: {
         chart: "var(--size-chart)",
@@ -276,6 +279,10 @@ const config: Config = {
   plugins: [
     // Phones held landscape or with a short browser chrome: the pinned story drops its copy.
     plugin(({ addVariant }) => addVariant("short", "@media (max-height: 760px)")),
+    // A finger, not a pointer: controls grow to 44px and typed text to 16px, so iOS does not zoom.
+    plugin(({ addVariant }) => addVariant("touch", "@media (max-width: 639px), (pointer: coarse)")),
+    // The narrowest phones, where a bar has room for icons only.
+    plugin(({ addVariant }) => addVariant("tiny", "@media (max-width: 374px)")),
   ],
 };
 

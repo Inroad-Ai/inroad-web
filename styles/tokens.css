@@ -216,6 +216,9 @@
   --size-reading: 42.5rem; /* reading column: dossiers and primers */
   --size-rail: 16rem; /* app navigation rail */
   --size-topbar: 3.75rem; /* app top bar */
+  --space-safe: env(safe-area-inset-bottom, 0px); /* room a phone's home bar needs */
+  --size-tabbar: calc(4rem + var(--space-safe)); /* bottom bar on a phone */
+  --size-over-tabbar: calc(var(--size-tabbar) + 2rem); /* clear of its raised button */
   /* Dashboard content width: fills a laptop, stays readable on a wide monitor. */
   --size-page: 78.75rem;
   --size-popover: calc(100vw - 1.5rem);

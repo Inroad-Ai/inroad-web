@@ -54,14 +54,14 @@ export function TagInput({
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover"
+            className="inline-flex h-7 max-w-full items-center touch:h-9 touch:text-sm gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover"
           >
-            {tag}
+            <span className="truncate">{tag}</span>
             <button
               type="button"
               onClick={() => removeTag(tag)}
               aria-label={`Remove ${tag}`}
-              className="grid h-5 w-5 place-items-center rounded-full text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink"
+              className="relative grid h-5 w-5 place-items-center touch:after:absolute touch:after:-inset-3 touch:after:content-[''] rounded-full text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink"
             >
               <CloseIcon />
             </button>
