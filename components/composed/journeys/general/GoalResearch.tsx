@@ -8,6 +8,8 @@ import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
+import { pipelineTagline, toLoaderSteps } from "@/lib/data/pipeline-loader";
 import {
   fetchGoalResearch,
   runGoalResearch,
@@ -19,12 +21,6 @@ import { researchIsBusy, waysToReach } from "@/lib/journeys/research";
 import { useGoals } from "@/lib/workspace/goals";
 
 const POLL_MS = 4_000;
-
-const STEP_STATE: Record<string, string> = {
-  running: "Working on it",
-  done: "Done",
-  failed: "Could not finish",
-};
 
 /** What agents is researching for a goal that has no search of its own: its live steps, what
  * it found, and next steps to press. */
@@ -94,17 +90,14 @@ export function GoalResearch() {
           Research is not available right now.
         </p>
       ) : null}
-      {research?.plan.steps?.length ? (
-        <ol className="mb-6 space-y-1 text-sm">
-          {research.plan.steps.map((s, i) => (
-            <li key={i} className="flex justify-between gap-3 rounded-md border border-line p-3">
-              <span className="text-ink">{String(s.label)}</span>
-              <span className="text-ink-muted">
-                {String(s.detail ?? STEP_STATE[String(s.state)] ?? "")}
-              </span>
-            </li>
-          ))}
-        </ol>
+      {busy || research?.plan.steps?.length ? (
+        <div className="mb-6">
+          <PipelineLoader
+            heading="Researching your goal"
+            tagline={pipelineTagline(toLoaderSteps(research?.plan.steps))}
+            steps={toLoaderSteps(research?.plan.steps)}
+          />
+        </div>
       ) : null}
       <div className="mb-8 empty:hidden">
         <NeedsYou />
