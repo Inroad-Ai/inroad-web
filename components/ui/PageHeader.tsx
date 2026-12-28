@@ -3,6 +3,8 @@
 import { createContext, useContext, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { useNarrow } from "@/hooks/useNarrow";
+
 import { Ic } from "./kit";
 
 /** The shell's top bar. With one, a page's header is drawn there. */
@@ -13,7 +15,6 @@ export function PageHeader({
   icon,
   info,
   actions,
-  oneLine,
 }: {
   title: string;
   /** An icon name from icon-paths, or a node. */
@@ -21,23 +22,20 @@ export function PageHeader({
   /** One short sentence about the page, behind an info button. */
   info?: string;
   actions?: ReactNode;
-  /** A long title with its info button: on a phone they take a row of their own. */
-  oneLine?: boolean;
 }) {
   const slot = useContext(PageHeaderSlot);
   const infoId = useId();
+  // The bar is one row on a phone: buttons go under it, where there is room for their words.
+  const below = useNarrow() && slot !== null;
 
   const content = (
-    <div
-      data-own-row={oneLine || undefined}
-      className={`flex min-w-0 flex-1 items-center gap-2 ${oneLine ? "" : "max-sm:flex-wrap"}`}
-    >
+    <div className="flex min-w-0 flex-1 items-center gap-2">
       {icon ? (
-        <span className="shrink-0 text-accent">
+        <span className="shrink-0 text-accent max-sm:hidden">
           {typeof icon === "string" ? <Ic n={icon} /> : icon}
         </span>
       ) : null}
-      <h1 className="truncate text-[17px] font-sans-semibold text-ink">{title}</h1>
+      <h1 className="truncate text-[17px] font-sans-semibold max-sm:text-base text-ink">{title}</h1>
       {info ? (
         <span className="group relative shrink-0">
           <button
@@ -57,16 +55,19 @@ export function PageHeader({
           </span>
         </span>
       ) : null}
-      {actions ? (
-        <div
-          data-page-actions
-          className="ml-auto flex shrink-0 items-center gap-2 max-sm:max-w-full max-sm:shrink max-sm:flex-wrap"
-        >
+      {actions && !below ? (
+        <div data-page-actions className="ml-auto flex shrink-0 items-center gap-2">
           {actions}
         </div>
       ) : null}
     </div>
   );
 
-  return slot ? createPortal(content, slot) : <div className="mb-5 flex">{content}</div>;
+  if (!slot) return <div className="mb-5 flex">{content}</div>;
+  return (
+    <>
+      {createPortal(content, slot)}
+      {actions && below ? <div className="mb-4 flex flex-wrap gap-2">{actions}</div> : null}
+    </>
+  );
 }

@@ -96,8 +96,12 @@ export function useProductChoice(goalId: string | null) {
   };
 }
 
-export function productName(intent: FounderIntent | null | undefined): string {
-  return intent?.product?.name?.trim() || "New product";
+/** The product's name, else what stands in for it until its site has been read. */
+export function productName(
+  intent: FounderIntent | null | undefined,
+  until = "Your product",
+): string {
+  return intent?.product?.name?.trim() || until;
 }
 
 export function useFounderProduct(target: ProductRef): Reloadable<FounderIntent> {

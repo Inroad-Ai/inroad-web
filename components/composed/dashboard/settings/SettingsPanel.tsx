@@ -9,7 +9,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { PageNotice, SetupNotice } from "../PageNotice";
 import { DeleteAccount } from "./DeleteAccount";
 import { SettingsContent } from "./SettingsContent";
-import { SETTINGS_TABS, tabForHash, type SettingsTabId } from "./settings-tabs";
+import { ADVANCED_TAB, SETTINGS_TABS, tabForHash, type SettingsTabId } from "./settings-tabs";
 
 const SKELETON_SECTIONS = 3;
 
@@ -69,7 +69,7 @@ export function SettingsPanel() {
         aria-label="Settings"
         className="flex flex-wrap gap-1 md:grid md:content-start"
       >
-        {SETTINGS_TABS.map((item) => (
+        {[...SETTINGS_TABS, ADVANCED_TAB].map((item) => (
           <button
             key={item.id}
             type="button"
@@ -79,7 +79,9 @@ export function SettingsPanel() {
             className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-left text-sm ${
               tab === item.id
                 ? "bg-accent-subtle font-sans-semibold text-accent"
-                : "text-ink hover:bg-surface-raised"
+                : item.id === ADVANCED_TAB.id
+                  ? "text-ink-muted hover:bg-surface-raised md:mt-4"
+                  : "text-ink hover:bg-surface-raised"
             }`}
           >
             {item.label}

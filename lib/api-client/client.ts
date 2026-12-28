@@ -1221,6 +1221,34 @@ export async function recommendJourney(
 
 export type GoalResearch = components["schemas"]["ResearchOut"];
 
+export type GoalWork = components["schemas"]["WorkOut"];
+export type WorkItem = components["schemas"]["WorkItem"];
+
+/** What a goal has running, and the last five things it finished. */
+export async function fetchGoalWork(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<GoalWork> {
+  const result = await client.GET("/api/goals/{goal_id}/work", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+export type UsageItem = components["schemas"]["UsageItem"];
+
+/** How much of each limit is used. Reading it uses none. */
+export async function fetchUsage(accessToken: string, signal?: AbortSignal): Promise<UsageItem[]> {
+  const result = await client.GET("/api/settings/usage", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE).items;
+}
+
 export async function fetchGoalResearch(
   goalId: string,
   accessToken: string,

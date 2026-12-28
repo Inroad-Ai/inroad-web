@@ -49,7 +49,7 @@ export function useSearchControls(
       disabled={frame.running}
       onClick={() => void more()}
     >
-      <span className="max-sm:sr-only">Find more people</span>
+      Find more people
     </Button>
   ) : null;
 
@@ -61,11 +61,11 @@ export function useSearchControls(
         <Button
           size="sm"
           variant="quiet"
-          className="border-solid max-sm:h-11 max-sm:w-11"
+          className="border-solid max-sm:h-11"
           icon={<Ic n="sliders" size="s" />}
           onClick={change}
         >
-          <span className="max-sm:sr-only">Change who you look for</span>
+          Change who you look for
         </Button>
         {find}
       </>

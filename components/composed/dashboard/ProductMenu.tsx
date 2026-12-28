@@ -4,11 +4,46 @@ import { useRouter } from "next/navigation";
 
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
-import { productName, useProductChoice } from "@/lib/data/founder";
+import { productName, useProductChoice, useProductRead } from "@/lib/data/founder";
+import { productFromGoal, productNameFromGoal } from "@/lib/founder/first-product";
+import type { FounderIntent } from "@/lib/founder/product";
+import { siteName } from "@/lib/work/work";
 import { useGoals } from "@/lib/workspace/goals";
 
+/** A product is named by its site while the site is read, or by the goal's own words. */
+function NameUntilRead({
+  goalId,
+  productId,
+  first,
+}: {
+  goalId: string;
+  productId: string;
+  first: boolean;
+}) {
+  const { active } = useGoals();
+  const read = useProductRead({ goalId, productId });
+  const site = read.status === "ready" ? read.data?.website : null;
+  if (site) return siteName(site);
+  // The goal was written about the first product, so its words name only that one.
+  const told = first ? (active?.text ?? "") : "";
+  return productNameFromGoal(told) || productFromGoal(told) || "Your product";
+}
+
+function ProductName({
+  goalId,
+  item,
+  first,
+}: {
+  goalId: string;
+  first: boolean;
+  item: { id: string; intent: FounderIntent };
+}) {
+  const name = productName(item.intent, "");
+  return name || <NameUntilRead goalId={goalId} productId={item.id} first={first} />;
+}
+
 /** The founder's products, with a tick on the one every founder page shows. */
-export function ProductMenu() {
+export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
   const router = useRouter();
   const { active } = useGoals();
   const goalId = active?.journey === "founder" ? active.id : null;
@@ -22,7 +57,9 @@ export function ProductMenu() {
         <span className="w-4 shrink-0">
           {item.id === current?.id ? <Ic n="check" size="s" /> : null}
         </span>
-        <span className="min-w-0 flex-1 truncate">{productName(item.intent)}</span>
+        <span className="min-w-0 flex-1 truncate">
+          <ProductName goalId={goalId} item={item} first={item.id === items[0].id} />
+        </span>
       </>
     ),
     onSelect: () => select(item.id),
@@ -58,14 +95,18 @@ export function ProductMenu() {
   return (
     <Menu
       label="Product on screen"
-      align="right"
+      align={align}
       size="md"
       items={[...products, ...actions]}
       trigger={
         <>
           <Ic n="layers" size="s" />
           <span className="max-w-48 truncate font-sans-semibold text-ink">
-            {current ? productName(current.intent) : "Add a product"}
+            {current ? (
+              <ProductName goalId={goalId} item={current} first={current.id === items[0].id} />
+            ) : (
+              "Add a product"
+            )}
           </span>
           <Ic n="chevd" size="s" />
         </>

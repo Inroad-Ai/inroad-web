@@ -21,11 +21,11 @@ function ReadOut({ text }: { text: string | null }) {
       type="button"
       variant="quiet"
       size="sm"
-      className="border-solid max-sm:h-11 max-sm:w-11"
+      className="border-solid max-sm:h-11"
       icon={<Ic n={voice.speaking ? "stop" : "play"} size="s" />}
       onClick={voice.speaking ? voice.stop : voice.speak}
     >
-      <span className="max-sm:sr-only">{label}</span>
+      {label}
     </Button>
   );
 }

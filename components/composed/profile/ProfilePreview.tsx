@@ -1,5 +1,6 @@
 "use client";
 
+import { cityAndCountry } from "@/lib/profile/city";
 import { useState, type ReactNode } from "react";
 
 import { Tabs } from "@/components/ui/Tabs";
@@ -241,7 +242,9 @@ function ForMatching({ form }: { form: FormState }) {
         <Chips values={form.skills} empty="None yet." />
       </Block>
       <Block title="Where you are">
-        <p className="sm">{form.location || <span className="faint">Not set.</span>}</p>
+        <p className="sm">
+          {cityAndCountry(form.location) || <span className="faint">Not set.</span>}
+        </p>
       </Block>
       <Block title="Work preference">
         <Chips values={form.workPreference.map(capitalize)} empty="Not set." />
