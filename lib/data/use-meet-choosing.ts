@@ -16,7 +16,15 @@ import { invalidate, useLive } from "./use-live";
 
 const PAUSE_MS = 400;
 
-export type PreviewState = { preview?: ChoosingPreview; error?: string };
+type Tried = { weights: Weights; leave_out_titles: string[] };
+
+/** `tried` is what the preview was worked out with: the sliders can already be ahead of it. */
+export type PreviewState = {
+  preview?: ChoosingPreview;
+  tried?: Tried;
+  error?: string;
+  waiting: boolean;
+};
 
 /** The list as it would be with these rules, asked for after a short pause. Empty
  * until the first answer. */
@@ -25,7 +33,7 @@ export function useChoosingPreview(
   weights: Weights,
   leaveOut: string[],
 ): PreviewState {
-  const [state, setState] = useState<PreviewState>({});
+  const [state, setState] = useState<Omit<PreviewState, "waiting"> & { body?: string }>({});
   const body = JSON.stringify({ weights, leave_out_titles: leaveOut });
 
   useEffect(() => {
@@ -33,11 +41,12 @@ export function useChoosingPreview(
     const timer = window.setTimeout(async () => {
       try {
         const token = await requireAccessToken();
-        const next = await previewChoosing(goalId, JSON.parse(body), token, controller.signal);
-        if (!controller.signal.aborted) setState({ preview: next });
+        const tried = JSON.parse(body) as Tried;
+        const preview = await previewChoosing(goalId, tried, token, controller.signal);
+        if (!controller.signal.aborted) setState({ preview, tried, body });
       } catch (caught) {
         // Saving still works without it.
-        if (!controller.signal.aborted) setState({ error: actionError(caught) });
+        if (!controller.signal.aborted) setState({ error: actionError(caught), body });
       }
     }, PAUSE_MS);
     return () => {
@@ -46,7 +55,8 @@ export function useChoosingPreview(
     };
   }, [goalId, body]);
 
-  return state;
+  const { body: answered, ...answer } = state;
+  return { ...answer, waiting: answered !== body };
 }
 
 export const useJustMissed = (goalId: string) =>
