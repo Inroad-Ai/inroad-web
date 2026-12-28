@@ -24,7 +24,7 @@ export function WhoToWriteTo({
   const who = [person.name, person.title].filter(Boolean).join(", ");
   return (
     <div className="grid gap-1 text-xs text-ink-muted">
-      <p className="line-clamp-2">
+      <p>
         <span className="font-sans-semibold text-ink">{who}.</span>{" "}
         {wayIn
           ? "They may not hire for this job, but can point you to who does."

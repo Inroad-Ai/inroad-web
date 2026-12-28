@@ -19,6 +19,8 @@ export interface MatchSummary {
   notes: string[];
   /** A message written for the user when the scan failed. */
   error?: string;
+  /** Wider searches that would have kept something this one left out. */
+  widenOptions?: { key: "remote" | "older"; label: string; count: number }[];
   /** The latest scan, when it finished, and how many companies it saved. */
   runId?: string;
   finishedAt?: string | null;
