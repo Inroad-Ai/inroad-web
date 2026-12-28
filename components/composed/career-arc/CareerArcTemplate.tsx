@@ -38,13 +38,24 @@ export function CareerArcTemplate() {
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button type="button" size="sm" onClick={() => download(TEMPLATE_DOCX_PATH)}>
+        <Button
+          className="max-sm:h-11"
+          type="button"
+          size="sm"
+          onClick={() => download(TEMPLATE_DOCX_PATH)}
+        >
           Download Word template
         </Button>
-        <Button type="button" size="sm" variant="quiet" onClick={() => download(TEMPLATE_MD_PATH)}>
+        <Button
+          className="max-sm:h-11"
+          type="button"
+          size="sm"
+          variant="quiet"
+          onClick={() => download(TEMPLATE_MD_PATH)}
+        >
           Download Markdown
         </Button>
-        <Button type="button" size="sm" variant="quiet" onClick={copy}>
+        <Button className="max-sm:h-11" type="button" size="sm" variant="quiet" onClick={copy}>
           {copyState === "copied" ? "Copied" : "Copy as text"}
         </Button>
       </div>

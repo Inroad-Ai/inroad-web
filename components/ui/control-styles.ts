@@ -1,5 +1,6 @@
 // Shared by every text-entry control so Input, Textarea, Select and TagInput
 // cannot drift apart. TagInput styles a wrapper, hence the focus-within set.
+// 16px on a phone: iOS zooms the page in when a smaller field is tapped.
 const CONTROL_SURFACE =
   "w-full rounded-sm border border-line-control bg-surface font-sans text-sm text-ink touch:text-base transition duration-fast ease-standard placeholder:text-ink-faint";
 

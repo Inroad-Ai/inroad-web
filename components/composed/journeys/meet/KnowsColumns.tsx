@@ -50,7 +50,7 @@ function Column({
         </div>
       </header>
       {children.length > 0 ? (
-        <ul className="mt-3 grid gap-3">{children}</ul>
+        <ul className="mt-3 grid grid-cols-1 gap-3">{children}</ul>
       ) : (
         <p className="mt-3 text-sm text-ink-muted">{empty}</p>
       )}
@@ -90,9 +90,9 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
   );
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {failed ? <Notice tone="error">{failed}</Notice> : null}
-      <div className="grid items-start gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <Column
           icon="user"
           title="You told us"
@@ -196,7 +196,7 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
       {knows.questions.length > 0 ? (
         <section className="mt-5 grid gap-3">
           <h3 className="text-base font-sans-semibold text-ink">Answers that would help most</h3>
-          <ul className="grid gap-5 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             {knows.questions.map((item) => (
               <li key={item.id} className="rounded-card border border-line bg-surface p-5">
                 <p className="text-sm font-sans-semibold text-ink">{item.text}</p>

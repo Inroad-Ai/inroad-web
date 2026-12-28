@@ -123,9 +123,13 @@ const config: Config = {
       },
       spacing: {
         page: "var(--space-page)",
+        gutter: "var(--space-gutter)",
         tabbar: "var(--size-tabbar)",
         "over-tabbar": "var(--size-over-tabbar)",
         safe: "var(--space-safe)",
+      },
+      inset: {
+        topbar: "var(--size-topbar)",
       },
       height: {
         chart: "var(--size-chart)",

@@ -22,10 +22,16 @@ const LIST: Record<Variant, string> = {
 
 const TAB: Record<Variant, string> = {
   segmented:
-    "h-8 shrink-0 whitespace-nowrap rounded-sm px-3 touch:h-11 font-sans-semibold transition duration-fast ease-standard",
+    "h-8 shrink-0 whitespace-nowrap rounded-sm px-3 font-sans-semibold transition duration-fast ease-standard",
   underline:
-    "relative h-10 shrink-0 whitespace-nowrap px-3 touch:h-11 font-sans-medium transition-colors duration-fast ease-standard after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full",
+    "relative h-10 shrink-0 whitespace-nowrap px-3 font-sans-medium transition-colors duration-fast ease-standard after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full",
 };
+
+/** On a phone the tabs share the row in equal columns, so none wraps out of line. */
+const PHONE_LIST = {
+  2: "max-sm:grid max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2",
+  3: "max-sm:grid max-sm:grid-cols-3",
+} as const;
 
 const ACTIVE: Record<Variant, string> = {
   segmented: "bg-surface text-ink shadow-sm",
@@ -41,6 +47,7 @@ export function Tabs({
   onChange,
   variant = "segmented",
   scrolls = false,
+  phoneColumns,
 }: {
   items: TabItem[];
   activeId: string;
@@ -48,13 +55,20 @@ export function Tabs({
   variant?: Variant;
   /** One line on a phone that slides sideways, where wrapping would cost rows. */
   scrolls?: boolean;
+  phoneColumns?: keyof typeof PHONE_LIST;
 }) {
   const strip = useStripScroll<HTMLDivElement>(activeId);
   return (
     <div
       ref={strip}
       role="tablist"
-      className={`${LIST[variant]} ${scrolls ? "max-sm:scrollbar-none max-sm:flex-nowrap max-sm:overflow-x-auto" : ""}`}
+      className={`${LIST[variant]} ${
+        phoneColumns
+          ? PHONE_LIST[phoneColumns]
+          : scrolls
+            ? "max-sm:scrollbar-none max-sm:flex-nowrap max-sm:overflow-x-auto"
+            : ""
+      }`}
     >
       {items.map((item) => {
         const active = item.id === activeId;
@@ -68,6 +82,10 @@ export function Tabs({
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
             className={`inline-flex items-center gap-1.5 font-sans text-sm ${TAB[variant]} ${
+              phoneColumns
+                ? "touch:h-auto touch:min-h-11 max-sm:justify-center max-sm:whitespace-normal max-sm:px-1 max-sm:text-center"
+                : "touch:h-11"
+            } ${
               active
                 ? ACTIVE[variant]
                 : item.disabled
