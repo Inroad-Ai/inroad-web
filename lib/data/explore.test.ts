@@ -31,6 +31,8 @@ const industry: ApiIndustry = {
       companies: 12,
       funding_rounds_12m: 3,
       hiring_posts_90d: null,
+      known_year: 7,
+      started_recent: 2,
     },
   ],
   companies_total: 12,

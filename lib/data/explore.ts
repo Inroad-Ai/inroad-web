@@ -87,6 +87,43 @@ export interface ExploreApproach {
   companies: ExploreCompanyLink[];
 }
 
+/** One company in the market table, with the facts sourcing found. A fact it
+ * did not find is null here and shows as a dash, never 0 (see
+ * lib/explore/company-facts). The counts (roles, rounds, hiring) are real
+ * observations, so 0 there means zero seen. */
+export interface ExploreCompany {
+  key: string;
+  name: string;
+  /** The company's own site, or undefined when the domain is not a safe link. */
+  site?: string;
+  oneLine: string;
+  quote: string;
+  quoteUrl?: string;
+  subIndustry: string | null;
+  problem: string | null;
+  problemSlug: string | null;
+  foundedYear: number | null;
+  teamSize: number | null;
+  country: string | null;
+  charge: string | null;
+  chargeUrl?: string;
+  latestFunding: ApiCompanyCard["latest_funding"];
+  softwareRoles90d: number;
+  fundingRounds12m: number;
+  hiringPosts90d: number;
+  roleWords: string[];
+  sources: { name: string; url?: string }[];
+}
+
+/** An industry's companies for the market table, with the day they were read. */
+export interface ExploreMarket {
+  slug: string;
+  name: string;
+  readOn: string;
+  companiesTotal: number;
+  companies: ExploreCompany[];
+}
+
 /** One software posting behind "Where software people fit". */
 export interface ExploreRole {
   title: string;
@@ -181,6 +218,33 @@ function siteLink(c: ApiCompanyCard): ExploreCompanyLink {
     href: siteOf(c.domain),
     external: true,
     line: c.one_line ?? c.quote,
+  };
+}
+
+const safeOf = (url: string | null | undefined) => (url ? (safeHref(url) ?? undefined) : undefined);
+
+function liveCompany(c: ApiCompanyCard): ExploreCompany {
+  return {
+    key: c.domain,
+    name: c.name,
+    site: siteOf(c.domain),
+    oneLine: c.one_line ?? c.quote,
+    quote: c.quote,
+    quoteUrl: safeOf(c.quote_url),
+    subIndustry: c.sub_industry ?? null,
+    problem: c.problem ?? null,
+    problemSlug: c.problem_slug ?? null,
+    foundedYear: c.founded_year ?? null,
+    teamSize: c.team_size ?? null,
+    country: c.country ?? null,
+    charge: c.charge ?? null,
+    chargeUrl: safeOf(c.charge_url),
+    latestFunding: c.latest_funding ?? null,
+    softwareRoles90d: c.software_roles_90d,
+    fundingRounds12m: c.funding_rounds_12m,
+    hiringPosts90d: c.hiring_posts_90d,
+    roleWords: c.role_words,
+    sources: c.sources.map((s) => ({ name: s.source, url: safeOf(s.url) })),
   };
 }
 
@@ -348,6 +412,21 @@ export function useExploreIndustry(slug: string): Reloadable<ExploreIndustry | n
     const a = await fetchIndustry(slug, token, signal);
     return a ? liveIndustry(a) : null;
   }, `explore:industry:${slug}`);
+}
+
+/** Null data: we do not cover that industry (yet). */
+export function useExploreCompanies(slug: string): Reloadable<ExploreMarket | null> {
+  return useLive(async (token, signal) => {
+    const a = await fetchIndustry(slug, token, signal);
+    if (!a) return null;
+    return {
+      slug: a.slug,
+      name: a.name,
+      readOn: a.read_on,
+      companiesTotal: a.companies_total,
+      companies: a.companies.map(liveCompany),
+    };
+  }, `explore:companies:${slug}`);
 }
 
 export function useExploreProblem(

@@ -344,6 +344,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company_id}/people/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job People Search
+         * @description The latest such search for this company; null when there was none.
+         */
+        get: operations["get_job_people_search_api_companies__company_id__people_search_get"];
+        put?: never;
+        /**
+         * Search Job People
+         * @description Looks for someone to write to about this job on public pages. No key of the
+         *     caller's is used. Pressed twice, it is the same search.
+         */
+        post: operations["search_job_people_api_companies__company_id__people_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{company_id}/ratings": {
         parameters: {
             query?: never;
@@ -598,6 +623,31 @@ export interface paths {
          *     contact is chosen again. Spends the caller's Hunter credits.
          */
         post: operations["search_more_contacts_api_goals__goal_id__job_seeker_companies__company_id__contacts_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/job-seeker/companies/{company_id}/people/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job People Search
+         * @description The latest such search for this company; null when there was none.
+         */
+        get: operations["get_job_people_search_api_goals__goal_id__job_seeker_companies__company_id__people_search_get"];
+        put?: never;
+        /**
+         * Search Job People
+         * @description Looks for someone to write to about this job on public pages. No key of the
+         *     caller's is used. Pressed twice, it is the same search.
+         */
+        post: operations["search_job_people_api_goals__goal_id__job_seeker_companies__company_id__people_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1880,6 +1930,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description How much of each limit is used; reading it uses none.
+         */
+        get: operations["get_usage_api_settings_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/llm": {
         parameters: {
             query?: never;
@@ -2524,6 +2594,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Work Overview
+         * @description Everything this goal has running, and the last five things it finished.
+         */
+        get: operations["goal_work_overview_api_goals__goal_id__work_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/runs/latest": {
         parameters: {
             query?: never;
@@ -2570,6 +2660,28 @@ export interface paths {
         put?: never;
         /** Run Goal Research */
         post: operations["run_goal_research_api_goals__goal_id__research_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Report
+         * @description What the meet people report dashboard reads: totals, a weekly chart,
+         *     what shared ground drives answers, how long people take to answer, who
+         *     was left out, and short cards on what to do with the pattern.
+         */
+        get: operations["goal_report_api_goals__goal_id__report_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4610,6 +4722,7 @@ export interface components {
             verified_via?: string | null;
             /** Match Source */
             match_source?: string | null;
+            match_facts?: components["schemas"]["JobFacts"] | null;
             stage: components["schemas"]["CompanyStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -4800,6 +4913,7 @@ export interface components {
             verified_via?: string | null;
             /** Match Source */
             match_source?: string | null;
+            match_facts?: components["schemas"]["JobFacts"] | null;
             stage: components["schemas"]["CompanyStage"];
             /** Contacted At */
             contacted_at?: string | null;
@@ -4877,7 +4991,7 @@ export interface components {
          * CompanySort
          * @enum {string}
          */
-        CompanySort: "updated_desc" | "updated_asc" | "created_desc" | "created_asc" | "domain_asc" | "domain_desc";
+        CompanySort: "updated_desc" | "updated_asc" | "created_desc" | "created_asc" | "domain_asc" | "domain_desc" | "fit_desc" | "posted_desc";
         /**
          * CompanyStage
          * @enum {string}
@@ -6476,6 +6590,41 @@ export interface components {
             /** Quote */
             quote?: string | null;
         };
+        /**
+         * JobFacts
+         * @description What the opening itself says, for the list and its filters. Null means the
+         *     posting does not say, never a guess.
+         */
+        JobFacts: {
+            /** Place */
+            place?: string | null;
+            /** Workplace */
+            workplace?: ("remote" | "hybrid" | "onsite") | null;
+            /** Salary */
+            salary?: string | null;
+            /** Gap */
+            gap?: string | null;
+        };
+        /** JobPeopleRun */
+        JobPeopleRun: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            stage?: components["schemas"]["PeopleSearchStage"] | null;
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+            /** Ways */
+            ways?: components["schemas"]["WayIn"][];
+            /** Error */
+            error?: string | null;
+        };
         /** JustMissed */
         JustMissed: {
             /**
@@ -6752,6 +6901,10 @@ export interface components {
             suggestions?: string[];
             /** Nudges */
             nudges?: components["schemas"]["Nudge"][];
+            /** Widen Options */
+            widen_options?: components["schemas"]["WidenOption"][];
+            /** Widened */
+            widened?: components["schemas"]["Widen"][];
             /**
              * Stage
              * @default searching
@@ -6762,6 +6915,14 @@ export interface components {
             last_with_matches?: string | null;
             /** Steps */
             steps?: components["schemas"]["RunStep"][];
+        };
+        /**
+         * MatchStartIn
+         * @description Wider for this one search; the profile stays as it is.
+         */
+        MatchStartIn: {
+            /** Widen */
+            widen?: components["schemas"]["Widen"][];
         };
         /** MeetCounts */
         MeetCounts: {
@@ -7003,6 +7164,23 @@ export interface components {
             counts?: {
                 [key: string]: number;
             };
+        };
+        /**
+         * MeetReport
+         * @description Everything the meet people report dashboard reads from the backend.
+         */
+        MeetReport: {
+            totals: components["schemas"]["ReportTotals"];
+            /** Weekly */
+            weekly?: components["schemas"]["ReportWeek"][];
+            /** Reasons Working */
+            reasons_working?: components["schemas"]["ReportReason"][];
+            /** Response Times */
+            response_times?: components["schemas"]["ReportResponseTime"][];
+            /** Left Out */
+            left_out?: components["schemas"]["ReportLeftOut"][];
+            /** Actions */
+            actions?: components["schemas"]["ReportAction"][];
         };
         /**
          * MeetRunIntent
@@ -7726,6 +7904,11 @@ export interface components {
             /** People */
             people?: components["schemas"]["Person"][];
         };
+        /**
+         * PeopleSearchStage
+         * @enum {string}
+         */
+        PeopleSearchStage: "company" | "team_page" | "web";
         /**
          * PeopleState
          * @enum {string}
@@ -8973,6 +9156,92 @@ export interface components {
             /** Wish */
             wish?: string | null;
         };
+        /**
+         * ReportAction
+         * @description One of the `What to do with this` cards. The frontend owns the button.
+         */
+        ReportAction: {
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Button Text */
+            button_text: string;
+        };
+        /**
+         * ReportLeftOut
+         * @description One reason people were left out and how many it covers.
+         */
+        ReportLeftOut: {
+            /** Reason */
+            reason: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * ReportReason
+         * @description One row of what drives answers: a common-ground kind, sent vs answered.
+         */
+        ReportReason: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Sent */
+            sent: number;
+            /** Answered */
+            answered: number;
+        };
+        /**
+         * ReportResponseTime
+         * @description How long one person took to answer, so the dashboard can show a slider row.
+         */
+        ReportResponseTime: {
+            /** Person Name */
+            person_name: string;
+            /** Days */
+            days: number;
+        };
+        /**
+         * ReportTotals
+         * @description The one-line headline the dashboard opens with.
+         */
+        ReportTotals: {
+            /**
+             * Sent
+             * @description People the user wrote to in the window.
+             */
+            sent: number;
+            /**
+             * Answered
+             * @description People who answered inside the window.
+             */
+            answered: number;
+            /**
+             * Sub
+             * @default
+             */
+            sub: string;
+        };
+        /**
+         * ReportWeek
+         * @description One bar in the sent + answered chart, from Monday to Monday.
+         */
+        ReportWeek: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Sent */
+            sent: number;
+            /** Answered */
+            answered: number;
+        };
         /** ResearchBatchIn */
         ResearchBatchIn: {
             /** Domains */
@@ -9866,6 +10135,30 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
+        /** UsageItem */
+        UsageItem: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "job_searches" | "company_research" | "drafts" | "ask" | "customer_searches" | "people_searches";
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "hour" | "day";
+            /** Resets In */
+            resets_in: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Items */
+            items: components["schemas"]["UsageItem"][];
+        };
         /** UserSettingsOut */
         UserSettingsOut: {
             follow_up_cadence: components["schemas"]["FollowUpCadence"];
@@ -9955,6 +10248,19 @@ export interface components {
             email?: string | null;
             evidence?: components["schemas"]["EvidenceBadge"] | null;
         };
+        /** WayIn */
+        WayIn: {
+            kind: components["schemas"]["WayInKind"];
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * WayInKind
+         * @enum {string}
+         */
+        WayInKind: "careers" | "linkedin" | "email";
         /** WeeklyCompanyCount */
         WeeklyCompanyCount: {
             /**
@@ -10037,6 +10343,20 @@ export interface components {
             /** Regions */
             regions?: components["schemas"]["RegionOption"][];
         };
+        /**
+         * Widen
+         * @description Loosens one search only. The profile stays as it is.
+         * @enum {string}
+         */
+        Widen: "remote" | "older";
+        /** WidenOption */
+        WidenOption: {
+            key: components["schemas"]["Widen"];
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
         /** WorkHistoryEntry */
         WorkHistoryEntry: {
             /** Company */
@@ -10049,6 +10369,45 @@ export interface components {
             end_date?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** WorkItem */
+        WorkItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed";
+            /** About */
+            about?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Found */
+            found?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** WorkOut */
+        WorkOut: {
+            /** Running */
+            running: components["schemas"]["WorkItem"][];
+            /** Finished */
+            finished: components["schemas"]["WorkItem"][];
         };
         /**
          * WorkPreferenceOption
@@ -10230,7 +10589,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MatchStartIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -10319,9 +10682,11 @@ export interface operations {
     list_companies_api_companies_get: {
         parameters: {
             query?: {
-                /** @description Substring match on domain */
+                /** @description Part of a job title, company, website or place */
                 search?: string | null;
                 stage?: components["schemas"]["CompanyStage"] | null;
+                workplace?: ("remote" | "hybrid" | "onsite") | null;
+                posted_within_days?: number | null;
                 sort?: components["schemas"]["CompanySort"];
                 page?: number;
                 page_size?: number;
@@ -10764,6 +11129,72 @@ export interface operations {
             };
         };
     };
+    get_job_people_search_api_companies__company_id__people_search_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPeopleRun"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_job_people_api_companies__company_id__people_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPeopleRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rate_match_api_companies__company_id__ratings_put: {
         parameters: {
             query?: never;
@@ -10837,9 +11268,11 @@ export interface operations {
     list_companies_api_goals__goal_id__job_seeker_companies_get: {
         parameters: {
             query?: {
-                /** @description Substring match on domain */
+                /** @description Part of a job title, company, website or place */
                 search?: string | null;
                 stage?: components["schemas"]["CompanyStage"] | null;
+                workplace?: ("remote" | "hybrid" | "onsite") | null;
+                posted_within_days?: number | null;
                 sort?: components["schemas"]["CompanySort"];
                 page?: number;
                 page_size?: number;
@@ -11269,6 +11702,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_people_search_api_goals__goal_id__job_seeker_companies__company_id__people_search_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPeopleRun"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_job_people_api_goals__goal_id__job_seeker_companies__company_id__people_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPeopleRun"];
                 };
             };
             /** @description Validation Error */
@@ -13924,6 +14423,37 @@ export interface operations {
             };
         };
     };
+    get_usage_api_settings_usage_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_llm_assignments_api_settings_llm_get: {
         parameters: {
             query?: never;
@@ -15329,6 +15859,39 @@ export interface operations {
             };
         };
     };
+    goal_work_overview_api_goals__goal_id__work_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     latest_run_api_goals__goal_id__runs_latest_get: {
         parameters: {
             query: {
@@ -15457,6 +16020,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_report_api_goals__goal_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetReport"];
                 };
             };
             /** @description Validation Error */
@@ -16430,7 +17026,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MatchStartIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { FEATURES } from "@/lib/features";
 import {
   industryNamed,
   namesIndustry,
@@ -136,6 +137,9 @@ export function Loaded<T>({
 export function IndustryNav({ slug, current }: { slug: string; current?: string }) {
   const items = [
     { id: "overview", label: "Overview", href: `/explore/${slug}` },
+    ...(FEATURES.exploreRedesign
+      ? [{ id: "companies", label: "Companies", href: `/explore/${slug}/companies` }]
+      : []),
     { id: "people", label: "People", href: `/explore/${slug}/people` },
     { id: "moving", label: "What is moving", href: `/explore/${slug}/moving` },
     { id: "primer", label: "Primer", href: `/explore/${slug}/primer` },
