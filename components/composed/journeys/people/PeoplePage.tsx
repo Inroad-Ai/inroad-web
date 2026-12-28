@@ -20,6 +20,7 @@ import { useMessages } from "@/lib/workspace/messages";
 import { useNotRelevant, useSaved } from "@/lib/workspace/people-state";
 import type { Person, PersonKind } from "@/lib/workspace/types";
 
+import { ListLoading } from "./MeetListStates";
 import { MeetPeopleList } from "./MeetPeople";
 import { PeopleTable } from "./PeopleTable";
 
@@ -208,7 +209,7 @@ function PeopleBody() {
 }
 
 export function PeoplePage() {
-  const { active } = useGoals();
+  const { active, goalsLoaded, goalsFailed } = useGoals();
   const meet = active?.journey === "meet_people";
   const router = useRouter();
   const status = useSearchParams().get("status");
@@ -224,6 +225,8 @@ export function PeoplePage() {
     if (elsewhere) router.replace(elsewhere);
   }, [elsewhere, router]);
   if (elsewhere) return null;
+  // Until the goals are read nobody knows whose list this is, so no journey's list is drawn.
+  if (!goalsLoaded && !goalsFailed) return <ListLoading />;
   if (meet) {
     return (
       <Screen>

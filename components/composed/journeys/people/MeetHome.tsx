@@ -5,6 +5,7 @@ import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
+import { usePhone } from "@/hooks/useNarrow";
 import {
   funnelOf,
   homeLead,
@@ -49,6 +50,7 @@ function Loading() {
 
 function Home({ goal }: { goal: Goal }) {
   const { firstName } = useCurrentUser();
+  const phone = usePhone();
   const frame = useMeetFrame(goal);
   const controls = useSearchControls(goal, frame);
   const drafts = useLiveReview().items;
@@ -85,7 +87,7 @@ function Home({ goal }: { goal: Goal }) {
 
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4">
-      <PageHeader title="Home" icon="home" actions={controls.find} />
+      <PageHeader title="Home" icon="home" actions={phone ? null : controls.find} />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <h2 className="text-2xl font-sans-semibold text-ink">
@@ -139,10 +141,13 @@ function Home({ goal }: { goal: Goal }) {
                 >
                   <NeedsYourYes needs={needs} />
                   <NewPeople title={second.title} people={second.people} />
+                  {/* On a phone it follows the people found so far, not the greeting. */}
+                  {phone ? controls.find : null}
                 </div>
               ) : searching || frame.peopleError || frame.view === "none" ? null : (
                 <NobodyYet onChange={controls.change} />
               )}
+              {phone && !people.length ? controls.find : null}
             </div>
             <div className="grid grid-cols-1 min-w-0 gap-4">
               {people.length ? <ThisWeek rows={weekRows(people)} /> : null}

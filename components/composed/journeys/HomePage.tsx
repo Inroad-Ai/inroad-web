@@ -137,7 +137,7 @@ function HomeBody() {
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
   // Until the goals arrive the page does not know which journey it is for.
-  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64" />;
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64 rounded-card" />;
 
   // No active goal: the only thing to do is add one, so nothing else is shown.
   if (goalsLoaded && !active && params.get("goal") !== "new") {

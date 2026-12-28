@@ -13,7 +13,7 @@ import type { Goal } from "@/lib/workspace/types";
  * when there is no goal or another journey is selected. */
 export function MeetGate({ children }: { children: (goal: Goal) => ReactNode }) {
   const { active, goalsLoaded, goalsFailed } = useGoals();
-  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64" />;
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64 rounded-card" />;
   if (!goalsLoaded) return <ErrorBlock what="your goals" onRetry={() => invalidate("goals")} />;
   if (!active || active.journey !== "meet_people") {
     return (

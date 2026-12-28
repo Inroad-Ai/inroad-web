@@ -102,7 +102,7 @@ export function ProfileRoute() {
       <>
         <PageHeader title={TITLE} icon="user" />
         <div role="status" className="space-y-6" aria-label="Loading your profile">
-          <Skeleton className="h-16 w-72" />
+          <Skeleton className="h-16 w-72 max-w-full rounded-card" />
           <Skeleton className="h-80 !rounded-card" />
         </div>
       </>
