@@ -127,6 +127,7 @@ const config: Config = {
       height: {
         chart: "var(--size-chart)",
         console: "var(--size-console)",
+        map: "var(--size-map)",
         wall: "var(--size-wall)",
         "story-track": "var(--size-story-track)",
       },

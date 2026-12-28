@@ -4076,6 +4076,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/read-sentence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Sentence
+         * @description Read the opening sentence into editable parts, each our guess.
+         */
+        post: operations["read_sentence_api_explore_read_sentence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore/searches": {
         parameters: {
             query?: never;
@@ -4216,6 +4236,26 @@ export interface paths {
         };
         /** Get Moving */
         get: operations["get_moving_api_explore__industry__moving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description How this industry's headline counts moved across the versions we hold.
+         */
+        get: operations["get_changes_api_explore__industry__changes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5303,6 +5343,17 @@ export interface components {
             funding_rounds_12m: number;
             /** Hiring Posts 90D */
             hiring_posts_90d: number;
+            /** Founded Year */
+            founded_year?: number | null;
+            /** Team Size */
+            team_size?: number | null;
+            /** Country */
+            country?: string | null;
+            /** Charge */
+            charge?: string | null;
+            /** Charge Url */
+            charge_url?: string | null;
+            latest_funding?: components["schemas"]["PublishedLatestFunding"] | null;
         };
         /** CompanyDetail */
         CompanyDetail: {
@@ -5790,6 +5841,31 @@ export interface components {
             source_url: string;
             /** Own Site */
             own_site: boolean;
+        };
+        /** CountPoint */
+        CountPoint: {
+            /** Version */
+            version: number;
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Companies */
+            companies: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number | null;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number | null;
+            /** Known Year */
+            known_year: number;
+            /** Started Recent */
+            started_recent: number;
         };
         /** CredentialAnswer */
         CredentialAnswer: {
@@ -7426,6 +7502,17 @@ export interface components {
             read_on: string;
             /** Version */
             version: number;
+        };
+        /** IndustryChangesOut */
+        IndustryChangesOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** Name */
+            name: string;
+            current: components["schemas"]["CountPoint"];
+            previous: components["schemas"]["CountPoint"] | null;
+            /** History */
+            history: components["schemas"]["CountPoint"][];
         };
         /** IndustryList */
         IndustryList: {
@@ -10104,6 +10191,23 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PublishedLatestFunding */
+        PublishedLatestFunding: {
+            /** Amount Usd */
+            amount_usd?: number | null;
+            /**
+             * Announced On
+             * Format: date
+             */
+            announced_on: string;
+            /** Stage */
+            stage?: string | null;
+            /**
+             * Is First
+             * @default false
+             */
+            is_first: boolean;
+        };
         /** PublishedPerson */
         PublishedPerson: {
             /** Key */
@@ -10174,6 +10278,16 @@ export interface components {
             funding_rounds_12m: number | null;
             /** Hiring Posts 90D */
             hiring_posts_90d: number | null;
+            /**
+             * Known Year
+             * @default 0
+             */
+            known_year: number;
+            /**
+             * Started Recent
+             * @default 0
+             */
+            started_recent: number;
         };
         /**
          * QuestionAnswers
@@ -10272,6 +10386,27 @@ export interface components {
             title?: string | null;
             /** Page Type */
             page_type: string;
+        };
+        /** ReadSentenceIn */
+        ReadSentenceIn: {
+            /** Sentence */
+            sentence: string;
+        };
+        /**
+         * ReadSentenceOut
+         * @description The opening sentence read into editable parts, each our guess.
+         */
+        ReadSentenceOut: {
+            /** Industry */
+            industry: string | null;
+            /** Question */
+            question: string | null;
+            /** You Are */
+            you_are: string | null;
+            /** Where */
+            where: string | null;
+            /** Growing */
+            growing: string | null;
         };
         /** ReadinessOut */
         ReadinessOut: {
@@ -20880,6 +21015,41 @@ export interface operations {
             };
         };
     };
+    read_sentence_api_explore_read_sentence_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadSentenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadSentenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_history_api_explore_searches_get: {
         parameters: {
             query?: never;
@@ -21131,6 +21301,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_changes_api_explore__industry__changes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryChangesOut"];
                 };
             };
             /** @description Validation Error */
