@@ -47,6 +47,12 @@ export function useLive<T>(
   }, [key, tick, enabled]);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  useOnInvalidate(key, reload, enabled);
+  return { ...state, reload };
+}
+
+/** Runs `reload` when a write invalidates `key`, for data loaded some other way. */
+export function useOnInvalidate(key: string, reload: () => void, enabled = true): void {
   useEffect(() => {
     if (!enabled) return;
     const set = listeners.get(key) ?? new Set();
@@ -56,5 +62,4 @@ export function useLive<T>(
       set.delete(reload);
     };
   }, [key, enabled, reload]);
-  return { ...state, reload };
 }
