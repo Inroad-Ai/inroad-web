@@ -2498,6 +2498,24 @@ export async function saveFounderContactEmail(
   return unwrap(result, FOUNDER_UNREACHABLE);
 }
 
+export type MeetReport = components["schemas"]["MeetReport"];
+
+const REPORTS_UNREACHABLE = "Could not reach the reports service.";
+
+/** Everything the meet people Reports dashboard reads, in one call. */
+export async function fetchMeetReport(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MeetReport> {
+  const result = await client.GET("/api/goals/{goal_id}/report", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, REPORTS_UNREACHABLE);
+}
+
 export type SendLogList = components["schemas"]["SendLogList"];
 export type SendLogEntry = components["schemas"]["SendLogOut"];
 

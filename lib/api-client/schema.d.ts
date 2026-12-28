@@ -2576,6 +2576,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Report
+         * @description What the meet people report dashboard reads: totals, a weekly chart,
+         *     what shared ground drives answers, how long people take to answer, who
+         *     was left out, and short cards on what to do with the pattern.
+         */
+        get: operations["goal_report_api_goals__goal_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ask/threads": {
         parameters: {
             query?: never;
@@ -6918,6 +6940,23 @@ export interface components {
             };
         };
         /**
+         * MeetReport
+         * @description Everything the meet people report dashboard reads from the backend.
+         */
+        MeetReport: {
+            totals: components["schemas"]["ReportTotals"];
+            /** Weekly */
+            weekly?: components["schemas"]["ReportWeek"][];
+            /** Reasons Working */
+            reasons_working?: components["schemas"]["ReportReason"][];
+            /** Response Times */
+            response_times?: components["schemas"]["ReportResponseTime"][];
+            /** Left Out */
+            left_out?: components["schemas"]["ReportLeftOut"][];
+            /** Actions */
+            actions?: components["schemas"]["ReportAction"][];
+        };
+        /**
          * MeetRunIntent
          * @description The words the run searched with, its own copy of the goal's.
          */
@@ -8837,6 +8876,92 @@ export interface components {
             their_message: string;
             /** Wish */
             wish?: string | null;
+        };
+        /**
+         * ReportAction
+         * @description One of the `What to do with this` cards. The frontend owns the button.
+         */
+        ReportAction: {
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Button Text */
+            button_text: string;
+        };
+        /**
+         * ReportLeftOut
+         * @description One reason people were left out and how many it covers.
+         */
+        ReportLeftOut: {
+            /** Reason */
+            reason: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * ReportReason
+         * @description One row of what drives answers: a common-ground kind, sent vs answered.
+         */
+        ReportReason: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Sent */
+            sent: number;
+            /** Answered */
+            answered: number;
+        };
+        /**
+         * ReportResponseTime
+         * @description How long one person took to answer, so the dashboard can show a slider row.
+         */
+        ReportResponseTime: {
+            /** Person Name */
+            person_name: string;
+            /** Days */
+            days: number;
+        };
+        /**
+         * ReportTotals
+         * @description The one-line headline the dashboard opens with.
+         */
+        ReportTotals: {
+            /**
+             * Sent
+             * @description People the user wrote to in the window.
+             */
+            sent: number;
+            /**
+             * Answered
+             * @description People who answered inside the window.
+             */
+            answered: number;
+            /**
+             * Sub
+             * @default
+             */
+            sub: string;
+        };
+        /**
+         * ReportWeek
+         * @description One bar in the sent + answered chart, from Monday to Monday.
+         */
+        ReportWeek: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Sent */
+            sent: number;
+            /** Answered */
+            answered: number;
         };
         /** ResearchBatchIn */
         ResearchBatchIn: {
@@ -15322,6 +15447,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_report_api_goals__goal_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetReport"];
                 };
             };
             /** @description Validation Error */
