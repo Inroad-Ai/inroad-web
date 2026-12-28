@@ -485,7 +485,7 @@ const hasReason = (person: MeetPerson): boolean => (person.common_ground?.length
 
 /** Highest weighted rank first; people without one keep the fit order. People with no
  * reason to meet them go last, so a thin pick never tops "Best reason first". */
-const byRank = (a: MeetPerson, b: MeetPerson): number =>
+export const byRank = (a: MeetPerson, b: MeetPerson): number =>
   Number(hasReason(b)) - Number(hasReason(a)) ||
   (b.rank ?? -1) - (a.rank ?? -1) ||
   (b.fit ?? -1) - (a.fit ?? -1);

@@ -25,6 +25,7 @@ export type MeetingOutcome = Schemas["OutcomeIn"];
 export type MeetingSummary = Required<Schemas["Summary"]>;
 export type Promised = NonNullable<MeetingOutcome["promises"]>[number];
 export type Connections = Required<Schemas["Connections"]>;
+export type ConnectionPath = Schemas["ConnectionPath"];
 export type ConnectedPerson = Schemas["UnconnectedPerson"];
 export type Introduction = Required<Schemas["Introduction"]>;
 export type IntroLength = "one_line" | "two_lines" | "half_minute";
