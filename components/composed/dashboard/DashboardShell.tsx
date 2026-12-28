@@ -44,6 +44,7 @@ const TITLES: [string, string][] = [
   ["/goal", "Discover"],
   ["/saved", "Saved"],
   ["/contacts", "People"],
+  ["/compare", "Side by side"],
   ["/conversations", "Conversations"],
   ["/connections", "How you are connected"],
   ["/introduction", "Your introduction"],

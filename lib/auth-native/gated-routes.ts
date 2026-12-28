@@ -7,6 +7,7 @@ export const GATED_PREFIXES = [
   "/companies",
   "/deals",
   "/contacts",
+  "/compare",
   "/messages",
   "/explore",
   "/saved",

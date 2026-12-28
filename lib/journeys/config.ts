@@ -95,7 +95,10 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("People", "/contacts", "users"),
   ],
   meet_people: [
-    { ...item("People", "/contacts", "users"), count: "meet-people" },
+    {
+      ...item("People", "/contacts", "users", under("/contacts", "/compare")),
+      count: "meet-people",
+    },
     { ...item("Messages", "/messages", "mail"), count: "meet-messages" },
     { ...item("Conversations", "/conversations", "kanban"), count: "meet-board" },
     item("How you are connected", "/connections", "flow"),

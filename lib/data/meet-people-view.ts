@@ -292,6 +292,38 @@ export const fitRows = (person: MeetPerson): FitRow[] =>
     points: check.points,
   }));
 
+export interface FitSummary {
+  text: string;
+  band: FitBand;
+}
+
+/** One sentence on why the fit is what it is. The words come from the API's own
+ * score, because its checks do not weigh the same. */
+export function fitSummary(person: MeetPerson): FitSummary | null {
+  const checks = person.fit_breakdown ?? [];
+  const band = fitBand(person.fit);
+  if (!checks.length || !band) return null;
+  const count = (result: FitResult) => checks.filter((check) => check.result === result).length;
+  const matches = count("match");
+  const partials = count("partial");
+  const misses = count("no");
+  const unknowns = count("unknown");
+  const signals = checks.length === 1 ? "signal" : "signals";
+  const parts = [
+    matches
+      ? `${matches} of ${checks.length} ${signals} ${matches === 1 ? "matches" : "match"}`
+      : `0 of ${checks.length} ${signals} fully match`,
+  ];
+  if (partials) parts.push(`${partials} partly ${partials === 1 ? "matches" : "match"}`);
+  if (misses) parts.push(`${misses} ${misses === 1 ? "does" : "do"} not match`);
+  if (unknowns) parts.push(`${unknowns} ${unknowns === 1 ? "is" : "are"} not known yet`);
+  return { text: `${FIT_BAND_LABEL[band]}: ${parts.join(", ")}.`, band };
+}
+
+/** The API only ever adds points, so a check that failed reads "0 pts". */
+export const fitPointsLabel = (points: number): string =>
+  points > 0 ? `+${points} pts` : `${points} pts`;
+
 /** The page the fit was judged from. */
 export const fitSource = (person: MeetPerson): string | null => {
   const url = person.sources?.[0]?.url;
@@ -485,7 +517,7 @@ const hasReason = (person: MeetPerson): boolean => (person.common_ground?.length
 
 /** Highest weighted rank first; people without one keep the fit order. People with no
  * reason to meet them go last, so a thin pick never tops "Best reason first". */
-const byRank = (a: MeetPerson, b: MeetPerson): number =>
+export const byRank = (a: MeetPerson, b: MeetPerson): number =>
   Number(hasReason(b)) - Number(hasReason(a)) ||
   (b.rank ?? -1) - (a.rank ?? -1) ||
   (b.fit ?? -1) - (a.fit ?? -1);
