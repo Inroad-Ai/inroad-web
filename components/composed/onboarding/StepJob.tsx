@@ -23,7 +23,8 @@ import {
   WORK_MODES,
 } from "@/lib/onboarding/job";
 import { fallbackSuggestions } from "@/lib/onboarding/suggest";
-import { filledFrom, jobSummary } from "@/lib/onboarding/summary";
+import type { HomeGuess } from "@/lib/onboarding/home";
+import { jobSummary } from "@/lib/onboarding/summary";
 
 import { ChoiceChip } from "./ChoiceChip";
 import { EffectsPanel } from "./EffectsPanel";
@@ -39,6 +40,7 @@ const HOME_HINT = "On-site and hybrid jobs are matched to this.";
 export function StepJob({
   fields,
   rows,
+  home: homeGuess,
   hasResume,
   resumeCard,
   busy,
@@ -50,6 +52,8 @@ export function StepJob({
 }: {
   fields: Fields;
   rows: PrefillRow[];
+  /** Where they live, and where that came from, in the order of `homeGuess`. */
+  home: HomeGuess | null;
   hasResume: boolean;
   resumeCard: ReactNode;
   busy: boolean;
@@ -59,8 +63,8 @@ export function StepJob({
   onBack: () => void;
   onFinish: () => void;
 }) {
-  const locationRow = rows.find((row) => row.key === "location");
-  const home = locationRow?.value ?? fields.location ?? "";
+  const home = homeGuess?.value ?? "";
+  const homeFrom = homeGuess?.from ?? null;
   // Kept from the first render so a title stays on screen after it is unpicked.
   const [titles, setTitles] = useState(() =>
     titleChoices(
@@ -70,9 +74,6 @@ export function StepJob({
   );
   const [typed, setTyped] = useState("");
   const [morePlaces, setMorePlaces] = useState(false);
-  const [homeFrom] = useState(() =>
-    locationRow ? filledFrom(locationRow) : fields.location ? "what you wrote" : null,
-  );
 
   const work = fields.work_preference;
   const moving = work.includes("relocation");

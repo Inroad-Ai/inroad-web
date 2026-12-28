@@ -39,12 +39,14 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES, journeyAvailable } from "@/lib/features";
+import { useVisitor } from "@/hooks/useVisitor";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { suggestJourney } from "@/lib/journeys/suggest";
 import { regionsToSave } from "@/lib/onboarding";
 import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
 import { customerErrors } from "@/lib/onboarding/customers";
+import { homeGuess, withVisitorOffers } from "@/lib/onboarding/home";
 import { MEET_KEYS, replaceKeys } from "@/lib/onboarding/meet";
 import { placeOffers } from "@/lib/onboarding/places";
 import { rowSourceLabel } from "@/lib/onboarding/summary";
@@ -140,11 +142,14 @@ export function OnboardingFlow() {
   const [checkRows, setCheckRows] = useState(false);
   // The optional helper step after Meet people. It has no step number of its own.
   const [helper, setHelper] = useState(false);
+  // Once the person edits "Where you live now", a guess from their connection never refills it.
+  const [homeEdited, setHomeEdited] = useState(false);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
 
   const step = stepFromUrl(params.get("step"));
+  const visitor = useVisitor(ready && step === STEP.pipeline);
 
   const go = useCallback(
     (next: number) => {
@@ -293,6 +298,12 @@ export function OnboardingFlow() {
     understood?.suggested_journey ?? suggestJourney(draft.goal, draft.about);
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const ending = shortForm ? null : talk.ending;
+  const home = homeGuess({
+    rows: draft.rows,
+    written: draft.confirmed?.fields.location,
+    visitor: homeEdited ? null : visitor,
+  });
+  const offers = withVisitorOffers(placeOffers(draft.rows, rowSourceLabel), visitor);
 
   /** Keeps what the resume holds. Its name and place fill only what is still empty. */
   function addResume(parsed: ResumeParseResult) {
@@ -375,7 +386,11 @@ export function OnboardingFlow() {
     go(STEP.words);
   }
 
-  function profileFromDraft(email: string): ProfileUpsert | null {
+  /** `guessedHome` fills the location only when nothing the person or a source said does. */
+  function profileFromDraft(
+    email: string,
+    guessedHome: string | null = null,
+  ): ProfileUpsert | null {
     const fields = draft.confirmed?.fields;
     const [first, last] = splitName(draft.name, email);
     if (!fields || !last) return null;
@@ -385,7 +400,7 @@ export function OnboardingFlow() {
       last_name: last,
       email,
       phone: null,
-      location: value("location")?.trim() || fields.location,
+      location: value("location")?.trim() || fields.location || guessedHome,
       target_roles: fields.target_roles,
       work_preference: fields.work_preference,
       regions: regionsToSave(fields.work_preference, fields.regions),
@@ -419,6 +434,7 @@ export function OnboardingFlow() {
 
   /** The `location` row wins over the read location on the profile, so both change. */
   function setLocation(text: string) {
+    setHomeEdited(true);
     const value = text.trim() ? text : null;
     const rest = draft.rows.filter((row) => row.key !== "location");
     patch({
@@ -457,7 +473,10 @@ export function OnboardingFlow() {
   /** Finishes setup for every pipeline except Find customers, which has its own path. */
   async function chooseJourney(journey: JourneyId, intent: PathIntent) {
     if (!token || !me || finishing.current) return;
-    const profile = profileFromDraft(me.email);
+    const profile = profileFromDraft(
+      me.email,
+      journey === "job_seeker" ? (home?.value.trim() ?? null) : null,
+    );
     if (!profile) {
       go(STEP.about);
       setError("Add your first and last name.");
@@ -694,6 +713,7 @@ export function OnboardingFlow() {
       <StepJob
         fields={draft.confirmed.fields}
         rows={draft.rows}
+        home={home}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("job")}
         busy={busy}
@@ -710,7 +730,7 @@ export function OnboardingFlow() {
     return (
       <StepMeet
         intent={draft.confirmed.intent ?? {}}
-        offers={placeOffers(draft.rows, rowSourceLabel)}
+        offers={offers}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("meet")}
         busy={busy}
@@ -772,7 +792,7 @@ export function OnboardingFlow() {
       answers={answers}
       errors={checkProduct ? customerErrors(answers) : {}}
       foundSite={rowsByKey.get("website")?.value ?? null}
-      offers={placeOffers(draft.rows, rowSourceLabel)}
+      offers={offers}
       readsSite={answers.hasSite && websiteFrom(answers.website) !== null}
       resumeCard={resumeCard("customers")}
       busy={busy}
