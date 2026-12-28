@@ -65,7 +65,7 @@ export function SideNav({
                 {item.href === "/notifications" && unread > 0 ? (
                   <span className="n red">
                     {unread > 99 ? "99+" : unread}
-                    <span className="sr-only"> unread</span>
+                    <span className="sr-only"> waiting for you</span>
                   </span>
                 ) : null}
               </Link>

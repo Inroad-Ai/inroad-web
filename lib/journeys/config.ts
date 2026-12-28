@@ -74,7 +74,10 @@ const PIPELINE_ITEMS: Record<JourneyKey, NavItem[]> = {
     item("People", "/contacts", "users"),
   ],
   meet_people: [
-    { ...item("People", "/contacts", "users"), count: "meet-people" },
+    {
+      ...item("People", "/contacts", "users", under("/contacts", "/compare")),
+      count: "meet-people",
+    },
     { ...item("Messages", "/messages", "mail"), count: "meet-messages" },
     { ...item("Conversations", "/conversations", "kanban"), count: "meet-board" },
     item("How you are connected", "/connections", "flow"),
@@ -107,7 +110,15 @@ export function hasProductNav(journey: JourneyKey): boolean {
   return journey === "founder";
 }
 
-export function navFor(journey: JourneyKey): NavGroup[] {
+/** Pages that stay out of the menu until they have something to show. */
+export function navFor(journey: JourneyKey, empty: readonly string[] = []): NavGroup[] {
+  return everyArea(journey).map((group) => ({
+    ...group,
+    items: group.items.filter((area) => !area.href || !empty.includes(area.href)),
+  }));
+}
+
+function everyArea(journey: JourneyKey): NavGroup[] {
   const jobSeeker = journey === "job_seeker";
 
   const top: NavItem[] = [item("Home", "/overview", "home")];

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Block, FilterChip, Fit } from "@/components/composed/journeys/company/parts";
+import { LookupNote } from "@/components/composed/journeys/people/LookupNote";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { TwoPane } from "@/components/composed/workspace/TwoPane";
@@ -13,7 +14,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago, dateOf } from "@/lib/workspace/dates";
+import type { JobPeople } from "@/lib/data/job-people";
 import { lookupEmail, usePeople } from "@/lib/data/people";
+import { lookupProblem, NO_EMAIL_FOUND, type LookupProblem } from "@/lib/outreach/lookup-problem";
 import { JS_KEYS, dataQuality, hiringLabel, isStale } from "@/lib/workspace/jobseeker-state";
 import { useUserState } from "@/lib/workspace/store";
 import {
@@ -49,6 +52,23 @@ function QualityBlock({ company }: { company: Company }) {
       </p>
     </Block>
   );
+}
+
+/** A role counts as verified only while it is fresh: posted within 90 days on a
+ * page we read within the last week. */
+const isVerified = (r: Role) =>
+  r.evidenceKind !== "post" &&
+  !isStale(r) &&
+  r.checkedDaysAgo !== undefined &&
+  r.checkedDaysAgo <= 7;
+
+function sureText(company: Company, roles: Role[]): string {
+  const { level } = company.hiring;
+  if (level !== "verified" || roles.some(isVerified)) return SURE[level];
+  const checked = roles.find((r) => r.checkedDaysAgo !== undefined)?.checkedDaysAgo;
+  return checked === undefined
+    ? "Medium. An opening was found, but we have not read the page again since."
+    : `Medium. An opening was found. We last read the page ${ago(checked)}.`;
 }
 
 const SURE: Record<Company["hiring"]["level"], string> = {
@@ -111,12 +131,15 @@ export function HiringTab({
                         </span>
                       ) : null}
                     </td>
-                    <td className="py-2 pr-3 text-ink-muted">{r.where}</td>
+                    <td className="py-2 pr-3 text-ink-muted">{r.where || "Not given"}</td>
                     <td className="py-2 pr-3 text-ink-muted">
-                      {r.postedDaysAgo === undefined ? "Not given" : ago(r.postedDaysAgo)}
+                      {r.postedDaysAgo === undefined ? "Not given" : dateOf(r.postedDaysAgo)}
+                      {r.checkedDaysAgo !== undefined ? (
+                        <span className="block text-xs">Checked {ago(r.checkedDaysAgo)}</span>
+                      ) : null}
                     </td>
                     <td className="py-2 pr-3 text-ink-muted">
-                      <Provenance kind={r.evidenceKind === "post" ? "public" : "verified"} />
+                      <Provenance kind={isVerified(r) ? "verified" : "public"} />
                       <span className="mt-1 block text-xs">{r.evidence}</span>
                     </td>
                     <td className="py-2">
@@ -143,7 +166,7 @@ export function HiringTab({
         </Block>
       ) : null}
       <Block title="How sure is this?">
-        <p className="text-sm text-ink">{SURE[company.hiring.level]}</p>
+        <p className="text-sm text-ink">{sureText(company, roles)}</p>
       </Block>
     </div>
   );
@@ -205,16 +228,19 @@ export function ProductTab({ company }: { company: Company }) {
   );
 }
 
-const ORDER: Record<string, number> = { Manager: 0, Founder: 0, Peer: 1, Recruiter: 2 };
+const ORDER: Record<string, number> = { Manager: 0, Founder: 0, Leader: 1, Recruiter: 2 };
 
-export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh: () => void }) {
+/** People picked for the job first, then by where they usually sit in a hire. */
+const place = (p: Person) => p.contactRank ?? 10 + (ORDER[p.relation ?? ""] ?? 3);
+
+export function PeopleTab({ company, search }: { company: Company; search: JobPeople }) {
   const everyone = usePeople();
   const people = (everyone.status === "ready" ? everyone.data : [])
     .filter((p) => company.peopleIds.includes(p.id))
-    .sort((a, b) => (ORDER[a.relation ?? ""] ?? 3) - (ORDER[b.relation ?? ""] ?? 3));
+    .sort((a, b) => place(a) - place(b));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [looking, setLooking] = useState<string | null>(null);
-  const [noEmail, setNoEmail] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ id: string; what: LookupProblem } | null>(null);
   const selected = people.find((p) => p.id === selectedId) ?? null;
 
   if (people.length === 0) {
@@ -222,24 +248,24 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
       <EmptyBlock
         title="No people found yet"
         action={
-          <Button variant="quiet" size="sm" onClick={onRefresh}>
-            Refresh research
+          <Button variant="quiet" size="sm" loading={search.searching} onClick={search.start}>
+            Find someone to write to
           </Button>
         }
       >
-        We read the team page and public posts and found no one to recommend. Refresh to look again.
+        We look on their team page first, then on other public pages.
       </EmptyBlock>
     );
   }
 
   function lookup(p: Person) {
     setLooking(p.id);
-    setNoEmail(null);
+    setProblem(null);
     lookupEmail(p.id)
       .then((found) => {
-        if (!found) setNoEmail(p.id);
+        if (!found) setProblem({ id: p.id, what: NO_EMAIL_FOUND });
       })
-      .catch(() => setNoEmail(p.id))
+      .catch((caught: unknown) => setProblem({ id: p.id, what: lookupProblem(caught) }))
       .finally(() => setLooking(null));
   }
 
@@ -285,6 +311,12 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
 
       <Block title="Why you two should talk" className="mt-4">
         <ul className="space-y-2 text-sm text-ink">
+          {selected.contactRank === undefined ? (
+            <li className="text-ink-muted">
+              Nothing we read ties {selected.name} to this job. Someone who hires for it is a better
+              person to write to.
+            </li>
+          ) : null}
           {selected.why.map((w, i) => (
             <li key={`${w.text}-${i}`}>
               <Claim claim={w} />
@@ -361,11 +393,11 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-ink-muted">
-              {noEmail === selected.id
-                ? "No address found. Connect an email finder in Settings to look again."
-                : "Not looked up yet."}
-            </span>
+            {problem?.id === selected.id ? (
+              <LookupNote problem={problem.what} name={selected.name} company={company.name} />
+            ) : (
+              <span className="text-sm text-ink-muted">Not looked up yet.</span>
+            )}
             <Button
               variant="quiet"
               size="xs"

@@ -8,7 +8,7 @@ import type { Goal } from "@/lib/workspace/types";
 
 import { NothingRunning } from "./NothingRunning";
 
-export function LiveMeet({ goal }: { goal: Goal }) {
+export function LiveMeet({ goal, idle }: { goal: Goal; idle: boolean }) {
   const frame = useMeetFrame(goal);
   if (frame.loading) return <Skeleton className="h-48" />;
   return (
@@ -16,9 +16,9 @@ export function LiveMeet({ goal }: { goal: Goal }) {
       <SearchStatus goal={goal} frame={frame} />
       {frame.running ? (
         <LivePeople goalId={goal.id} run={frame.run} stoppable={false} />
-      ) : (
+      ) : idle ? (
         <NothingRunning />
-      )}
+      ) : null}
     </div>
   );
 }
