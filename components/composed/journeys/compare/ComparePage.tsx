@@ -54,6 +54,7 @@ function Body({ goalId }: { goalId: string }) {
 }
 
 export function ComparePage() {
+  const comparing = compareIds(useSearchParams().get("people")).length >= MIN_COMPARE;
   return (
     <Screen>
       <PageHeader
@@ -61,9 +62,11 @@ export function ComparePage() {
         icon="users"
         info="Only what public pages and your profile say. What nobody found is shown as not known."
         actions={
-          <Button size="sm" variant="quiet" href="/compare">
-            Compare other people
-          </Button>
+          comparing ? (
+            <Button size="sm" variant="quiet" href="/compare">
+              Compare other people
+            </Button>
+          ) : null
         }
       />
       <MeetGate>{(goal) => <Body key={goal.id} goalId={goal.id} />}</MeetGate>

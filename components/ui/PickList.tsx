@@ -1,4 +1,5 @@
 import { Avatar } from "./Avatar";
+import { Ic } from "./kit";
 
 export interface PickItem {
   id: string;
@@ -46,6 +47,11 @@ export function PickList({
                   <span className="line-clamp-2 text-xs text-ink-muted">{item.line}</span>
                 ) : null}
               </span>
+              {on ? (
+                <span aria-hidden className="shrink-0 text-accent">
+                  <Ic n="check" size="s" />
+                </span>
+              ) : null}
             </button>
           </li>
         );

@@ -104,36 +104,26 @@ function Drawing({
 
   return (
     <div className={FRAME}>
-      <div className="grid min-w-0 gap-4">
-        <section className={PANEL} aria-label="Drawing of how you are connected">
-          {drawn.size ? (
-            <ConnectionsGraph
-              groups={drawing.groups}
-              reached={drawing.reached}
-              // Shared last, so their words win over the bare names.
-              people={[...everyone].reverse()}
-              paths={connections.paths}
-              chosen={chosenId}
-              userName={fullName || "You"}
-              onChoose={setPicked}
-            />
-          ) : (
-            <p className="px-6 py-16 text-center text-sm text-ink-muted">
-              We have not found anything you share with these people yet.
-            </p>
-          )}
-        </section>
-        {rows.length ? (
-          <ConnectionPeopleList
-            rows={rows}
-            groups={connections.groups.map(({ kind, label }) => ({ id: kind, label }))}
+      <section className={PANEL} aria-label="Drawing of how you are connected">
+        {drawn.size ? (
+          <ConnectionsGraph
+            groups={drawing.groups}
+            reached={drawing.reached}
+            // Shared last, so their words win over the bare names.
+            people={[...everyone].reverse()}
+            paths={connections.paths}
             chosen={chosenId}
-            onChoose={chooseFromList}
+            userName={fullName || "You"}
+            onChoose={setPicked}
           />
-        ) : null}
-      </div>
+        ) : (
+          <p className="px-6 py-16 text-center text-sm text-ink-muted">
+            We have not found anything you share with these people yet.
+          </p>
+        )}
+      </section>
       {chosen ? (
-        <div ref={side} className="min-w-0 scroll-mt-20">
+        <div ref={side} className="min-w-0 scroll-mt-20 lg:row-span-2">
           <ConnectionSide
             goalId={goalId}
             chosen={chosen}
@@ -143,6 +133,14 @@ function Drawing({
             common={inCommon(connections)}
           />
         </div>
+      ) : null}
+      {rows.length ? (
+        <ConnectionPeopleList
+          rows={rows}
+          groups={connections.groups.map(({ kind, label }) => ({ id: kind, label }))}
+          chosen={chosenId}
+          onChoose={chooseFromList}
+        />
       ) : null}
     </div>
   );

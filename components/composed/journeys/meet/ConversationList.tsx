@@ -45,7 +45,7 @@ export function ConversationList({ rows }: { rows: ConversationRow[] }) {
                 {BOARD_COLUMNS.find((at) => at.id === column)?.label}
               </span>
               <span className="text-xs text-ink-muted sm:w-16">{cardAge(person, column)}</span>
-              <span className="empty:hidden max-sm:ml-auto sm:w-40 sm:text-right">
+              <span className="max-sm:ml-auto max-sm:empty:hidden sm:w-40 sm:text-right">
                 {action ? (
                   <Button href={action.href} size="sm" variant="quiet" className="max-w-full">
                     <span className="truncate">{action.label}</span>
