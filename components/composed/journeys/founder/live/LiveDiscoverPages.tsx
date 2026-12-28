@@ -10,10 +10,11 @@ export function LivePeoplePage() {
     <SearchGate title="People" bySearch>
       {({ run, target, searchPicker, listRunId }) => (
         <div className="space-y-5">
-          <PageHeader title="People" icon="users" />
-          <p className="text-sm text-ink-muted">
-            The buyers at your leads to talk to about {run.product.name}.
-          </p>
+          <PageHeader
+            title="People"
+            icon="users"
+            info={`The buyers at your leads to talk to about ${run.product.name}.`}
+          />
           {searchPicker}
           <BuyersTable
             target={target}

@@ -2,7 +2,7 @@
 // cannot drift apart. TagInput styles a wrapper, hence the focus-within set.
 // 16px on a phone: iOS zooms the page in when a smaller field is tapped.
 const CONTROL_SURFACE =
-  "w-full rounded-sm border border-line-control bg-surface font-sans text-sm max-sm:text-base text-ink transition duration-fast ease-standard placeholder:text-ink-faint";
+  "w-full rounded-sm border border-line-control bg-surface font-sans text-sm text-ink touch:text-base transition duration-fast ease-standard placeholder:text-ink-faint";
 
 const INVALID =
   "aria-[invalid=true]:border-muted-rose aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-muted-rose/20";

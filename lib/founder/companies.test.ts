@@ -6,6 +6,7 @@ import {
   compareHref,
   comparedLeads,
   compareRows,
+  countFilters,
   emailsHref,
   filterCompanies,
   foundDay,
@@ -148,5 +149,16 @@ describe("side by side", () => {
     expect(names({ noFails: true })).toEqual(["Strong"]);
     expect(names({ hiddenSize: ["unknown"] })).toEqual([]);
     expect(names({ hiddenSize: ["large"] })).toEqual(["Strong", "Weak"]);
+  });
+});
+
+describe("countFilters", () => {
+  it("counts nothing for a fresh list, whatever the tab or the search says", () => {
+    expect(countFilters({ ...NO_FILTERS, query: "bank" })).toEqual({ ticks: 0, all: 0 });
+  });
+
+  it("counts each tick taken away and each select that is set", () => {
+    const count = countFilters({ ...NO_FILTERS, noFails: true, type: "hotels" });
+    expect(count).toEqual({ ticks: 1, all: 2 });
   });
 });

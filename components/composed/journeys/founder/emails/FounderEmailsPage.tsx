@@ -120,7 +120,7 @@ function Emails({ goalId }: { goalId: string }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <EmailQueue entries={queue} currentKey={key} onPick={show} />
       {contacts.status === "error" ? (
         <p role="status" className="text-sm text-ink-muted">
@@ -130,7 +130,7 @@ function Emails({ goalId }: { goalId: string }) {
           </button>
         </p>
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-sm:contents">
         <div>
           <h2 className="text-xl font-sans-semibold text-ink">
             {sentTo
@@ -151,7 +151,7 @@ function Emails({ goalId }: { goalId: string }) {
                   : "Read it, change what you like, then send."}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 [&_button]:border-solid">
+        <div className="flex flex-wrap items-center gap-2 max-sm:order-last [&_button]:border-solid">
           {contact ? (
             <Button size="sm" variant="quiet" onClick={() => setSkipping(true)}>
               Not a fit

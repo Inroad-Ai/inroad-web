@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useFounderCall } from "@/lib/data/founder-calls";
@@ -13,29 +12,10 @@ import type { FounderCall } from "@/lib/founder/calls-api";
 
 import { GoalGate } from "../live/GoalGate";
 
-export function BackToDeals() {
-  return (
-    <Button
-      href="/deals"
-      variant="quiet"
-      size="sm"
-      aria-label="Back to deals"
-      className="border-solid max-sm:h-11 max-sm:w-11"
-      icon={
-        <span className="rotate-180">
-          <Ic n="arrow" />
-        </span>
-      }
-    >
-      <span className="max-sm:sr-only">Back</span>
-    </Button>
-  );
-}
-
 const loading = (
   <div aria-busy="true" aria-label="Loading" className="grid gap-4">
     <Skeleton className="h-32 w-full rounded-card" />
-    <div className="grid gap-4 lg:grid-cols-call">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-call">
       <Skeleton className="h-64 w-full rounded-card" />
       <Skeleton className="h-48 w-full rounded-card" />
     </div>
@@ -53,7 +33,7 @@ function Loaded({
 }) {
   const { id } = useParams<{ id: string }>();
   const state = useFounderCall(goalId, id);
-  const plain = <PageHeader title={title} icon={<BackToDeals />} />;
+  const plain = <PageHeader title={title} back="/deals" />;
   if (state.status === "loading") {
     return (
       <>

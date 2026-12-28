@@ -6,7 +6,7 @@ export function ProfileSectionJump({ items }: { items: readonly ProfileNavItem[]
   return (
     <nav
       aria-label="Jump to a section"
-      className="sticky top-topbar z-10 -mx-5 border-b border-line bg-surface sm:hidden"
+      className="sticky top-topbar z-10 -mx-gutter border-b border-line bg-surface sm:hidden"
     >
       <ul className="flex overflow-x-auto px-2 [scrollbar-width:none]">
         {items.map((item) => (

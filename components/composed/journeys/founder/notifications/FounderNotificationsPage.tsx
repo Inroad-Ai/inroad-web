@@ -82,7 +82,7 @@ function Choice({
 }) {
   return (
     <li className="flex items-center justify-between gap-3">
-      <div>
+      <div className="min-w-0">
         <p className="font-sans-semibold text-ink">{title}</p>
         <p className="text-ink-muted">{sub}</p>
       </div>
@@ -119,10 +119,12 @@ function Rows({ items }: { items: Item[] }) {
             </p>
             {item.detail ? <p className="break-words text-ink-muted">{item.detail}</p> : null}
           </div>
-          <span className="text-ink-muted">{when(item.at)}</span>
-          <Button size="sm" variant="quiet" className="max-sm:h-11" href={item.href}>
-            {LOOK[item.kind].action}
-          </Button>
+          <div className="flex items-center justify-between gap-3 max-sm:w-full max-sm:pl-12">
+            <span className="text-ink-muted">{when(item.at)}</span>
+            <Button size="sm" variant="quiet" href={item.href}>
+              {LOOK[item.kind].action}
+            </Button>
+          </div>
         </li>
       ))}
     </ul>
@@ -187,7 +189,7 @@ export function FounderNotificationsPage({ goalId }: { goalId: string }) {
     <div className="space-y-4">
       {header}
       {failed ? <Notice tone="error">Could not save. Try again.</Notice> : null}
-      <div className="grid gap-4 lg:grid-cols-main-side">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
         <div className="min-w-0 space-y-4">
           {data.items.length ? (
             <Panel>

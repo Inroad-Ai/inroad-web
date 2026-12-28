@@ -66,7 +66,7 @@ export function SoundChange({
   }
 
   return (
-    <section aria-labelledby="email-sound" aria-busy={busy} className="grid gap-2.5">
+    <section aria-labelledby="email-sound" aria-busy={busy} className="grid grid-cols-1 gap-2.5">
       <h2 id="email-sound" className="text-base font-sans-semibold text-ink">
         Change how it sounds
       </h2>
@@ -105,7 +105,7 @@ export function SoundChange({
           value={words}
           placeholder="Or say what to change"
           onChange={(event) => setWords(event.target.value)}
-          className="h-9 min-w-0 flex-1 bg-transparent text-sm text-ink"
+          className="h-9 min-w-0 flex-1 bg-transparent text-sm text-ink touch:h-11 touch:text-base"
         />
         <Button
           type="submit"

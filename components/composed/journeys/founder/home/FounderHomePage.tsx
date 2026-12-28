@@ -34,6 +34,7 @@ import { liveRun } from "@/lib/founder/live";
 import { reachedByCompany } from "@/lib/founder/outcomes";
 import { isComplete } from "@/lib/founder/product";
 import { useCurrentUser } from "@/lib/workspace/goals";
+import { useNarrow } from "@/hooks/useNarrow";
 
 import { SearchAgain } from "../live/SearchAgain";
 import { AnswerCard, ThisWeek } from "./DailySide";
@@ -54,7 +55,7 @@ function Title({ title, sub, action }: { title: string; sub: ReactNode; action?:
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-2xl font-sans-semibold text-ink">{title}</h2>
+        <h2 className="text-xl font-sans-semibold text-ink sm:text-2xl">{title}</h2>
         <div className="mt-1 text-sm text-ink-muted">{sub}</div>
       </div>
       {action}
@@ -62,6 +63,7 @@ function Title({ title, sub, action }: { title: string; sub: ReactNode; action?:
   );
 }
 
+/** A phone has Ask in its top bar and Talk in its bottom one, so this is for wider screens. */
 function AskRow() {
   const ask = useAsk();
   if (!FEATURES.askInroad) return null;
@@ -69,7 +71,7 @@ function AskRow() {
     <button
       type="button"
       onClick={() => ask.show()}
-      className="flex w-full items-center justify-between gap-3 rounded-card border border-accent-line bg-surface px-4 py-3 text-left text-sm text-ink-muted shadow-pop"
+      className="flex w-full items-center justify-between gap-3 rounded-card max-md:hidden border border-accent-line bg-surface px-4 py-3 text-left text-sm text-ink-muted shadow-pop"
     >
       Ask, or say which companies you want
       <span className="font-sans-semibold text-accent">Ask Inroad</span>
@@ -84,6 +86,7 @@ function Product({ target }: { target: ProductRef }) {
   const contacts = useFounderContacts(target.goalId);
   const calls = useDealCalls(target.goalId);
   const { firstName } = useCurrentUser();
+  const narrow = useNarrow();
   const named = (words: string) => (firstName ? `${words}, ${firstName}` : words);
 
   if (product.status === "error" || search.status === "error") {
@@ -116,15 +119,12 @@ function Product({ target }: { target: ProductRef }) {
       : [];
   const noWebsite = isComplete(product.data) && !product.data.product?.website;
 
+  const lookNow = <SearchAgain target={target} label="Check for new companies" variant="quiet" />;
   const header = (
     <PageHeader
       title="Home"
       icon="home"
-      actions={
-        card === "customers" ? (
-          <SearchAgain target={target} label="Check for new companies" variant="quiet" />
-        ) : undefined
-      }
+      actions={card === "customers" && !narrow ? lookNow : undefined}
     />
   );
   const searchingLine = (count: number) => (
@@ -148,7 +148,7 @@ function Product({ target }: { target: ProductRef }) {
                 : "One step and we start looking."
           }
         />
-        <div className="grid gap-4 lg:grid-cols-main-side">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
           <div className="min-w-0 space-y-4">
             {searching ? (
               <p className="rounded-card border border-line bg-surface p-5 text-sm text-ink-muted">
@@ -190,7 +190,7 @@ function Product({ target }: { target: ProductRef }) {
           sub={searching ? searchingLine(customers.length) : `${count} with a reason to buy now.`}
           action={searching ? undefined : <SearchAgain target={target} />}
         />
-        <div className="grid gap-4 lg:grid-cols-main-side">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
           <div className="min-w-0 space-y-4">
             <NeedsYes items={yes} run={listed} writing={searching} />
             <CompanyRows title={count} leads={best} run={listed} />
@@ -209,10 +209,10 @@ function Product({ target }: { target: ProductRef }) {
       {header}
       <Title title={named(greetingFor(new Date()))} sub={waitingLine(answered.length, drafts)} />
       <Funnel steps={funnel(customers.length, sent, booked)} />
-      <div className="grid gap-4 lg:grid-cols-main-side">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
         <div className="min-w-0 space-y-4">
           {answered[0] ? <AnswerCard contact={answered[0]} more={answered.length - 1} /> : null}
-          <div className="grid items-start gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             <NeedsYes items={yes} run={listed} writing={false} />
             <CompanyRows
               title="Newest finds"
@@ -234,6 +234,7 @@ function Product({ target }: { target: ProductRef }) {
           <RecentActivity run={run} />
           <Panel title="Looking again">
             <LookAgain target={target} />
+            {narrow ? lookNow : null}
           </Panel>
         </aside>
       </div>

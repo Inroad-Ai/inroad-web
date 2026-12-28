@@ -253,7 +253,12 @@ function ProductEditor({
           Saved.
         </Notice>
       ) : null}
-      <ProductSaveBar visible={dirty} message="You have unsaved changes." problem={problem}>
+      <ProductSaveBar
+        aboveTabs
+        visible={dirty}
+        message="You have unsaved changes."
+        problem={problem}
+      >
         <Button
           type="button"
           variant="quiet"

@@ -26,7 +26,7 @@ export function DealList({
         <li key={card.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
           <Link
             href={card.href}
-            className="flex min-w-0 items-center gap-2 rounded-sm font-sans-semibold text-ink underline-offset-4 hover:underline max-sm:min-h-11 sm:w-60"
+            className="flex min-w-0 items-center gap-2 rounded-sm font-sans-semibold text-ink underline-offset-4 hover:underline max-sm:min-h-11 max-sm:flex-1 max-sm:basis-20 sm:w-60"
           >
             <CompanyLogo logoUrl={card.logoUrl} seed={card.name} size="sm" />
             <span className="min-w-0 break-words">{card.name}</span>
@@ -34,7 +34,7 @@ export function DealList({
           <p className="order-last w-full min-w-0 text-ink-muted sm:order-none sm:w-auto sm:flex-1">
             {cardLine(card, now)}
           </p>
-          <span className="ml-auto rounded-chip border border-line px-2 text-xs text-ink-muted">
+          <span className="ml-auto shrink-0 rounded-chip tiny:order-last tiny:ml-0 border border-line px-2 text-xs text-ink-muted">
             {stage}
           </span>
           <MoveMenu card={card} onMove={onMove} />

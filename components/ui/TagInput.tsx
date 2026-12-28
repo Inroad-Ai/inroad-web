@@ -54,14 +54,14 @@ export function TagInput({
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover max-sm:min-h-9 max-sm:text-sm"
+            className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover touch:min-h-9 touch:text-sm"
           >
             <span className="min-w-0 break-words">{tag}</span>
             <button
               type="button"
               onClick={() => removeTag(tag)}
               aria-label={`Remove ${tag}`}
-              className="relative grid h-5 w-5 shrink-0 place-items-center rounded-full text-ink-muted transition-colors max-sm:h-9 max-sm:w-9 max-sm:after:absolute max-sm:after:-inset-1 duration-fast hover:bg-ink/10 hover:text-ink"
+              className="relative grid h-5 w-5 shrink-0 place-items-center rounded-full text-ink-muted transition-colors duration-fast touch:h-9 touch:w-9 touch:after:absolute touch:after:-inset-1 touch:after:content-[''] hover:bg-ink/10 hover:text-ink"
             >
               <CloseIcon />
             </button>
@@ -84,7 +84,7 @@ export function TagInput({
               disabled={!draft.trim()}
               onPointerDown={(event) => event.preventDefault()}
               onClick={commitDraft}
-              className="shrink-0 rounded-full px-2 py-1 text-sm font-sans-semibold text-signal-teal max-sm:min-h-11 transition-colors duration-fast hover:bg-ink/5 hover:text-signal-teal-hover disabled:pointer-events-none disabled:text-ink-faint"
+              className="shrink-0 rounded-full px-2 py-1 text-sm font-sans-semibold text-signal-teal touch:min-h-11 transition-colors duration-fast hover:bg-ink/5 hover:text-signal-teal-hover disabled:pointer-events-none disabled:text-ink-faint"
             >
               + {addLabel}
             </button>

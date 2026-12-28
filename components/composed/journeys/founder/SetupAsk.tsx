@@ -8,10 +8,9 @@ import { FEATURES } from "@/lib/features";
 function Open() {
   const { show } = useAsk();
   return (
-    <Button size="sm" variant="quiet" className="max-sm:h-11" onClick={() => show()}>
+    <Button size="sm" variant="quiet" aria-label="Ask Inroad" onClick={() => show()}>
       <Ic n="spark" size="s" />
       <span className="max-sm:hidden">Ask Inroad</span>
-      <span className="sm:hidden">Ask</span>
     </Button>
   );
 }
