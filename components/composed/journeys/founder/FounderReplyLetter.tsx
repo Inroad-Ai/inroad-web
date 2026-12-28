@@ -11,10 +11,12 @@ import { composeLink } from "@/lib/data/conversations";
 import { gmailThreadLink } from "@/lib/founder/outreach";
 import { proofLines } from "@/lib/founder/reply";
 
-import { SoonTag } from "./SoonTag";
+import { FounderReplySend } from "./FounderReplySend";
+import { FounderSendLater } from "./FounderSendLater";
 
-/** The reply as a letter. The founder reads or edits it, then sends it from Gmail. */
+/** The reply as a letter. The founder reads or edits it, then sends it. */
 export function FounderReplyLetter({
+  goalId,
   contact,
   reply,
   text,
@@ -22,6 +24,7 @@ export function FounderReplyLetter({
   picked,
   onPick,
 }: {
+  goalId: string;
   contact: FounderContact;
   reply: FounderReply;
   text: string;
@@ -90,7 +93,9 @@ export function FounderReplyLetter({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-        <Button type="button" className="max-sm:h-11" onClick={() => void copy()}>
+        <FounderReplySend goalId={goalId} contact={contact} text={text} />
+        <FounderSendLater goalId={goalId} contact={contact} text={text} />
+        <Button type="button" variant="quiet" className="max-sm:h-11" onClick={() => void copy()}>
           Copy my answer
         </Button>
         <Button
@@ -112,9 +117,8 @@ export function FounderReplyLetter({
         </Button>
         {note ? <Notice tone="neutral">{note}</Notice> : null}
       </div>
-      <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-sm text-ink-muted">
-        <SoonTag />
-        Send from here, send later and offer times from your calendar.
+      <p className="border-t border-line px-5 py-3 text-sm text-ink-muted">
+        Send it now or later. You can cancel a later one any time before it goes.
       </p>
     </div>
   );

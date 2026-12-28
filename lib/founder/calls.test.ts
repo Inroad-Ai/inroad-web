@@ -4,6 +4,7 @@ import {
   askSentenceText,
   cameOfIt,
   contactName,
+  kindLine,
   customerLine,
   teamText,
   thankYouText,
@@ -59,6 +60,17 @@ describe("messages", () => {
   it("tells the team only what happened", () => {
     expect(teamText({ company: "Saltbox Retail", days_to_yes: 10, deal: null })).toBe(
       "Saltbox Retail said yes. 10 days after we found them.",
+    );
+  });
+});
+
+describe("kindLine", () => {
+  const kind = { kind: "Shops", written: 5, answered: 2, said_yes: 1 };
+
+  it("leaves the days out until someone answered", () => {
+    expect(kindLine({ ...kind, days_to_answer: null })).toBe("2 of 5 answered, 1 said yes.");
+    expect(kindLine({ ...kind, days_to_answer: 4 })).toBe(
+      "2 of 5 answered, 1 said yes, about 4 days to answer.",
     );
   });
 });

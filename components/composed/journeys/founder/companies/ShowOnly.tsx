@@ -3,28 +3,62 @@
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Drawer } from "@/components/ui/Drawer";
-import { leadEmailGroup, type CompanyLead } from "@/lib/founder/companies";
-import { EMAIL_GROUPS, type EmailGroup } from "@/lib/founder/emails";
+import { leadEmailGroup, type CompanyFilters, type CompanyLead } from "@/lib/founder/companies";
+import { EMAIL_GROUPS } from "@/lib/founder/emails";
+import { failsACheck, FIT_LABEL, FIT_RATINGS, ratingOf } from "@/lib/founder/fit";
 
-import { SoonTag } from "../SoonTag";
+/** One tick with how many companies it holds. */
+function Tick({
+  label,
+  checked,
+  count,
+  total,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  count: number;
+  total: number;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-9 items-center gap-3 text-sm text-ink max-sm:min-h-11">
+      <Checkbox checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span className="flex-1">{label}</span>
+      <svg
+        aria-hidden
+        viewBox="0 0 100 8"
+        preserveAspectRatio="none"
+        className="h-1 w-20 rounded-full bg-accent-subtle"
+      >
+        <rect width={total ? (count / total) * 100 : 0} height="8" className="fill-accent" />
+      </svg>
+      <span className="w-6 text-right text-ink-muted">{count}</span>
+    </label>
+  );
+}
+
+/** Keeps the unticked ones. */
+const ticked = <T,>(hidden: T[], id: T, on: boolean): T[] =>
+  on ? hidden.filter((each) => each !== id) : [...hidden, id];
 
 /** Take a tick away to see the list get shorter. */
 export function ShowOnly({
   leads,
-  hidden,
+  filters,
   shown,
   onChange,
   onClose,
 }: {
   leads: CompanyLead[];
-  hidden: EmailGroup[];
+  filters: CompanyFilters;
   /** How many stay with these ticks and the other filters. */
   shown: number;
-  onChange: (hidden: EmailGroup[]) => void;
+  onChange: (next: CompanyFilters) => void;
   onClose: () => void;
 }) {
-  const toggle = (id: EmailGroup, on: boolean) =>
-    onChange(on ? hidden.filter((each) => each !== id) : [...hidden, id]);
+  const { hidden, hiddenFit, noFails } = filters;
+  const clean = leads.filter((lead) => !failsACheck(lead.customer)).length;
   return (
     <Drawer open onClose={onClose} label="Show only" side="right">
       <div className="flex h-full flex-col">
@@ -35,38 +69,47 @@ export function ShowOnly({
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <p className="mb-4 flex items-center gap-2 text-sm text-ink-muted">
-            Fit, size and your checks
-            <SoonTag />
-          </p>
+          <fieldset className="mb-4 grid gap-1">
+            <legend className="mb-2 text-sm font-sans-semibold text-ink">Fit</legend>
+            {FIT_RATINGS.map((rating) => (
+              <Tick
+                key={rating}
+                label={FIT_LABEL[rating]}
+                checked={!hiddenFit.includes(rating)}
+                count={leads.filter((lead) => ratingOf(lead.customer) === rating).length}
+                total={leads.length}
+                onChange={(on) =>
+                  onChange({ ...filters, hiddenFit: ticked(hiddenFit, rating, on) })
+                }
+              />
+            ))}
+          </fieldset>
+          <fieldset className="mb-4 grid gap-1">
+            <legend className="mb-2 text-sm font-sans-semibold text-ink">Your checks</legend>
+            <Tick
+              label="Only ones that fail none"
+              checked={noFails}
+              count={clean}
+              total={leads.length}
+              onChange={(on) => onChange({ ...filters, noFails: on })}
+            />
+          </fieldset>
           <fieldset className="grid gap-1">
             <legend className="mb-2 text-sm font-sans-semibold text-ink">Email</legend>
-            {EMAIL_GROUPS.map((group) => {
-              const count = leads.filter((lead) => leadEmailGroup(lead) === group.id).length;
-              return (
-                <label key={group.id} className="flex min-h-9 items-center gap-3 text-sm text-ink">
-                  <Checkbox
-                    checked={!hidden.includes(group.id)}
-                    onChange={(event) => toggle(group.id, event.target.checked)}
-                  />
-                  <span className="flex-1">{group.label}</span>
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 100 8"
-                    preserveAspectRatio="none"
-                    className="h-1 w-20 rounded-full bg-accent-subtle"
-                  >
-                    <rect
-                      width={leads.length ? (count / leads.length) * 100 : 0}
-                      height="8"
-                      className="fill-accent"
-                    />
-                  </svg>
-                  <span className="w-6 text-right text-ink-muted">{count}</span>
-                </label>
-              );
-            })}
+            {EMAIL_GROUPS.map((group) => (
+              <Tick
+                key={group.id}
+                label={group.label}
+                checked={!hidden.includes(group.id)}
+                count={leads.filter((lead) => leadEmailGroup(lead) === group.id).length}
+                total={leads.length}
+                onChange={(on) => onChange({ ...filters, hidden: ticked(hidden, group.id, on) })}
+              />
+            ))}
           </fieldset>
+          <p className="mt-4 text-sm text-ink-muted">
+            Company size is unknown for these companies, so you cannot filter by it.
+          </p>
           <p role="status" className="mt-3 rounded-md bg-surface-raised p-3 text-sm text-ink-muted">
             {shown} of {leads.length} stay.
           </p>
@@ -75,7 +118,11 @@ export function ShowOnly({
           <Button size="sm" onClick={onClose}>
             Show {shown} {shown === 1 ? "company" : "companies"}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => onChange([])}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange({ ...filters, hidden: [], hiddenFit: [], noFails: false })}
+          >
             Show all
           </Button>
         </div>

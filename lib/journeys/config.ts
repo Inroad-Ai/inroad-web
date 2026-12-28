@@ -14,6 +14,8 @@ export interface NavItem {
     | "meet-people"
     | "meet-messages"
     | "meet-board"
+    | "founder-tasks"
+    | "founder-notices"
     | "founder-companies"
     | "founder-emails"
     | "founder-deals";
@@ -48,14 +50,6 @@ export const JOURNEY_CONFIG: Record<JourneyKey, JourneyConfig> = {
   explore: config("explore", "Explore the market", "compass", "What is new in your industries"),
   general: config("general", "Something else", "spark", "What we are finding for you"),
 };
-
-const soon = (label: string, icon: string): NavItem => ({
-  label,
-  href: "",
-  icon,
-  match: () => false,
-  soon: true,
-});
 
 const under =
   (...prefixes: string[]) =>
@@ -137,11 +131,17 @@ export function navFor(journey: JourneyKey): NavGroup[] {
   if (FEATURES.askInroad) {
     top.push({ label: "Ask Inroad", href: "", icon: "spark", match: () => false, action: "ask" });
   }
-  if (founder) top.push(soon("Tasks", "check"), soon("Notifications", "bell"));
+  if (founder) {
+    top.push(
+      { ...item("Tasks", "/tasks", "check"), count: "founder-tasks" },
+      { ...item("Notifications", "/notifications", "bell"), count: "founder-notices" },
+    );
+  }
   if (jobSeeker) top.push(item("Notifications", "/notifications", "bell"));
 
   const work: NavItem[] = [item("Live work", "/live", "wave")];
-  if (founder) work.push(soon("History", "history"), soon("Reports", "pie"));
+  if (founder)
+    work.push(item("History", "/history", "history"), item("Reports", "/reports", "pie"));
   if (jobSeeker) {
     if (FEATURES.projects) work.push(item("Projects", "/projects", "rocket"));
     work.push(item("Reports", "/reports", "pie"));
@@ -150,8 +150,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
   const decide: NavItem[] = [];
   const chooseIcon = journey === "meet_people" ? "lines" : "filter";
   if (journey !== "general") decide.push(item("How we choose", "/rules", chooseIcon));
-  if (founder) decide.push(soon("How we write", "pen"));
-  if (journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
+  if (founder || journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
   decide.push(item("What Inroad knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
 

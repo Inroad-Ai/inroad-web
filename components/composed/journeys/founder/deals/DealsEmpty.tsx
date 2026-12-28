@@ -1,9 +1,12 @@
+"use client";
+
+import { useAsk } from "@/components/composed/ask/AskProvider";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
-
-import { SoonTag } from "../SoonTag";
+import { FEATURES } from "@/lib/features";
 
 export function DealsEmpty() {
+  const { show } = useAsk();
   return (
     <div className="grid items-center gap-10 py-10 lg:grid-cols-2">
       <div>
@@ -18,11 +21,16 @@ export function DealsEmpty() {
           <Button href="/messages" className="max-sm:h-11">
             Read the first email
           </Button>
-          <span className="flex items-center gap-2 text-sm text-ink-muted">
-            <Ic n="mic" size="s" />
-            Or say what you need
-            <SoonTag />
-          </span>
+          {FEATURES.askInroad ? (
+            <Button
+              variant="quiet"
+              className="max-sm:h-11"
+              icon={<Ic n="mic" size="s" />}
+              onClick={() => show(undefined, { talk: true })}
+            >
+              Or say what you need
+            </Button>
+          ) : null}
         </div>
       </div>
       <div

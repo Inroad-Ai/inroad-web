@@ -241,9 +241,9 @@ function Customers({
           {choosing ? (
             <ShowOnly
               leads={leads}
-              hidden={filters.hidden}
+              filters={filters}
               shown={passing.length}
-              onChange={(hidden) => setFilters({ ...filters, hidden })}
+              onChange={setFilters}
               onClose={() => setChoosing(false)}
             />
           ) : null}

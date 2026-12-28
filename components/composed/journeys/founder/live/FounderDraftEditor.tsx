@@ -9,7 +9,7 @@ import {
   FounderLetter,
   type LetterMarks,
 } from "@/components/composed/journeys/founder/emails/FounderLetter";
-import { SoundChangeSoon } from "@/components/composed/journeys/founder/emails/SoundChangeSoon";
+import { SoundChange } from "@/components/composed/journeys/founder/emails/SoundChange";
 import { useConnections } from "@/hooks/useConnections";
 import type { FounderContact } from "@/lib/api-client/client";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -80,21 +80,37 @@ export function FounderDraftEditor({
   }
   const recipient = recipientOf(contact);
   const letter = (context: LetterContext) => (
-    <FounderLetter
-      context={context}
-      head={<ReachTo contact={contact} goalId={goalId} gmail={gmail} bare />}
-      marks={desk?.marks}
-      footer={({ editing, toggle }) => (
-        <ReachActions
-          contact={contact}
-          context={context}
-          gmail={gmail}
-          editing={editing}
-          onEdit={toggle}
-          onNext={desk?.onNext}
+    <div className="grid gap-6">
+      <FounderLetter
+        context={context}
+        head={<ReachTo contact={contact} goalId={goalId} gmail={gmail} bare />}
+        marks={desk?.marks}
+        footer={({ editing, toggle }) => (
+          <ReachActions
+            contact={contact}
+            context={context}
+            gmail={gmail}
+            editing={editing}
+            onEdit={toggle}
+            onNext={desk?.onNext}
+          />
+        )}
+      />
+      {context.blocked || context.draft.sentAt ? null : (
+        <SoundChange
+          key={`${personId}:${sequence}`}
+          goalId={goalId}
+          personId={personId}
+          body={context.body}
+          disabled={context.holding || context.busy}
+          onChange={(body) => {
+            context.setNote(null);
+            context.setBody(body);
+          }}
+          onKeep={context.saveText}
         />
       )}
-    />
+    </div>
   );
   return (
     <LiveDraftEditor
@@ -110,9 +126,7 @@ export function FounderDraftEditor({
           {sequence === 0 && contact.email && contact.status !== "replied" ? (
             <FollowUps contact={contact} recipient={recipient} gmail={gmail} />
           ) : null}
-          {desk ? (
-            <SoundChangeSoon />
-          ) : (
+          {desk ? null : (
             <details className="group">
               <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
                 What this email uses

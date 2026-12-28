@@ -58,8 +58,14 @@ export const savePrep = (goalId: string, id: string, body: PrepIn) =>
   write((token) => putPrep(goalId, id, body, token));
 export const saveOutcome = (goalId: string, id: string, body: OutcomeIn) =>
   write((token) => putOutcome(goalId, id, body, token));
-export const saveResult = (goalId: string, id: string, result: DealResult, agreed: string | null) =>
-  write((token) => putResult(goalId, id, result, agreed, token));
+/** `reason` is why they said no; left out keeps what is saved. */
+export const saveResult = (
+  goalId: string,
+  id: string,
+  result: DealResult,
+  agreed: string | null,
+  reason?: string,
+) => write((token) => putResult(goalId, id, result, agreed, token, reason));
 export const undoResult = (goalId: string, id: string) =>
   write((token) => deleteResult(goalId, id, token));
 

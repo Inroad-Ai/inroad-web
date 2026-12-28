@@ -5,6 +5,14 @@ import type { FounderRun } from "@/lib/api-client/client";
 import { usesCompetitors } from "./competitors";
 import { companyKey, listDate, waysToReach } from "./customers";
 import { emailGroup, type EmailGroup } from "./emails";
+import {
+  checksSummary,
+  failsACheck,
+  FIT_LABEL,
+  ratingOf,
+  SIZE_UNKNOWN,
+  type FitRating,
+} from "./fit";
 import { leadBucket, type ContactFilter, type Lead } from "./leads";
 import type { Reached } from "./outcomes";
 
@@ -66,6 +74,10 @@ export interface CompanyFilters {
   query: string;
   /** Email kinds that are unticked in "Show only". */
   hidden: EmailGroup[];
+  /** Fit ratings that are unticked in "Show only". */
+  hiddenFit: FitRating[];
+  /** Leave out companies that fail one of the founder's checks. */
+  noFails: boolean;
 }
 
 export const NO_FILTERS: CompanyFilters = {
@@ -74,6 +86,8 @@ export const NO_FILTERS: CompanyFilters = {
   type: "all",
   query: "",
   hidden: [],
+  hiddenFit: [],
+  noFails: false,
 };
 
 export function filterCompanies<T extends CompanyLead>(leads: T[], filters: CompanyFilters): T[] {
@@ -84,6 +98,9 @@ export function filterCompanies<T extends CompanyLead>(leads: T[], filters: Comp
       (filters.status === "any" || leadBucket(lead) === filters.status) &&
       (filters.type === "all" || lead.customer.customer_type === filters.type) &&
       !(filters.hidden.length && filters.hidden.includes(leadEmailGroup(lead))) &&
+      // A company not rated yet is never hidden by its rating.
+      !filters.hiddenFit.some((rating) => rating === ratingOf(lead.customer)) &&
+      !(filters.noFails && failsACheck(lead.customer)) &&
       `${lead.customer.name} ${lead.customer.why}`.toLowerCase().includes(needle),
   );
 }
@@ -108,6 +125,8 @@ export function loosenOptions(
     on.push({ key: "status", label: `Only "${STATUS_FILTER_LABEL[filters.status]}"` });
   if (filters.type !== "all") on.push({ key: "type", label: `Only ${typeName(filters.type)}` });
   if (filters.hidden.length) on.push({ key: "hidden", label: "Only some kinds of email" });
+  if (filters.hiddenFit.length) on.push({ key: "hiddenFit", label: "Only some fit ratings" });
+  if (filters.noFails) on.push({ key: "noFails", label: "Only ones that fail no check" });
   return on.map((each) => ({
     ...each,
     back: filterCompanies(leads, { ...filters, [each.key]: NO_FILTERS[each.key] }).length,
@@ -154,15 +173,20 @@ function reachScore({ customer, state }: Lead): number {
 
 const score = (lead: Lead): number => (lead.customer.contact.person ? 2 : 0) + reachScore(lead);
 
+const fitScore = (lead: Lead): number => lead.customer.fit?.score ?? 0;
+
 /** Who to write to first: a named person and a way to reach them count most, then the
- * search's own order. */
+ * fit rating, then the search's own order. */
 export function startHere(leads: Lead[]): number {
   let best = 0;
   leads.forEach((lead, index) => {
     const top = leads[best];
     const ahead =
       score(lead) > score(top) ||
-      (score(lead) === score(top) && lead.customer.rank < top.customer.rank);
+      (score(lead) === score(top) && fitScore(lead) > fitScore(top)) ||
+      (score(lead) === score(top) &&
+        fitScore(lead) === fitScore(top) &&
+        lead.customer.rank < top.customer.rank);
     if (ahead) best = index;
   });
   return best;
@@ -184,6 +208,14 @@ export interface CompareRow {
   best: number[];
 }
 
+/** The places with the highest score, or none when all are the same. */
+function bestFit(leads: Lead[]): number[] {
+  const scores = leads.map(fitScore);
+  const top = Math.max(...scores);
+  if (scores.every((each) => each === top)) return [];
+  return scores.flatMap((each, index) => (each === top ? [index] : []));
+}
+
 export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">): CompareRow[] {
   const where = (test: (lead: Lead) => boolean) =>
     leads.flatMap((lead, index) => (test(lead) ? [index] : []));
@@ -191,6 +223,21 @@ export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">)
     {
       question: "Do they need it now?",
       answers: leads.map((lead) => lead.customer.why || "No reason read yet"),
+      best: [],
+    },
+    {
+      question: "How well do they fit?",
+      answers: leads.map(({ customer }) => {
+        const rating = ratingOf(customer);
+        if (!rating) return "Not rated yet";
+        const checks = checksSummary(customer);
+        return checks ? `${FIT_LABEL[rating]}. ${checks}` : FIT_LABEL[rating];
+      }),
+      best: bestFit(leads),
+    },
+    {
+      question: "Can they pay?",
+      answers: leads.map(() => SIZE_UNKNOWN),
       best: [],
     },
     {
@@ -219,6 +266,21 @@ export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">)
           ? uses.map((use) => use.competitor.name).join(", ")
           : "Not on the pages we read";
       }),
+      best: [],
+    },
+    {
+      question: "Do they use your tools?",
+      answers: leads.map(({ customer }) => {
+        const tools = (customer.checks ?? []).find((check) => check.id === "tools");
+        return tools?.result === "pass" ? tools.reason : "We do not know yet";
+      }),
+      best: where((lead) =>
+        (lead.customer.checks ?? []).some((c) => c.id === "tools" && c.result === "pass"),
+      ),
+    },
+    {
+      question: "How long will it take?",
+      answers: leads.map(() => "Not known until you talk to them"),
       best: [],
     },
   ];

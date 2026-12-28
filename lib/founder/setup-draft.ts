@@ -19,6 +19,15 @@ const answers = z.object({
   scope: z.enum(["worldwide", "countries", "cities"]),
   countries: z.array(z.string()),
   cities: z.array(z.string()),
+  file: z
+    .object({
+      filename: z.string(),
+      description: z.string(),
+      price: z.string(),
+      features: z.array(z.string()),
+      worksWith: z.array(z.string()),
+    })
+    .optional(),
 });
 
 // Per user, so a second account in the same browser never sees the first one's words.

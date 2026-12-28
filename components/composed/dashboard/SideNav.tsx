@@ -6,6 +6,7 @@ import { useAsk } from "@/components/composed/ask/AskProvider";
 import { NavCount } from "@/components/composed/journeys/explore/NavCount";
 import { FounderNavCount } from "@/components/composed/journeys/founder/menu/FounderMenu";
 import { SoonTag } from "@/components/composed/journeys/founder/SoonTag";
+import { FounderDayCount } from "@/components/composed/journeys/founder/menu/TaskCounts";
 import { MeetNavCount } from "@/components/composed/journeys/people/MeetMenu";
 import { Ic } from "@/components/ui/kit";
 import type { NavGroup } from "@/lib/journeys/config";
@@ -76,10 +77,12 @@ export function SideNav({
                   item.count === "founder-emails" ||
                   item.count === "founder-deals" ? (
                   <FounderNavCount of={item.count} />
+                ) : item.count === "founder-tasks" || item.count === "founder-notices" ? (
+                  <FounderDayCount of={item.count} />
                 ) : item.count ? (
                   <MeetNavCount of={item.count} />
                 ) : null}
-                {item.href === "/notifications" && unread > 0 ? (
+                {item.href === "/notifications" && !item.count && unread > 0 ? (
                   <span className="n red">
                     {unread > 99 ? "99+" : unread}
                     <span className="sr-only"> unread</span>

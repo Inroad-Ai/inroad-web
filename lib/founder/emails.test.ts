@@ -11,6 +11,9 @@ import {
   theirProofs,
   tomorrowAtNine,
   yourProofs,
+  factsFound,
+  splitFacts,
+  withFact,
 } from "./emails";
 
 const draft = (id: string, company: string | null = null): WaitingDraft =>
@@ -102,5 +105,33 @@ describe("emailGroup", () => {
     expect(emailGroup({ email: null, email_status: "verified" })).toBe("none");
     expect(emailGroup({ email: "a@example.com", email_status: "guessed" })).toBe("unchecked");
     expect(emailGroup({ email: "a@example.com", email_status: "published" })).toBe("published");
+  });
+});
+
+describe("facts found and not used", () => {
+  const customer = {
+    name: "Marlow",
+    why: "",
+    proof: [1, 2, 3, 4].map((n) => ({ quote: `Fact ${n}`, url: "https://marlow.example" })),
+  };
+  const contact = { customer, site: null } as unknown as Parameters<typeof theirProofs>[0];
+  const ids = (list: { id: string }[]) => list.map((each) => each.id);
+
+  it("leaves out only what is not beside the email", () => {
+    const { shown, unused } = splitFacts(theirProofs(contact), factsFound(contact), "");
+    expect(ids(shown)).toEqual(["q0", "q1", "q2"]);
+    expect(ids(unused)).toEqual(["q3"]);
+  });
+
+  it("keeps what the email uses beside it and lists the rest", () => {
+    const { shown, unused } = splitFacts(theirProofs(contact), factsFound(contact), "q3 product");
+    expect(ids(shown)).toEqual(["q3"]);
+    expect(ids(unused)).toEqual(["q0", "q1", "q2"]);
+  });
+
+  it("adds a fact above the sign off, once", () => {
+    const once = withFact("Hi Elena,\n\nHello.\n\nSara", "Fact 1");
+    expect(once).toBe("Hi Elena,\n\nHello.\n\nI read this about you: “Fact 1”\n\nSara");
+    expect(withFact(once, "Fact 1")).toBe(once);
   });
 });

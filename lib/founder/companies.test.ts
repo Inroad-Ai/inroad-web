@@ -119,9 +119,30 @@ describe("side by side", () => {
 
   it("answers each question and marks the best", () => {
     const rows = compareRows(list, { competitors: [] });
-    expect(rows[1].answers[1]).toBe("Sam Lee, Head of Support");
-    expect(rows[1].best).toEqual([1]);
-    expect(rows[2].answers[0]).toBe("No way in yet");
-    expect(rows[2].best).toEqual([1]);
+    const row = (question: string) => rows.find((each) => each.question === question)!;
+    expect(row("Who decides?").answers[1]).toBe("Sam Lee, Head of Support");
+    expect(row("Who decides?").best).toEqual([1]);
+    expect(row("Can you reach them?").answers[0]).toBe("No way in yet");
+    expect(row("Can you reach them?").best).toEqual([1]);
+    expect(row("How well do they fit?").answers[0]).toBe("Not rated yet");
+    expect(row("Can they pay?").answers[0]).toBe("Company size unknown");
+  });
+
+  it("hides unticked fit ratings and failed checks", () => {
+    const rated = [
+      lead("Strong", {}, { fit: { rating: "strong", score: 80, reasons: [] } }),
+      lead(
+        "Weak",
+        {},
+        {
+          fit: { rating: "partial", score: 10, reasons: [] },
+          checks: [{ id: "person", label: "Person", result: "fail", reason: "" }],
+        },
+      ),
+    ];
+    const names = (filters: Partial<typeof NO_FILTERS>) =>
+      filterCompanies(rated, { ...NO_FILTERS, ...filters }).map((each) => each.customer.name);
+    expect(names({ hiddenFit: ["partial"] })).toEqual(["Strong"]);
+    expect(names({ noFails: true })).toEqual(["Strong"]);
   });
 });

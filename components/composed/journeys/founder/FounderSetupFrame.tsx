@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { SoonTag } from "@/components/composed/journeys/founder/SoonTag";
+import { SetupAsk } from "@/components/composed/journeys/founder/SetupAsk";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
@@ -89,10 +89,7 @@ export function FounderSetupFrame({
                 Saved
               </span>
             ) : null}
-            <span className="hidden items-center gap-2 text-sm text-ink-muted lg:flex">
-              Ask Inroad
-              <SoonTag />
-            </span>
+            <SetupAsk />
             <Link
               href={leaveHref}
               className="rounded-sm text-sm font-sans-semibold text-ink-muted hover:text-ink"

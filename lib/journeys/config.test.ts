@@ -36,19 +36,13 @@ describe("navFor", () => {
     ]);
   });
 
-  it("marks the founder entries with nothing behind them as not links", () => {
-    const later = items("founder").filter((i) => i.soon);
-    expect(later.map((i) => i.label)).toEqual([
-      "Tasks",
-      "Notifications",
-      "History",
-      "Reports",
-      "How we write",
-    ]);
-    expect(later.every((i) => i.href === "")).toBe(true);
+  it("has no founder entry left without a page", () => {
+    expect(items("founder").filter((i) => i.soon)).toEqual([]);
   });
 
-  it("links Notifications and Reports only for job seekers", () => {
+  it("links History for founders and Reports for founders and job seekers", () => {
+    expect(labels("founder")).toEqual(expect.arrayContaining(["History", "Reports"]));
+    expect(items("founder").find((i) => i.label === "Reports")?.href).toBe("/reports");
     expect(labels("job_seeker")).toEqual(expect.arrayContaining(["Notifications", "Reports"]));
     for (const journey of ["meet_people", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Notifications");
@@ -79,7 +73,7 @@ describe("navFor", () => {
     expect(onItems("meet_people", "/contacts")).toEqual(["People"]);
   });
 
-  it("links How we write for meet people only", () => {
+  it("links How we write for founders and meet people only", () => {
     for (const journey of ["job_seeker", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("How we write");
     }

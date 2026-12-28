@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
-
-import { SoonTag } from "../SoonTag";
+import type { ProductRef } from "@/lib/data/founder";
+import { useSiteCheck } from "@/lib/data/founder-reports";
+import { siteStats } from "@/lib/founder/site-check";
 
 const ROUND = 2 * Math.PI * 19;
 
@@ -24,27 +25,44 @@ function Ring({ share }: { share: number }) {
   );
 }
 
-const NOT_YET = ["How fast it opens", "Safety checks", "AI assistants can read it"];
-
-/** Only the first number comes from a real read; the other checks are not made yet. */
-export function ReportStats({ found, total }: { found: number; total: number }) {
+/** The first number comes from the read of the site, the others from fetching it. */
+export function ReportStats({
+  target,
+  found,
+  total,
+}: {
+  target: ProductRef;
+  found: number;
+  total: number;
+}) {
+  const check = useSiteCheck(target);
+  const stats = [
+    {
+      label: "Clear to a buyer",
+      value: `${found} of ${total} answers found`,
+      share: total ? found / total : 0,
+      problems: [] as string[],
+    },
+    ...siteStats(check.status === "ready" ? check.data : null, check.status === "error"),
+  ];
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Card as="li" padding="sm" className="flex items-center gap-3">
-        <Ring share={total ? found / total : 0} />
-        <div className="min-w-0 text-sm">
-          <p className="text-ink-muted">Clear to a buyer</p>
-          <p className="font-sans-semibold text-ink">
-            {found} of {total} answers found
-          </p>
-        </div>
-      </Card>
-      {NOT_YET.map((label) => (
-        <Card as="li" key={label} padding="sm" className="flex items-center gap-3">
-          <Ring share={0} />
+      {stats.map((stat) => (
+        <Card as="li" key={stat.label} padding="sm" className="flex items-start gap-3">
+          <Ring share={stat.share} />
           <div className="min-w-0 text-sm">
-            <p className="text-ink-muted">{label}</p>
-            <SoonTag />
+            <p className="text-ink-muted">{stat.label}</p>
+            <p className="font-sans-semibold text-ink">{stat.value}</p>
+            {stat.problems.length ? (
+              <details className="text-ink-muted">
+                <summary className="cursor-pointer py-1 text-accent max-sm:py-3">See why</summary>
+                <ul className="grid gap-1 break-words">
+                  {stat.problems.map((problem) => (
+                    <li key={problem}>{problem}</li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </div>
         </Card>
       ))}

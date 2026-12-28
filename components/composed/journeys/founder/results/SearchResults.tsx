@@ -5,7 +5,6 @@ import { useState } from "react";
 import { countryName } from "@/components/composed/journeys/founder/live/CountryPicker";
 import { LoadingRows } from "@/components/composed/journeys/founder/live/GoalGate";
 import { useStartSearch } from "@/components/composed/journeys/founder/live/SearchGate";
-import { SoonTag } from "@/components/composed/journeys/founder/SoonTag";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
@@ -18,6 +17,7 @@ import {
   useProductRead,
   type ProductRef,
 } from "@/lib/data/founder";
+import { stopFounderSearch, useAction } from "@/lib/data/founder-search-controls";
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import { companyKey, leftOut } from "@/lib/founder/customers";
 import { inOrder, isSearching, liveCustomerHref, sameOrder, steadyOrder } from "@/lib/founder/live";
@@ -33,11 +33,13 @@ import {
   siteNotes,
   withoutHidden,
 } from "@/lib/founder/results";
+import { isStopped } from "@/lib/founder/search-controls";
 
 import { CompaniesSoFar } from "./CompaniesSoFar";
 import { EndNotice } from "./EndNotice";
 import { FirstEmail } from "./FirstEmail";
 import { SiteAsBuyer } from "./SiteAsBuyer";
+import { TellMe } from "./TellMe";
 import { WhatWeDo } from "./WhatWeDo";
 import { WhatWeKnow } from "./WhatWeKnow";
 
@@ -60,7 +62,9 @@ function Results({
   const [widening, setWidening] = useState(false);
   const [widenError, setWidenError] = useState<string | null>(null);
 
+  const stop = useAction();
   const searching = isSearching(run);
+  const stopped = isStopped(run);
   const failed = run.status === "failed";
   const ranked = [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank);
   const steady = searching ? steadyOrder(onScreen, ranked) : null;
@@ -72,7 +76,7 @@ function Results({
   const current = [...steps].reverse().find((step) => step.state === "running");
   const found = read.status === "ready" ? (read.data?.product ?? null) : undefined;
   const place = placeNames(intent, countryName);
-  const done = !searching && !failed;
+  const done = !searching && !failed && !stopped;
   const canWiden =
     intent.where !== null &&
     intent.where.scope !== "worldwide" &&
@@ -118,7 +122,11 @@ function Results({
           <p className="mt-1 flex items-center gap-2 text-sm text-ink-muted">
             {searching ? <Spinner /> : null}
             <span role="status">
-              {searching ? (current?.label ?? "Starting the search") : "Search finished"}
+              {searching
+                ? (current?.label ?? "Starting the search")
+                : stopped
+                  ? "Search stopped. We kept what we found."
+                  : "Search finished"}
             </span>
           </p>
           {searching ? (
@@ -128,12 +136,16 @@ function Results({
           ) : null}
         </div>
         {searching ? (
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="quiet" icon={<Ic n="stop" />} disabled>
-              Stop
-            </Button>
-            <SoonTag />
-          </div>
+          <Button
+            size="sm"
+            variant="quiet"
+            icon={<Ic n="stop" />}
+            className="max-sm:min-h-11"
+            loading={stop.busy}
+            onClick={() => void stop.run(() => stopFounderSearch(target, run.run_id))}
+          >
+            Stop
+          </Button>
         ) : null}
       </div>
 
@@ -178,16 +190,24 @@ function Results({
               {run.error ?? "Something went wrong on our side."}
             </EndNotice>
           ) : null}
-          {done && customers.length === 0 ? (
+          {stopped && customers.length === 0 ? (
+            <EndNotice
+              title="You stopped this search"
+              actions={
+                <Button size="sm" loading={busy} onClick={() => void start()}>
+                  Search again
+                </Button>
+              }
+            >
+              It had not found a company yet.
+            </EndNotice>
+          ) : done && customers.length === 0 ? (
             <EndNotice
               title={noneTitle(place)}
               actions={
                 <>
                   {change}
-                  <Button size="sm" variant="ghost" disabled>
-                    Tell me when one shows up
-                  </Button>
-                  <SoonTag />
+                  <TellMe target={target} />
                 </>
               }
             >
@@ -238,7 +258,9 @@ function Results({
               }
             />
           )}
-          {error || widenError ? <Notice boxed>{error ?? widenError}</Notice> : null}
+          {error || widenError || stop.error ? (
+            <Notice boxed>{error ?? widenError ?? stop.error}</Notice>
+          ) : null}
         </div>
       </div>
 

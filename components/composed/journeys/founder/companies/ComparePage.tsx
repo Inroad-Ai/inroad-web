@@ -16,7 +16,6 @@ import { liveCustomerHref } from "@/lib/founder/live";
 
 import { SearchGate, type FinishedSearch } from "../live/SearchGate";
 import { WriteMessage } from "../live/WriteMessage";
-import { SoonTag } from "../SoonTag";
 
 const CELL = "border-t border-line px-4 py-3 text-left align-top text-sm";
 
@@ -127,16 +126,6 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
                     {answer}
                   </td>
                 ))}
-              </tr>
-            ))}
-            {["Can they pay?", "How long will it take?"].map((question) => (
-              <tr key={question}>
-                <th scope="row" className={`${CELL} font-sans-medium text-ink-muted`}>
-                  {question}
-                </th>
-                <td colSpan={leads.length} className={CELL}>
-                  <SoonTag />
-                </td>
               </tr>
             ))}
           </tbody>

@@ -15,8 +15,10 @@ import { replyError, replySubtitle, replyTitle } from "@/lib/founder/reply";
 import { FounderReplyAside } from "./FounderReplyAside";
 import { FounderReplyLetter } from "./FounderReplyLetter";
 import { FounderReplyPaste } from "./FounderReplyPaste";
+import { FounderScheduledReply } from "./FounderScheduledReply";
 
-/** What they said on the left, the reply on the right. Nothing is saved or sent. */
+/** What they said on the left, the reply on the right. Nothing is saved or sent
+ * until the founder says so. */
 export function FounderReplyDesk({ goalId, contact }: { goalId: string; contact: FounderContact }) {
   const [theirs, setTheirs] = useState("");
   const [wish, setWish] = useState("");
@@ -91,6 +93,9 @@ export function FounderReplyDesk({ goalId, contact }: { goalId: string; contact:
           </p>
         </div>
       </div>
+      <div className="mb-5 empty:hidden">
+        <FounderScheduledReply goalId={goalId} personId={contact.person_id} />
+      </div>
       <div className="grid items-start gap-6 xl:grid-cols-reply xl:gap-10">
         <FounderReplyAside
           contact={contact}
@@ -104,6 +109,7 @@ export function FounderReplyDesk({ goalId, contact }: { goalId: string; contact:
           {reply ? (
             <>
               <FounderReplyLetter
+                goalId={goalId}
                 contact={contact}
                 reply={reply}
                 text={text}

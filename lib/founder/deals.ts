@@ -126,6 +126,8 @@ export interface Deal {
   personId: string | null;
   status: FounderContact["status"];
   result: DealResult | null;
+  /** Why they said no, as the founder wrote it down. */
+  lostReason: string | null;
   meetingAt: string | null;
   meetingDone: boolean;
   why: string;
@@ -184,6 +186,7 @@ function deal(
     personId: contact?.person_id ?? null,
     status: contact?.status ?? "none",
     result: call?.result ?? null,
+    lostReason: call?.lost_reason ?? null,
     meetingAt: call?.starts_at ?? null,
     meetingDone: call?.meeting_status === "done",
     why: contact?.customer.why?.trim() || company?.homepage_description?.trim() || "",
@@ -369,7 +372,7 @@ export function cardLine(card: Deal, now: number): string {
     return days === 0 ? "Sent today" : `No answer for ${days} ${days === 1 ? "day" : "days"}`;
   }
   if (card.column === "answered") return "They wrote back";
-  if (card.column === "lost") return card.notes ?? "No reason written down";
+  if (card.column === "lost") return card.lostReason ?? card.notes ?? "No reason written down";
   return card.why;
 }
 

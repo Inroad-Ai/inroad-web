@@ -1,6 +1,6 @@
 /** What the founder's call and new customer pages say. Pure, so each line is testable. */
 
-import type { FounderCall, StepKey } from "./calls-api";
+import type { FounderCall, FounderLearnt, StepKey } from "./calls-api";
 
 export const STEP_LABEL: Record<StepKey, string> = {
   found: "Found",
@@ -79,4 +79,17 @@ export function teamText(call: Pick<FounderCall, "company" | "days_to_yes" | "de
     call.days_to_yes === null ? "" : ` ${plural(call.days_to_yes, "day")} after we found them.`;
   const agreed = call.deal?.agreed ? ` ${call.deal.agreed}.` : "";
   return `${call.company} said yes.${took}${agreed}`;
+}
+
+/** How one kind of customer has answered so far, in one line. */
+export function kindLine(kind: NonNullable<FounderLearnt["kinds"]>[number]): string {
+  const parts = [`${kind.answered} of ${kind.written} answered`, `${kind.said_yes} said yes`];
+  if (kind.days_to_answer !== null && kind.days_to_answer !== undefined) {
+    parts.push(
+      kind.days_to_answer === 0
+        ? "they answer the same day"
+        : `about ${plural(kind.days_to_answer, "day")} to answer`,
+    );
+  }
+  return `${parts.join(", ")}.`;
 }

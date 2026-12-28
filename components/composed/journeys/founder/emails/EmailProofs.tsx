@@ -1,9 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import type { EmailProof } from "@/lib/founder/emails";
-
-import { SoonTag } from "../SoonTag";
 
 export const PROOF_TAG =
   "inline-block rounded-sm border border-accent-line bg-accent-subtle px-1.5 text-xs font-sans-semibold text-accent-hover";
@@ -59,6 +58,8 @@ export function EmailProofs({
   competitors,
   selected,
   onSelect,
+  unused,
+  onAdd,
 }: {
   company: string;
   theirs: EmailProof[];
@@ -66,6 +67,9 @@ export function EmailProofs({
   competitors: string[];
   selected: string | null;
   onSelect: (id: string) => void;
+  unused: EmailProof[];
+  /** Missing when the email cannot change, such as one already sent. */
+  onAdd?: (fact: EmailProof) => void;
 }) {
   return (
     <div className="grid content-start gap-6">
@@ -102,10 +106,39 @@ export function EmailProofs({
           ))}
         </section>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2 rounded-card border border-dashed border-line p-4">
-        <p className="text-sm font-sans-semibold text-ink">Found, not used</p>
-        <SoonTag />
-      </div>
+      {unused.length > 0 ? (
+        <section className="rounded-card border border-dashed border-line-strong p-4">
+          <h2 className="text-sm font-sans-semibold text-ink">Found, not used</h2>
+          <ul className="divide-y divide-line">
+            {unused.map((fact) => (
+              <li key={fact.id} className="py-2">
+                <p className="break-words text-sm text-ink">“{fact.text}”</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  {fact.href ? (
+                    <TextLink href={fact.href} external>
+                      {fact.from}
+                    </TextLink>
+                  ) : (
+                    <span>{fact.from}</span>
+                  )}
+                  {onAdd ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="quiet"
+                      className="ml-auto max-sm:h-11"
+                      aria-label={`Add to the email: ${fact.text}`}
+                      onClick={() => onAdd(fact)}
+                    >
+                      Add to the email
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

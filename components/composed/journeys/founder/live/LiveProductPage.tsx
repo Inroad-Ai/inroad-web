@@ -191,7 +191,8 @@ function ProductEditor({
 
   function report() {
     if (reading) return <ReportReading address={bare(form.website)} />;
-    if (found) return <SiteReport address={address} name={form.name} found={found} />;
+    if (found)
+      return <SiteReport target={target} address={address} name={form.name} found={found} />;
     if (lastRead?.failed) return <ReportFailed onRetry={() => void readAgain()} />;
     if (!form.website.trim()) {
       return <ReportNoSite onAdd={() => document.getElementById("extra-site")?.focus()} />;

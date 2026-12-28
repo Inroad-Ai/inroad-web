@@ -135,7 +135,7 @@ function Board({ goalId, deals }: { goalId: string; deals: Deal[] }) {
       ) : (
         <DealColumns board={board} now={now} onMove={move} />
       )}
-      <DealsSaidNo cards={board.lost} onMove={move} />
+      <DealsSaidNo goalId={goalId} cards={board.lost} onMove={move} />
       <Modal open={asked !== null} onClose={() => setAsked(null)} title="Did you send it yourself?">
         <p className="text-sm text-ink-muted">
           The email to {asked?.card.name} has not been sent from here. Moving the card records it as

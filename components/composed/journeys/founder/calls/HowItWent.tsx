@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
+import { LostReason } from "@/components/composed/journeys/founder/deals/LostReason";
 import { outcomeBody } from "@/lib/data/calls";
 import { MAX_NOTES } from "@/lib/data/conversations";
 import { saveOutcome, saveResult, summarise } from "@/lib/data/founder-calls";
@@ -46,6 +47,7 @@ export function HowItWent({
   const [remember, setRemember] = useState(meeting?.remember ?? []);
   const [result, setResult] = useState<DealResult | null>(call.deal?.result ?? null);
   const [agreed, setAgreed] = useState(call.deal?.agreed ?? "");
+  const [reason, setReason] = useState(call.deal?.lost_reason ?? "");
   const [busy, setBusy] = useState<"suggest" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -98,7 +100,13 @@ export function HowItWent({
         );
       }
       if (result) {
-        await saveResult(goalId, call.person_id, result, result === "won" ? agreed : null);
+        await saveResult(
+          goalId,
+          call.person_id,
+          result,
+          result === "won" ? agreed : null,
+          result === "no" ? reason : undefined,
+        );
       }
       setNote("Saved.");
     });
@@ -178,6 +186,12 @@ export function HowItWent({
             </label>
           ))}
         </div>
+        {result === "no" ? (
+          <div className="mt-3">
+            <p className="mb-1 text-sm text-ink">Why did they say no? (optional)</p>
+            <LostReason name={first} value={reason} onChange={setReason} />
+          </div>
+        ) : null}
         {result === "won" ? (
           <div className="mt-3">
             <Field

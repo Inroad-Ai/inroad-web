@@ -19,3 +19,24 @@ export async function writeFounderReply(
   });
   return unwrap(result, "Could not reach Inroad. Check your connection and try again.");
 }
+
+/** Irreversible: sends from the founder's Gmail. Call only on their confirm click. */
+export async function sendFounderReply(
+  goalId: string,
+  personId: string,
+  body: { text: string; allow_risky: boolean },
+  accessToken: string,
+) {
+  const result = await apiClient.POST(
+    "/api/goals/{goal_id}/founder/outreach/{person_id}/reply/send",
+    {
+      params: { path: { goal_id: goalId, person_id: personId } },
+      body,
+      headers: authHeaders(accessToken),
+    },
+  );
+  return unwrap(
+    result,
+    "We could not confirm this was sent. Check your Gmail Sent folder before sending it again.",
+  );
+}

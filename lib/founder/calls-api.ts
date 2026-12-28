@@ -13,6 +13,7 @@ export type MeetingIn = Schemas["MeetingIn"];
 export type OutcomeIn = Schemas["OutcomeIn"];
 export type PrepIn = Schemas["PrepIn"];
 export type Summary = Schemas["Summary"];
+export type FounderLearnt = Schemas["FounderLearnt"];
 export type DealResult = "won" | "not_yet" | "no";
 export type StepKey = "found" | "sent" | "answered" | "call" | "won";
 
@@ -29,12 +30,19 @@ export interface FounderCall {
   named_buyer: boolean;
   proofs: { quote: string; url: string; date?: string | null }[];
   meeting: Meeting | null;
-  deal: { result: DealResult; agreed: string | null; decided_at: string } | null;
+  deal: {
+    result: DealResult;
+    agreed: string | null;
+    lost_reason?: string | null;
+    decided_at: string;
+  } | null;
   timeline: { key: StepKey; at: string; detail: string | null }[];
   messages_sent: number;
   days_to_yes: number | null;
   customer_number: number | null;
   similar_count: number;
+  /** Only once they said yes. */
+  learnt?: FounderLearnt | null;
 }
 
 /** A customer with a booked call or a decision, for the deals board. */
@@ -43,6 +51,7 @@ export interface FounderCallSummary {
   starts_at: string | null;
   meeting_status: "planned" | "done" | null;
   result: DealResult | null;
+  lost_reason?: string | null;
 }
 
 interface Json<T> {
@@ -81,7 +90,7 @@ interface CallPaths {
     put: Send<Meeting, OutcomeIn>;
   };
   "/api/goals/{goal_id}/founder/customers/{person_id}/result": {
-    put: Send<FounderCall, { result: DealResult; agreed: string | null }>;
+    put: Send<FounderCall, { result: DealResult; agreed: string | null; reason?: string | null }>;
     delete: Empty;
   };
 }
@@ -150,10 +159,11 @@ export async function putResult(
   result: DealResult,
   agreed: string | null,
   token: string,
+  reason?: string,
 ) {
   const response = await client.PUT(`${BASE}/result`, {
     ...on(goalId, id, token),
-    body: { result, agreed },
+    body: { result, agreed, reason },
   });
   return unwrap(response, UNREACHABLE) as FounderCall;
 }

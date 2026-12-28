@@ -102,11 +102,11 @@ function fromPage(url: string, date?: string | null): string {
   return [host, date ?? ""].filter(Boolean).join(", ");
 }
 
-/** What was read about the customer: their own words first, then their site and why they fit. */
-export function theirProofs(contact: Pick<FounderContact, "customer" | "site">): EmailProof[] {
-  const { customer, site } = contact;
+/** Every sentence found about the customer, more than the page shows as their words. */
+export function factsFound(contact: Pick<FounderContact, "customer">): EmailProof[] {
+  const { customer } = contact;
   const letter = customer.name.trim().charAt(0).toUpperCase() || "C";
-  const quotes: EmailProof[] = customer.proof.slice(0, MAX_QUOTES).map((proof, index) => ({
+  return customer.proof.map((proof, index) => ({
     id: `q${index}`,
     tag: `${letter}${index + 1}`,
     title: "Their words",
@@ -115,6 +115,40 @@ export function theirProofs(contact: Pick<FounderContact, "customer" | "site">):
     from: fromPage(proof.url, proof.date),
     href: webLink(proof.url),
   }));
+}
+
+/** Which proofs stand beside the email and which found facts it leaves out. `used` holds the
+ * ids the text uses, space separated. Until it uses one, their words stay beside it. */
+export function splitFacts(
+  theirs: EmailProof[],
+  found: EmailProof[],
+  used: string,
+): { shown: EmailProof[]; unused: EmailProof[] } {
+  const ids = new Set(used.split(" "));
+  const isFact = new Set(found.map((fact) => fact.id));
+  const usesOne = found.some((fact) => ids.has(fact.id));
+  const beside = theirs.filter((proof) => !usesOne || !isFact.has(proof.id) || ids.has(proof.id));
+  const added = usesOne
+    ? found.filter((fact) => ids.has(fact.id) && !beside.some((proof) => proof.id === fact.id))
+    : [];
+  const shown = [...added, ...beside];
+  return { shown, unused: found.filter((fact) => !shown.some((proof) => proof.id === fact.id)) };
+}
+
+/** The email with one found fact added as its own paragraph, above the last one, which is
+ * the sign off. A fact already in the text is not added twice. */
+export function withFact(body: string, quote: string): string {
+  if (body.includes(quote)) return body;
+  const line = `I read this about you: “${quote}”`;
+  const parts = body.trim().split(/\n\s*\n/);
+  if (parts.length < 2) return [...parts, line].filter(Boolean).join("\n\n");
+  return [...parts.slice(0, -1), line, parts[parts.length - 1]].join("\n\n");
+}
+
+/** What was read about the customer: their own words first, then their site and why they fit. */
+export function theirProofs(contact: Pick<FounderContact, "customer" | "site">): EmailProof[] {
+  const { customer, site } = contact;
+  const quotes = factsFound(contact).slice(0, MAX_QUOTES);
   const about = site?.description || site?.headings?.join(". ") || site?.title;
   const extra: EmailProof[] = [];
   if (site && about) {

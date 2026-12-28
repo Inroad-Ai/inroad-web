@@ -9,9 +9,13 @@ import { foundDay } from "@/lib/founder/companies";
 import { companyKey, domainOf, KIND_LABEL } from "@/lib/founder/customers";
 import type { CompanyLead } from "@/lib/founder/companies";
 
+import { ratingOf } from "@/lib/founder/fit";
+
+import { CheckMarks } from "../fit/CheckMarks";
+import { FitBadge } from "../fit/FitBadge";
 import { LeadStatus } from "./LeadStatus";
 
-const HEADINGS = ["Company", "Why now", "Write to", "Where it is"];
+const HEADINGS = ["Company", "Why now", "Fit", "Your checks", "Write to", "Where it is"];
 const HEAD = "h-11 whitespace-nowrap px-3 text-left font-sans-medium text-ink-muted";
 const CELL = "px-3 py-2 align-middle max-md:block max-md:px-0 max-md:py-1";
 
@@ -70,6 +74,7 @@ export function CustomersTable({
             // remount.
             const key = companyKey(customer);
             const checking = customer.checking === true;
+            const rating = ratingOf(customer);
             return (
               <tr
                 key={key}
@@ -122,6 +127,8 @@ export function CustomersTable({
                     </p>
                   )}
                 </td>
+                <td className={CELL}>{rating ? <FitBadge rating={rating} /> : null}</td>
+                <td className={CELL}>{checking ? null : <CheckMarks customer={customer} />}</td>
                 <td className={CELL}>
                   {person ? (
                     <div className="flex items-center gap-2">

@@ -10,8 +10,8 @@ import { undoResult } from "@/lib/data/founder-calls";
 import { askSentenceText, cameOfIt, contactName, thankYouText } from "@/lib/founder/calls";
 import type { FounderCall } from "@/lib/founder/calls-api";
 
-import { SoonTag } from "../SoonTag";
 import { MessageDialog } from "./MessageDialog";
+import { WhatWeLearnt } from "./WhatWeLearnt";
 import { WonBand } from "./WonBand";
 
 function Todo({
@@ -156,11 +156,7 @@ export function WonView({ goalId, call }: { goalId: string; call: FounderCall })
               <p className="mt-2 text-xs text-ink-muted">{first}, in the call</p>
             </CallCard>
           ) : null}
-          <CallCard title="What we learnt" action={<SoonTag />}>
-            <p className="text-sm text-ink-muted">
-              Which kinds of company answer and say yes most often.
-            </p>
-          </CallCard>
+          {call.learnt ? <WhatWeLearnt learnt={call.learnt} /> : null}
         </aside>
       </div>
       {dialog ? (

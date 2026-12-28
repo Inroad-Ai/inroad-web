@@ -213,7 +213,7 @@ export function FounderEmailsPage() {
               All emails
             </Button>
             <Button
-              href="/settings#sending"
+              href="/writing"
               variant="quiet"
               size="sm"
               className="border-solid"

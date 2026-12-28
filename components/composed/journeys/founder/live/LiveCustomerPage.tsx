@@ -23,11 +23,14 @@ import {
   typeNamer,
   webLink,
 } from "@/lib/founder/customers";
+import { ratingOf, SIZE_UNKNOWN } from "@/lib/founder/fit";
 import { liveCustomerHref } from "@/lib/founder/live";
 import { contactFor, statusLabel } from "@/lib/founder/outreach";
 
 import { Competitors, Facts, History, People, Quotes, Section } from "../companies/CompanySections";
-import { SoonTag } from "../SoonTag";
+import { CheckList } from "../fit/CheckList";
+import { CheckMarks } from "../fit/CheckMarks";
+import { FitBadge } from "../fit/FitBadge";
 import { NotAFitCompany } from "./NotAFitCompany";
 import { WriteMessage } from "./WriteMessage";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
@@ -68,6 +71,7 @@ export function CustomerView({
   const typeName = typeNamer(product.customer_types)(customer.customer_type);
   const site = webLink(customer.url);
   const checking = (customer as FounderCustomer).checking === true;
+  const rating = ratingOf(customer);
   const contact =
     contacts.status === "ready" ? contactFor(contacts.data, target.productId, customer) : null;
   const open = (to: FounderCustomer) =>
@@ -90,6 +94,7 @@ export function CustomerView({
             <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
               <span>{KIND_LABEL[customer.kind]}</span>
               <span>{typeName}</span>
+              <span>{SIZE_UNKNOWN}</span>
               <span>
                 {place} of {total}
               </span>
@@ -115,10 +120,23 @@ export function CustomerView({
                 {contact && contact.status !== "none" ? (
                   <Badge>{statusLabel(contact.status)}</Badge>
                 ) : null}
-                Fit and your checks
-                <SoonTag />
+                {rating ? <FitBadge rating={rating} /> : null}
+                <CheckMarks customer={customer} />
               </p>
             </section>
+            {customer.fit ? (
+              <Section title="Why this fit">
+                <ul className="list-disc pl-5 text-sm text-ink">
+                  {(customer.fit.reasons ?? []).map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              </Section>
+            ) : null}
+            <Section title="Your checks">
+              <CheckList customer={customer} />
+              <TextLink href="/rules">Change your checks</TextLink>
+            </Section>
             <Section title="What they said">
               <Quotes customer={customer} />
             </Section>

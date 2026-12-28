@@ -52,12 +52,14 @@ const TITLES: [string, string][] = [
   ["/skills", "What jobs ask for"],
   ["/live", "Live work"],
   ["/reports", "Reports"],
+  ["/history", "History"],
   ["/rules", "How we choose"],
   ["/projects", "Projects"],
   ["/profile", "What Inroad knows"],
   ["/settings", "Settings"],
   ["/integrations", "Connections"],
   ["/notifications", "Notifications"],
+  ["/tasks", "Tasks"],
 ];
 
 export function DashboardShell({ children }: { children: ReactNode }) {

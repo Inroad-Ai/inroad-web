@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { SoonTag } from "@/components/composed/journeys/founder/SoonTag";
+import { FitBadge } from "@/components/composed/journeys/founder/fit/FitBadge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
@@ -13,11 +13,13 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import { companyKey, domainOf } from "@/lib/founder/customers";
+import { ratingOf } from "@/lib/founder/fit";
 import { companiesHeading, emailLabel, type EmailTone } from "@/lib/founder/results";
 
 const COLUMNS = [
   { key: "company", label: "Company" },
   { key: "why", label: "Why now" },
+  { key: "fit", label: "Fit" },
   { key: "who", label: "Who to write to" },
   { key: "email", label: "Email" },
 ];
@@ -41,6 +43,7 @@ function Checking() {
 function row(customer: FounderCustomer, href: string, open: () => void) {
   const { person } = customer.contact;
   const email = emailLabel(customer);
+  const rating = ratingOf(customer);
   return {
     // By company, not number: while a search runs the numbers move and rows must not remount.
     id: companyKey(customer),
@@ -63,6 +66,11 @@ function row(customer: FounderCustomer, href: string, open: () => void) {
         <Checking />
       ) : (
         <span className="text-ink-muted">No reason read yet</span>
+      ),
+      fit: rating ? (
+        <FitBadge rating={rating} />
+      ) : (
+        <span className="text-ink-muted">Not rated yet</span>
       ),
       who: person ? (
         <div className="flex items-center gap-2">
@@ -103,15 +111,9 @@ export function CompaniesSoFar({
   return (
     <section className="overflow-hidden rounded-card border border-line bg-surface shadow-sm [&>div.overflow-x-auto]:rounded-none [&>div.overflow-x-auto]:border-x-0 [&>div.overflow-x-auto]:border-b-0">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 role="status" className="text-base font-sans-semibold text-ink">
-            {companiesHeading(searching, customers.length)}
-          </h2>
-          <span className="flex items-center gap-2 text-xs text-ink-muted">
-            Fit rating
-            <SoonTag />
-          </span>
-        </div>
+        <h2 role="status" className="text-base font-sans-semibold text-ink">
+          {companiesHeading(searching, customers.length)}
+        </h2>
         {action}
       </div>
       {customers.length ? (

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 
 import type { LetterContext } from "@/components/composed/journeys/messages/LiveDraftEditor";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { linesOf, marksFor } from "@/lib/data/meet-message";
-import type { EmailProof } from "@/lib/founder/emails";
+import { withFact, type EmailProof } from "@/lib/founder/emails";
 
 import { PROOF_TAG } from "./EmailProofs";
 
@@ -18,6 +18,9 @@ export interface LetterMarks {
   onSelect: (id: string) => void;
   /** Tells which proofs the text on screen uses. */
   onUsed: (ids: string) => void;
+  /** Filled with the way to add a found fact to this text. */
+  add: RefObject<((quote: string) => void) | null>;
+  onCanAdd: (can: boolean) => void;
 }
 
 /** One email as a letter: who it goes to, the subject, the text and what to do. */
@@ -43,6 +46,23 @@ export function FounderLetter({
   useEffect(() => onUsed?.(used), [used, onUsed]);
 
   const editable = editing && !locked;
+
+  const canAdd = !locked && !blocked && body.trim() !== "";
+  const add = marks?.add;
+  const onCanAdd = marks?.onCanAdd;
+  useEffect(() => {
+    if (!add) return;
+    add.current = canAdd
+      ? (quote) => {
+          setNote(null);
+          context.setBody(withFact(body, quote));
+        }
+      : null;
+    return () => {
+      add.current = null;
+    };
+  });
+  useEffect(() => onCanAdd?.(canAdd), [canAdd, onCanAdd]);
 
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">

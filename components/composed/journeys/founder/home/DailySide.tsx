@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
@@ -6,8 +7,6 @@ import { Panel } from "@/components/ui/Panel";
 import type { FounderContact } from "@/lib/api-client/client";
 import { listDate } from "@/lib/founder/customers";
 import type { WeekItem } from "@/lib/founder/daily";
-
-import { SoonTag } from "../SoonTag";
 
 /** The newest answer, with a way straight to the conversation. */
 export function AnswerCard({ contact, more }: { contact: FounderContact; more: number }) {
@@ -31,7 +30,7 @@ export function AnswerCard({ contact, more }: { contact: FounderContact; more: n
   );
 }
 
-export function ThisWeek({ items }: { items: WeekItem[] }) {
+export function ThisWeek({ items, children }: { items: WeekItem[]; children?: ReactNode }) {
   return (
     <Panel title="This week">
       {items.length ? (
@@ -48,10 +47,7 @@ export function ThisWeek({ items }: { items: WeekItem[] }) {
       ) : (
         <p className="text-sm text-ink-muted">No email or call is set for this week.</p>
       )}
-      <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
-        Reminders
-        <SoonTag />
-      </p>
+      {children}
     </Panel>
   );
 }

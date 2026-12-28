@@ -7,7 +7,13 @@ import { EvidenceColumn } from "@/components/composed/journeys/messages/Evidence
 import { FounderDraftEditor } from "@/components/composed/journeys/founder/live/FounderDraftEditor";
 import type { FounderContact } from "@/lib/api-client/client";
 import { useFounderProduct } from "@/lib/data/founder";
-import { theirProofs, yourProofs, type EmailProof } from "@/lib/founder/emails";
+import {
+  factsFound,
+  splitFacts,
+  theirProofs,
+  yourProofs,
+  type EmailProof,
+} from "@/lib/founder/emails";
 
 import { EmailProofs } from "./EmailProofs";
 
@@ -39,9 +45,17 @@ function CustomerDesk({
     [onHasMarks],
   );
 
-  const theirs = theirProofs(contact);
+  const add = useRef<((quote: string) => void) | null>(null);
+  const [canAdd, setCanAdd] = useState(false);
+  const found = factsFound(contact);
+  const { shown: theirs, unused } = splitFacts(theirProofs(contact), found, used);
   const yours = yourProofs(product.status === "ready" ? product.data.product : null);
-  const proofs: EmailProof[] = [...theirs, ...yours];
+  // Every found fact is looked for in the text, also the ones not beside it.
+  const proofs: EmailProof[] = [
+    ...found,
+    ...theirs.filter((proof) => !found.some((fact) => fact.id === proof.id)),
+    ...yours,
+  ];
   const selected = picked ?? used.split(" ")[0] ?? null;
 
   return (
@@ -54,6 +68,8 @@ function CustomerDesk({
           competitors={contact.competitors.map((c) => c.name)}
           selected={selected}
           onSelect={setPicked}
+          unused={unused}
+          onAdd={canAdd ? (fact) => add.current?.(fact.text) : undefined}
         />
       </div>
       <div className="min-w-0 lg:col-span-3">
@@ -62,7 +78,14 @@ function CustomerDesk({
           sequence={sequence}
           compact
           desk={{
-            marks: { proofs, selected, onSelect: setPicked, onUsed: report },
+            marks: {
+              proofs,
+              selected,
+              onSelect: setPicked,
+              onUsed: report,
+              add,
+              onCanAdd: setCanAdd,
+            },
             onNext,
           }}
         />

@@ -7,6 +7,7 @@ import { greetingFor } from "@/components/composed/dashboard/today/today-greetin
 import { WorkingNow } from "@/components/composed/journeys/WorkingNow";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
 import { Spinner } from "@/components/ui/Spinner";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import {
@@ -37,11 +38,14 @@ import { useCurrentUser } from "@/lib/workspace/goals";
 import { SearchAgain } from "../live/SearchAgain";
 import { AnswerCard, ThisWeek } from "./DailySide";
 import { Funnel } from "./Funnel";
-import { HomeAside, ThreeAnswers } from "./HomeAside";
+import { HomeReminders } from "./HomeReminders";
+import { HomeAside, NewSinceYouAsked } from "./HomeAside";
 import { CompanyRows, NeedsYes } from "./HomeCards";
 import { HomeFailed, HomeLoading } from "./HomeStates";
+import { LookAgain } from "./LookAgain";
 import { NothingYet } from "./NothingYet";
 import { RecentActivity } from "./RecentActivity";
+import { ThreeAnswers } from "./ThreeAnswers";
 
 const ROWS = 5;
 const NEWEST = 3;
@@ -155,8 +159,9 @@ function Product({ target }: { target: ProductRef }) {
             )}
             <RecentActivity run={run} />
           </div>
-          <HomeAside noWebsite={noWebsite} />
+          <HomeAside noWebsite={noWebsite} target={target} />
         </div>
+        <ThreeAnswers target={target} />
       </>
     );
   }
@@ -190,9 +195,9 @@ function Product({ target }: { target: ProductRef }) {
             <NeedsYes items={yes} run={listed} writing={searching} />
             <CompanyRows title={count} leads={best} run={listed} />
           </div>
-          <HomeAside noWebsite={noWebsite} />
+          <HomeAside noWebsite={noWebsite} target={target} />
         </div>
-        <ThreeAnswers />
+        <ThreeAnswers target={target} />
       </>
     );
   }
@@ -217,9 +222,19 @@ function Product({ target }: { target: ProductRef }) {
           </div>
         </div>
         <aside className="h-fit space-y-4">
-          <ThisWeek items={thisWeek(sent, booked)} />
+          <NewSinceYouAsked target={target} />
+          <ThisWeek items={thisWeek(sent, booked)}>
+            <HomeReminders
+              goalId={target.goalId}
+              contacts={contacts.status === "ready" ? contacts.data : []}
+              leads={leads}
+            />
+          </ThisWeek>
           <WorkingNow />
           <RecentActivity run={run} />
+          <Panel title="Looking again">
+            <LookAgain target={target} />
+          </Panel>
         </aside>
       </div>
       <AskRow />

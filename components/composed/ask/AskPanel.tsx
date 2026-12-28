@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -10,6 +10,7 @@ import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
 import { RichText } from "@/components/composed/ask/RichText";
+import { TalkView } from "@/components/composed/ask/TalkView";
 import { useProjects } from "@/components/composed/journeys/projects/useProjects";
 import {
   ApiError,
@@ -36,6 +37,8 @@ import {
   type AskEvent,
   type LiveAnswer,
 } from "@/lib/ask/live";
+import { pageActions, type PageActions } from "@/lib/ask/page-actions";
+import { useSpeechSupported } from "@/hooks/useSpeechInput";
 import { useHeldSends } from "@/lib/data/held-sends";
 import { useFromAccount } from "@/lib/data/sending";
 import { dropSend, holdSend } from "@/lib/outreach/held-sends";
@@ -410,14 +413,47 @@ function Chips({ items, onPick }: { items: string[]; onPick: (q: string) => void
   );
 }
 
+/** The founder's quick questions and actions for the page behind the panel. */
+function HereActions({ here, onPick }: { here: PageActions; onPick: (q: string) => void }) {
+  return (
+    <div className="grid gap-4">
+      <p className="rounded-md border border-accent-line bg-accent-subtle px-3 py-2 text-sm text-ink">
+        You are on {here.page}. These are quick questions for it.
+      </p>
+      <Chips items={here.questions} onPick={onPick} />
+      <div>
+        <p className="mb-2 text-sm font-sans-semibold text-ink">It can also do things</p>
+        <div className="flex flex-wrap gap-2">
+          {here.things.map((thing) => (
+            <Button
+              key={thing.label}
+              size="sm"
+              variant="quiet"
+              className="max-sm:h-11"
+              onClick={() => onPick(thing.request)}
+            >
+              {thing.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AskPanel({
   open,
   onClose,
   seed,
+  talk,
+  onTalk,
 }: {
   open: boolean;
   onClose: () => void;
   seed: { question: string; key: number } | null;
+  /** The voice view is up. */
+  talk: boolean;
+  onTalk: (talk: boolean) => void;
 }) {
   const { active, journey } = useGoals();
   const [threads, setThreads] = useUserState<AskThread[]>("ask:threads", NO_THREADS);
@@ -606,6 +642,12 @@ export function AskPanel({
   }
 
   const starters = ASK_STARTERS[journey];
+  const pathname = usePathname();
+  const here = journey === "founder" ? pageActions(pathname ?? "") : null;
+  const speech = useSpeechSupported();
+  // Only an answer given while the voice view is up belongs to it.
+  const last = thread?.messages[thread.messages.length - 1];
+  const heard = last?.role === "assistant" ? (last.answer ?? null) : null;
 
   return (
     <Drawer open={open} onClose={onClose} label="Ask Inroad" side="right" wide>
@@ -651,7 +693,15 @@ export function AskPanel({
           </ul>
         </aside>
 
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section className="relative flex min-w-0 flex-1 flex-col">
+          {talk && speech ? (
+            <TalkView
+              answer={heard}
+              busy={thinking || holding}
+              onAsk={(question) => ask(question)}
+              onClose={() => onTalk(false)}
+            />
+          ) : null}
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
             <button
               type="button"
@@ -665,10 +715,21 @@ export function AskPanel({
             <span className="hidden truncate text-xs text-ink-muted sm:inline">
               Answers use what is in your workspace.
             </span>
+            {speech ? (
+              <Button
+                size="sm"
+                variant="quiet"
+                className="ml-auto max-sm:h-11"
+                icon={<Ic n="mic" size="s" />}
+                onClick={() => onTalk(true)}
+              >
+                Talk instead
+              </Button>
+            ) : null}
             <button
               type="button"
               aria-label="Close"
-              className="ml-auto rounded-sm p-1 text-ink-muted hover:text-ink"
+              className={`${speech ? "" : "ml-auto "}rounded-sm p-1 text-ink-muted hover:text-ink`}
               onClick={onClose}
             >
               <Ic n="x" />
@@ -685,7 +746,11 @@ export function AskPanel({
                     : "Add a pipeline on Home and answers get sharper."}
                 </p>
                 <div className="mt-6">
-                  <Chips items={starters} onPick={(q) => ask(q)} />
+                  {here ? (
+                    <HereActions here={here} onPick={(q) => ask(q)} />
+                  ) : (
+                    <Chips items={starters} onPick={(q) => ask(q)} />
+                  )}
                 </div>
               </div>
             ) : (
@@ -790,6 +855,17 @@ export function AskPanel({
                   }}
                   className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
                 />
+                {speech ? (
+                  <Button
+                    size="xs"
+                    variant="quiet"
+                    className="max-sm:h-11"
+                    icon={<Ic n="mic" size="s" />}
+                    onClick={() => onTalk(true)}
+                  >
+                    Talk
+                  </Button>
+                ) : null}
                 <Button
                   type="submit"
                   size="xs"

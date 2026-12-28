@@ -6,13 +6,17 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import type { FounderContact } from "@/lib/api-client/client";
+import { useProductChoice } from "@/lib/data/founder";
 import { CONTACTS_KEY } from "@/lib/data/founder-outreach";
+import { addReminders } from "@/lib/data/founder-reminders";
 import { leaveCompanyOut } from "@/lib/data/not-a-fit";
 import { invalidate } from "@/lib/data/use-live";
+import { MOST_COMPARED } from "@/lib/founder/companies";
+import { companyKey } from "@/lib/founder/customers";
+import { nextFriday } from "@/lib/founder/reminders";
 
-import { SoonTag } from "../SoonTag";
-
-/** What to do with the picked ones: read their emails, or leave them out after a check. */
+/** What to do with the picked ones: read their emails, compare them,
+ * be reminded on Friday, or leave them out after a check. */
 export function PickBar({
   goalId,
   picked,
@@ -25,9 +29,40 @@ export function PickBar({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // What the last "Remind me" was for, so the button says it is done.
+  const [reminded, setReminded] = useState<{ ids: string; ok: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const { current } = useProductChoice(goalId ?? "");
   const count = picked.length;
   if (count === 0) return null;
   const ids = picked.map((c) => c.person_id).join(",");
+  // Side by side reads the companies of the product on screen.
+  const comparable = picked.filter((c) => c.product_id === current?.id).slice(0, MOST_COMPARED);
+  const compare = comparable
+    .map((c) => `company=${encodeURIComponent(companyKey(c.customer))}`)
+    .join("&");
+
+  async function remind() {
+    if (!goalId) return;
+    setSaving(true);
+    const due = nextFriday().toISOString();
+    try {
+      await addReminders(
+        goalId,
+        picked.map((c) => ({
+          person_id: c.person_id,
+          note: `Look at ${c.customer.name} again`,
+          due_at: due,
+        })),
+      );
+      setReminded({ ids, ok: true });
+    } catch {
+      setReminded({ ids, ok: false });
+    } finally {
+      setSaving(false);
+    }
+  }
+  const outcome = reminded?.ids === ids ? reminded : null;
 
   async function leaveOut() {
     if (!goalId) return;
@@ -59,9 +94,31 @@ export function PickBar({
       <Button size="sm" variant="quiet" className="border-solid" onClick={() => setAsking(true)}>
         Leave out
       </Button>
-      <span className="flex items-center gap-1.5 text-sm text-ink-muted">
-        Compare and remind me <SoonTag />
-      </span>
+      {comparable.length > 1 ? (
+        <Button
+          size="sm"
+          variant="quiet"
+          className="border-solid"
+          href={`/companies/compare?${compare}`}
+        >
+          Compare the {comparable.length}
+        </Button>
+      ) : null}
+      <Button
+        size="sm"
+        variant="quiet"
+        className="border-solid"
+        loading={saving}
+        disabled={!goalId || outcome?.ok}
+        onClick={() => void remind()}
+      >
+        {outcome?.ok ? "Reminder set for Friday" : "Remind me on Friday"}
+      </Button>
+      {outcome && !outcome.ok ? (
+        <span role="alert" className="text-sm text-error">
+          Could not set it. Try again.
+        </span>
+      ) : null}
       <Button size="sm" variant="ghost" onClick={onClear}>
         Clear
       </Button>

@@ -41,6 +41,7 @@ export function CompaniesTools({
   onShowOnly: () => void;
 }) {
   const counts = viewCounts(leads);
+  const hiddenCount = filters.hidden.length + filters.hiddenFit.length + (filters.noFails ? 1 : 0);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <div className="max-w-full overflow-x-auto">
@@ -86,7 +87,7 @@ export function CompaniesTools({
           </Select>
         ) : null}
         <Button size="sm" variant="quiet" onClick={onShowOnly}>
-          {filters.hidden.length ? `Show only (${filters.hidden.length})` : "Show only"}
+          {hiddenCount ? `Show only (${hiddenCount})` : "Show only"}
         </Button>
         <Select
           aria-label="Order"

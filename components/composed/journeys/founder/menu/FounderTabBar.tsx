@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 
+import { useAsk } from "@/components/composed/ask/AskProvider";
 import { Ic } from "@/components/ui/kit";
 
 const TAB = "flex min-h-11 flex-col items-center justify-center gap-0.5 text-xs";
@@ -30,6 +33,7 @@ function Tab({
 
 /** The founder's bottom bar on a phone. The space above it keeps the page's end in view. */
 export function FounderTabBar({ path, onMore }: { path: string; onMore: () => void }) {
+  const { show } = useAsk();
   return (
     <div className="md:hidden">
       <div aria-hidden className="h-20" />
@@ -39,12 +43,15 @@ export function FounderTabBar({ path, onMore }: { path: string; onMore: () => vo
       >
         <Tab href="/overview" icon="home" label="Home" path={path} />
         <Tab href="/companies" icon="building" label="Companies" path={path} />
-        {/* Talking is not built yet. */}
-        <button type="button" disabled className={`${TAB} text-ink-muted`}>
+        <button
+          type="button"
+          onClick={() => show(undefined, { talk: true })}
+          className={`${TAB} text-ink-muted`}
+        >
           <span className="grid h-9 w-9 place-items-center rounded-full bg-accent-subtle text-accent">
             <Ic n="mic" />
           </span>
-          Soon
+          Talk
         </button>
         <Tab href="/deals" icon="kanban" label="Deals" path={path} />
         <button type="button" onClick={onMore} className={`${TAB} text-ink-muted`}>

@@ -3,7 +3,7 @@ import { Ic } from "@/components/ui/kit";
 import type { ProductRef } from "@/lib/data/founder";
 
 import { SearchAgain } from "../live/SearchAgain";
-import { SoonTag } from "../SoonTag";
+import { LikeCompany } from "./LikeCompany";
 
 const ROWS = [0, 1, 2, 3, 4, 5];
 
@@ -25,10 +25,7 @@ export function CompaniesEmpty({ target }: { target: ProductRef }) {
           </Button>
           <SearchAgain target={target} variant="quiet" />
         </div>
-        <p className="mt-4 flex items-center gap-2 text-sm text-ink-muted">
-          Find companies like one you would love to have
-          <SoonTag />
-        </p>
+        <LikeCompany target={target} />
       </div>
       <div aria-hidden className="rounded-card border border-line bg-surface p-5 shadow-pop">
         <p className="mb-3 text-xs text-ink-muted">It will look like this</p>
