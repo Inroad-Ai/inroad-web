@@ -37,6 +37,7 @@ export function FounderMessagesList({ contacts }: { contacts: FounderContact[] }
     <section aria-label="Customers you write to" className="mb-8 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs
+          scrolls
           items={tabs.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}
           activeId={tab}
           onChange={(id) => setTab(id as MessageTab)}

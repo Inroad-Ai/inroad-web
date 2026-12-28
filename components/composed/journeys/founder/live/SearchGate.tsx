@@ -120,7 +120,7 @@ function NoResults({
       <EmptyBlock
         title={run ? "The search did not finish" : "No search yet"}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <Button size="sm" loading={busy} onClick={() => void start()}>
               {run ? "Try again" : "Find customers"}
             </Button>

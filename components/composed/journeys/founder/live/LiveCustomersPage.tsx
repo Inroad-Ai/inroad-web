@@ -45,6 +45,7 @@ import { isNew } from "@/lib/founder/searches";
 
 import { CompaniesEmpty } from "../companies/CompaniesEmpty";
 import { CompaniesTools } from "../companies/CompaniesTools";
+import { FilterSelects } from "../companies/FilterSelects";
 import { ShowOnly } from "../companies/ShowOnly";
 import { NothingPasses } from "../companies/NothingPasses";
 import { PickedBar } from "../companies/PickedBar";
@@ -131,29 +132,37 @@ function Customers({
         typeName,
       ),
     );
+  const selects = {
+    filters,
+    onFilters: setFilters,
+    types,
+    typeName,
+    sort,
+    onSort: setSort,
+    sortLocked: searching,
+  };
   const open = (lead: CompanyLead) =>
     router.push(liveCustomerHref(run, lead.customer, moving), { scroll: false });
 
   return (
     <div>
       <PageHeader
-        title="Companies"
+        title={view === "brief" ? "Market brief" : "Companies"}
         icon="building"
+        back={view === "brief" ? "/companies" : undefined}
         info={`Who could buy ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <>
-            {decided.length > 0 ? (
-              <Button size="sm" variant="quiet" onClick={() => csv(read)}>
+            {view === "list" && decided.length > 0 ? (
+              <Button size="sm" variant="quiet" className="max-sm:hidden" onClick={() => csv(read)}>
                 Download list
               </Button>
             ) : null}
-            <Button
-              size="sm"
-              variant="quiet"
-              href={view === "brief" ? "/companies" : "/companies?tab=brief"}
-            >
-              {view === "brief" ? "Back to the list" : "Market brief"}
-            </Button>
+            {view === "list" ? (
+              <Button size="sm" variant="quiet" href="/companies?tab=brief">
+                Market brief
+              </Button>
+            ) : null}
             <SearchAgain target={target} />
           </>
         }
@@ -163,20 +172,15 @@ function Customers({
         <MarketBrief target={target} />
       ) : (
         <>
-          {searchPicker ? <div className="mb-4">{searchPicker}</div> : null}
+          {/* On a narrow screen it sits behind Filters, which needs a list to show. */}
+          {searchPicker ? (
+            <div className={`mb-4 ${customers.length > 0 ? "max-lg:hidden" : ""}`}>
+              {searchPicker}
+            </div>
+          ) : null}
 
           {customers.length > 0 ? (
-            <CompaniesTools
-              leads={read}
-              filters={filters}
-              onFilters={setFilters}
-              types={types}
-              typeName={typeName}
-              sort={sort}
-              onSort={setSort}
-              sortLocked={searching}
-              onShowOnly={() => setChoosing(true)}
-            />
+            <CompaniesTools leads={read} {...selects} onShowOnly={() => setChoosing(true)} />
           ) : null}
           {chosen ? (
             <p className="mb-4 text-sm text-ink-muted">
@@ -261,7 +265,13 @@ function Customers({
               shown={passing.filter((lead) => !isChecking(lead.customer)).length}
               onChange={setFilters}
               onClose={() => setChoosing(false)}
-            />
+              onClear={() =>
+                setFilters({ ...NO_FILTERS, view: filters.view, query: filters.query })
+              }
+            >
+              {searchPicker}
+              <FilterSelects {...selects} stacked />
+            </ShowOnly>
           ) : null}
 
           {decided.length > 0 ? (
@@ -276,6 +286,14 @@ function Customers({
                 <b className="text-ink">{unreachable}</b> with no way to reach yet
               </span>
               {madeOn ? <span className="ml-auto">Read on {madeOn}</span> : null}
+              <Button
+                size="sm"
+                variant="quiet"
+                className="mt-2 sm:hidden"
+                onClick={() => csv(read)}
+              >
+                Download list
+              </Button>
             </div>
           ) : null}
           <LeftOutByYou target={target} companies={run.left_out ?? []} />

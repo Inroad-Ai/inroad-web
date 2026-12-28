@@ -63,7 +63,7 @@ export function ReachTo({
           <span className="min-w-0 break-all text-ink-muted">{contact.email}</span>
           <button
             type="button"
-            className="min-h-6 text-ink-muted underline underline-offset-4 hover:text-ink"
+            className="min-h-6 touch:min-h-11 text-ink-muted underline underline-offset-4 hover:text-ink"
             onClick={() => setEditing(true)}
           >
             Change

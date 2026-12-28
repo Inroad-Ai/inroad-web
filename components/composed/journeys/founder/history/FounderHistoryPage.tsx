@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useNarrow } from "@/hooks/useNarrow";
 import { useFounderHistory } from "@/lib/data/founder-reports";
 import {
   dateOf,
@@ -49,13 +50,16 @@ function Filter({
   );
 }
 
+/** On a phone the details open under the row, where the tap was. Beside the list elsewhere. */
 function Rows({
   group,
   chosen,
+  inline,
   onPick,
 }: {
   group: HistoryGroup;
   chosen: string | null;
+  inline: boolean;
   onPick: (id: string) => void;
 }) {
   return (
@@ -87,6 +91,11 @@ function Rows({
                 </span>
                 <span className="shrink-0 text-ink-muted max-sm:sr-only">{event.by}</span>
               </button>
+              {inline && chosen === event.id ? (
+                <div role="status" className="px-2 pb-3 pt-2">
+                  <Details event={event} />
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -95,10 +104,9 @@ function Rows({
   );
 }
 
-function About({ event }: { event: HistoryEvent }) {
+function Details({ event }: { event: HistoryEvent }) {
   return (
-    <Card aria-live="polite">
-      <h2 className="font-sans-semibold text-ink">{event.title}</h2>
+    <>
       <p className="text-sm text-ink-muted">
         {event.by}, {dateOf(event.at)} {timeOf(event.at)}
       </p>
@@ -114,6 +122,15 @@ function About({ event }: { event: HistoryEvent }) {
       ) : event.detail ? (
         <p className="mt-3 text-sm text-ink">{event.detail}</p>
       ) : null}
+    </>
+  );
+}
+
+function About({ event }: { event: HistoryEvent }) {
+  return (
+    <Card aria-live="polite">
+      <h2 className="font-sans-semibold text-ink">{event.title}</h2>
+      <Details event={event} />
     </Card>
   );
 }
@@ -133,23 +150,30 @@ function download(events: HistoryEvent[]) {
 function Timeline({ events, filter }: { events: HistoryEvent[]; filter: HistoryFilter }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [now] = useState(() => new Date());
+  const narrow = useNarrow();
   const groups = groupByDay(events, filter, now);
   const shown = groups.flatMap((group) => group.events);
-  const chosen = shown.find((event) => event.id === picked) ?? shown[0];
+  const chosen = shown.find((event) => event.id === picked) ?? (narrow ? undefined : shown[0]);
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
-      <div className="grid gap-5">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+      <div className="grid grid-cols-1 gap-5">
         {groups.length ? (
           groups.map((group) => (
-            <Rows key={group.title} group={group} chosen={chosen?.id ?? null} onPick={setPicked} />
+            <Rows
+              key={group.title}
+              group={group}
+              chosen={chosen?.id ?? null}
+              inline={narrow}
+              onPick={(id) => setPicked((open) => (narrow && open === id ? null : id))}
+            />
           ))
         ) : (
           <EmptyBlock title="Nothing here yet">Choose All to see everything.</EmptyBlock>
         )}
       </div>
       <div className="grid gap-4 lg:sticky lg:top-4">
-        {chosen ? <About event={chosen} /> : null}
+        {chosen && !narrow ? <About event={chosen} /> : null}
         <Card>
           <h2 className="font-sans-semibold text-ink">Keep a copy</h2>
           <p className="mb-3 text-sm text-ink-muted">Your history as a spreadsheet file.</p>

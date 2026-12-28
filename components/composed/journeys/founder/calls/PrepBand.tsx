@@ -32,7 +32,7 @@ export function PrepBand({
   const when = `${clockTime(meeting.starts_at)}, ${meeting.duration_minutes} minutes`;
 
   return (
-    <section className="flex flex-wrap items-center gap-4 rounded-card border border-accent-line/60 bg-gradient-to-br from-accent-subtle/60 via-paper to-paper px-5 py-4">
+    <section className="flex flex-wrap items-center gap-4 rounded-card border border-accent-line/60 bg-gradient-to-br from-accent-subtle/60 via-paper to-paper p-4 sm:px-5">
       {tile ? (
         <p
           role="img"
@@ -46,12 +46,12 @@ export function PrepBand({
           <span className="block text-xs text-ink-muted">{tile.weekday}</span>
         </p>
       ) : null}
-      <div className="min-w-0 flex-1 basis-56">
+      <div className="min-w-0 flex-1 sm:basis-56">
         <h2 className="break-words text-xl font-sans-semibold text-ink">{call.name}</h2>
         <p className="break-words text-base text-ink-muted">
           {[who, when].filter(Boolean).join(". ")}
         </p>
-        <p className="flex flex-wrap gap-x-4 text-sm">
+        <p className="flex flex-wrap items-center gap-x-4 text-sm">
           {join ? (
             <TextLink href={join} external>
               Join the call
@@ -71,7 +71,7 @@ export function PrepBand({
           <p className="text-sm text-ink">The time of this call has passed. How did it go?</p>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:w-full">
         {meeting.prep ? (
           <Button
             type="button"

@@ -4,6 +4,9 @@ import { MOST_COMPARED } from "@/lib/founder/companies";
 
 import { NotAFitCompany } from "../live/NotAFitCompany";
 
+/** On a phone the main two sit beside the count, and these share a second line. */
+const SECOND = "max-sm:order-1";
+
 /** What can be done with the ticked companies. */
 export function PickedBar({
   target,
@@ -28,7 +31,7 @@ export function PickedBar({
     <div
       role="region"
       aria-label="Picked companies"
-      className="sticky bottom-3 mt-3 max-md:bottom-24 flex flex-wrap items-center gap-2 rounded-card border border-accent-line bg-surface px-4 py-3 shadow-pop"
+      className="sticky bottom-3 z-10 mt-3 max-md:bottom-over-tabbar flex flex-wrap items-center gap-2 rounded-card border border-accent-line bg-surface px-4 py-3 shadow-pop max-sm:max-h-60 max-sm:overflow-y-auto"
     >
       <p className="mr-auto text-sm font-sans-semibold text-ink">{count} picked</p>
       {compareHref ? (
@@ -39,15 +42,19 @@ export function PickedBar({
         <span className="text-sm text-ink-muted">Pick one more to compare</span>
       )}
       {emailsHref ? (
-        <Button size="sm" variant="quiet" href={emailsHref}>
-          Read their emails
+        <Button size="sm" variant="quiet" className={SECOND} href={emailsHref}>
+          <span>
+            Read<span className="max-sm:sr-only"> their</span> emails
+          </span>
         </Button>
       ) : null}
-      <Button size="sm" variant="quiet" onClick={onDownload}>
-        Download these
+      <Button size="sm" variant="quiet" className={SECOND} onClick={onDownload}>
+        <span>
+          Download<span className="max-sm:sr-only"> these</span>
+        </span>
       </Button>
       <NotAFitCompany target={target} names={names} onDone={onClear} />
-      <Button size="sm" variant="ghost" onClick={onClear}>
+      <Button size="sm" variant="ghost" className={SECOND} onClick={onClear}>
         Clear
       </Button>
     </div>

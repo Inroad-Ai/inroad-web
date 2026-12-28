@@ -66,7 +66,7 @@ export function LanguagesEditor({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => update({ proficiency: option.value })}
-                        className={`min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-sans-semibold transition-colors duration-fast ${
+                        className={`min-h-9 max-sm:min-h-11 rounded-full border px-3.5 py-1.5 text-xs font-sans-semibold transition-colors duration-fast ${
                           selected
                             ? "border-accent bg-accent text-on-ink"
                             : "border-ink/15 bg-ink/5 text-ink-muted hover:border-ink/40 hover:text-ink"

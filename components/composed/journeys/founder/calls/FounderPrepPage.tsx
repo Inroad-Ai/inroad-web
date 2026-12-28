@@ -20,7 +20,7 @@ import { contactName } from "@/lib/founder/calls";
 import { safeHref } from "@/lib/safe-href";
 
 import { BookCall } from "./BookCall";
-import { BackToDeals, CustomerGate } from "./CustomerGate";
+import { CustomerGate } from "./CustomerGate";
 import { PrepBand } from "./PrepBand";
 
 const errorText = (caught: unknown) =>
@@ -196,7 +196,8 @@ export function FounderPrepPage() {
         <>
           <PageHeader
             title="Call"
-            icon={<BackToDeals />}
+            back="/deals"
+            compact
             actions={
               call.meeting ? (
                 <Button

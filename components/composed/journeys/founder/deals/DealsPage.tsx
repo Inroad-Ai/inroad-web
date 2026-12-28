@@ -62,6 +62,7 @@ function Header({ waiting }: { waiting: number }) {
       title="Deals"
       icon="kanban"
       info="Everyone you write to, from first email to customer."
+      compact
       actions={
         waiting ? (
           <Button

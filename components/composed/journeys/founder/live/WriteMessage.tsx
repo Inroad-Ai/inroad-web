@@ -68,9 +68,11 @@ export function WriteMessage({
     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
         {hasMessage && showStatus ? (
-          <Badge tone={TONE[contact.status as Exclude<ContactStatus, "none">]} dot>
-            {statusLabel(contact.status)}
-          </Badge>
+          <span className={compact ? "flex" : "flex max-sm:hidden"}>
+            <Badge tone={TONE[contact.status as Exclude<ContactStatus, "none">]} dot>
+              {statusLabel(contact.status)}
+            </Badge>
+          </span>
         ) : null}
         <Button
           size={compact ? "sm" : undefined}
