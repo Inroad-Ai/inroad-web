@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type {
+  ApiChanges,
   ApiIndustry,
   ApiMoving,
   ApiPeople,
@@ -9,6 +10,7 @@ import type {
 } from "@/lib/api-client/explore";
 
 import {
+  liveCounts,
   liveIndustry,
   liveMarket,
   liveMoves,
@@ -94,6 +96,48 @@ describe("liveMarket", () => {
     });
     expect(market.companies.map((c) => c.subIndustry)).toEqual(["Energy storage", null]);
     expect(market.companies[0]).toMatchObject({ teamSize: null, foundedYear: null });
+  });
+
+  it("gives each part its counts, with new companies null when no start year is known", () => {
+    const [known] = industry.sub_industries;
+    const { parts } = liveMarket({
+      ...industry,
+      sub_industries: [known, { ...known, slug: "wind", known_year: 0, started_recent: 0 }],
+    });
+    expect(parts.map((p) => p.newCompanies)).toEqual([2, null]);
+    expect(parts[0]).toMatchObject({ companies: 12, knownYear: 7, rounds12m: 3, hiring90d: null });
+  });
+});
+
+describe("liveCounts", () => {
+  const point: ApiChanges["current"] = {
+    version: 2,
+    read_on: "2026-12-28",
+    published_at: "2026-12-28T04:00:00Z",
+    companies: 5,
+    funding_rounds_12m: 4,
+    hiring_posts_90d: null,
+    known_year: 0,
+    started_recent: 0,
+  };
+  const changes: ApiChanges = {
+    industry_slug: "climate-tech",
+    name: "Climate tech",
+    current: point,
+    previous: null,
+    history: [point],
+  };
+  it("has no earlier count after one read, and never turns not known into 0", () => {
+    expect(liveCounts(changes)).toEqual({
+      current: {
+        readOn: "2026-12-28",
+        companies: 5,
+        newCompanies: null,
+        rounds12m: 4,
+        hiring90d: null,
+      },
+      previous: null,
+    });
   });
 });
 

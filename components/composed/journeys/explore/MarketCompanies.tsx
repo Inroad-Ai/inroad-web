@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
@@ -55,7 +56,12 @@ function emptyText(watchView: boolean, watched: number | undefined) {
 export function MarketCompanies({ market }: { market: ExploreMarket }) {
   const { companies, slug } = market;
   const saved = useSaved();
-  const [filters, setFilters] = useState<CompanyFilters>(NO_FILTERS);
+  const parts = useMemo(() => partsOf(companies), [companies]);
+  const asked = useSearchParams().get("part");
+  const [filters, setFilters] = useState<CompanyFilters>({
+    ...NO_FILTERS,
+    part: parts.find((part) => part === asked) ?? NO_FILTERS.part,
+  });
   const [sort, setSort] = useState<CompanySort>("newest");
   const [openKey, setOpenKey] = useState<string | null>(null);
 
@@ -64,7 +70,6 @@ export function MarketCompanies({ market }: { market: ExploreMarket }) {
     saved.status === "ready" ? (c: ExploreCompany) => saved.isSaved(watchItem(c, slug).id) : null;
   const known = { year, isWatched };
   const counts = viewCounts(companies, known);
-  const parts = useMemo(() => partsOf(companies), [companies]);
   const shown = sortCompanies(filterCompanies(companies, filters, known), sort);
   const paging = usePagination(shown, PAGE_SIZE);
   const open = companies.find((c) => c.key === openKey) ?? null;

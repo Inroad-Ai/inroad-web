@@ -10,6 +10,7 @@ export type ApiIndustry = components["schemas"]["IndustryOut"];
 export type ApiProblem = components["schemas"]["ProblemOut"];
 export type ApiCompanyCard = components["schemas"]["CompanyCard"];
 export type ApiPeople = components["schemas"]["PeopleOut"];
+export type ApiChanges = components["schemas"]["ChangesOut"];
 export type ApiMoving = components["schemas"]["MovingOut"];
 export type ApiFeed = components["schemas"]["FeedOut"];
 export type ApiIndustryAsk = components["schemas"]["IndustryAskOut"];
@@ -109,6 +110,24 @@ export function fetchIndustryPeople(
   return orNull(async () =>
     unwrap(
       await apiClient.GET("/api/explore/{industry}/people", {
+        params: { path: { industry: slug } },
+        headers: authHeaders(accessToken),
+        signal,
+      }),
+      UNREACHABLE,
+    ),
+  );
+}
+
+/** How the industry's own counts moved between the versions the API holds. */
+export function fetchChanges(
+  slug: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ApiChanges | null> {
+  return orNull(async () =>
+    unwrap(
+      await apiClient.GET("/api/explore/{industry}/changes", {
         params: { path: { industry: slug } },
         headers: authHeaders(accessToken),
         signal,

@@ -194,6 +194,7 @@
 
   --size-chart: 17rem; /* Overview chart canvases */
   --size-console: 37.5rem; /* landing Ask console body */
+  --size-map: 37.5rem; /* Market map blocks */
   --size-wall: 40rem; /* landing testimonial wall */
   --size-story-track: 700vh; /* scroll length of the pinned story: about one screen per chapter */
   --size-bleed: 160vw; /* glows wider than the viewport so their edges never show */
