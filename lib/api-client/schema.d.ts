@@ -8484,6 +8484,36 @@ export interface components {
             after: number;
             /** Rank */
             rank?: number | null;
+            /** Rank Before */
+            rank_before?: number | null;
+            /**
+             * New Here
+             * @default false
+             */
+            new_here: boolean;
+            /** Signals */
+            signals?: components["schemas"]["PreviewSignal"][];
+        };
+        /**
+         * PreviewSignal
+         * @description What was found about someone on one question, and what a new weight for it does.
+         */
+        PreviewSignal: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "role" | "field" | "place" | "subject" | "open_to_talk" | "can_help";
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "match" | "partial" | "unknown" | "no";
+            /**
+             * Effect
+             * @default 0
+             */
+            effect: number;
         };
         /** PrimaryContactUpdate */
         PrimaryContactUpdate: {
