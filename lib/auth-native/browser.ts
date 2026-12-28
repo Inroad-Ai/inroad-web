@@ -16,6 +16,7 @@ import {
   REFRESH_TOKEN_COOKIE,
   REFRESH_TOKEN_TTL_SECONDS,
 } from "./constants";
+import { forgetEverything } from "@/lib/data/live-store";
 
 function setCookie(name: string, value: string, maxAgeSeconds: number): void {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
@@ -37,6 +38,7 @@ export function storeTokens(tokens: TokenPair): void {
 }
 
 export function clearTokens(): void {
+  forgetEverything();
   clearCookie(ACCESS_TOKEN_COOKIE);
   clearCookie(REFRESH_TOKEN_COOKIE);
 }
@@ -64,6 +66,21 @@ function expiresWithin(token: string, marginSeconds: number): boolean {
     return Date.now() / 1000 >= decoded.exp - marginSeconds;
   } catch {
     return true;
+  }
+}
+
+/** Whose session this browser holds, or null. Only for telling two people's data apart on
+ * this device; it is not checked, so never use it to allow anything. */
+export function signedInId(): string | null {
+  const token = typeof document === "undefined" ? null : getAccessToken();
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1] ?? "";
+    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    const sub = claims && typeof claims === "object" && "sub" in claims ? claims.sub : null;
+    return typeof sub === "string" && sub ? sub : null;
+  } catch {
+    return null;
   }
 }
 

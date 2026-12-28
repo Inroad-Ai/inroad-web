@@ -1,0 +1,77 @@
+/** What the live reads share: one request for everyone asking the same thing at once, and
+ * the last answer, so a page that was open before shows at once while it is read again.
+ * Held in memory only and only for the person who was signed in when it was read. */
+
+interface Flight {
+  promise: Promise<unknown>;
+  controller: AbortController;
+  users: number;
+}
+
+const flights = new Map<string, Flight>();
+const answers = new Map<string, { owner: string; data: unknown }>();
+/** The least recently read go first. */
+const MOST_ANSWERS = 40;
+
+/** Joins the request that is already on its way for `key`, or starts one. `leave` must be
+ * called when the answer is no longer wanted; the last one to leave stops the request. */
+export function join<T>(
+  key: string,
+  start: (signal: AbortSignal) => Promise<T>,
+): { answer: Promise<T>; leave: () => void } {
+  let flight = flights.get(key);
+  if (!flight) {
+    const controller = new AbortController();
+    flight = { controller, users: 0, promise: start(controller.signal) };
+    flights.set(key, flight);
+  }
+  const mine = flight;
+  const land = () => {
+    if (flights.get(key) === mine) flights.delete(key);
+  };
+  mine.promise.then(land, land);
+  mine.users += 1;
+  let left = false;
+  return {
+    answer: mine.promise as Promise<T>,
+    leave: () => {
+      if (left) return;
+      left = true;
+      mine.users -= 1;
+      if (mine.users > 0) return;
+      land();
+      mine.controller.abort();
+    },
+  };
+}
+
+/** After this the next `join` asks again, even while an older request is on its way: that
+ * one may have been answered before the change it has to show. */
+export function forgetRequest(key: string): void {
+  flights.delete(key);
+}
+
+export function keep(key: string, owner: string | null, data: unknown): void {
+  if (!owner) return;
+  answers.delete(key);
+  answers.set(key, { owner, data });
+  const oldest = answers.keys().next().value;
+  if (answers.size > MOST_ANSWERS && oldest !== undefined) answers.delete(oldest);
+}
+
+/** The last answer, if it was read for this same person. */
+export function lastAnswer<T>(key: string, owner: string | null): { data: T } | null {
+  const answer = answers.get(key);
+  return answer && owner && answer.owner === owner ? { data: answer.data as T } : null;
+}
+
+/** After a change nothing older may be shown or joined. */
+export function forget(prefix: string): void {
+  for (const map of [flights, answers]) {
+    for (const key of [...map.keys()]) if (key.startsWith(prefix)) map.delete(key);
+  }
+}
+
+export function forgetEverything(): void {
+  forget("");
+}
