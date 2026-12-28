@@ -4,6 +4,7 @@ import {
   bestKind,
   bestReason,
   nextSteps,
+  reasonLabel,
   reportAdvice,
   reportHeadline,
   share,
@@ -44,6 +45,19 @@ describe("the founder report words", () => {
     expect(reportAdvice({ ...empty, by_reason: [refund, agent] })).toBe(
       'Emails about "Refund problem" work best. Write those first.',
     );
+  });
+
+  it("does not call a reason best after a single email", () => {
+    const one = { label: "hiring", written: 1, answered: 1 };
+    const agent = { label: "New AI agent", written: 3, answered: 1 };
+    expect(bestReason({ ...empty, by_reason: [one, agent] })).toBe("New AI agent");
+    expect(bestReason({ ...empty, by_reason: [one, one] })).toBeNull();
+  });
+
+  it("starts a reason with a capital letter", () => {
+    expect(reasonLabel("hiring")).toBe("Hiring");
+    expect(reasonLabel("AI answers")).toBe("AI answers");
+    expect(reasonLabel("")).toBe("");
   });
 
   it("takes the middle answer time", () => {

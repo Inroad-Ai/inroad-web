@@ -15,15 +15,23 @@ export function bestKind(report: FounderReport): string | null {
   return first && first.answered > 0 && report.by_kind.length > 1 ? first.label : null;
 }
 
+/** Fewer emails than this say nothing about whether a reason works. */
+const ENOUGH_WRITTEN = 2;
+
 /** The reason that gets the best share of answers, when there is another to compare it with. */
 export function bestReason(report: FounderReport): string | null {
-  const [first] = report.by_reason ?? [];
-  return first && first.answered > 0 && report.by_reason!.length > 1 ? first.label : null;
+  const reasons = report.by_reason ?? [];
+  if (reasons.length < 2) return null;
+  const best = reasons.find((item) => item.answered > 0 && item.written >= ENOUGH_WRITTEN);
+  return best ? best.label : null;
 }
+
+/** Buying signals are typed by the founder, so they can start in lower case. */
+export const reasonLabel = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
 
 export function reportAdvice(report: FounderReport): string {
   const reason = bestReason(report);
-  if (reason) return `Emails about "${reason}" work best. Write those first.`;
+  if (reason) return `Emails about "${reasonLabel(reason)}" work best. Write those first.`;
   const best = bestKind(report);
   if (best) return `${best} answer most often. Write to those first.`;
   if (!report.totals.written) return "Send your first email and the numbers start here.";

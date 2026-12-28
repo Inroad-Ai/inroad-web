@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { days, leftOutLabel, share } from "@/lib/founder/report";
+import { days, leftOutLabel, reasonLabel, share } from "@/lib/founder/report";
 import type { FounderReport } from "@/lib/founder/reports-api";
 
 import { ReportCard } from "./ReportCard";
@@ -54,7 +54,7 @@ export function ByReason({ report }: { report: FounderReport }) {
   return (
     <ReportCard title="Which reason gets answers">
       <AnswerBars
-        rows={report.by_reason ?? []}
+        rows={(report.by_reason ?? []).map((row) => ({ ...row, label: reasonLabel(row.label) }))}
         empty={
           report.totals.written
             ? "None of the companies you wrote to matched one of your buying signals yet."
