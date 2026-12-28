@@ -2405,17 +2405,41 @@ async function streamAsk(
   }
 }
 
+export type AskFile = components["schemas"]["AskFileOut"];
+
+/** Reads one file for Ask and keeps what it says for a while. A picture is read by the
+ * person's model, so this can take a minute. */
+export async function attachAskFile(
+  file: File,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AskFile> {
+  const result = await client.POST("/api/ask/files", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, "Ask Inroad is unreachable right now.");
+}
+
 export function sendAskMessage(
   threadId: string,
   text: string,
   goalId: string | null,
   viewingId: string | null,
+  fileIds: string[],
   accessToken: string,
   onEvent: (event: AskEvent) => void,
 ): Promise<void> {
   return streamAsk(
     `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
-    { text, goal_id: goalId, viewing_id: viewingId },
+    { text, goal_id: goalId, viewing_id: viewingId, file_ids: fileIds },
     accessToken,
     onEvent,
   );
