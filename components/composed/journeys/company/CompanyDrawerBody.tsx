@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Panel } from "@/components/ui/Panel";
@@ -9,8 +10,10 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { useResearchRefresh } from "@/lib/data/research";
+import { isOldPosting, plainDate, postedLine } from "@/lib/match-reason";
 import type { MatchRatings } from "@/lib/match-ratings";
 import type { CompanyDetail } from "@/lib/types";
+import { STAGE_TONES, STAGE_WORDS } from "@/lib/workspace/stage-words";
 import type { Company } from "@/lib/workspace/types";
 
 import { CompanyFooter } from "./CompanyFooter";
@@ -41,23 +44,39 @@ export function CompanyDrawerBody({
 }) {
   const [tab, setTab] = useState<TabId>("summary");
   const research = useResearchRefresh(company.domain);
+  const rating = ratings.get(detail.id, "");
+  const read = plainDate(detail.latest_research?.researched_at);
+  const dates = [postedLine(detail.matched_posted_text), read ? `Checked ${read}` : null]
+    .filter(Boolean)
+    .join(". ");
+
+  const site = (
+    <TextLink href={`https://${company.domain}`} external>
+      {company.domain}
+    </TextLink>
+  );
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-start gap-3 border-b border-line p-5">
+      <header className="flex items-start gap-3 border-b border-line p-4 sm:p-5">
         <CompanyLogo logoUrl={detail.logo_url ?? null} seed={company.name} size="md" />
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-xl font-sans-semibold text-ink">
+          <h2 className="break-words text-lg font-sans-semibold sm:text-xl text-ink">
             {detail.matched_role_title ?? company.name}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             {detail.matched_role_title ? `${company.name}. ` : ""}
-            {company.oneLiner}
+            <span className="max-sm:hidden">
+              {company.oneLiner} {site}
+            </span>
           </p>
-          <p className="mt-1 text-sm">
-            <TextLink href={`https://${company.domain}`} external>
-              {company.domain}
-            </TextLink>
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <Badge tone={STAGE_TONES[detail.stage]}>{STAGE_WORDS[detail.stage]}</Badge>
+            {rating ? <Badge>{rating.verdict === "up" ? "Good fit" : "Not for me"}</Badge> : null}
+            {dates}
+            {isOldPosting(detail.matched_posted_text) ? (
+              <span className="text-warning">Over 90 days old, so it may be closed.</span>
+            ) : null}
           </p>
         </div>
         <Button size="sm" variant="ghost" onClick={onClose}>
@@ -65,7 +84,7 @@ export function CompanyDrawerBody({
         </Button>
       </header>
 
-      <div className="grid flex-1 auto-rows-max content-start gap-5 overflow-y-auto p-5">
+      <div className="grid flex-1 auto-rows-max content-start gap-5 overflow-y-auto p-4 sm:p-5">
         {research.state === "running" ? (
           <p role="status" className="rounded-card border border-line p-3 text-sm text-ink">
             Reading {company.name} again. This takes a minute or two.
@@ -92,6 +111,9 @@ export function CompanyDrawerBody({
             <p className="mt-2 text-xs text-ink-muted">Fit {detail.fit_score} of 100</p>
           ) : null}
         </Panel>
+        <p className="text-sm text-ink-muted sm:hidden">
+          {company.oneLiner} {site}
+        </p>
         <div className="max-w-full overflow-x-auto">
           <Tabs
             variant="underline"

@@ -1,5 +1,6 @@
 import { NoWayYet } from "@/components/composed/journeys/people/NoWayYet";
 import { findEmailFor } from "@/lib/data/people";
+import { byPick } from "@/lib/outreach/contact-choice";
 import { reachableRow } from "@/lib/outreach/reachable";
 import type { ReactNode } from "react";
 
@@ -7,6 +8,7 @@ import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { Badge } from "@/components/ui/Badge";
 import { TextLink } from "@/components/ui/TextLink";
+import { postedLine } from "@/lib/match-reason";
 import { postingLinkText } from "@/lib/posting-link";
 import { safeHref } from "@/lib/safe-href";
 import type { CompanyDetail } from "@/lib/types";
@@ -35,14 +37,15 @@ export function CompanySummary({ detail, company }: { detail: CompanyDetail; com
   const roles = detail.fitting_roles ?? [];
   const matched = detail.skill_match?.matched ?? [];
   const missing = detail.skill_match?.missing ?? [];
-  const people = (detail.people ?? []).slice(0, 3);
+  const people = byPick(detail.people ?? []).slice(0, 3);
+  const said = postedLine(detail.matched_posted_text) ? null : detail.matched_posted_text;
 
   return (
     <div className="grid gap-5 text-sm">
-      {detail.matched_posted_text ? (
+      {said ? (
         <Section title="What they said">
           <blockquote className="break-words border-l-2 border-accent-line pl-3 text-ink">
-            {detail.matched_posted_text}
+            {said}
           </blockquote>
           <p className="mt-1">
             <Link url={detail.matched_role_url}>{postingLinkText(detail.matched_role_url)}</Link>
@@ -118,6 +121,9 @@ export function CompanySummary({ detail, company }: { detail: CompanyDetail; com
               <li key={person.id} className="flex flex-wrap items-center gap-2">
                 <span className="font-sans-semibold text-ink">{person.name}</span>
                 <span className="text-ink-muted">{person.title}</span>
+                <span className="basis-full text-xs text-ink-muted">
+                  {person.contact_reason ?? "Nothing we read ties them to this job."}
+                </span>
                 {person.email ? <EmailStatusBadge status={person.email_status} /> : null}
                 <span className="ml-auto">
                   {reachableRow(person) ? (

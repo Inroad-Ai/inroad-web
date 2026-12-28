@@ -40,6 +40,8 @@ export interface Role {
   fit: number | null;
   /** Set when the evidence is a post rather than a careers page. */
   evidenceKind?: "careers" | "post";
+  /** Days since we last read the page it came from. */
+  checkedDaysAgo?: number;
 }
 
 export interface Signal {
@@ -102,6 +104,8 @@ export interface Company {
 export type PersonKind =
   | "Hiring"
   | "Peer"
+  | "Leader"
+  | "Team"
   | "Expert"
   | "Mentor"
   | "Collaborator"
@@ -146,7 +150,9 @@ export interface Person {
   };
   goals?: string[];
   /** Where this person sits relative to their company, for ordering. */
-  relation?: "Manager" | "Peer" | "Recruiter" | "Founder" | "Former colleague";
+  relation?: "Manager" | "Leader" | "Recruiter" | "Founder" | "Former colleague";
+  /** Set when matching picked them for the job: 1 is the best person to write to. */
+  contactRank?: number;
   /** Also uses Inroad, so an introduction on Inroad is possible. */
   onInroad?: boolean;
   /** IANA zone, for suggesting times in both time zones. */

@@ -7,15 +7,16 @@ const PAGE_SIZE = 100;
 const KIND: Record<ApiPerson["role_category"], PersonKind> = {
   founder: "Founder",
   co_founder: "Founder",
-  executive: "Peer",
+  executive: "Leader",
   hr: "Hiring",
   recruiter: "Hiring",
-  employee: "Peer",
+  employee: "Team",
 };
 
 const RELATION: Partial<Record<ApiPerson["role_category"], NonNullable<Person["relation"]>>> = {
   founder: "Founder",
   co_founder: "Founder",
+  executive: "Leader",
   recruiter: "Recruiter",
   hr: "Recruiter",
 };
@@ -53,6 +54,7 @@ export function personFromRow(row: ApiPerson, companyName?: string): Person {
         }
       : {}),
     relation: RELATION[row.role_category],
+    ...(row.contact_rank != null ? { contactRank: row.contact_rank } : {}),
   };
 }
 
