@@ -23,7 +23,8 @@ export function PersonGate({
   children: (person: MeetPerson, people: MeetPerson[]) => ReactNode;
 }) {
   const state = useMeetGoalPeople(goalId);
-  if (state.status === "loading") return <>{loading ?? <Skeleton className="h-64" />}</>;
+  if (state.status === "loading")
+    return <>{loading ?? <Skeleton className="h-64 rounded-card" />}</>;
   if (state.status === "error") {
     return (
       <ErrorBlock

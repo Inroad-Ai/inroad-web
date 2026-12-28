@@ -38,7 +38,7 @@ function Work({ goal }: { goal: Goal }) {
   const work = useGoalWork(goal.id);
   const { current } = useProductChoice(goal.journey === "founder" ? goal.id : null);
   const product = current ? productName(current.intent, "") : "";
-  if (work.status === "loading") return <Skeleton className="h-48" />;
+  if (work.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   const { running, finished } = work.status === "ready" ? work.data : { running: [], finished: [] };
   const alone = running.length === 1 && shownBySteps(running[0], product);
   return (
@@ -59,7 +59,7 @@ function Work({ goal }: { goal: Goal }) {
 
 function Body() {
   const { active, goalsLoaded, goalsFailed } = useGoals();
-  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48" />;
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48 rounded-card" />;
   return active ? <Work key={active.id} goal={active} /> : <NothingRunning />;
 }
 

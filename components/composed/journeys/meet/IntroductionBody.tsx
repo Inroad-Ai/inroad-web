@@ -226,7 +226,7 @@ export function IntroductionBody({
 
   return (
     <div className={FRAME}>
-      <div className="grid min-w-0 content-start gap-4">
+      <div className="grid min-w-0 grid-cols-1 content-start gap-4">
         {error ? <MeetTrouble title="That did not work">{error}</MeetTrouble> : null}
         {intro.facts_changed ? (
           <Panel tone="accent">
@@ -260,7 +260,7 @@ export function IntroductionBody({
                 setPreview(null);
                 setNote(null);
               }}
-              className={`min-h-14 rounded-md px-3 py-1.5 text-left text-sm ${
+              className={`min-h-14 rounded-md px-3 py-1.5 text-left text-sm max-sm:px-2 ${
                 length === option.id
                   ? "bg-surface font-sans-semibold text-ink shadow-sm"
                   : "text-ink-muted hover:text-ink"

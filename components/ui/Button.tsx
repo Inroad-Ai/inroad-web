@@ -13,6 +13,7 @@ const VARIANTS: Record<Variant, string> = {
   ghost: "text-ink-muted hover:bg-ink/5 hover:text-ink",
 };
 
+/** Every size is finger height on a phone. */
 const SIZES: Record<Size, string> = {
   /** Matches Menu's `sm` trigger, for inline actions beside one. */
   xs: "h-7 gap-1.5 px-2.5 text-xs touch:h-11 touch:px-3 touch:text-sm",

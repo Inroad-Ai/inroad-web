@@ -15,6 +15,10 @@ export interface TabItem {
 
 type Variant = "segmented" | "underline";
 
+/** One line that slides sideways on a phone, where wrapped tabs would push the page down. */
+const PHONE_STRIP =
+  "max-sm:scrollbar-none max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain";
+
 const LIST: Record<Variant, string> = {
   segmented: "inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-surface-raised p-1",
   underline: "flex max-w-full flex-wrap gap-1 border-b border-line",
@@ -46,15 +50,12 @@ export function Tabs({
   activeId,
   onChange,
   variant = "segmented",
-  scrolls = false,
   phoneColumns,
 }: {
   items: TabItem[];
   activeId: string;
   onChange: (id: string) => void;
   variant?: Variant;
-  /** One line on a phone that slides sideways, where wrapping would cost rows. */
-  scrolls?: boolean;
   phoneColumns?: keyof typeof PHONE_LIST;
 }) {
   const strip = useStripScroll<HTMLDivElement>(activeId);
@@ -62,13 +63,7 @@ export function Tabs({
     <div
       ref={strip}
       role="tablist"
-      className={`${LIST[variant]} ${
-        phoneColumns
-          ? PHONE_LIST[phoneColumns]
-          : scrolls
-            ? "max-sm:scrollbar-none max-sm:flex-nowrap max-sm:overflow-x-auto"
-            : ""
-      }`}
+      className={`${LIST[variant]} ${phoneColumns ? PHONE_LIST[phoneColumns] : PHONE_STRIP}`}
     >
       {items.map((item) => {
         const active = item.id === activeId;
