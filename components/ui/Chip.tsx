@@ -17,14 +17,15 @@ export function Chip({
     <button
       type="button"
       aria-pressed={selected}
-      className={`inline-flex h-8 max-w-full items-center rounded-full px-3 text-sm font-sans-medium transition duration-fast ease-standard ${look} ${className}`}
+      className={`inline-flex h-8 max-w-full touch:h-11 touch:px-4 items-center rounded-full px-3 text-sm font-sans-medium transition duration-fast ease-standard ${look} ${className}`}
       {...props}
     />
   );
 }
 
 /** The small x beside a chip that takes it away. Its own button, since a button can
- * not hold another one; 24px so it still clears the touch target rule. */
+ * not hold another one; the area that takes a
+ * finger is 44px, wider than what shows. */
 export function ChipRemove({
   label,
   onClick,
@@ -38,7 +39,7 @@ export function ChipRemove({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="inline-grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink-muted transition duration-fast ease-standard hover:bg-ink/10 hover:text-ink"
+      className="relative inline-grid h-6 w-6 shrink-0 touch:after:absolute touch:after:-inset-2.5 touch:after:content-[''] place-items-center rounded-full text-ink-muted transition duration-fast ease-standard hover:bg-ink/10 hover:text-ink"
     >
       <CloseIcon className="h-3.5 w-3.5" />
     </button>

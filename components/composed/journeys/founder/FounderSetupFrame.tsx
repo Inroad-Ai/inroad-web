@@ -39,7 +39,11 @@ export function FounderSetupFrame({
       <header className="shrink-0 border-b border-line">
         <div className="flex h-16 items-center justify-between gap-2 px-4 sm:px-8">
           <div className="flex items-center gap-2">
-            <Link href="/overview" aria-label="Inroad" className="rounded-sm">
+            <Link
+              href="/overview"
+              aria-label="Inroad"
+              className={`rounded-sm ${onBack ? "max-sm:hidden" : ""}`}
+            >
               <Logo variant="mark" />
             </Link>
             {onBack ? (
@@ -52,12 +56,12 @@ export function FounderSetupFrame({
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            <ol aria-label="Setup stages" className="flex items-center gap-1">
+            <ol aria-label="Setup stages" className="flex items-center sm:gap-1">
               {STAGES.map((label, index) => (
                 <li
                   key={label}
                   aria-current={index === current ? "step" : undefined}
-                  className={`flex items-center gap-2 whitespace-nowrap rounded-sm px-2 py-1.5 text-sm sm:px-3 ${
+                  className={`flex items-center gap-2 whitespace-nowrap rounded-sm px-1 py-1.5 text-sm sm:px-3 ${
                     index === current
                       ? "bg-surface-raised font-sans-semibold text-ink"
                       : "text-ink-muted"
@@ -74,12 +78,16 @@ export function FounderSetupFrame({
                   >
                     {index < current ? <Ic n="check" size="xs" /> : index + 1}
                   </span>
-                  <span className={index === current ? "" : "sr-only md:not-sr-only"}>{label}</span>
+                  <span
+                    className={index === current ? "pr-1 tiny:sr-only" : "sr-only lg:not-sr-only"}
+                  >
+                    {label}
+                  </span>
                 </li>
               ))}
             </ol>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             {saved ? (
               <span
                 role="status"
@@ -92,7 +100,7 @@ export function FounderSetupFrame({
             <SetupAsk />
             <Link
               href={leaveHref}
-              className="rounded-sm text-sm font-sans-semibold text-ink-muted hover:text-ink"
+              className="inline-flex items-center whitespace-nowrap rounded-sm text-sm font-sans-semibold text-ink-muted hover:text-ink touch:h-11"
             >
               <span className="max-sm:sr-only">Leave setup</span>
               <span aria-hidden className="sm:hidden">
@@ -104,13 +112,15 @@ export function FounderSetupFrame({
       </header>
       <main
         id="main-content"
-        className={`mx-auto w-full flex-1 px-5 py-8 sm:px-8 sm:py-12 ${WIDTHS[width]}`}
+        className={`mx-auto w-full flex-1 px-4 py-6 sm:px-8 sm:py-12 ${WIDTHS[width]}`}
       >
         {children}
       </main>
       {footer ? (
-        <footer className="sticky bottom-0 shrink-0 border-t border-line bg-paper px-5 sm:px-8">
-          <div className={`mx-auto flex h-16 items-center justify-between gap-3 ${WIDTHS[width]}`}>
+        <footer className="sticky bottom-0 shrink-0 border-t border-line bg-paper px-4 pb-safe sm:px-8">
+          <div
+            className={`mx-auto flex min-h-16 items-center justify-between gap-3 ${WIDTHS[width]}`}
+          >
             {footer}
           </div>
         </footer>

@@ -23,7 +23,7 @@ import { SearchGate } from "./SearchGate";
 const COLUMNS = [
   { key: "investor", label: "Investor" },
   { key: "backs", label: "Backs", className: "hidden md:table-cell" },
-  { key: "proof", label: "Proof" },
+  { key: "proof", label: "Proof", plain: true },
 ];
 
 function Backing({ investor }: { investor: FounderInvestor }) {

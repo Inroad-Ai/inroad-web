@@ -8,7 +8,7 @@ import { useMeetMenu } from "@/lib/data/use-meet-menu";
 import { meetTab, MEET_TABS, type MeetTab } from "@/lib/journeys/meet-tabs";
 
 const TAB =
-  "relative flex min-h-12 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 px-1 text-xs";
+  "relative flex h-16 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 px-1 text-xs";
 const look = (on: boolean) => (on ? "font-sans-semibold !text-accent" : "!text-ink-muted");
 
 function Tab({ tab, on, waiting }: { tab: MeetTab; on: boolean; waiting: number }) {

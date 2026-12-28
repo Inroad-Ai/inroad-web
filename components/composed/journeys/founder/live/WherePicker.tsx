@@ -50,7 +50,7 @@ export function WherePicker({
         </p>
       ) : null}
       {scope !== "worldwide" ? (
-        <div className="mt-4 grid max-w-md gap-4">
+        <div className="mt-4 grid max-w-md grid-cols-1 gap-4">
           <Field
             label={scope === "cities" ? "Country of those cities" : "Countries"}
             htmlFor={`${id}-countries`}

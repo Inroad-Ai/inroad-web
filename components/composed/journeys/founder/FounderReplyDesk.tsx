@@ -66,20 +66,11 @@ export function FounderReplyDesk({ goalId, contact }: { goalId: string; contact:
     <>
       <PageHeader
         title={contact.name}
+        back="/messages"
         actions={
-          <>
-            <Button href="/messages" variant="quiet" size="sm" className="max-sm:h-11">
-              Back
-            </Button>
-            <Button
-              href={`/contacts/${contact.person_id}`}
-              variant="quiet"
-              size="sm"
-              className="max-sm:h-11"
-            >
-              See the whole story
-            </Button>
-          </>
+          <Button href={`/contacts/${contact.person_id}`} variant="quiet" size="sm">
+            See the whole story
+          </Button>
         }
       />
       <div className="mb-5 flex items-center gap-3" role="status">
@@ -96,7 +87,7 @@ export function FounderReplyDesk({ goalId, contact }: { goalId: string; contact:
       <div className="mb-5 empty:hidden">
         <FounderScheduledReply goalId={goalId} personId={contact.person_id} />
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-reply xl:gap-10">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-reply xl:gap-10">
         <FounderReplyAside
           contact={contact}
           theirs={asked}
@@ -130,7 +121,7 @@ export function FounderReplyDesk({ goalId, contact }: { goalId: string; contact:
                   value={wish}
                   placeholder="Say what to change, for example: make it shorter"
                   onChange={(event) => setWish(event.target.value)}
-                  className="h-9 min-w-0 flex-1 bg-transparent text-sm text-ink"
+                  className="h-9 min-w-0 flex-1 bg-transparent text-sm text-ink touch:h-11 touch:text-base"
                 />
                 <Button
                   type="submit"

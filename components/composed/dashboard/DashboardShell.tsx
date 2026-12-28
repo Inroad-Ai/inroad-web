@@ -1,9 +1,8 @@
 "use client";
 
 import { HeldSendsBar } from "@/components/composed/outreach/HeldSendsBar";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useEmptyAreas } from "@/lib/data/empty-areas";
 import { hasProductNav, navFor } from "@/lib/journeys/config";
@@ -11,10 +10,6 @@ import { rememberJourney, useLastJourney } from "@/lib/journeys/last-journey";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { invalidate } from "@/lib/data/use-live";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
-import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
-import { useEscapeKey } from "@/hooks/useEscapeKey";
-import { useRestoreFocus } from "@/hooks/useRestoreFocus";
-import { useSignOut } from "@/hooks/useSignOut";
 import { NeedsYouContext, useNeedsYouSource } from "@/lib/data/needs-you";
 import { ResearchRunsProvider } from "@/lib/research-runs";
 
@@ -27,14 +22,12 @@ import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/Readin
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
-import { usePhone } from "@/hooks/useNarrow";
+import { useNarrow, usePhone } from "@/hooks/useNarrow";
 import { ProductMenu } from "./ProductMenu";
 import { SideNav } from "./SideNav";
-import { Avatar } from "@/components/ui/Avatar";
+import { SideRail } from "./SideRail";
 import { Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
-import { Logo } from "@/components/ui/Logo";
-import { Menu } from "@/components/ui/Menu";
 import { PageHeaderSlot } from "@/components/ui/PageHeader";
 
 /** Longer prefixes first: the first match names the page when no menu item does. */
@@ -75,8 +68,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const phone = usePhone();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const palette = useCommandPalette();
-  const { signOut, signingOut } = useSignOut();
   const [navOpen, setNavOpen] = useState(false);
+  const drawerOpen = useNarrow() && navOpen;
   const { fullName } = useCurrentUser();
   const { journey, active, goalsLoaded, goalsFailed } = useGoals();
   const lastJourney = useLastJourney();
@@ -101,14 +94,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     path === "/product/new"
       ? "Add a product"
       : (current?.label ?? TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "");
-  const closeNav = () => setNavOpen(false);
-  const side = useRef<HTMLElement>(null);
-  useEscapeKey(navOpen, closeNav);
-  useBodyScrollLock(navOpen);
-  useRestoreFocus(navOpen);
-  useEffect(() => {
-    if (navOpen) side.current?.focus();
-  }, [navOpen]);
+  const closeNav = useCallback(() => setNavOpen(false), []);
+  // A founder's phone has the bar at the bottom, so the menu opens from there alone.
+  const tabbed = navJourney === "founder";
 
   return (
     <ResearchRunsProvider>
@@ -116,37 +104,22 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {/* The menu's own word for the page. Dashboard routes set no title of their own. */}
         <title>{title ? `${title} - Inroad` : "Inroad"}</title>
         <div className="dash">
-          <div className="shell">
-            {navOpen ? (
-              <button
-                type="button"
-                aria-label="Close menu"
-                className="scrim"
-                onClick={() => setNavOpen(false)}
-              />
-            ) : null}
-            <aside
-              ref={side}
-              tabIndex={-1}
-              className={`side ${navOpen ? "open" : ""}`}
-              aria-label="Main"
+          <div className="shell" data-tabbed={tabbed || undefined}>
+            <SideRail
+              drawerOpen={drawerOpen}
+              onClose={closeNav}
+              fullName={fullName}
+              onQuickActions={() => {
+                closeNav();
+                palette.openPalette();
+              }}
             >
-              <Link href="/overview" className="brand" aria-label="Inroad home">
-                <Logo />
-              </Link>
-              <button
-                type="button"
-                className="quick"
-                onClick={() => {
-                  closeNav();
-                  palette.openPalette();
-                }}
-              >
-                <Ic n="zap" size="s" />
-                Quick actions
-                <span className="kbd">Ctrl K</span>
-              </button>
               <GoalSwitcher onNavigate={closeNav} />
+              {productNav && phone ? (
+                <div className="mb-3 px-2">
+                  <ProductMenu align="left" onNavigate={closeNav} />
+                </div>
+              ) : null}
               <nav>
                 {nav ? (
                   <SideNav
@@ -164,31 +137,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   </div>
                 )}
               </nav>
-              <div className="me">
-                <Avatar name={fullName || "You"} size="sm" />
-                <Link href="/profile" className="sm m" onClick={closeNav}>
-                  {fullName || "Your profile"}
-                </Link>
-                <Link href="/settings" aria-label="Settings" className="iconb" onClick={closeNav}>
-                  <Ic n="sliders" />
-                </Link>
-                <Menu
-                  label="Account"
-                  size="compact"
-                  trigger={<span aria-hidden>...</span>}
-                  items={[
-                    {
-                      key: "sign-out",
-                      label: signingOut ? "Signing out..." : "Sign out",
-                      disabled: signingOut,
-                      onSelect: signOut,
-                    },
-                  ]}
-                />
-              </div>
-            </aside>
+            </SideRail>
 
-            <div className="main">
+            <div className="main" inert={drawerOpen}>
               <header className="top">
                 <button
                   type="button"
@@ -209,15 +160,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     <ProductMenu />
                   </div>
                 ) : null}
-                {FEATURES.askInroad ? <AskButton /> : null}
+                {FEATURES.askInroad ? <AskButton talkBelow={tabbed} /> : null}
               </header>
               <main id="main-content" className="content">
-                {/* A phone's bar has room for the title and Ask, not for this too. */}
-                {productNav && phone ? (
-                  <div className="mb-4 flex">
-                    <ProductMenu align="left" />
-                  </div>
-                ) : null}
+                {/* A phone's bar has no room for this. With one product it is in the menu alone. */}
+                {productNav && phone ? <ProductMenu align="left" onlySeveral /> : null}
                 {unreachable ? (
                   <ErrorBlock what="your workspace" onRetry={() => invalidate("")} />
                 ) : (
@@ -229,8 +176,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   </>
                 )}
               </main>
-              {activeJourney === "founder" ? (
-                <FounderTabBar path={path} onMore={() => setNavOpen(true)} />
+              {tabbed ? (
+                <FounderTabBar path={path} menuOpen={navOpen} onMore={() => setNavOpen(true)} />
               ) : null}
               {active?.journey === "meet_people" ? (
                 <MeetTabBar
@@ -243,7 +190,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-        <HeldSendsBar />
+        <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
         <CommandPalette open={palette.open} onClose={palette.closePalette} />
       </AskProvider>
     </ResearchRunsProvider>

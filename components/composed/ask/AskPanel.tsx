@@ -853,7 +853,7 @@ export function AskPanel({
                 <button
                   type="button"
                   aria-label="Attach a file"
-                  className="grid shrink-0 place-items-center rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink max-sm:h-11 max-sm:w-9"
+                  className="grid shrink-0 place-items-center rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink touch:h-11 touch:w-11"
                   onClick={() => fileInput.current?.click()}
                 >
                   <Ic n="link" />
@@ -877,7 +877,7 @@ export function AskPanel({
                       ask(draft);
                     }
                   }}
-                  className="max-h-32 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm max-sm:min-h-11 max-sm:py-2.5 max-sm:text-base text-ink outline-none placeholder:text-ink-faint"
+                  className="max-h-32 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none touch:min-h-11 touch:py-2.5 touch:text-base placeholder:text-ink-faint"
                 />
                 {speech ? (
                   <Button

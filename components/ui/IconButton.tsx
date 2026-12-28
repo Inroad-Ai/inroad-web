@@ -10,7 +10,7 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 }
 
 const CLASSES =
-  "relative inline-grid h-10 w-10 max-sm:h-11 max-sm:w-11 shrink-0 place-items-center rounded-sm border border-line-strong bg-surface text-ink shadow-sm transition-colors duration-fast hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50";
+  "relative inline-grid h-10 w-10 shrink-0 touch:h-11 touch:w-11 place-items-center rounded-sm border border-line-strong bg-surface text-ink shadow-sm transition-colors duration-fast hover:bg-surface-raised disabled:pointer-events-none disabled:opacity-50";
 
 export function IconButton({ label, href, className = "", children, ...props }: IconButtonProps) {
   if (href !== undefined) {

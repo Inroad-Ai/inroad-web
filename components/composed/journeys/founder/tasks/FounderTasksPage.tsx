@@ -31,7 +31,7 @@ function Row({
   onChange: (task: Task) => void;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
+    <li className="flex flex-wrap items-center gap-x-2 py-2 text-sm first:pt-0 last:pb-0 sm:gap-x-3">
       {task.reminder ? (
         <label className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
           <input
@@ -51,23 +51,20 @@ function Row({
         <p className="break-words font-sans-semibold text-ink">{task.title}</p>
         {task.company ? <p className="break-words text-ink-muted">{task.company}</p> : null}
       </div>
-      <Badge tone={task.today ? "warning" : "neutral"}>
-        {task.today ? "Today" : dayLabel(task.at)}
-      </Badge>
-      {task.href ? (
-        <Button
-          size="sm"
-          variant={task.today ? "primary" : "quiet"}
-          className="max-sm:h-11"
-          href={task.href}
-        >
-          {task.action}
-        </Button>
-      ) : (
-        <Button size="sm" variant="quiet" className="max-sm:h-11" onClick={() => onChange(task)}>
-          {task.action}
-        </Button>
-      )}
+      <div className="flex items-center justify-between gap-3 max-sm:w-full max-sm:py-1 max-sm:pl-12">
+        <Badge tone={task.today ? "warning" : "neutral"}>
+          {task.today ? "Today" : dayLabel(task.at)}
+        </Badge>
+        {task.href ? (
+          <Button size="sm" variant={task.today ? "primary" : "quiet"} href={task.href}>
+            {task.action}
+          </Button>
+        ) : (
+          <Button size="sm" variant="quiet" onClick={() => onChange(task)}>
+            {task.action}
+          </Button>
+        )}
+      </div>
     </li>
   );
 }
@@ -139,9 +136,9 @@ function Tasks({ goalId }: { goalId: string }) {
   return (
     <div className="space-y-4">
       {header}
-      <h2 className="text-2xl font-sans-semibold text-ink">{headline(tasks)}</h2>
+      <h2 className="text-xl font-sans-semibold text-ink sm:text-2xl">{headline(tasks)}</h2>
       {failed ? <Notice tone="error">Could not mark it done. Try again.</Notice> : null}
-      <div className="grid gap-4 lg:grid-cols-main-side">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
         <div className="min-w-0 space-y-4">
           {tasks.length === 0 ? (
             <EmptyBlock title="Nothing waits for you">

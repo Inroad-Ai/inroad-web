@@ -22,8 +22,11 @@ export function WhatWeKnow({
       <h2 className="break-words text-base font-sans-semibold text-ink">{`What we know about ${name}`}</h2>
       <dl className="mt-2 divide-y divide-line">
         {rows.map((row) => (
-          <div key={row.label} className="flex items-start gap-3 py-2.5 text-sm">
-            <dt className="w-24 shrink-0 text-ink-muted">{row.label}</dt>
+          <div
+            key={row.label}
+            className="flex items-start gap-x-3 gap-y-0.5 py-2.5 text-sm max-sm:flex-wrap"
+          >
+            <dt className="w-24 shrink-0 text-ink-muted max-sm:w-full">{row.label}</dt>
             <dd className="min-w-0 flex-1 break-words">
               {row.value ? (
                 <>
@@ -42,7 +45,7 @@ export function WhatWeKnow({
               <Link
                 href="/product"
                 aria-label={`Change ${row.label.toLowerCase()}`}
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-ink/5 hover:text-ink"
+                className="relative grid h-6 w-6 shrink-0 place-items-center rounded-sm text-ink-muted touch:after:absolute touch:after:-inset-2.5 touch:after:content-[''] hover:bg-ink/5 hover:text-ink"
               >
                 <Ic n="pen" size="s" />
               </Link>

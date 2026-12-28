@@ -8,6 +8,8 @@ export interface DataColumn {
   key: string;
   label: string;
   className?: string;
+  /** The value says what it is, so a phone's card leaves the label out. */
+  plain?: boolean;
 }
 
 export interface DataRow {
@@ -55,7 +57,7 @@ export function DataTable({
           {rows.map((row) => (
             <tr
               key={row.id}
-              className={`h-14 border-t border-line max-sm:block max-sm:h-auto max-sm:py-2 max-sm:first:border-t-0 ${row.onOpen ? "cursor-pointer hover:bg-surface-raised" : ""}`}
+              className={`h-14 border-t border-line max-sm:block max-sm:h-auto max-sm:px-1 max-sm:py-3 max-sm:first:border-t-0 ${row.onOpen ? "cursor-pointer hover:bg-surface-raised" : ""}`}
               tabIndex={row.onOpen ? 0 : undefined}
               onClick={(event) => {
                 if (!(event.target as Element).closest(INTERACTIVE)) row.onOpen?.();
@@ -69,7 +71,7 @@ export function DataTable({
                   key={column.key}
                   className={`px-3 py-2 ${stacks(column) ? "max-sm:block max-sm:break-words max-sm:py-1" : ""} ${column.className ?? ""}`}
                 >
-                  {index > 0 && column.label && stacks(column) ? (
+                  {index > 0 && column.label && !column.plain && stacks(column) ? (
                     <span aria-hidden className="block text-xs text-ink-muted sm:hidden">
                       {column.label}
                     </span>

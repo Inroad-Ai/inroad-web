@@ -11,7 +11,7 @@ export function Checkbox({ className = "", ref, ...props }: CheckboxProps) {
     <input
       ref={ref}
       type="checkbox"
-      className={`h-4 w-4 shrink-0 max-sm:h-5 max-sm:w-5 cursor-pointer rounded-sm border-line-strong accent-accent ${className}`}
+      className={`h-4 w-4 shrink-0 touch:h-5 touch:w-5 cursor-pointer rounded-sm border-line-strong accent-accent ${className}`}
       {...props}
     />
   );

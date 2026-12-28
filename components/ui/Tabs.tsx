@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useStripScroll } from "@/hooks/useStripScroll";
 
 import type { IconComponent } from "./Icons";
 
@@ -15,9 +15,9 @@ export interface TabItem {
 
 type Variant = "segmented" | "underline";
 
-// One line that scrolls sideways on a phone, where wrapped tabs would push the page down.
-const PHONE_LIST =
-  "max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain scrollbar-none";
+/** One line that slides sideways on a phone, where wrapped tabs would push the page down. */
+const PHONE_STRIP =
+  "max-sm:scrollbar-none max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain";
 
 const LIST: Record<Variant, string> = {
   segmented: "inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-surface-raised p-1",
@@ -25,10 +25,17 @@ const LIST: Record<Variant, string> = {
 };
 
 const TAB: Record<Variant, string> = {
-  segmented: "h-8 rounded-sm px-3 font-sans-semibold transition duration-fast ease-standard",
+  segmented:
+    "h-8 shrink-0 whitespace-nowrap rounded-sm px-3 font-sans-semibold transition duration-fast ease-standard",
   underline:
-    "relative h-10 px-3 font-sans-medium transition-colors duration-fast ease-standard after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full",
+    "relative h-10 shrink-0 whitespace-nowrap px-3 font-sans-medium transition-colors duration-fast ease-standard after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full",
 };
+
+/** On a phone the tabs share the row in equal columns, so none wraps out of line. */
+const PHONE_LIST = {
+  2: "max-sm:grid max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2",
+  3: "max-sm:grid max-sm:grid-cols-3",
+} as const;
 
 const ACTIVE: Record<Variant, string> = {
   segmented: "bg-surface text-ink shadow-sm",
@@ -43,22 +50,21 @@ export function Tabs({
   activeId,
   onChange,
   variant = "segmented",
+  phoneColumns,
 }: {
   items: TabItem[];
   activeId: string;
   onChange: (id: string) => void;
   variant?: Variant;
+  phoneColumns?: keyof typeof PHONE_LIST;
 }) {
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const strip = list.current;
-    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
-    strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
-  }, [activeId]);
-
+  const strip = useStripScroll<HTMLDivElement>(activeId);
   return (
-    <div ref={list} role="tablist" className={`relative ${LIST[variant]} ${PHONE_LIST}`}>
+    <div
+      ref={strip}
+      role="tablist"
+      className={`${LIST[variant]} ${phoneColumns ? PHONE_LIST[phoneColumns] : PHONE_STRIP}`}
+    >
       {items.map((item) => {
         const active = item.id === activeId;
         return (
@@ -67,9 +73,14 @@ export function Tabs({
             type="button"
             role="tab"
             aria-selected={active}
+            data-on={active}
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-sans text-sm max-sm:h-11 ${TAB[variant]} ${
+            className={`inline-flex items-center gap-1.5 font-sans text-sm ${TAB[variant]} ${
+              phoneColumns
+                ? "touch:h-auto touch:min-h-11 max-sm:justify-center max-sm:whitespace-normal max-sm:px-1 max-sm:text-center"
+                : "touch:h-11"
+            } ${
               active
                 ? ACTIVE[variant]
                 : item.disabled

@@ -28,6 +28,7 @@ export function SearchPreferencesFields({
           value={form.targetRoles}
           onChange={(targetRoles) => update("targetRoles", targetRoles)}
           placeholder="Founding engineer, backend engineer, ..."
+          addLabel="Add role"
         />
       </Field>
       <div role="group" aria-labelledby="profile-work-preference-label">

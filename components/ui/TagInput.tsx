@@ -54,14 +54,14 @@ export function TagInput({
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex h-7 max-sm:h-10 items-center gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover"
+            className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-sm bg-accent-subtle pl-2.5 pr-1 text-xs font-sans-semibold text-accent-hover touch:min-h-9 touch:text-sm"
           >
-            {tag}
+            <span className="min-w-0 break-words">{tag}</span>
             <button
               type="button"
               onClick={() => removeTag(tag)}
               aria-label={`Remove ${tag}`}
-              className="grid h-5 w-5 max-sm:h-10 max-sm:w-9 place-items-center rounded-full text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink"
+              className="relative grid h-5 w-5 shrink-0 place-items-center rounded-full text-ink-muted transition-colors duration-fast touch:h-9 touch:w-9 touch:after:absolute touch:after:-inset-1 touch:after:content-[''] hover:bg-ink/10 hover:text-ink"
             >
               <CloseIcon />
             </button>
@@ -76,7 +76,7 @@ export function TagInput({
             onKeyDown={handleKeyDown}
             onBlur={commitDraft}
             placeholder={value.length === 0 ? placeholder : undefined}
-            className="min-w-32 flex-1 bg-transparent px-1 py-1 max-sm:min-h-10 placeholder:text-ink-faint focus:outline-none"
+            className="min-w-32 flex-1 bg-transparent px-1 py-1 touch:min-h-10 placeholder:text-ink-faint focus:outline-none"
           />
           {addLabel ? (
             <button
@@ -84,7 +84,7 @@ export function TagInput({
               disabled={!draft.trim()}
               onPointerDown={(event) => event.preventDefault()}
               onClick={commitDraft}
-              className="shrink-0 rounded-full px-2 py-1 max-sm:min-h-10 text-sm font-sans-semibold text-signal-teal transition-colors duration-fast hover:bg-ink/5 hover:text-signal-teal-hover disabled:pointer-events-none disabled:text-ink-faint"
+              className="shrink-0 rounded-full px-2 py-1 text-sm font-sans-semibold text-signal-teal touch:min-h-11 transition-colors duration-fast hover:bg-ink/5 hover:text-signal-teal-hover disabled:pointer-events-none disabled:text-ink-faint"
             >
               + {addLabel}
             </button>

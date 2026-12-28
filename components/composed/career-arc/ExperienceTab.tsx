@@ -82,7 +82,7 @@ export function ExperienceTab({
               type="button"
               aria-pressed={filter === option.id}
               onClick={() => setFilter(option.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-sans-semibold transition-colors duration-fast ${
+              className={`rounded-full px-3 py-1.5 max-sm:min-h-11 text-xs font-sans-semibold transition-colors duration-fast ${
                 filter === option.id
                   ? "bg-signal-amber text-on-amber"
                   : "bg-ink/5 text-ink-muted hover:bg-ink/10 hover:text-ink"
@@ -144,7 +144,13 @@ export function ExperienceTab({
       ) : null}
 
       {roles.length === 0 ? (
-        <Button type="button" variant="quiet" size="sm" onClick={() => addRole("job")}>
+        <Button
+          className="max-sm:h-11"
+          type="button"
+          variant="quiet"
+          size="sm"
+          onClick={() => addRole("job")}
+        >
           Add a job
         </Button>
       ) : null}

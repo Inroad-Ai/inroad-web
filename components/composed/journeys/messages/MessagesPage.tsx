@@ -99,7 +99,7 @@ function MessagesBody() {
           {stats.scheduled > 0 ? `${stats.scheduled} waiting for their send time.` : null}
         </p>
       ) : null}
-      <div className="mb-3 max-w-xs">
+      <div className="mb-3 sm:max-w-xs">
         <Input
           type="search"
           aria-label="Search messages"
