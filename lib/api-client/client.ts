@@ -2236,6 +2236,23 @@ export async function fetchLatestProductRead(
   return unwrap(result, READ_UNREACHABLE);
 }
 
+export type ProductFileRead = components["schemas"]["ProductFileRead"];
+
+/** What a file says about the product. Nothing is saved and the file is never stored. */
+export async function readProductFile(file: File, accessToken: string): Promise<ProductFileRead> {
+  const result = await client.POST("/api/founder/product-file", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, "Could not reach the file reader.");
+}
+
 /** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),
  * streamed from /api/ask as SSE. Resolves when the stream ends. */
 async function streamAsk(

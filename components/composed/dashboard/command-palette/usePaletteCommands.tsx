@@ -22,7 +22,7 @@ export function usePaletteCommands(): PaletteCommand[] {
   return useMemo(() => {
     const areas = navFor(journey)
       .flatMap((group) => group.items)
-      .filter((item) => !item.action);
+      .filter((item) => !item.action && !item.soon);
     const pages: PaletteCommand[] = [...areas, SETTINGS_ITEM].map(({ href, label, icon }) => ({
       id: `go:${href}`,
       group: "Go to",

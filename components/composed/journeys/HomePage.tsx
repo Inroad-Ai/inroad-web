@@ -10,7 +10,7 @@ import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { ProfileNudges } from "@/components/composed/journeys/ProfileNudges";
-import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
+import { FounderHomePage } from "@/components/composed/journeys/founder/home/FounderHomePage";
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
@@ -191,12 +191,10 @@ function HomeBody() {
   const [dismissed, setDismissed] = useUserState<string[]>("nudgesDismissed", NO_DISMISSED);
 
   const cfg = JOURNEY_CONFIG[journey];
-  const founder = active?.journey === "founder";
   const today = useToday();
   const waiting = useLiveReview().items.length;
   const words = messageWords(journey);
-  // A founder already sees their next step, so the fixed reminder would repeat or contradict it.
-  const nudge = founder ? null : NUDGES[journey];
+  const nudge = NUDGES[journey];
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
   // Until the goals arrive the page does not know which journey it is for.
@@ -228,6 +226,20 @@ function HomeBody() {
     );
   }
   if (hasGoal && journey === "general" && !showAdd) return <GoalResearch />;
+  if (active?.journey === "founder") {
+    return (
+      <>
+        {goalError ? (
+          <p role="alert" className="mb-4 text-sm text-danger">
+            {goalError}
+          </p>
+        ) : null}
+        {showAdd ? <AddGoalCard /> : null}
+        <FounderHomePage key={active.id} goalId={active.id} />
+        <NextSteps goalId={active.id} />
+      </>
+    );
+  }
 
   return (
     <div>
@@ -263,28 +275,17 @@ function HomeBody() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {founder ? (
-          <FounderHome
-            key={active.id}
-            goalId={active.id}
-            lead={<NeedsYou />}
-            side={<WorkingNow />}
-          />
-        ) : (
-          <>
-            <div className="min-w-0 space-y-4">
-              <MatchStatus />
-              <NeedsYou />
-              <ProfileNudges />
-              <Panel title="Today">
-                <TodayList state={today} />
-              </Panel>
-            </div>
-            <aside>
-              <WorkingNow />
-            </aside>
-          </>
-        )}
+        <div className="min-w-0 space-y-4">
+          <MatchStatus />
+          <NeedsYou />
+          <ProfileNudges />
+          <Panel title="Today">
+            <TodayList state={today} />
+          </Panel>
+        </div>
+        <aside>
+          <WorkingNow />
+        </aside>
       </div>
 
       {hasGoal ? (

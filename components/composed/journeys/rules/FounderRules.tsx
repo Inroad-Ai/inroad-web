@@ -6,6 +6,8 @@ import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useFounderProduct, useProductChoice, type ProductRef } from "@/lib/data/founder";
 
+import { FounderChecks } from "./FounderChecks";
+
 function change() {
   return (
     <Button href="/product" variant="quiet" size="xs">
@@ -41,6 +43,7 @@ function Product({ target }: { target: ProductRef }) {
           ))}
         </ul>
       </Panel>
+      <FounderChecks target={target} />
       {where ? (
         <Panel title="Where">
           <p className="text-sm text-ink">

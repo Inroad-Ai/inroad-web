@@ -28,6 +28,14 @@ export interface FirstProduct {
   scope: Scope;
   countries: string[];
   cities: string[];
+  /** What a file the founder added says beyond the fields above. */
+  file?: {
+    filename: string;
+    description: string;
+    price: string;
+    features: string[];
+    worksWith: string[];
+  };
 }
 
 /** The kind a buyer is searched as: the founder's pick, else a guess from its name. */
@@ -75,7 +83,10 @@ export function formFromAnswers(answers: FirstProduct): ProductForm {
     ...formFrom(intentOf({})),
     name: answers.name.trim(),
     oneLiner,
-    description: oneLiner,
+    description: answers.file?.description || oneLiner,
+    price: answers.file?.price ?? "",
+    features: answers.file?.features ?? [],
+    worksWith: answers.file?.worksWith ?? [],
     category: oneLiner.slice(0, CATEGORY_MAX),
     kind: answers.kind,
     customerTypes: buyers.map((buyer) => ({
@@ -117,8 +128,10 @@ export function checkAnswers(answers: FirstProduct): FirstProductErrors {
   return errors;
 }
 
-/** What onboarding saves on the new goal. With a website the rest comes from the site read. */
+/** What onboarding saves on the new goal. With a website the rest comes from the site read,
+ * which fills only what an added file did not. */
 export function intentFromAnswers(answers: FirstProduct): FounderIntent {
-  if (answers.hasSite) return { ...intentOf({}), where: where(answers) };
+  const fromFile = answers.file && answers.name.trim() && answers.oneLiner.trim();
+  if (answers.hasSite && !fromFile) return { ...intentOf({}), where: where(answers) };
   return intentFrom(formFromAnswers(answers));
 }

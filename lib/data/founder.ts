@@ -13,6 +13,7 @@ import {
   saveFounderProductRow,
   startCustomerSearch,
   startProductRead,
+  readProductFile,
   type FounderProductIntent,
   type FounderRun,
   type ProductReadRun,
@@ -182,6 +183,10 @@ export function useFounderSearch(target: ProductRef): Reloadable<FounderRun | nu
   }, [run, reload]);
 
   return live;
+}
+
+export async function readFileAboutProduct(file: File) {
+  return readProductFile(file, await requireAccessToken());
 }
 
 export async function startReadMySite(target: ProductRef, website: string): Promise<void> {
