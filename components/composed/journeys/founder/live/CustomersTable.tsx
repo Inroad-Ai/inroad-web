@@ -17,10 +17,13 @@ import { LeadStatus } from "./LeadStatus";
 
 const HEADINGS = ["Company", "Why now", "Fit", "Your checks", "Write to", "Where it is"];
 const HEAD = "h-11 whitespace-nowrap px-3 text-left font-sans-medium text-ink-muted";
-const CELL = "px-3 py-2 align-middle max-md:block max-md:px-0 max-md:py-1";
+// Until the whole table fits, a row is a card that wraps: the name and the reason each take a line, and the small
+// facts share the rest.
+const CELL = "px-3 py-2 align-middle max-xl:p-0";
+const WHOLE_LINE = `${CELL} max-xl:w-full`;
 
 /** A row per company: why now, who to write to and where it is. The rest opens in the side
- * panel. On a phone each row is a card. */
+ * panel. Where the table does not fit, each row is a card. */
 export function CustomersTable({
   hrefOf,
   leads,
@@ -48,9 +51,15 @@ export function CustomersTable({
     onPick(picked.includes(key) ? picked.filter((each) => each !== key) : [...picked, key]);
 
   return (
-    <div className="md:overflow-x-auto md:rounded-card md:border md:border-line md:bg-surface">
-      <table className="w-full text-sm max-md:block">
-        <thead className="bg-side max-md:hidden">
+    <div className="xl:overflow-x-auto xl:rounded-card xl:border xl:border-line xl:bg-surface">
+      {keys.length > 0 ? (
+        <label className="mb-2 inline-flex min-h-11 cursor-pointer items-center gap-3 pl-3.5 text-sm text-ink xl:hidden">
+          <Checkbox checked={allPicked} onChange={() => onPick(allPicked ? [] : keys)} />
+          Pick all
+        </label>
+      ) : null}
+      <table className="w-full text-sm max-xl:block">
+        <thead className="bg-side max-xl:hidden">
           <tr>
             <th scope="col" className="w-10 px-3">
               <Checkbox
@@ -64,12 +73,12 @@ export function CustomersTable({
                 {heading}
               </th>
             ))}
-            <th scope="col" className={`${HEAD} max-lg:hidden`}>
+            <th scope="col" className={HEAD}>
               Newest
             </th>
           </tr>
         </thead>
-        <tbody className="max-md:grid max-md:gap-3">
+        <tbody className="max-xl:grid max-xl:gap-3 max-sm:grid-cols-1 sm:max-xl:grid-cols-2">
           {leads.map((lead) => {
             const { customer } = lead;
             const { person } = customer.contact;
@@ -89,21 +98,23 @@ export function CustomersTable({
                 onKeyDown={(event) => {
                   if (event.target === event.currentTarget && event.key === "Enter") onOpen(lead);
                 }}
-                className={`cursor-pointer border-t border-line hover:bg-surface-raised max-md:relative max-md:block max-md:rounded-card max-md:border max-md:bg-surface max-md:py-3 max-md:pl-11 max-md:pr-3 ${picked.includes(key) ? "bg-accent-subtle" : ""}`}
+                className={`cursor-pointer border-t border-line hover:bg-surface-raised max-xl:relative max-xl:flex max-xl:flex-wrap max-xl:content-start max-xl:items-center max-xl:gap-x-3 max-xl:gap-y-2 max-xl:rounded-card max-xl:border max-xl:bg-surface max-xl:py-3 max-xl:pl-12 max-xl:pr-3 ${picked.includes(key) ? "bg-accent-subtle" : ""}`}
               >
-                <td className="w-10 px-3 align-middle max-md:absolute max-md:left-0 max-md:top-4">
+                <td className="w-10 px-3 align-middle max-xl:absolute max-xl:left-0.5 max-xl:top-0.5 max-xl:p-0">
                   {checking ? null : (
-                    <Checkbox
-                      aria-label={`Pick ${customer.name}`}
-                      checked={picked.includes(key)}
-                      onChange={() => toggle(key)}
-                    />
+                    <label className="grid cursor-pointer place-items-center max-xl:h-11 max-xl:w-11">
+                      <Checkbox
+                        aria-label={`Pick ${customer.name}`}
+                        checked={picked.includes(key)}
+                        onChange={() => toggle(key)}
+                      />
+                    </label>
                   )}
                 </td>
-                <td className={CELL}>
+                <td className={WHOLE_LINE}>
                   <div className="flex items-center gap-3">
                     <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="xs" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 max-xl:flex max-xl:flex-1 max-xl:flex-wrap max-xl:items-center max-xl:gap-x-2">
                       <Link
                         href={hrefOf(lead)}
                         scroll={false}
@@ -120,7 +131,7 @@ export function CustomersTable({
                     </div>
                   </div>
                 </td>
-                <td className={CELL}>
+                <td className={WHOLE_LINE}>
                   {checking ? (
                     <>
                       <Checking />
@@ -132,16 +143,24 @@ export function CustomersTable({
                     </p>
                   )}
                 </td>
-                <td className={CELL}>{rating ? <FitBadge rating={rating} /> : null}</td>
-                <td className={CELL}>{checking ? null : <CheckMarks customer={customer} />}</td>
-                <td className={CELL}>
+                <td className={`${CELL} max-xl:empty:hidden`}>
+                  {rating ? <FitBadge rating={rating} /> : null}
+                </td>
+                <td className={`${CELL} max-xl:empty:hidden`}>
+                  {checking ? null : <CheckMarks customer={customer} />}
+                </td>
+                <td
+                  className={`${CELL} max-xl:order-2 max-xl:min-w-0 max-xl:grow max-xl:basis-3/5 max-xl:empty:hidden`}
+                >
                   {person ? (
                     <div className="flex items-center gap-2">
                       <Avatar name={person.name} size="xs" />
                       <div className="min-w-0">
                         <p className="text-ink">{person.name}</p>
                         {person.title ? (
-                          <p className="max-w-52 truncate text-xs text-ink-muted">{person.title}</p>
+                          <p className="truncate text-xs text-ink-muted xl:max-w-40 2xl:max-w-52">
+                            {person.title}
+                          </p>
                         ) : null}
                       </div>
                     </div>
@@ -149,8 +168,12 @@ export function CustomersTable({
                     <span className="text-ink-muted">Nobody found yet</span>
                   )}
                 </td>
-                <td className={CELL}>{checking ? null : <LeadStatus lead={lead} />}</td>
-                <td className={`${CELL} whitespace-nowrap text-ink-muted max-lg:hidden`}>
+                <td className={`${CELL} max-xl:order-3 max-xl:empty:hidden`}>
+                  {checking ? null : <LeadStatus lead={lead} />}
+                </td>
+                <td
+                  className={`${CELL} whitespace-nowrap text-ink-muted max-xl:order-1 max-xl:ml-auto max-xl:text-xs`}
+                >
                   {foundDay(customer.found_at)}
                 </td>
               </tr>

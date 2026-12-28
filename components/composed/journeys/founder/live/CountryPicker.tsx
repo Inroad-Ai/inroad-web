@@ -43,13 +43,13 @@ export function CountryPicker({
           {selected.map((code) => (
             <li
               key={code}
-              className="inline-flex h-7 items-center gap-1 rounded-sm bg-ink/10 pl-2.5 pr-1 text-xs font-sans-semibold text-ink"
+              className="inline-flex h-7 touch:h-9 touch:text-sm items-center gap-1 rounded-sm bg-ink/10 pl-2.5 pr-1 text-xs font-sans-semibold text-ink"
             >
               {NAMES.get(code) ?? code}
               <button
                 type="button"
                 aria-label={`Remove ${NAMES.get(code) ?? code}`}
-                className="grid h-5 w-5 place-items-center rounded-full text-ink-muted hover:bg-ink/10 hover:text-ink"
+                className="relative grid h-5 w-5 touch:after:absolute touch:after:-inset-3 touch:after:content-[''] place-items-center rounded-full text-ink-muted hover:bg-ink/10 hover:text-ink"
                 onClick={() => onChange(selected.filter((each) => each !== code))}
               >
                 <CloseIcon />

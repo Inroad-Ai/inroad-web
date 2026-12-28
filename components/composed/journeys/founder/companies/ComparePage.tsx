@@ -16,6 +16,7 @@ import { liveCustomerHref } from "@/lib/founder/live";
 
 import { SearchGate, type FinishedSearch } from "../live/SearchGate";
 import { WriteMessage } from "../live/WriteMessage";
+import { CompareByQuestion } from "./CompareByQuestion";
 
 const CELL = "border-t border-line px-4 py-3 text-left align-top text-sm";
 
@@ -35,15 +36,11 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
     <PageHeader
       title="Side by side"
       info="The same questions for each one, so you can choose."
+      back={() => router.back()}
       actions={
-        <>
-          <Button size="sm" variant="ghost" onClick={() => router.back()}>
-            Back
-          </Button>
-          <Button size="sm" variant="quiet" href="/companies">
-            Compare other companies
-          </Button>
-        </>
+        <Button size="sm" variant="quiet" href="/companies">
+          Compare other companies
+        </Button>
       }
     />
   );
@@ -67,17 +64,27 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
   const winner = startHere(leads);
   const first = leads[winner].customer;
   const typeName = typeNamer(product.customer_types);
+  const rows = compareRows(leads, run);
   const tint = (place: number) => (place === winner ? "bg-accent-subtle/60" : "");
 
   return (
     <div>
       {header}
-      <h2 className="text-2xl font-sans-semibold text-ink">Who should you write to first?</h2>
+      <h2 className="text-xl sm:text-2xl font-sans-semibold text-ink">
+        Who should you write to first?
+      </h2>
       <p className="mb-4 mt-1 text-sm text-ink-muted">
         {leads.length === 2 ? "Two" : "Three"} companies, the same questions for each.
       </p>
-      <div className="overflow-x-auto rounded-card border border-line bg-surface">
-        <table className="w-full min-w-[40rem] table-fixed">
+      <CompareByQuestion
+        leads={leads}
+        rows={rows}
+        winner={winner}
+        typeName={typeName}
+        hrefOf={(lead) => liveCustomerHref(run, lead.customer, moving)}
+      />
+      <div className="rounded-card border border-line bg-surface max-md:hidden">
+        <table className="w-full table-fixed">
           <thead>
             <tr>
               <td className="w-40" />
@@ -107,7 +114,7 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
             </tr>
           </thead>
           <tbody>
-            {compareRows(leads, run).map((row) => (
+            {rows.map((row) => (
               <tr key={row.question}>
                 <th scope="row" className={`${CELL} font-sans-medium text-ink-muted`}>
                   {row.question}
@@ -133,7 +140,7 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
       </div>
       <section className="mt-4 flex flex-wrap items-center gap-3 rounded-card border border-accent-line bg-gradient-to-b from-surface to-accent-subtle p-4">
         <CompanyLogo logoUrl={null} seed={domainOf(first)} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-3/5">
           <p className="font-sans-semibold text-ink">{first.name}</p>
           <p className="text-sm text-ink-muted">{startReason(leads[winner])}</p>
         </div>

@@ -59,7 +59,7 @@ function CustomerDesk({
   const selected = picked ?? used.split(" ")[0] ?? null;
 
   return (
-    <div ref={box} className="relative grid gap-x-12 gap-y-6 lg:grid-cols-5">
+    <div ref={box} className="relative grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-5">
       <div className="min-w-0 max-lg:order-2 lg:col-span-2">
         <EmailProofs
           company={contact.customer.name}
@@ -103,7 +103,7 @@ export function EmailDesk({
   if (contact) return <CustomerDesk {...props} contact={contact} />;
   // Someone an older search found, with no customer record behind them.
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <EvidenceColumn personId={props.personId} name={name} />
       <div className="min-w-0">
         <FounderDraftEditor personId={props.personId} sequence={props.sequence} compact />

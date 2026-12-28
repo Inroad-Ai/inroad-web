@@ -88,7 +88,7 @@ export function HomeReminders({
           Set a reminder
         </Button>
         {open.length ? (
-          <Link href="/tasks" className="text-ink-muted underline">
+          <Link href="/tasks" className="text-ink-muted underline touch:py-3">
             See all {open.length}
           </Link>
         ) : null}

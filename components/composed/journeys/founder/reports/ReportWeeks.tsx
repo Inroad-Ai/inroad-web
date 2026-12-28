@@ -61,16 +61,20 @@ export function WeekTable({ report }: { report: FounderReport }) {
         title="Week by week"
         action={<p className="text-sm text-ink-muted">{rateText(report.reply_rate ?? null)}</p>}
       >
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-sm">
+        <div className="overflow-x-auto tiny:-mx-4">
+          <table className="w-full text-sm">
             <caption className="sr-only">Numbers for each week and in total</caption>
             <thead>
               <tr className="text-ink-muted">
-                <th scope="col" className="py-2 text-left font-normal">
+                <th scope="col" className="py-2 text-left align-bottom font-normal max-sm:text-xs">
                   Week of
                 </th>
                 {COLUMNS.map((column) => (
-                  <th key={column.key} scope="col" className="py-2 text-right font-normal">
+                  <th
+                    key={column.key}
+                    scope="col"
+                    className="py-2 pl-2 tiny:pl-1 text-right align-bottom font-normal max-sm:text-xs"
+                  >
                     {column.label}
                   </th>
                 ))}
@@ -79,7 +83,7 @@ export function WeekTable({ report }: { report: FounderReport }) {
             <tbody>
               {report.weeks.map((week) => (
                 <tr key={week.start} className="border-t border-line text-ink">
-                  <th scope="row" className="py-2 text-left font-normal">
+                  <th scope="row" className="whitespace-nowrap py-2 text-left font-normal">
                     {dateOf(week.start)}
                   </th>
                   {COLUMNS.map((column) => (

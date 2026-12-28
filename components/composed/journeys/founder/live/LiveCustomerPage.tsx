@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Drawer } from "@/components/ui/Drawer";
+import { IconButton } from "@/components/ui/IconButton";
 import { Ic } from "@/components/ui/kit";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderCustomer } from "@/lib/api-client/client";
@@ -88,14 +89,30 @@ export function CustomerView({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <h2 className="min-w-0 truncate text-lg font-sans-semibold text-ink">{customer.name}</h2>
+      <header className="flex items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
+        <h2 className="line-clamp-2 min-w-0 flex-1 text-lg font-sans-semibold leading-snug text-ink">
+          {customer.name}
+        </h2>
+        <div className="flex gap-1 sm:hidden">
+          <IconButton
+            label="Previous company"
+            disabled={!previous}
+            onClick={() => previous && open(previous)}
+          >
+            <span aria-hidden className="rotate-180">
+              <Ic n="chev" size="s" />
+            </span>
+          </IconButton>
+          <IconButton label="Next company" disabled={!next} onClick={() => next && open(next)}>
+            <Ic n="chev" size="s" />
+          </IconButton>
+        </div>
         <Button size="sm" variant="ghost" aria-label="Close" onClick={close}>
           <Ic n="x" size="s" />
         </Button>
       </header>
 
-      <div className="grid flex-1 auto-rows-max content-start gap-6 overflow-y-auto p-5">
+      <div className="grid flex-1 auto-rows-max grid-cols-1 content-start gap-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="md" />
           <div className="min-w-0">
@@ -166,14 +183,16 @@ export function CustomerView({
         <History customer={customer} contact={contact} />
       </div>
 
-      <footer className="flex flex-wrap items-center gap-2 border-t border-line p-4">
+      <footer className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-3 tiny:gap-1 sm:p-4">
         {checking ? null : <WriteMessage target={target} runId={listRunId} customer={customer} />}
         {FEATURES.askInroad ? (
           <Button
             variant="quiet"
             onClick={() => ask.show(`What should I know about ${customer.name}?`)}
           >
-            Ask Inroad
+            <span>
+              Ask<span className="max-sm:sr-only"> Inroad</span>
+            </span>
           </Button>
         ) : null}
         <NotAFitCompany
@@ -182,7 +201,7 @@ export function CustomerView({
           names={[customer.name]}
           onDone={close}
         />
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-2 max-sm:hidden">
           <Button
             size="sm"
             variant="quiet"

@@ -80,7 +80,7 @@ export function FounderDraftEditor({
   }
   const recipient = recipientOf(contact);
   const letter = (context: LetterContext) => (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <FounderLetter
         context={context}
         head={<ReachTo contact={contact} goalId={goalId} gmail={gmail} bare />}
@@ -128,7 +128,7 @@ export function FounderDraftEditor({
           ) : null}
           {desk ? null : (
             <details className="group">
-              <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
+              <summary className="cursor-pointer touch:py-3 text-sm text-ink-muted hover:text-ink">
                 What this email uses
               </summary>
               <div className="mt-3">
