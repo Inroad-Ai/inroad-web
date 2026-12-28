@@ -22,9 +22,10 @@ import {
   typeNamer,
   webLink,
 } from "@/lib/founder/customers";
-import { ratingOf, SIZE_UNKNOWN } from "@/lib/founder/fit";
+import { ratingOf } from "@/lib/founder/fit";
 import { isChecking, liveCustomerHref } from "@/lib/founder/live";
 import { contactFor, statusLabel } from "@/lib/founder/outreach";
+import { sizeText } from "@/lib/founder/size";
 
 import { CheckingFound, Checking } from "./CheckingRow";
 import { Competitors, Facts, History, People, Quotes, Section } from "../companies/CompanySections";
@@ -94,7 +95,9 @@ export function CustomerView({
             <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
               <span>{KIND_LABEL[customer.kind]}</span>
               <span>{typeName}</span>
-              <span>{SIZE_UNKNOWN}</span>
+              {customer.kind === "company" || customer.kind === "place" ? (
+                <span>{sizeText(customer.staff)}</span>
+              ) : null}
               <span>
                 {place} of {total}
               </span>

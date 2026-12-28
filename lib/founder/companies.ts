@@ -5,16 +5,10 @@ import type { FounderRun } from "@/lib/api-client/client";
 import { usesCompetitors } from "./competitors";
 import { companyKey, listDate, waysToReach } from "./customers";
 import { emailGroup, type EmailGroup } from "./emails";
-import {
-  checksSummary,
-  failsACheck,
-  FIT_LABEL,
-  ratingOf,
-  SIZE_UNKNOWN,
-  type FitRating,
-} from "./fit";
+import { checksSummary, failsACheck, FIT_LABEL, ratingOf, type FitRating } from "./fit";
 import { leadBucket, type ContactFilter, type Lead } from "./leads";
 import type { Reached } from "./outcomes";
+import { sizeBand, sizeText, type SizeBand } from "./size";
 
 /** A lead with how far calls have taken it. */
 export type CompanyLead = Lead & { reached?: Reached | null };
@@ -76,6 +70,8 @@ export interface CompanyFilters {
   hidden: EmailGroup[];
   /** Fit ratings that are unticked in "Show only". */
   hiddenFit: FitRating[];
+  /** Company size bands that are unticked in "Show only". */
+  hiddenSize: SizeBand[];
   /** Leave out companies that fail one of the founder's checks. */
   noFails: boolean;
 }
@@ -87,6 +83,7 @@ export const NO_FILTERS: CompanyFilters = {
   query: "",
   hidden: [],
   hiddenFit: [],
+  hiddenSize: [],
   noFails: false,
 };
 
@@ -100,6 +97,7 @@ export function filterCompanies<T extends CompanyLead>(leads: T[], filters: Comp
       !(filters.hidden.length && filters.hidden.includes(leadEmailGroup(lead))) &&
       // A company not rated yet is never hidden by its rating.
       !filters.hiddenFit.some((rating) => rating === ratingOf(lead.customer)) &&
+      !(filters.hiddenSize.length && filters.hiddenSize.includes(sizeBand(lead.customer.staff))) &&
       !(filters.noFails && failsACheck(lead.customer)) &&
       `${lead.customer.name} ${lead.customer.why}`.toLowerCase().includes(needle),
   );
@@ -126,6 +124,7 @@ export function loosenOptions(
   if (filters.type !== "all") on.push({ key: "type", label: `Only ${typeName(filters.type)}` });
   if (filters.hidden.length) on.push({ key: "hidden", label: "Only some kinds of email" });
   if (filters.hiddenFit.length) on.push({ key: "hiddenFit", label: "Only some fit ratings" });
+  if (filters.hiddenSize.length) on.push({ key: "hiddenSize", label: "Only some company sizes" });
   if (filters.noFails) on.push({ key: "noFails", label: "Only ones that fail no check" });
   return on.map((each) => ({
     ...each,
@@ -237,7 +236,7 @@ export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">)
     },
     {
       question: "Can they pay?",
-      answers: leads.map(() => SIZE_UNKNOWN),
+      answers: leads.map((lead) => sizeText(lead.customer.staff)),
       best: [],
     },
     {

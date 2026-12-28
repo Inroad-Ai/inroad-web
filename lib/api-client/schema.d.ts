@@ -5581,6 +5581,11 @@ export interface components {
             address?: string | null;
             /** Phone */
             phone?: string | null;
+            /**
+             * Staff
+             * @default 0
+             */
+            staff: number;
             contact: components["schemas"]["Contact"];
             /** Found In */
             found_in?: string[];

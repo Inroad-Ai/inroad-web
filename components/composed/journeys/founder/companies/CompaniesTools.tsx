@@ -41,7 +41,11 @@ export function CompaniesTools({
   onShowOnly: () => void;
 }) {
   const counts = viewCounts(leads);
-  const hiddenCount = filters.hidden.length + filters.hiddenFit.length + (filters.noFails ? 1 : 0);
+  const hiddenCount =
+    filters.hidden.length +
+    filters.hiddenFit.length +
+    filters.hiddenSize.length +
+    (filters.noFails ? 1 : 0);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <div className="max-w-full overflow-x-auto">

@@ -6,6 +6,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { leadEmailGroup, type CompanyFilters, type CompanyLead } from "@/lib/founder/companies";
 import { EMAIL_GROUPS } from "@/lib/founder/emails";
 import { failsACheck, FIT_LABEL, FIT_RATINGS, ratingOf } from "@/lib/founder/fit";
+import { SIZE_BANDS, SIZE_LABEL, sizeBand } from "@/lib/founder/size";
 
 /** One tick with how many companies it holds. */
 function Tick({
@@ -57,7 +58,9 @@ export function ShowOnly({
   onChange: (next: CompanyFilters) => void;
   onClose: () => void;
 }) {
-  const { hidden, hiddenFit, noFails } = filters;
+  const { hidden, hiddenFit, hiddenSize, noFails } = filters;
+  const bands = leads.map((lead) => sizeBand(lead.customer.staff));
+  const sized = bands.some((band) => band !== "unknown");
   const clean = leads.filter((lead) => !failsACheck(lead.customer)).length;
   return (
     <Drawer open onClose={onClose} label="Show only" side="right">
@@ -107,9 +110,28 @@ export function ShowOnly({
               />
             ))}
           </fieldset>
-          <p className="mt-4 text-sm text-ink-muted">
-            Company size is unknown for these companies, so you cannot filter by it.
-          </p>
+          {sized ? (
+            <fieldset className="mt-4 grid gap-1">
+              <legend className="mb-2 text-sm font-sans-semibold text-ink">Company size</legend>
+              {SIZE_BANDS.map((band) => (
+                <Tick
+                  key={band}
+                  label={SIZE_LABEL[band]}
+                  checked={!hiddenSize.includes(band)}
+                  count={bands.filter((each) => each === band).length}
+                  total={leads.length}
+                  onChange={(on) =>
+                    onChange({ ...filters, hiddenSize: ticked(hiddenSize, band, on) })
+                  }
+                />
+              ))}
+              <p className="text-sm text-ink-muted">Sizes are estimates made during the search.</p>
+            </fieldset>
+          ) : (
+            <p className="mt-4 text-sm text-ink-muted">
+              Company size is unknown for these companies, so you cannot filter by it.
+            </p>
+          )}
           <p role="status" className="mt-3 rounded-md bg-surface-raised p-3 text-sm text-ink-muted">
             {shown} of {leads.length} stay.
           </p>
@@ -121,7 +143,9 @@ export function ShowOnly({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => onChange({ ...filters, hidden: [], hiddenFit: [], noFails: false })}
+            onClick={() =>
+              onChange({ ...filters, hidden: [], hiddenFit: [], hiddenSize: [], noFails: false })
+            }
           >
             Show all
           </Button>

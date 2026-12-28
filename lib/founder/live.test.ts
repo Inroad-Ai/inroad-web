@@ -23,6 +23,7 @@ import {
 const customer = (name: string, rank: number, url: string | null = null): FounderCustomer => ({
   kind: "company",
   checking: false,
+  staff: 0,
   name,
   url: url ?? `https://${name.toLowerCase()}.example`,
   customer_type: "t1",

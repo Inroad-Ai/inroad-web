@@ -35,6 +35,7 @@ const lead = (
     proof: [],
     contact: { route: "none", people_found: false },
     checking: false,
+    staff: 0,
     ...customer,
   },
   ...change,
@@ -145,5 +146,7 @@ describe("side by side", () => {
       filterCompanies(rated, { ...NO_FILTERS, ...filters }).map((each) => each.customer.name);
     expect(names({ hiddenFit: ["partial"] })).toEqual(["Strong"]);
     expect(names({ noFails: true })).toEqual(["Strong"]);
+    expect(names({ hiddenSize: ["unknown"] })).toEqual([]);
+    expect(names({ hiddenSize: ["large"] })).toEqual(["Strong", "Weak"]);
   });
 });

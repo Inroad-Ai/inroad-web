@@ -21,8 +21,6 @@ export const ANSWER_LABEL: Record<CheckAnswer, string> = {
   unknown: "Not known",
 };
 
-export const SIZE_UNKNOWN = "Company size unknown";
-
 type Rated = Pick<FounderCustomer, "fit" | "checks">;
 
 /** A company still being read has no rating yet. */
