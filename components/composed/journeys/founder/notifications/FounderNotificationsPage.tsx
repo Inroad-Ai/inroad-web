@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/Switch";
 import { Ic } from "@/components/ui/kit";
 import {
   markNoticesRead,
-  muteNotices,
+  saveNoticeSettings,
   useNotices,
   type NoticeGroup,
   type Notice as Item,
@@ -28,11 +28,68 @@ const LOOK: Record<Item["kind"], { icon: string; action: string }> = {
   send: { icon: "mail", action: "Read the email" },
 };
 
-const SWITCHES: { group: NoticeGroup; title: string; sub: string }[] = [
-  { group: "answers", title: "Someone answers", sub: "Shown here" },
+const SWITCHES: { group: NoticeGroup; title: string; sub: string; byEmail?: string }[] = [
+  {
+    group: "answers",
+    title: "Someone answers",
+    sub: "Shown here",
+    byEmail: "Right away, also by email",
+  },
   { group: "companies", title: "A search finishes", sub: "Shown here" },
-  { group: "everything", title: "Everything else", sub: "Calls and reminders" },
+  {
+    group: "everything",
+    title: "Everything else",
+    sub: "Calls and reminders",
+    byEmail: "Calls and reminders, by email each morning",
+  },
 ];
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** What the current choices brought in the last seven days. */
+function LastWeek({ emails, items }: { emails: number; items: Item[] }) {
+  const since = Date.now() - WEEK_MS;
+  const here = items.filter((item) => Date.parse(item.at) >= since).length;
+  return (
+    <Panel title="With these settings, last week">
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        {[
+          { count: emails, label: emails === 1 ? "email" : "emails" },
+          { count: here, label: here === 1 ? "notice here" : "notices here" },
+        ].map(({ count, label }) => (
+          <div key={label} className="flex flex-col-reverse rounded-md bg-surface-raised p-3">
+            <dt className="text-ink-muted">{label}</dt>
+            <dd className="text-lg font-sans-semibold text-ink">{count}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+function Choice({
+  title,
+  sub,
+  checked,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  sub: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <div>
+        <p className="font-sans-semibold text-ink">{title}</p>
+        <p className="text-ink-muted">{sub}</p>
+      </div>
+      <Switch label={title} checked={checked} disabled={disabled} onChange={onChange} />
+    </li>
+  );
+}
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -147,32 +204,43 @@ export function FounderNotificationsPage({ goalId }: { goalId: string }) {
             </Panel>
           ) : null}
         </div>
-        <aside className="h-fit">
+        <aside className="h-fit space-y-4">
           <Panel title="Tell me about">
             <ul className="grid gap-4 text-sm">
-              {SWITCHES.map(({ group, title, sub }) => (
-                <li key={group} className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-sans-semibold text-ink">{title}</p>
-                    <p className="text-ink-muted">{sub}</p>
-                  </div>
-                  <Switch
-                    label={title}
-                    checked={!data.muted.includes(group)}
-                    disabled={busy}
-                    onChange={(on) =>
-                      void save(() =>
-                        muteNotices(
-                          goalId,
-                          on ? data.muted.filter((each) => each !== group) : [...data.muted, group],
-                        ),
-                      )
-                    }
-                  />
-                </li>
+              {SWITCHES.map(({ group, title, sub, byEmail }) => (
+                <Choice
+                  key={group}
+                  title={title}
+                  sub={data.email_available && byEmail ? byEmail : sub}
+                  checked={!data.muted.includes(group)}
+                  disabled={busy}
+                  onChange={(on) =>
+                    void save(() =>
+                      saveNoticeSettings(goalId, {
+                        muted: on
+                          ? data.muted.filter((each) => each !== group)
+                          : [...data.muted, group],
+                      }),
+                    )
+                  }
+                />
               ))}
+              {data.email_available ? (
+                <Choice
+                  title="At the weekend"
+                  sub={
+                    data.weekends ? "Emails on Saturday and Sunday too" : "No emails until Monday"
+                  }
+                  checked={data.weekends}
+                  disabled={busy}
+                  onChange={(on) => void save(() => saveNoticeSettings(goalId, { weekends: on }))}
+                />
+              ) : null}
             </ul>
           </Panel>
+          {data.email_available ? (
+            <LastWeek emails={data.emails_last_week} items={data.items} />
+          ) : null}
         </aside>
       </div>
     </div>

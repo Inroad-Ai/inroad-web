@@ -6402,10 +6402,17 @@ export interface components {
              */
             unread: boolean;
         };
-        /** FounderNoticeSettingsIn */
+        /**
+         * FounderNoticeSettingsIn
+         * @description Only what is given changes.
+         */
         FounderNoticeSettingsIn: {
             /** Muted */
-            muted: ("answers" | "companies" | "everything")[];
+            muted?: ("answers" | "companies" | "everything")[] | null;
+            /** Weekends */
+            weekends?: boolean | null;
+            /** Weekly Report */
+            weekly_report?: boolean | null;
         };
         /** FounderNotices */
         FounderNotices: {
@@ -6417,6 +6424,26 @@ export interface components {
             unread_count: number;
             /** Muted */
             muted: ("answers" | "companies" | "everything")[];
+            /**
+             * Email Available
+             * @default false
+             */
+            email_available: boolean;
+            /**
+             * Weekends
+             * @default false
+             */
+            weekends: boolean;
+            /**
+             * Weekly Report
+             * @default false
+             */
+            weekly_report: boolean;
+            /**
+             * Emails Last Week
+             * @default 0
+             */
+            emails_last_week: number;
         };
         /** FounderProduct */
         FounderProduct: {

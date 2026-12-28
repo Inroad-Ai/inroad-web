@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Ic } from "@/components/ui/kit";
+import { saveNoticeSettings, useNotices } from "@/lib/data/founder-reminders";
 import { useFounderReport } from "@/lib/data/founder-reports";
 import { nextSteps, reportAdvice, reportHeadline } from "@/lib/founder/report";
 import type { FounderReport } from "@/lib/founder/reports-api";
@@ -50,8 +54,48 @@ function Report({ report }: { report: FounderReport }) {
   );
 }
 
+/** The Friday email, offered only when this server sends email. */
+function FridayEmail({
+  goalId,
+  onFailed,
+}: {
+  goalId: string;
+  onFailed: (failed: boolean) => void;
+}) {
+  const notices = useNotices(goalId);
+  const [busy, setBusy] = useState(false);
+  if (notices.status !== "ready" || !notices.data.email_available) return null;
+  const on = notices.data.weekly_report;
+
+  async function change() {
+    setBusy(true);
+    onFailed(false);
+    try {
+      await saveNoticeSettings(goalId, { weekly_report: !on });
+    } catch {
+      onFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Button
+      size="sm"
+      variant="quiet"
+      className="max-sm:h-11"
+      disabled={busy}
+      onClick={() => void change()}
+    >
+      <Ic n="mail" size="s" />
+      {on ? "Stop the Friday email" : "Email it to me on Fridays"}
+    </Button>
+  );
+}
+
 function ReportsBody({ goalId }: { goalId: string }) {
   const report = useFounderReport(goalId);
+  const [emailFailed, setEmailFailed] = useState(false);
 
   const body = () => {
     if (report.status === "loading") return <LoadingRows label="Loading your report" />;
@@ -69,17 +113,21 @@ function ReportsBody({ goalId }: { goalId: string }) {
         icon="pie"
         info="Counted from the companies found, your emails, answers, calls and results."
         actions={
-          <Button
-            size="sm"
-            variant="quiet"
-            className="max-sm:h-11"
-            disabled={report.status !== "ready"}
-            onClick={() => window.print()}
-          >
-            Download as PDF
-          </Button>
+          <>
+            <FridayEmail goalId={goalId} onFailed={setEmailFailed} />
+            <Button
+              size="sm"
+              variant="quiet"
+              className="max-sm:h-11"
+              disabled={report.status !== "ready"}
+              onClick={() => window.print()}
+            >
+              Download as PDF
+            </Button>
+          </>
         }
       />
+      {emailFailed ? <Notice tone="error">Could not save. Try again.</Notice> : null}
       {body()}
     </div>
   );

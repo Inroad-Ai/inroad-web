@@ -108,13 +108,14 @@ export const markNoticesRead = (goalId: string) =>
     ),
   );
 
-export const muteNotices = (goalId: string, muted: NoticeGroup[]) =>
+/** Only what is given changes. */
+export const saveNoticeSettings = (goalId: string, change: Schemas["FounderNoticeSettingsIn"]) =>
   write(async (token) =>
     unwrap(
       await apiClient.PUT("/api/goals/{goal_id}/founder/notifications/settings", {
         params: { path: { goal_id: goalId } },
         headers: authHeaders(token),
-        body: { muted },
+        body: change,
       }),
       UNREACHABLE,
     ),
