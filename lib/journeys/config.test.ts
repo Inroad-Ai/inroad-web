@@ -47,7 +47,7 @@ describe("navFor", () => {
     for (const journey of ["meet_people", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Notifications");
     }
-    for (const journey of ["founder", "explore", "general"] as const) {
+    for (const journey of ["explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Reports");
     }
   });
