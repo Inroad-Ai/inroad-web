@@ -5,6 +5,15 @@ export const isStopped = (run: { error_code?: string | null }): boolean =>
   run.error_code === "stopped";
 
 /** "Next look: Tue, 5 Jan". Null when searches are off. */
+export const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** The picked days with one added or taken away. The last one stays, since a
+ * repeat search needs a day to run on. */
+export function toggleDay(days: number[], day: number): number[] {
+  if (!days.includes(day)) return [...days, day].sort((a, b) => a - b);
+  return days.length > 1 ? days.filter((other) => other !== day) : days;
+}
+
 export function nextLookText(next: string | null | undefined): string | null {
   if (!next) return null;
   const day = new Date(next);

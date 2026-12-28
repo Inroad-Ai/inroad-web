@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exampleProblem, foundNames, isStopped, nextLookText } from "./search-controls";
+import { exampleProblem, foundNames, isStopped, nextLookText, toggleDay } from "./search-controls";
 
 describe("search controls", () => {
   it("knows a stopped run", () => {
@@ -24,5 +24,13 @@ describe("search controls", () => {
     expect(foundNames(["Harbor"], 1)).toBe("Harbor");
     expect(foundNames(["Harbor", "Kestrel"], 2)).toBe("Harbor and Kestrel");
     expect(foundNames(["Harbor", "Kestrel", "Marlow"], 5)).toBe("Harbor, Kestrel and 3 more");
+  });
+});
+
+describe("toggleDay", () => {
+  it("adds in week order, takes away, and keeps the last one", () => {
+    expect(toggleDay([4], 0)).toEqual([0, 4]);
+    expect(toggleDay([0, 4], 0)).toEqual([4]);
+    expect(toggleDay([4], 4)).toEqual([4]);
   });
 });

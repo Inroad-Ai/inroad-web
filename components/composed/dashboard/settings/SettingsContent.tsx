@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 
+import { FounderSchedule } from "@/components/composed/journeys/founder/settings/FounderSchedule";
 import { AlwaysLeaveOut } from "@/components/composed/journeys/rules/AlwaysLeaveOut";
 import { TextLink } from "@/components/ui/TextLink";
 
@@ -43,6 +44,7 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
   if (tab === "when") {
     return (
       <>
+        <FounderSchedule />
         <DashboardPanel
           id="routine"
           title="Daily drafting"

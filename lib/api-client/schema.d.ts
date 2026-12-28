@@ -10697,6 +10697,12 @@ export interface components {
             frequency?: ("off" | "daily" | "weekly") | null;
             /** Watching */
             watching?: boolean | null;
+            /** Hour */
+            hour?: number | null;
+            /** Days */
+            days?: number[] | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /** SearchSettingsOut */
         SearchSettingsOut: {
@@ -10713,6 +10719,15 @@ export interface components {
              * @default false
              */
             watching: boolean;
+            /** Hour */
+            hour?: number | null;
+            /**
+             * Days
+             * @default []
+             */
+            days: number[];
+            /** Timezone */
+            timezone?: string | null;
         };
         /**
          * SearchSummary
