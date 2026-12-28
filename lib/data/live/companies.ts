@@ -1,5 +1,6 @@
 import { companyDisplayName, buildBrief } from "@/lib/company-brief";
 import { fetchCompanies, fetchCompany } from "@/lib/api-client/client";
+import { matchReason, plainDate, uniqueReasons } from "@/lib/match-reason";
 import type { Company as ApiCompany, CompanyDetail } from "@/lib/types";
 import type { Company, Fact, Role, Signal, Sourced } from "@/lib/workspace/types";
 
@@ -23,6 +24,14 @@ function hostOf(url: string): string {
   }
 }
 
+const listedOn = (url: string | null | undefined): string =>
+  url ? `Listed on ${hostOf(url)}` : "No link to the posting";
+
+/** Only a stored date counts; older rows hold the post's own words instead. */
+function postedDaysAgo(text: string | null | undefined): { postedDaysAgo: number } | null {
+  return text && plainDate(text) ? { postedDaysAgo: daysSince(text) } : null;
+}
+
 const SIGNAL_KIND: Record<string, Signal["kind"]> = {
   funding: "Funding",
   hiring: "Hiring",
@@ -41,16 +50,6 @@ const STAGE_LABEL: Record<string, string> = {
   rejected: "Closed",
 };
 
-/** A match reason with its source. A posting date comes from the listing, not
- * from our judgement, and was counted on the day the match was saved. */
-export function fitReason(text: string): Sourced {
-  const days = /^(today|(\d+) days? ago)$/i.exec(text.trim());
-  if (!days) return sourced(text, "inferred");
-  const [, , count] = days;
-  if (!count) return sourced("Posted the day we found it", "public");
-  return sourced(`Posted ${count} ${count === "1" ? "day" : "days"} before we found it`, "public");
-}
-
 function pipelineOf(row: ApiCompany): NonNullable<Company["pipeline"]> {
   return {
     stage: STAGE_LABEL[row.stage] ?? "Researched",
@@ -67,7 +66,8 @@ export function companyFromRow(row: ApiCompany): Company {
           id: row.matched_role_url ?? row.matched_role_title,
           title: row.matched_role_title,
           where: "",
-          evidence: row.matched_posted_text ?? "Listed on the company's careers page",
+          evidence: listedOn(row.matched_role_url),
+          ...(postedDaysAgo(row.matched_posted_text) ?? {}),
           fit: row.fit_score ?? null,
         },
       ]
@@ -84,7 +84,7 @@ export function companyFromRow(row: ApiCompany): Company {
     hiring: { level: hiring },
     inShort: row.profile?.what_it_does ?? row.homepage_description ?? "",
     facts: [],
-    reasons: (row.fit_reasons ?? []).map(fitReason),
+    reasons: uniqueReasons((row.fit_reasons ?? []).map(matchReason)),
     mentions: [],
     roles,
     product: { description: row.homepage_description ?? "", customers: [] },
@@ -104,12 +104,16 @@ export function companyFromDetail(detail: CompanyDetail): Company {
   const researchedAt = detail.latest_research?.researched_at ?? detail.updated_at;
   const readDaysAgo = daysSince(researchedAt);
 
+  // Never claimed for a company we have not read: its row's own date is not a reading.
+  const checked = detail.latest_research?.researched_at ? { checkedDaysAgo: readDaysAgo } : {};
+
   const roles: Role[] = (detail.fitting_roles ?? []).map((role) => ({
     id: role.key,
     title: role.title,
-    where: "",
+    where: role.reason,
+    ...checked,
     ...(role.posted_at ? { postedDaysAgo: daysSince(role.posted_at) } : {}),
-    evidence: role.reason,
+    evidence: listedOn(role.url),
     fit: role.match.score,
     ...(role.url ? {} : { evidenceKind: "post" as const }),
   }));
@@ -132,11 +136,11 @@ export function companyFromDetail(detail: CompanyDetail): Company {
     sourceName: hostOf(item.url),
   }));
 
-  const reasons: Sourced[] = [
-    ...(brief.why?.fitReason ? [sourced(brief.why.fitReason, "inferred")] : []),
+  const reasons = uniqueReasons([
+    ...(brief.why?.fitReason ? [matchReason(brief.why.fitReason)] : []),
     ...(brief.why?.whyNow ? [sourced(brief.why.whyNow, "public")] : []),
     ...base.reasons,
-  ];
+  ]);
 
   const matched = detail.skill_match?.matched ?? undefined;
   const missing = detail.skill_match?.missing ?? undefined;
@@ -154,7 +158,7 @@ export function companyFromDetail(detail: CompanyDetail): Company {
     facts,
     reasons,
     mentions: brief.hooks.map((hook) => hook.text),
-    roles: roles.length ? roles : base.roles,
+    roles: roles.length ? roles : base.roles.map((role) => ({ ...role, ...checked })),
     product: {
       description: brief.products.map((p) => p.name).join(", ") || base.product.description,
       customers: [],

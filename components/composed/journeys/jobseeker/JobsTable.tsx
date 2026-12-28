@@ -8,6 +8,7 @@ import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
 import { companyDisplayName } from "@/lib/company-brief";
 import { listDate } from "@/lib/founder/customers";
+import { mainReason, postedLine } from "@/lib/match-reason";
 import type { Company } from "@/lib/types";
 import { STAGE_TONES, STAGE_WORDS } from "@/lib/workspace/stage-words";
 
@@ -19,6 +20,15 @@ const COLUMNS = [
   { key: "stage", label: "Where it is" },
   { key: "updated", label: "Updated", className: "hidden whitespace-nowrap lg:table-cell" },
 ];
+
+function whyText(row: Company): string {
+  return (
+    mainReason(row.fit_reasons) ??
+    row.profile?.what_it_does ??
+    row.homepage_description ??
+    "Not read yet"
+  );
+}
 
 function openRoles(row: Company): string {
   if (row.open_roles != null) return `${row.open_roles} open`;
@@ -51,20 +61,16 @@ export function JobsTable({
               {row.matched_role_title ?? "No opening listed"}
             </Link>
             <p className="flex items-center gap-2 text-xs text-ink-muted">
-              {companyDisplayName(row)}
+              {[companyDisplayName(row), postedLine(row.matched_posted_text)]
+                .filter(Boolean)
+                .join(" · ")}
               {isSaved(row.id) ? <Badge>Saved</Badge> : null}
             </p>
+            <p className="mt-1 line-clamp-2 text-sm text-ink md:hidden">{whyText(row)}</p>
           </div>
         </div>
       ),
-      why: (
-        <p className="line-clamp-2 max-w-md text-ink">
-          {row.fit_reasons?.[0] ??
-            row.profile?.what_it_does ??
-            row.homepage_description ??
-            "Not read yet"}
-        </p>
-      ),
+      why: <p className="line-clamp-2 max-w-md text-ink">{whyText(row)}</p>,
       fit: (
         <span className="whitespace-nowrap tabular-nums text-ink">
           {row.fit_score == null ? "Not scored" : `${row.fit_score} of 100`}
