@@ -246,12 +246,24 @@ export async function fetchSaved(
 }
 
 export async function putSaved(
-  item: { kind: ApiSavedKind; key: string; title: string; href: string; relation: ApiRelation },
+  item: {
+    kind: ApiSavedKind;
+    key: string;
+    title: string;
+    href: string;
+    source_url?: string | null;
+    relation: ApiRelation;
+  },
   accessToken: string,
 ): Promise<ApiSavedItem> {
   const result = await apiClient.PUT("/api/saved/{kind}/{key}", {
     params: { path: { kind: item.kind, key: item.key } },
-    body: { title: item.title, href: item.href, relation: item.relation },
+    body: {
+      title: item.title,
+      href: item.href,
+      source_url: item.source_url,
+      relation: item.relation,
+    },
     headers: authHeaders(accessToken),
   });
   return unwrap(result, UNREACHABLE);

@@ -6365,6 +6365,13 @@ export interface components {
             title?: string | null;
             /** Org */
             org?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /**
+             * Has Email
+             * @default false
+             */
+            has_email: boolean;
         };
         /** Fit */
         Fit: {
@@ -11035,6 +11042,8 @@ export interface components {
             title: string;
             /** Href */
             href: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Relation
              * @default saved
@@ -11048,7 +11057,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
             /** Key */
             key: string;
             /**
@@ -11060,6 +11069,8 @@ export interface components {
             title: string;
             /** Href */
             href: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Saved At
              * Format: date-time
@@ -18700,7 +18711,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
                 key: string;
             };
             cookie?: never;
@@ -18740,7 +18751,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
                 key: string;
             };
             cookie?: never;

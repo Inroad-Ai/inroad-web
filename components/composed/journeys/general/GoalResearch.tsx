@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
 import { FindingsPanel } from "@/components/composed/journeys/FindingsPanel";
 import { NeedsYou } from "@/components/composed/journeys/NeedsYou";
 import { NextSteps } from "@/components/composed/journeys/NextSteps";
@@ -9,70 +7,26 @@ import { Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { PipelineLoader } from "@/components/ui/PipelineLoader";
+import { useGoalResearch } from "@/hooks/useGoalResearch";
 import { pipelineTagline, toLoaderSteps } from "@/lib/data/pipeline-loader";
-import {
-  fetchGoalResearch,
-  runGoalResearch,
-  type GoalResearch as Research,
-} from "@/lib/api-client/client";
 import type { components } from "@/lib/api-client/schema";
-import { requireAccessToken } from "@/lib/auth-native/browser";
 import { pathName } from "@/lib/journeys/goals";
-import { researchIsBusy, waysToReach } from "@/lib/journeys/research";
+import { waysToReach } from "@/lib/journeys/research";
 import { useGoals } from "@/lib/workspace/goals";
+import type { Goal } from "@/lib/workspace/types";
 
 type ResultItem = components["schemas"]["ResultItem"];
-
-const POLL_MS = 4_000;
 
 /** What agents is researching for a goal that has no search of its own: its live steps, what
  * it found, and next steps to press. */
 export function GoalResearch() {
   const { active } = useGoals();
-  const goalId = active?.id;
-  const [research, setResearch] = useState<Research | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [starting, setStarting] = useState(false);
+  return <Research key={active?.id} goal={active} />;
+}
 
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      if (!goalId) return;
-      try {
-        setResearch(await fetchGoalResearch(goalId, await requireAccessToken(), signal));
-        setFailed(false);
-      } catch {
-        if (!signal?.aborted) setFailed(true);
-      }
-    },
-    [goalId],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-
-  const busy = researchIsBusy(research?.plan.status) || starting;
-  useEffect(() => {
-    if (!busy) return;
-    const timer = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [busy, load]);
-
-  const again = async () => {
-    if (!goalId) return;
-    setStarting(true);
-    try {
-      await runGoalResearch(goalId, null, await requireAccessToken());
-      await load();
-    } catch {
-      setFailed(true);
-    } finally {
-      setStarting(false);
-    }
-  };
-
+function Research({ goal: active }: { goal: Goal | undefined }) {
+  const view = useGoalResearch(active?.id);
+  const { research, failed, busy, picked } = view;
   const items = research?.results.items ?? [];
   return (
     <Screen>
@@ -96,7 +50,7 @@ export function GoalResearch() {
       {busy || research?.plan.steps?.length ? (
         <div className="mb-6">
           <PipelineLoader
-            heading="Researching your goal"
+            heading={picked ? `Looking into: ${picked}` : "Researching your goal"}
             tagline={pipelineTagline(toLoaderSteps(research?.plan.steps))}
             steps={toLoaderSteps(research?.plan.steps)}
           />
@@ -121,9 +75,9 @@ export function GoalResearch() {
           </p>
         )}
       </section>
-      <FindingsPanel findings={research?.findings} />
-      <NextSteps goalId={goalId} research={research} onStarted={() => load()} />
-      <Button type="button" disabled={busy || !goalId} onClick={() => void again()}>
+      <FindingsPanel view={view} showSteps={false} />
+      <NextSteps view={view} />
+      <Button type="button" disabled={busy || !active} onClick={() => void view.start(null)}>
         {busy ? "Researching" : "Research again"}
       </Button>
     </Screen>

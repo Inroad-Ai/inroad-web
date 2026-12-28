@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
-import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
@@ -157,10 +156,7 @@ function HomeBody() {
     return (
       <>
         <JourneyHome goal={active} journey={journey} />
-        <div className="mt-6">
-          <GoalFindings key={active?.id} />
-        </div>
-        <NextSteps goalId={active?.id} />
+        <GoalFindings />
       </>
     );
   }
@@ -175,7 +171,7 @@ function HomeBody() {
         ) : null}
         {showAdd ? <AddGoalCard /> : null}
         <FounderHomePage key={active.id} goalId={active.id} />
-        <NextSteps goalId={active.id} />
+        <GoalFindings />
       </>
     );
   }
@@ -213,14 +209,7 @@ function HomeBody() {
         </aside>
       </div>
 
-      {hasGoal ? (
-        <>
-          <div className="mt-6">
-            <GoalFindings key={active?.id} />
-          </div>
-          <NextSteps goalId={active?.id} />
-        </>
-      ) : null}
+      {hasGoal ? <GoalFindings /> : null}
     </div>
   );
 }
