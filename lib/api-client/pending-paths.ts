@@ -36,7 +36,41 @@ interface Detail {
   detail: string;
 }
 
+/** What the founder's reply helper writes. Nothing is stored or sent. */
+export interface FounderReply {
+  text: string;
+  headline: string | null;
+  wants: { ask: string; answer: string | null }[];
+  greeting: string | null;
+  lines: { text: string; basis: string | null }[];
+  basis: {
+    id: string;
+    kind: "product" | "company" | "sent";
+    title: string;
+    detail: string;
+    url: string | null;
+  }[];
+}
+
+export interface FounderReplyIn {
+  their_message: string;
+  wish?: string | null;
+  current_reply?: string | null;
+}
+
 interface PendingPaths {
+  "/api/goals/{goal_id}/founder/outreach/{person_id}/reply": {
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: { goal_id: string; person_id: string };
+        cookie?: never;
+      };
+      requestBody: { content: { "application/json": FounderReplyIn } };
+      responses: { 200: Json<FounderReply> };
+    };
+  };
   "/api/helpers/me": {
     get: {
       parameters: { query?: never; header?: never; path?: never; cookie?: never };

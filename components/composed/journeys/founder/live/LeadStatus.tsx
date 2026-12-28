@@ -1,5 +1,6 @@
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import type { ContactState, Lead } from "@/lib/founder/leads";
+import type { Reached } from "@/lib/founder/outcomes";
 import { statusLabel, type ContactStatus } from "@/lib/founder/outreach";
 
 const STATE: Record<ContactState, { label: string; tone: BadgeTone }> = {
@@ -16,8 +17,20 @@ const MESSAGE_TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {
   replied: "teal",
 };
 
-/** The message status once one is started, otherwise whether the lead can be contacted. */
-export function LeadStatus({ lead }: { lead: Lead }) {
+const REACHED: Record<Reached, { label: string; tone: BadgeTone }> = {
+  call: { label: "Call booked", tone: "teal" },
+  customer: { label: "Customer", tone: "success" },
+};
+
+/** A call or a yes first, then the message status, else whether the lead can be contacted. */
+export function LeadStatus({ lead }: { lead: Lead & { reached?: Reached | null } }) {
+  if (lead.reached) {
+    return (
+      <Badge tone={REACHED[lead.reached].tone} dot>
+        {REACHED[lead.reached].label}
+      </Badge>
+    );
+  }
   const status = lead.contact?.status ?? "none";
   if (status !== "none") {
     return (

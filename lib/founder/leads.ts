@@ -4,6 +4,7 @@
 import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
 
 import { webLink } from "./customers";
+import { isChecking } from "./live";
 import { contactFor } from "./outreach";
 
 /** ready: a checked email, a contact form, a join or profile page, or a phone number.
@@ -25,9 +26,10 @@ const PAGE_ROUTES = new Set(["contact_form", "join_link", "profile"]);
 const STATE_ORDER: Record<ContactState, number> = { ready: 0, unsure: 1, none: 2 };
 
 export function contactState(
-  customer: Pick<FounderCustomer, "contact" | "phone">,
+  customer: Pick<FounderCustomer, "contact" | "phone" | "checking">,
   started: Pick<FounderContact, "email" | "email_status"> | null,
 ): ContactState {
+  if (isChecking(customer)) return "none";
   const typed = started?.email?.trim();
   if (typed) return TRUSTED.has(started?.email_status ?? "") ? "ready" : "unsure";
   const found = customer.contact.email;
@@ -93,5 +95,6 @@ export function leadBucket(lead: Pick<Lead, "state" | "stage">): LeadBucket {
 export type ContactFilter = "any" | LeadBucket;
 
 export function filterLeads(leads: Lead[], filter: ContactFilter): Lead[] {
-  return filter === "any" ? leads : leads.filter((lead) => leadBucket(lead) === filter);
+  if (filter === "any") return leads;
+  return leads.filter((lead) => !isChecking(lead.customer) && leadBucket(lead) === filter);
 }
