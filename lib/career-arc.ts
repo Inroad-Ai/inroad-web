@@ -8,7 +8,7 @@ import type {
   CareerArcWarning,
 } from "@/lib/api-client/client";
 
-export const MAX_CAREER_ARC_BYTES = 25 * 1024 * 1024;
+export const MAX_CAREER_ARC_BYTES = 20 * 1024 * 1024;
 export const CAREER_ARC_EXTENSIONS = ["pdf", "docx", "txt", "md", "markdown"] as const;
 export const CAREER_ARC_ACCEPT = [
   ...CAREER_ARC_EXTENSIONS.map((extension) => `.${extension}`),
@@ -18,7 +18,7 @@ export const CAREER_ARC_ACCEPT = [
   "text/markdown",
 ].join(",");
 
-export const CAREER_ARC_FORMATS_HINT = "PDF, DOCX, TXT or MD · up to 25MB";
+export const CAREER_ARC_FORMATS_HINT = "PDF, DOCX, TXT or MD · up to 20MB";
 export const CAREER_ARC_UPLOAD_PHASES = ["Uploading…", "Reading the file…"] as const;
 
 export const TEMPLATE_DOCX_PATH = "/templates/career-arc-template.docx";
@@ -208,7 +208,7 @@ export function validateCareerArcFile(file: File): string | null {
     return `We can't read .${extension || "unknown"} files. Upload a PDF, DOCX, TXT or Markdown file.`;
   }
   if (file.size > MAX_CAREER_ARC_BYTES) {
-    return "That file is larger than 25MB. Export it again without images, or save it as a text file.";
+    return "That file is larger than 20MB. Export it again without images, or save it as a text file.";
   }
   return null;
 }

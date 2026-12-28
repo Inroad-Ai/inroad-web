@@ -2756,6 +2756,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach File */
+        post: operations["attach_file_api_ask_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ask/threads": {
         parameters: {
             query?: never;
@@ -4224,6 +4241,26 @@ export interface components {
             /** Companies */
             companies: components["schemas"]["CompanyCard"][];
         };
+        /** AskFileOut */
+        AskFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "document" | "sheet" | "image";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** AskMessageIn */
         AskMessageIn: {
             /** Text */
@@ -4232,6 +4269,8 @@ export interface components {
             goal_id?: string | null;
             /** Viewing Id */
             viewing_id?: string | null;
+            /** File Ids */
+            file_ids?: string[];
         };
         /** AskResumeIn */
         AskResumeIn: {
@@ -4306,6 +4345,11 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /** Body_attach_file_api_ask_files_post */
+        Body_attach_file_api_ask_files_post: {
+            /** File */
+            file: string;
         };
         /** Body_parse_resume_api_resume_parse_post */
         Body_parse_resume_api_resume_parse_post: {
@@ -16205,6 +16249,41 @@ export interface operations {
             };
         };
     };
+    attach_file_api_ask_files_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_attach_file_api_ask_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_threads_api_ask_threads_get: {
         parameters: {
             query?: never;
@@ -18187,7 +18266,7 @@ export interface operations {
     get_moving_api_explore__industry__moving_get: {
         parameters: {
             query?: {
-                kind?: ("funding" | "hiring" | "launches") | null;
+                kind?: ("hiring" | "funding" | "launches") | null;
                 before?: string | null;
             };
             header?: {

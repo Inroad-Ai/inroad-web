@@ -10,6 +10,8 @@ function Inline({ text }: { text: string }) {
           <strong key={i} className="font-sans-semibold">
             {part.text}
           </strong>
+        ) : part.kind === "italic" ? (
+          <em key={i}>{part.text}</em>
         ) : part.kind === "link" ? (
           <a
             key={i}
@@ -28,7 +30,7 @@ function Inline({ text }: { text: string }) {
   );
 }
 
-/** An answer's text with its paragraphs, lists, bold and links shown as such. */
+/** An answer's text with its paragraphs, lists, bold, italics and links shown as such. */
 export function RichText({ text }: { text: string }) {
   return (
     <div className="grid gap-2 text-sm text-ink">
