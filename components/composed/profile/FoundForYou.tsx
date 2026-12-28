@@ -1,0 +1,138 @@
+"use client";
+
+import { useState } from "react";
+
+import { DashboardPanel } from "@/components/composed/dashboard/DashboardPanel";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { Spinner } from "@/components/ui/Spinner";
+import type { Profile } from "@/lib/api-client/client";
+import { addable, foundSources, groupFound } from "@/lib/profile-found";
+import { plural } from "@/lib/format";
+
+import { FoundLinkForm } from "./FoundLinkForm";
+import { FoundRow } from "./FoundRow";
+import { useProfileFound } from "./useProfileFound";
+
+const FIRST_SHOWN = 6;
+
+/** Public details about the person, offered for them to add. Nothing is written
+ * to the profile until they say so. */
+export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }) {
+  const found = useProfileFound(onSaved);
+  const [all, setAll] = useState(false);
+  const { rows, skills } = groupFound(found.items);
+  const shown = all ? rows : rows.slice(0, FIRST_SHOWN);
+  const bulk = addable(found.items);
+  const looking = found.status === "pending";
+
+  return (
+    <DashboardPanel
+      id="profile-found"
+      title="Found for you"
+      description="Public details about you. Nothing is added to your profile until you add it."
+      meta={
+        bulk.length > 1 ? (
+          <Button size="sm" disabled={found.busy} onClick={() => found.decide({ accept: bulk })}>
+            Add all {bulk.length} new
+          </Button>
+        ) : undefined
+      }
+    >
+      {found.loading ? (
+        <Skeleton className="h-24 rounded-card" />
+      ) : found.loadError ? (
+        <Notice>
+          {found.loadError}{" "}
+          <Button size="xs" variant="ghost" onClick={found.reload}>
+            Try again
+          </Button>
+        </Notice>
+      ) : (
+        <div className="space-y-4">
+          {looking ? (
+            <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
+              <Spinner /> Looking for public details about you. You can keep editing below.
+            </p>
+          ) : null}
+          {found.status === "failed" ? (
+            <Notice tone="neutral">The last search did not finish. Look again.</Notice>
+          ) : null}
+          {found.status === "ready" && found.items.length === 0 ? (
+            <p className="text-sm text-ink-muted">
+              Nothing new to add right now. A link below helps us find more.
+            </p>
+          ) : null}
+          {found.items.length > 0 ? (
+            <p className="text-sm text-ink-muted">
+              {plural(found.items.length, "detail", "details")} from {foundSources(found.items)}.
+              Check they are yours before you add them.
+            </p>
+          ) : null}
+
+          {shown.length > 0 ? (
+            <ul className="divide-y divide-line border-y border-line">
+              {shown.map((item) => (
+                <FoundRow
+                  key={item.id}
+                  item={item}
+                  busy={found.busy}
+                  onAdd={() => found.decide({ accept: [item.id] })}
+                  onRefuse={() => found.decide({ dismiss: [item.id] })}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {rows.length > FIRST_SHOWN ? (
+            <Button size="sm" variant="ghost" onClick={() => setAll((open) => !open)}>
+              {all ? "Show fewer" : `Show ${rows.length - FIRST_SHOWN} more`}
+            </Button>
+          ) : null}
+
+          {skills.length > 0 ? (
+            <div>
+              <p className="text-xs text-ink-muted">Skills</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {skills.map((skill) => (
+                  <li
+                    key={skill.id}
+                    className="rounded-full border border-line-strong px-3 py-1 text-sm text-ink"
+                  >
+                    {skill.value}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  disabled={found.busy}
+                  onClick={() => found.decide({ accept: skills.map((skill) => skill.id) })}
+                >
+                  Add these skills
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={found.busy}
+                  onClick={() => found.decide({ dismiss: skills.map((skill) => skill.id) })}
+                >
+                  Not my skills
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {found.error ? <Notice>{found.error}</Notice> : null}
+          <FoundLinkForm busy={found.busy} onAdd={found.addLink} />
+          {found.status === "ready" || found.status === "failed" ? (
+            <Button size="sm" variant="ghost" disabled={found.busy} onClick={found.look}>
+              Look again
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </DashboardPanel>
+  );
+}

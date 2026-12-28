@@ -5,6 +5,8 @@ import {
   hasResumeData,
   missingRequiredFields,
   saveStatus,
+  toProfileUpsert,
+  validateProfile,
 } from "./profile-form-state";
 
 describe("missingRequiredFields", () => {
@@ -13,7 +15,6 @@ describe("missingRequiredFields", () => {
       "first name",
       "last name",
       "email",
-      "phone",
       "a target role (Search preferences)",
       "a work preference (Search preferences)",
     ]);
@@ -23,7 +24,6 @@ describe("missingRequiredFields", () => {
     const form = { ...emptyFormState(), firstName: "Ada", lastName: "  ", email: "a@b.co" };
     expect(missingRequiredFields(form)).toEqual([
       "last name",
-      "phone",
       "a target role (Search preferences)",
       "a work preference (Search preferences)",
     ]);
@@ -35,11 +35,36 @@ describe("missingRequiredFields", () => {
       firstName: "Ada",
       lastName: "Lovelace",
       email: "a@b.co",
-      phone: "+1 555 0100",
       targetRoles: ["Backend Engineer"],
       workPreference: ["remote" as const],
     };
     expect(missingRequiredFields(form)).toEqual([]);
+  });
+});
+
+describe("a profile without a job search", () => {
+  const founder = {
+    ...emptyFormState(),
+    firstName: "Ada",
+    lastName: "Lovelace",
+    email: "a@b.co",
+  };
+
+  it("needs only a name and an email", () => {
+    expect(missingRequiredFields(founder, false)).toEqual([]);
+    expect(validateProfile(founder, false)).toEqual({});
+  });
+
+  it("still checks a phone number that was typed", () => {
+    expect(validateProfile({ ...founder, phone: "abc" }, false).phone).toBeTruthy();
+  });
+
+  it("sends a blank phone, headline and company as not set", () => {
+    expect(toProfileUpsert(null, founder)).toMatchObject({
+      phone: null,
+      headline: null,
+      company: null,
+    });
   });
 });
 
@@ -77,6 +102,12 @@ describe("saveStatus", () => {
 describe("hasResumeData", () => {
   it("does not treat skills typed in or found during setup as a resume", () => {
     expect(hasResumeData({ ...emptyFormState(), skills: ["Python"], summary: "Engineer" })).toBe(
+      false,
+    );
+  });
+
+  it("does not treat projects added from GitHub as a resume", () => {
+    expect(hasResumeData({ ...emptyFormState(), projects: [{ name: "clinic-ledger" }] })).toBe(
       false,
     );
   });

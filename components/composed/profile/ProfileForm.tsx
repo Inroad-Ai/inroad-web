@@ -3,22 +3,24 @@
 import { useEffect, useState } from "react";
 
 import { PageNotice } from "@/components/composed/dashboard/PageNotice";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
-import { cityAndCountry } from "@/lib/profile/city";
+import { TextLink } from "@/components/ui/TextLink";
 import { ReadinessCard } from "@/components/composed/journeys/jobseeker/ReadinessCard";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { plural } from "@/lib/format";
+import { profileView, shownTab, type ProfileTab } from "@/lib/profile-view";
 import { useGoals } from "@/lib/workspace/goals";
 import { CareerArcManager } from "./CareerArcManager";
 import { CertificatesEditor } from "./CertificatesEditor";
 import { EducationEditor } from "./EducationEditor";
+import { FoundForYou } from "./FoundForYou";
 import { LanguagesEditor } from "./LanguagesEditor";
 import { OnlinePresenceFields } from "./OnlinePresenceFields";
 import { PersonalDetailsFields } from "./PersonalDetailsFields";
+import { ProfileHeader } from "./ProfileHeader";
 import { ProfessionalStoryFields } from "./ProfessionalStoryFields";
 import { ProfileSaveBar } from "./ProfileSaveBar";
 import { ProfilePreview, type EditTarget } from "./ProfilePreview";
@@ -49,9 +51,8 @@ const SECTIONS = {
   languages: { id: "profile-languages", label: "Languages" },
 } as const;
 
-type Tab = "story" | "projects" | "search" | "documents";
-
-const TAB_FOR_HASH: Record<string, Tab> = {
+const TAB_FOR_HASH: Record<string, ProfileTab> = {
+  "profile-found": "story",
   "profile-career-arc": "documents",
   "profile-resume": "documents",
   "profile-search": "search",
@@ -65,18 +66,13 @@ const TAB_FOR_HASH: Record<string, Tab> = {
   "profile-languages": "story",
 };
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "story", label: "Story and experience" },
-  { id: "projects", label: "Projects" },
-  { id: "search", label: "Search preferences" },
-  { id: "documents", label: "Documents" },
-];
-
 export function ProfileForm() {
-  const controller = useProfileForm();
-  const { profile, form, validationErrors: errors, update } = controller;
-  const [tab, setTab] = useState<Tab>("story");
   const { active } = useGoals();
+  const journey = active?.journey;
+  // The view only asks for search preferences while a job search is open.
+  const controller = useProfileForm({ needsSearch: journey === "job_seeker" });
+  const { profile, form, validationErrors: errors, update } = controller;
+  const [wanted, setTab] = useState<ProfileTab>("story");
   const [previewing, setPreviewing] = useState(false);
   // The career arc saves on its own, so keep what it saved: switching tabs
   // would otherwise bring back the copy loaded with the page.
@@ -97,18 +93,17 @@ export function ProfileForm() {
     );
   }
 
-  if (controller.error) {
+  // A failed refresh keeps what is on screen.
+  if (controller.error && !form) {
     return <PageNotice isError>{controller.error}</PageNotice>;
   }
 
   if (!form) return null;
 
-  const name = `${form.firstName} ${form.lastName}`.trim();
-  const subtitle = [form.targetRoles.join(", "), cityAndCountry(form.location)]
-    .filter(Boolean)
-    .join(" · ");
-  const completion = completionPercent(form);
   const careerArc = savedArc === undefined ? (profile?.career_arc ?? null) : savedArc;
+  const view = profileView(journey, Boolean(careerArc));
+  const tab = shownTab(view, wanted);
+  const completion = completionPercent(form, view.needsSearch);
   const editing = !previewing;
 
   function editFromPreview(target: EditTarget) {
@@ -118,28 +113,28 @@ export function ProfileForm() {
 
   return (
     <div className="max-w-5xl">
-      <div className="flex flex-wrap items-center gap-4">
-        <Avatar name={name || "You"} size="xl" />
-        <div className="min-w-0">
-          <h2 className="text-xl font-sans-semibold text-ink">{name || "Your profile"}</h2>
-          <p className="mt-1 text-sm text-ink-muted">We use these to choose and to write.</p>
-          {subtitle ? <p className="mt-1 text-sm text-ink-muted">{subtitle}</p> : null}
-        </div>
-        <span className="flex-1" />
+      <ProfileHeader form={form} profile={profile} onSaved={controller.replaceProfile}>
         <Button variant="quiet" size="sm" onClick={() => setPreviewing((on) => !on)}>
           {previewing ? "Back to editing" : "Preview profile"}
         </Button>
-        {active?.journey === "job_seeker" ? null : (
+        {journey === "job_seeker" ? null : (
           <div className="w-48">
             <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
             <ProgressBar value={completion / 100} label="Profile completeness" />
           </div>
         )}
-      </div>
+      </ProfileHeader>
+      {view.showProductLink ? (
+        <p className="mt-4 text-sm text-ink-muted">
+          What you sell and who buys it live on your{" "}
+          <TextLink href="/product">Product page</TextLink>.
+        </p>
+      ) : null}
 
       {previewing ? (
         <div style={{ marginTop: 24 }}>
           <ProfilePreview
+            view={view}
             form={form}
             careerArc={careerArc}
             unsaved={controller.isDirty}
@@ -157,22 +152,27 @@ export function ProfileForm() {
               onImport={() => setTab("documents")}
             />
           ) : null}
+          {profile ? (
+            <div className="mt-6">
+              <FoundForYou onSaved={controller.replaceProfile} />
+            </div>
+          ) : null}
           <div style={{ marginTop: 22 }}>
             <Tabs
-              items={TABS.map((item) => ({
+              items={view.tabs.map((item) => ({
                 id: item.id,
                 label: item.label,
                 count: item.id === "projects" ? form.projects.length : undefined,
               }))}
               activeId={tab}
-              onChange={(id) => setTab(id as Tab)}
+              onChange={(id) => setTab(id as ProfileTab)}
             />
           </div>
 
           <div style={{ marginTop: 24 }} className="space-y-6">
             {tab === "story" ? (
               <>
-                <ProfileSection section={SECTIONS.personal} meta="Required">
+                <ProfileSection section={SECTIONS.personal} meta="Name and email required">
                   <PersonalDetailsFields form={form} errors={errors} update={update} />
                 </ProfileSection>
 
@@ -251,7 +251,10 @@ export function ProfileForm() {
 
             {tab === "documents" ? (
               <>
-                <ProfileSection section={SECTIONS.resume} meta="PDF or DOCX">
+                <ProfileSection
+                  section={{ ...SECTIONS.resume, label: view.resumeLabel }}
+                  meta="Optional, PDF or DOCX"
+                >
                   <ResumeManager
                     hasResume={hasResumeData(form)}
                     roleCount={form.workHistory.length}
@@ -261,15 +264,17 @@ export function ProfileForm() {
                   />
                 </ProfileSection>
 
-                <ProfileSection section={SECTIONS.careerArc} meta="Optional">
-                  {profile ? (
-                    <CareerArcManager initial={careerArc} onSaved={setSavedArc} />
-                  ) : (
-                    <p className="text-sm text-ink-muted">
-                      Save your profile first, then add a career arc document here.
-                    </p>
-                  )}
-                </ProfileSection>
+                {view.showCareerArc ? (
+                  <ProfileSection section={SECTIONS.careerArc} meta="Optional">
+                    {profile ? (
+                      <CareerArcManager initial={careerArc} onSaved={setSavedArc} />
+                    ) : (
+                      <p className="text-sm text-ink-muted">
+                        Save your profile first, then add a career arc document here.
+                      </p>
+                    )}
+                  </ProfileSection>
+                ) : null}
               </>
             ) : null}
 
@@ -279,7 +284,7 @@ export function ProfileForm() {
                   hasProfile: Boolean(profile),
                   isDirty: controller.isDirty,
                   saved: controller.saved,
-                  missing: missingRequiredFields(form),
+                  missing: missingRequiredFields(form, view.needsSearch),
                 })}
                 saving={controller.saving}
                 saveError={controller.saveError}
