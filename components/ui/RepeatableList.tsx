@@ -50,7 +50,8 @@ export function RepeatableList<T>({
             <button
               type="button"
               onClick={() => remove(index)}
-              className="utility-label text-ink-muted transition-colors duration-fast hover:text-error"
+              aria-label={`Remove #${index + 1}`}
+              className="utility-label text-ink-muted transition-colors duration-fast hover:text-error max-sm:-mr-3 max-sm:-mt-3 max-sm:min-h-11 max-sm:px-3"
             >
               Remove
             </button>
@@ -64,7 +65,7 @@ export function RepeatableList<T>({
       <button
         type="button"
         onClick={() => onChange([...items, newItem()])}
-        className="text-sm font-sans-semibold text-signal-teal transition-colors duration-fast hover:text-signal-teal-hover"
+        className="text-sm font-sans-semibold text-signal-teal transition-colors duration-fast hover:text-signal-teal-hover max-sm:h-11 max-sm:w-full max-sm:rounded-sm max-sm:border max-sm:border-solid max-sm:border-line-strong max-sm:text-center"
       >
         {addLabel}
       </button>

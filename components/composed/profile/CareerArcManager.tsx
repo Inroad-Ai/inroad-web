@@ -117,6 +117,7 @@ export function CareerArcManager({
         {error ? <Notice>{error}</Notice> : null}
         <div className="flex flex-wrap gap-3">
           <Button
+            className="max-sm:h-11"
             type="button"
             loading={saving}
             disabled={untitled > 0}
@@ -124,7 +125,13 @@ export function CareerArcManager({
           >
             {replacing ? "Replace my career arc" : "Save career arc"}
           </Button>
-          <Button type="button" variant="ghost" disabled={saving} onClick={close}>
+          <Button
+            className="max-sm:h-11"
+            type="button"
+            variant="ghost"
+            disabled={saving}
+            onClick={close}
+          >
             Cancel
           </Button>
         </div>
@@ -137,10 +144,10 @@ export function CareerArcManager({
       <div className="space-y-4">
         <CareerArcTemplate />
         <div className="flex flex-wrap gap-3">
-          <Button type="button" onClick={() => setMode("upload")}>
+          <Button className="max-sm:h-11" type="button" onClick={() => setMode("upload")}>
             I have filled it in, upload it
           </Button>
-          <Button type="button" variant="ghost" onClick={close}>
+          <Button className="max-sm:h-11" type="button" variant="ghost" onClick={close}>
             Cancel
           </Button>
         </div>
@@ -170,12 +177,18 @@ export function CareerArcManager({
         )}
         <div className="flex flex-wrap gap-3">
           {upload.phase === "error" && wantsTemplate(upload.errorCode) ? (
-            <Button type="button" variant="quiet" size="sm" onClick={() => setMode("template")}>
+            <Button
+              className="max-sm:h-11"
+              type="button"
+              variant="quiet"
+              size="sm"
+              onClick={() => setMode("template")}
+            >
               Use the template instead
             </Button>
           ) : null}
           {reading ? null : (
-            <Button type="button" variant="ghost" size="sm" onClick={close}>
+            <Button className="max-sm:h-11" type="button" variant="ghost" size="sm" onClick={close}>
               Cancel
             </Button>
           )}
@@ -198,13 +211,18 @@ export function CareerArcManager({
         </div>
         {error ? <Notice>{error}</Notice> : null}
         <div className="flex flex-wrap gap-3">
-          <Button type="button" onClick={() => setMode("upload")}>
+          <Button className="max-sm:h-11" type="button" onClick={() => setMode("upload")}>
             Upload a document
           </Button>
-          <Button type="button" variant="quiet" onClick={() => setMode("template")}>
+          <Button
+            className="max-sm:h-11"
+            type="button"
+            variant="quiet"
+            onClick={() => setMode("template")}
+          >
             Get the template
           </Button>
-          <Button type="button" variant="ghost" onClick={startManual}>
+          <Button className="max-sm:h-11" type="button" variant="ghost" onClick={startManual}>
             Add one manually
           </Button>
         </div>
@@ -239,10 +257,16 @@ export function CareerArcManager({
             Remove your career arc? This deletes all {describeSize(saved)} and cannot be undone.
           </Notice>
           <div className="flex flex-wrap gap-3">
-            <Button type="button" loading={saving} onClick={() => persist(EMPTY_CAREER_ARC)}>
+            <Button
+              className="max-sm:h-11"
+              type="button"
+              loading={saving}
+              onClick={() => persist(EMPTY_CAREER_ARC)}
+            >
               Remove career arc
             </Button>
             <Button
+              className="max-sm:h-11"
               type="button"
               variant="ghost"
               disabled={saving}
@@ -254,13 +278,23 @@ export function CareerArcManager({
         </div>
       ) : (
         <div className="flex flex-wrap gap-3">
-          <Button type="button" onClick={startEditing}>
+          <Button className="max-sm:h-11" type="button" onClick={startEditing}>
             Edit
           </Button>
-          <Button type="button" variant="quiet" onClick={() => setMode("upload")}>
+          <Button
+            className="max-sm:h-11"
+            type="button"
+            variant="quiet"
+            onClick={() => setMode("upload")}
+          >
             Replace with a file
           </Button>
-          <Button type="button" variant="ghost" onClick={() => setConfirmingRemove(true)}>
+          <Button
+            className="max-sm:h-11"
+            type="button"
+            variant="ghost"
+            onClick={() => setConfirmingRemove(true)}
+          >
             Remove
           </Button>
         </div>
