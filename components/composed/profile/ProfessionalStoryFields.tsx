@@ -30,6 +30,7 @@ export function ProfessionalStoryFields({
           value={form.skills}
           onChange={(skills) => update("skills", skills)}
           placeholder="Python, PostgreSQL, ..."
+          addLabel="Add skill"
         />
       </Field>
     </div>

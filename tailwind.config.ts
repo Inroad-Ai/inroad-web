@@ -124,6 +124,9 @@ const config: Config = {
       spacing: {
         page: "var(--space-page)",
       },
+      inset: {
+        topbar: "var(--size-topbar)",
+      },
       height: {
         chart: "var(--size-chart)",
         console: "var(--size-console)",

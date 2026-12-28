@@ -118,6 +118,7 @@ export function ResumeManager({
             type="button"
             size="sm"
             variant="quiet"
+            className="border-solid max-sm:h-11"
             icon={<UploadIcon />}
             disabled={state === "uploading"}
             onClick={() => inputRef.current?.click()}
@@ -131,7 +132,7 @@ export function ResumeManager({
               variant="ghost"
               disabled={state === "uploading"}
               onClick={() => setConfirmingDelete(true)}
-              className="text-error hover:text-error"
+              className="text-error hover:text-error max-sm:h-11"
             >
               Delete resume
             </Button>
@@ -152,6 +153,7 @@ export function ResumeManager({
               type="button"
               size="sm"
               variant="ghost"
+              className="max-sm:h-11"
               onClick={() => setConfirmingDelete(false)}
             >
               Cancel
@@ -161,7 +163,7 @@ export function ResumeManager({
               size="sm"
               variant="quiet"
               onClick={deleteResume}
-              className="text-error"
+              className="border-solid text-error max-sm:h-11"
             >
               Confirm delete
             </Button>

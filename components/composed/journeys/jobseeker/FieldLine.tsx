@@ -74,7 +74,13 @@ export function FieldLine({
         ) : (
           <span className="text-ink-muted">We could not tell your field from your job titles.</span>
         )}
-        <Button variant="ghost" size="xs" onClick={open} disabled={disabled}>
+        <Button
+          variant="ghost"
+          size="xs"
+          className="max-sm:h-11"
+          onClick={open}
+          disabled={disabled}
+        >
           {field ? "Change" : "Pick your field"}
         </Button>
       </p>
@@ -116,10 +122,10 @@ export function FieldLine({
         />
       ) : null}
       <div className="flex gap-2">
-        <Button size="sm" onClick={save} disabled={disabled}>
+        <Button size="sm" className="max-sm:h-11" onClick={save} disabled={disabled}>
           Save
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+        <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={() => setEditing(false)}>
           Cancel
         </Button>
       </div>
