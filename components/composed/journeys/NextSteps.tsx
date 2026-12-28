@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import {
   fetchGoalResearch,
   runGoalResearch,
@@ -79,7 +80,20 @@ export function NextSteps({
           </li>
         ))}
       </ul>
-      {busy ? <p className="mt-2 text-sm text-ink-muted">Working on it.</p> : null}
+      {busy ? (
+        <div className="mt-3">
+          <PipelineLoader
+            variant="inline"
+            steps={[
+              {
+                label: "Working on the step you picked",
+                detail: "Results show here when they are ready.",
+                state: "running",
+              },
+            ]}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }
