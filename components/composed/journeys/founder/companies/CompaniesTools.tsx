@@ -31,7 +31,6 @@ export function CompaniesTools({
   return (
     <div className="mb-4 grid grid-cols-1 gap-3">
       <Tabs
-        scrolls
         items={VIEWS.map((view) => ({ id: view, label: VIEW_LABEL[view], count: counts[view] }))}
         activeId={filters.view}
         onChange={(id) => onFilters({ ...filters, view: id as CompanyView })}

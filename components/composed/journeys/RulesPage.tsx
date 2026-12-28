@@ -14,7 +14,7 @@ import { MeetRules } from "./rules/MeetRules";
 
 function ForPipeline() {
   const { active, goalsLoaded, goalsFailed } = useGoals();
-  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48" />;
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48 rounded-card" />;
   if (!active) return null;
   if (active.journey === "job_seeker") return <JobRules />;
   if (active.journey === "founder") return <FounderRules goalId={active.id} />;

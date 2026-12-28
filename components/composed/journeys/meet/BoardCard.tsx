@@ -144,7 +144,9 @@ export function BoardCard({
         <div className="mt-2">
           <Action href={`/messages/new?person=${person.id}`}>Read the message</Action>
           {/* The day sits under the button; its line is kept when there is none. */}
-          <p className="mt-1.5 text-right text-xs text-ink-muted">{age || "\u00a0"}</p>
+          <p className={`mt-1.5 text-right text-xs text-ink-muted ${age ? "" : "max-sm:hidden"}`}>
+            {age || "\u00a0"}
+          </p>
         </div>
       ) : null}
       {column === "answered" && person.answer?.their_text ? (

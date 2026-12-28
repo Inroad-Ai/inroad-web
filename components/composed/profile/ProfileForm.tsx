@@ -312,7 +312,7 @@ export function ProfileForm() {
                   !controller.saved &&
                   !controller.saveError
                 }
-                aboveTabBar={journey === "founder"}
+                aboveTabBar={journey === "founder" || journey === "meet_people"}
                 saving={controller.saving}
                 saveError={controller.saveError}
                 onSave={controller.save}

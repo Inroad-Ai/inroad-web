@@ -14,7 +14,7 @@ export function ProfileSaveBar({
   status: SaveStatus;
   /** Nothing to save: on a phone the bar waits at the end and does not cover the form. */
   resting?: boolean;
-  /** The founder's bottom bar covers the foot of a phone screen. */
+  /** This journey has a bottom bar, which covers the foot of a phone screen. */
   aboveTabBar?: boolean;
   saving: boolean;
   saveError: string | null;
