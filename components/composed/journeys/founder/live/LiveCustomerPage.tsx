@@ -25,11 +25,12 @@ import {
   webLink,
   whatsAppLink,
 } from "@/lib/founder/customers";
-import { liveCustomerHref } from "@/lib/founder/live";
+import { isChecking, liveCustomerHref } from "@/lib/founder/live";
 import { contactFor, statusLabel } from "@/lib/founder/outreach";
 import { useNeverContact } from "@/lib/data/do-not-contact";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 
+import { CheckingRow } from "./CheckingRow";
 import { NotAFitCompany } from "./NotAFitCompany";
 import { OutLink } from "./OutLink";
 import { WriteMessage } from "./WriteMessage";
@@ -240,43 +241,53 @@ export function CustomerView({
       </header>
 
       <div className="grid flex-1 auto-rows-max content-start gap-6 overflow-y-auto p-5">
-        <Panel
-          tone="accent"
-          title="Why now"
-          action={
-            contact && contact.status !== "none" ? (
-              <Badge>{statusLabel(contact.status)}</Badge>
-            ) : undefined
-          }
-        >
-          <p className="text-sm text-ink">{customer.why || "No reason read yet"}</p>
-        </Panel>
-        <section>
-          <Heading>What they said</Heading>
-          <Proof customer={customer} />
-        </section>
-        <section>
-          <Heading>Facts</Heading>
-          <Facts customer={customer} />
-        </section>
-        <section>
-          <Heading>People</Heading>
-          <People customer={customer} />
-        </section>
-        <section>
-          <Heading>Competitors</Heading>
-          <Competitors uses={uses} />
-        </section>
+        {isChecking(customer) ? (
+          <CheckingRow customer={customer} />
+        ) : (
+          <>
+            <Panel
+              tone="accent"
+              title="Why now"
+              action={
+                contact && contact.status !== "none" ? (
+                  <Badge>{statusLabel(contact.status)}</Badge>
+                ) : undefined
+              }
+            >
+              <p className="text-sm text-ink">{customer.why || "No reason read yet"}</p>
+            </Panel>
+            <section>
+              <Heading>What they said</Heading>
+              <Proof customer={customer} />
+            </section>
+            <section>
+              <Heading>Facts</Heading>
+              <Facts customer={customer} />
+            </section>
+            <section>
+              <Heading>People</Heading>
+              <People customer={customer} />
+            </section>
+            <section>
+              <Heading>Competitors</Heading>
+              <Competitors uses={uses} />
+            </section>
+          </>
+        )}
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4">
-        <WriteMessage target={target} runId={listRunId} customer={customer} />
-        <NotAFitCompany
-          key={customer.name}
-          target={target}
-          name={customer.name}
-          onDone={() => router.push("/companies", { scroll: false })}
-        />
+        {isChecking(customer) ? null : (
+          <>
+            <WriteMessage target={target} runId={listRunId} customer={customer} />
+            <NotAFitCompany
+              key={customer.name}
+              target={target}
+              name={customer.name}
+              onDone={() => router.push("/companies", { scroll: false })}
+            />
+          </>
+        )}
         <div className="flex gap-2">
           <Button
             size="sm"

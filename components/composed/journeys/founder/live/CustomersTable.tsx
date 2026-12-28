@@ -6,8 +6,11 @@ import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
 import { companyKey, domainOf, KIND_LABEL, listDate } from "@/lib/founder/customers";
 import type { Lead } from "@/lib/founder/leads";
+import { isChecking } from "@/lib/founder/live";
+import type { FounderCustomer } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 
+import { Checking, CheckingCompany, CheckingFound } from "./CheckingRow";
 import { LeadStatus } from "./LeadStatus";
 import { WriteMessage } from "./WriteMessage";
 
@@ -40,6 +43,7 @@ export function CustomersTable({
   const rows = leads.map((lead) => {
     const { customer } = lead;
     const { person } = customer.contact;
+    if (isChecking(customer)) return checkingCells(customer);
     return {
       // By company, not number: while a search runs the numbers move and rows must not remount.
       id: companyKey(customer),
@@ -98,4 +102,19 @@ export function CustomersTable({
   });
 
   return <DataTable columns={COLUMNS} rows={rows} />;
+}
+
+/** The same row and place as a checked company, so it fills in without moving. It does not
+ * open and has nothing to write yet. */
+function checkingCells(customer: FounderCustomer) {
+  return {
+    id: companyKey(customer),
+    cells: {
+      company: <CheckingCompany customer={customer} />,
+      why: <CheckingFound customer={customer} />,
+      who: null,
+      status: <Checking />,
+      found: null,
+    },
+  };
 }

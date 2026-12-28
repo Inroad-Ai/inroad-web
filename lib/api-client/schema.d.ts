@@ -5031,6 +5031,11 @@ export interface components {
             rank: number;
             /** Proof */
             proof: components["schemas"]["app__pipelines__founder_customers__schemas__founder__Proof"][];
+            /**
+             * Checking
+             * @default false
+             */
+            checking: boolean;
             /** Found By */
             found_by?: string[];
             /** Found With */
