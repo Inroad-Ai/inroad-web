@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 
 import { Notice } from "@/components/ui/Notice";
+import { useSuggestions } from "@/hooks/useSuggestions";
+import { shownSuggestions, suggestBody, type SuggestContext } from "@/lib/onboarding/suggest";
 import { exploreSummary } from "@/lib/onboarding/summary";
 
 import { EffectsPanel } from "./EffectsPanel";
@@ -17,6 +19,7 @@ export const MAX_INDUSTRY = 120;
 export function StepExplore({
   industry,
   suggestion,
+  ask,
   busy,
   error,
   resumeCard,
@@ -27,6 +30,7 @@ export function StepExplore({
   industry: string;
   /** An industry read from what they said, offered and never picked for them. */
   suggestion: string | null;
+  ask: SuggestContext;
   busy: boolean;
   error: string | null;
   resumeCard: ReactNode;
@@ -35,10 +39,17 @@ export function StepExplore({
   onFinish: () => void;
 }) {
   const summary = exploreSummary(industry);
-  const offer =
-    suggestion && suggestion.trim().toLowerCase() !== industry.trim().toLowerCase()
-      ? [{ text: suggestion, reason: "from what you told us" }]
-      : [];
+  const remote = useSuggestions(
+    ask.token,
+    "industry",
+    suggestBody("industry", { about: ask.about, goal: ask.goal }),
+  );
+  const offer = shownSuggestions({
+    remote,
+    fallback: [],
+    taken: [industry],
+    first: suggestion?.trim() ? [{ text: suggestion.trim(), reason: "from what you told us" }] : [],
+  });
 
   return (
     <OnboardingFrame

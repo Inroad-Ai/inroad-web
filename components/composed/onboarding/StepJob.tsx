@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
+import { useSuggestions } from "@/hooks/useSuggestions";
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import {
   regionsToSave,
@@ -22,7 +23,12 @@ import {
   visibleRegions,
   WORK_MODES,
 } from "@/lib/onboarding/job";
-import { fallbackSuggestions } from "@/lib/onboarding/suggest";
+import {
+  fallbackSuggestions,
+  shownSuggestions,
+  suggestBody,
+  type SuggestContext,
+} from "@/lib/onboarding/suggest";
 import type { HomeGuess } from "@/lib/onboarding/home";
 import { jobSummary } from "@/lib/onboarding/summary";
 
@@ -31,6 +37,7 @@ import { EffectsPanel } from "./EffectsPanel";
 import { OnboardingFrame } from "./OnboardingFrame";
 import { describedBy, Question } from "./Question";
 import { SetupFooter } from "./SetupFooter";
+import { SuggestionRow } from "./SuggestionRow";
 
 type Fields = ConfirmedAnswers["fields"];
 
@@ -41,6 +48,7 @@ export function StepJob({
   fields,
   rows,
   home: homeGuess,
+  ask,
   hasResume,
   resumeCard,
   busy,
@@ -54,6 +62,7 @@ export function StepJob({
   rows: PrefillRow[];
   /** Where they live, and where that came from, in the order of `homeGuess`. */
   home: HomeGuess | null;
+  ask: SuggestContext;
   hasResume: boolean;
   resumeCard: ReactNode;
   busy: boolean;
@@ -66,12 +75,17 @@ export function StepJob({
   const home = homeGuess?.value ?? "";
   const homeFrom = homeGuess?.from ?? null;
   // Kept from the first render so a title stays on screen after it is unpicked.
-  const [titles, setTitles] = useState(() =>
-    titleChoices(
-      fields.target_roles,
-      fallbackSuggestions("job_titles", { rows }).map((s) => s.text),
-    ),
+  const [titles, setTitles] = useState(() => titleChoices(fields.target_roles));
+  const titlesRemote = useSuggestions(
+    ask.token,
+    "job_titles",
+    suggestBody("job_titles", { about: ask.about, goal: ask.goal }),
   );
+  const titleIdeas = shownSuggestions({
+    remote: titlesRemote,
+    fallback: fallbackSuggestions("job_titles", { rows }),
+    taken: titles,
+  });
   const [typed, setTyped] = useState("");
   const [morePlaces, setMorePlaces] = useState(false);
 
@@ -86,13 +100,17 @@ export function StepJob({
     hasResume,
   });
 
-  function addTitle() {
-    const title = typed.trim().slice(0, MAX_TITLE);
+  function keepTitle(text: string) {
+    const title = text.trim().slice(0, MAX_TITLE);
     if (!title) return;
     setTitles((current) => titleChoices(current, [title]));
     if (!fields.target_roles.some((role) => role.toLowerCase() === title.toLowerCase())) {
       onFields({ target_roles: [...fields.target_roles, title] });
     }
+  }
+
+  function addTitle() {
+    keepTitle(typed);
     setTyped("");
   }
 
@@ -157,6 +175,7 @@ export function StepJob({
               Add
             </Button>
           </div>
+          <SuggestionRow items={titleIdeas} onPick={keepTitle} />
         </Question>
 
         <Question id="job-work" group label="How you want to work" hint="Pick all that apply.">

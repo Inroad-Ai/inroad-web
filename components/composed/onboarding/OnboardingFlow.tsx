@@ -342,6 +342,7 @@ export function OnboardingFlow() {
     visitor: homeEdited ? null : visitor,
   });
   const offers = withVisitorOffers(placeOffers(draft.rows, rowSourceLabel), visitor);
+  const ask = { token, about: draft.about, goal: draft.goal };
 
   /** Keeps what the resume holds. Its name and place fill only what is still empty. */
   function addResume(parsed: ResumeParseResult) {
@@ -716,6 +717,7 @@ export function OnboardingFlow() {
         about={draft.about}
         goal={draft.goal}
         rows={draft.rows}
+        token={token}
         unreadable={error === "unreadable"}
         error={error && error !== "unreadable" ? error : null}
         busy={busy}
@@ -755,6 +757,7 @@ export function OnboardingFlow() {
         fields={draft.confirmed.fields}
         rows={draft.rows}
         home={home}
+        ask={ask}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("job")}
         busy={busy}
@@ -772,6 +775,7 @@ export function OnboardingFlow() {
       <StepMeet
         intent={draft.confirmed.intent ?? {}}
         offers={offers}
+        ask={ask}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("meet")}
         busy={busy}
@@ -792,6 +796,7 @@ export function OnboardingFlow() {
       <StepExplore
         industry={industry}
         suggestion={suggestion}
+        ask={ask}
         busy={busy}
         error={error}
         resumeCard={resumeCard("explore")}

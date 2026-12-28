@@ -2,9 +2,15 @@
 
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
+import { useSuggestions } from "@/hooks/useSuggestions";
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import { MAX_ABOUT, MAX_GOAL } from "@/lib/onboarding/intake";
-import { addToText, fallbackSuggestions, unused } from "@/lib/onboarding/suggest";
+import {
+  addToText,
+  fallbackSuggestions,
+  shownSuggestions,
+  suggestBody,
+} from "@/lib/onboarding/suggest";
 import { wordsSummary } from "@/lib/onboarding/summary";
 
 import { EffectsPanel } from "./EffectsPanel";
@@ -29,6 +35,7 @@ export function StepTell({
   about,
   goal,
   rows,
+  token,
   unreadable,
   error,
   busy,
@@ -40,6 +47,8 @@ export function StepTell({
   goal: string;
   /** What step 1 found, for the suggestion under "who you are". */
   rows: PrefillRow[];
+  /** For asking the API for suggestions. */
+  token: string | null;
   unreadable: boolean;
   error: string | null;
   /** True while the answers are being read, so nothing typed then is lost. */
@@ -49,8 +58,18 @@ export function StepTell({
   onNext: () => void;
 }) {
   const summary = wordsSummary({ about, goal });
-  const aboutIdeas = unused(fallbackSuggestions("about", { rows }), about);
-  const goalIdeas = unused(fallbackSuggestions("goal"), goal);
+  const aboutRemote = useSuggestions(token, "about", suggestBody("about", { about }));
+  const goalRemote = useSuggestions(token, "goal", suggestBody("goal", { about, goal }));
+  const aboutIdeas = shownSuggestions({
+    remote: aboutRemote,
+    fallback: fallbackSuggestions("about", { rows }),
+    taken: about,
+  });
+  const goalIdeas = shownSuggestions({
+    remote: goalRemote,
+    fallback: fallbackSuggestions("goal"),
+    taken: goal,
+  });
   const aboutError = unreadable
     ? "We did not understand that. Write a few words about what you do."
     : null;
