@@ -17,6 +17,7 @@ import { FEATURES } from "@/lib/features";
 import { AskButton } from "@/components/composed/ask/AskButton";
 import { AskProvider } from "@/components/composed/ask/AskProvider";
 import { FounderTabBar } from "@/components/composed/journeys/founder/menu/FounderTabBar";
+import { MeetTabBar } from "@/components/composed/journeys/people/MeetTabBar";
 import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/ReadinessNotice";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
@@ -142,7 +143,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <header className="top">
                 <button
                   type="button"
-                  className="iconb menu"
+                  className={`iconb menu ${activeJourney === "meet_people" ? "max-md:!hidden" : ""}`}
                   aria-label="Open menu"
                   onClick={() => setNavOpen(true)}
                 >
@@ -178,10 +179,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               {tabbed ? (
                 <FounderTabBar path={path} menuOpen={navOpen} onMore={() => setNavOpen(true)} />
               ) : null}
+              {active?.journey === "meet_people" ? (
+                <MeetTabBar
+                  goalId={active.id}
+                  path={path}
+                  menuOpen={navOpen}
+                  onMore={() => setNavOpen(true)}
+                />
+              ) : null}
             </div>
           </div>
         </div>
-        <HeldSendsBar aboveTabs={tabbed} />
+        <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
         <CommandPalette open={palette.open} onClose={palette.closePalette} />
       </AskProvider>
     </ResearchRunsProvider>

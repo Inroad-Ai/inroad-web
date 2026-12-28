@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import type { WaitingDraft } from "@/lib/api-client/client";
@@ -25,6 +25,16 @@ export function MeetQueue({
   onPick: (draft: WaitingDraft) => void;
 }) {
   const [all, setAll] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  // On a phone the row scrolls sideways, so "Next message" brings the open one into view.
+  useEffect(() => {
+    const strip = row.current;
+    const card = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !card || strip.scrollWidth <= strip.clientWidth) return;
+    const gap = card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollLeft += gap - (strip.clientWidth - card.offsetWidth) / 2;
+  }, [currentKey]);
+
   if (items.length === 0) return null;
   // The chosen one is always on show, so the row never hides who is open.
   const shown = all
@@ -33,7 +43,10 @@ export function MeetQueue({
   const rest = items.length - shown.length;
 
   return (
-    <div className="flex flex-wrap gap-2.5">
+    <div
+      ref={row}
+      className="flex flex-wrap gap-2.5 max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5 scrollbar-none"
+    >
       {shown.map((draft) => {
         const key = draftKey(draft);
         const on = key === currentKey;
@@ -43,15 +56,17 @@ export function MeetQueue({
             type="button"
             aria-pressed={on}
             onClick={() => onPick(draft)}
-            className={`flex min-h-14 items-center gap-2.5 rounded-md border-2 border-solid py-2 pl-3 pr-4 transition-colors duration-fast ${
+            className={`flex min-h-14 items-center gap-2.5 rounded-md max-sm:max-w-60 max-sm:shrink-0 border-2 border-solid py-2 pl-3 pr-4 transition-colors duration-fast ${
               on
                 ? "border-accent bg-accent-subtle"
                 : "border-line bg-surface hover:bg-surface-raised"
             }`}
           >
             <Avatar name={draft.person_name} />
-            <span>
-              <span className="block text-sm font-sans-semibold text-ink">{draft.person_name}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-sans-semibold text-ink max-sm:truncate">
+                {draft.person_name}
+              </span>
               <span className="block text-xs text-ink-muted">
                 {draft.sequence_index > 0
                   ? `Follow-up ${draft.sequence_index}`
@@ -64,7 +79,7 @@ export function MeetQueue({
       {rest > 0 ? (
         <button
           type="button"
-          className="min-h-14 rounded-md border border-solid border-line bg-surface px-4 text-sm text-ink-muted"
+          className="min-h-14 shrink-0 rounded-md border border-solid border-line bg-surface px-4 text-sm text-ink-muted"
           onClick={() => setAll(true)}
         >
           {rest} more

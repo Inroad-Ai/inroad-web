@@ -242,6 +242,11 @@ const config: Config = {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(0)" },
         },
+        // A dialog on a phone, which comes up from the bottom edge.
+        "slide-in-up": {
+          "0%": { transform: "translateY(100%)" },
+          "100%": { transform: "translateY(0)" },
+        },
         "slide-in-right": {
           "0%": { transform: "translateX(100%)" },
           "100%": { transform: "translateX(0)" },
@@ -274,6 +279,7 @@ const config: Config = {
           "slide-in-left var(--motion-duration-base) var(--motion-ease-emphasized) both",
         "slide-in-right":
           "slide-in-right var(--motion-duration-base) var(--motion-ease-emphasized) both",
+        "slide-in-up": "slide-in-up var(--motion-duration-base) var(--motion-ease-emphasized) both",
         "ring-pulse": "ring-pulse 1.6s ease-in-out infinite",
         shimmer: "shimmer 1.6s ease-in-out infinite",
         indeterminate: "indeterminate 1.2s ease-in-out infinite",

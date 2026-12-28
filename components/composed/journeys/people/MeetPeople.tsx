@@ -59,7 +59,7 @@ function PeopleScreen({ goal }: { goal: Goal }) {
         <ListLoading />
       ) : (
         <>
-          <LookingFor goal={goal} />
+          <LookingFor goal={goal} onChange={controls.change} />
           {controls.below}
           <SearchStatus goal={goal} frame={frame} />
           {frame.running || frame.starting ? (

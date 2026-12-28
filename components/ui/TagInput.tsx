@@ -76,7 +76,7 @@ export function TagInput({
             onKeyDown={handleKeyDown}
             onBlur={commitDraft}
             placeholder={value.length === 0 ? placeholder : undefined}
-            className="min-w-32 flex-1 bg-transparent px-1 py-1 placeholder:text-ink-faint focus:outline-none"
+            className="min-w-32 flex-1 bg-transparent px-1 py-1 touch:min-h-10 placeholder:text-ink-faint focus:outline-none"
           />
           {addLabel ? (
             <button

@@ -38,7 +38,7 @@ const COLUMNS: Column[] = [
 ];
 
 // Clicks on these act on their own and must not also open the row.
-const INTERACTIVE = "a,button,input,select,[role=menu]";
+const INTERACTIVE = "a,button,input,select,label,[role=menu]";
 
 const shareOf = (person: MeetPerson) => person.common_ground?.[0]?.text ?? null;
 
@@ -192,22 +192,24 @@ export function MeetPeopleTable({
             >
               <div className="flex items-center gap-3">
                 {pickable ? (
-                  <Checkbox
-                    aria-label={`Pick ${person.name}`}
-                    checked={picked}
-                    onChange={() => (selection as MeetSelection).toggle(person.id)}
-                  />
+                  <label className="-my-3 -ml-3 -mr-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
+                    <Checkbox
+                      aria-label={`Pick ${person.name}`}
+                      checked={picked}
+                      onChange={() => (selection as MeetSelection).toggle(person.id)}
+                    />
+                  </label>
                 ) : null}
                 <Avatar name={person.name} />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={hrefOf(person.id)}
                     scroll={false}
-                    className="block truncate font-sans-semibold text-ink"
+                    className="line-clamp-2 break-words font-sans-semibold text-ink"
                   >
                     {person.name}
                   </Link>
-                  <p className="truncate text-xs text-ink-muted">{titleLine(person)}</p>
+                  <p className="line-clamp-2 text-xs text-ink-muted">{titleLine(person)}</p>
                 </div>
                 {menu(person)}
               </div>
@@ -216,9 +218,12 @@ export function MeetPeopleTable({
               ) : null}
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                 <ReasonChip person={person} />
-                {person.open_to_talk ? <OpenToTalk person={person} /> : null}
-                <span>{bestWay(person)}</span>
                 <WhereChip person={person} />
+                {person.open_to_talk ? (
+                  <span className="font-sans-medium text-success">Open to talk</span>
+                ) : null}
+                {/* No column heads on a card, so the words say what they are. */}
+                <span>Best way: {bestWay(person)}</span>
               </div>
             </li>
           );
