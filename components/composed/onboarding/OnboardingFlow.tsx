@@ -47,6 +47,16 @@ import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboar
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
 import { customerErrors } from "@/lib/onboarding/customers";
 import { homeGuess, withVisitorOffers } from "@/lib/onboarding/home";
+import {
+  arrivalMessage,
+  arrivals,
+  editedKeys,
+  isLive,
+  mergeLookup,
+  POLL_LIVE_MS,
+  POLL_OLD_MS,
+  POLL_WINDOW_MS,
+} from "@/lib/onboarding/live";
 import { MEET_KEYS, replaceKeys } from "@/lib/onboarding/meet";
 import { placeOffers } from "@/lib/onboarding/places";
 import { rowSourceLabel } from "@/lib/onboarding/summary";
@@ -85,9 +95,6 @@ import { StepPath, type PathIntent } from "./StepPath";
 
 import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
-
-const POLL_EVERY_MS = 2000;
-const POLL_WINDOW_MS = 20_000;
 
 const EMPTY: OnboardingDraft = {
   lookup_status: "nothing",
@@ -144,6 +151,13 @@ export function OnboardingFlow() {
   const [helper, setHelper] = useState(false);
   // Once the person edits "Where you live now", a guess from their connection never refills it.
   const [homeEdited, setHomeEdited] = useState(false);
+  // The API saves facts source by source, so step 1 shows them as they arrive.
+  const [live, setLive] = useState(false);
+  const [fresh, setFresh] = useState<Record<string, string>>({});
+  const [announce, setAnnounce] = useState("");
+  // What the person changed on step 1. A later poll never overwrites these.
+  const edited = useRef(new Set<string>());
+  const draftRef = useRef(draft);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
@@ -204,6 +218,7 @@ export function OnboardingFlow() {
             }
           }
           setDraft(loaded);
+          setLive(isLive(saved));
           setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
           if (target !== stepFromUrl(initialStep.current)) {
@@ -221,18 +236,38 @@ export function OnboardingFlow() {
   }, [router]);
 
   useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  useEffect(() => {
     if (!token || lookup !== "loading") return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const startedAt = Date.now();
+    const every = live ? POLL_LIVE_MS : POLL_OLD_MS;
+    const take = (latest: OnboardingDraft) => {
+      const before = draftRef.current;
+      const merged = mergeLookup(before, latest, edited.current);
+      setDraft((current) => ({ ...current, ...mergeLookup(current, latest, edited.current) }));
+      if (!live) return;
+      const came = arrivals(before.rows, merged.rows);
+      const keys = Object.keys(came);
+      if (keys.length) setFresh((shown) => ({ ...shown, ...came }));
+      const message = arrivalMessage(keys, !before.name?.trim() && Boolean(merged.name?.trim()));
+      if (message) setAnnounce(message);
+    };
     const tick = async () => {
       try {
         const latest = await fetchOnboardingDraft(token);
         if (cancelled) return;
-        if (latest && latest.lookup_status !== "pending") {
-          setDraft((current) => ({ ...current, rows: latest.rows, name: latest.name }));
-          setLookup(lookupState(latest));
-          return;
+        if (latest) {
+          const done = latest.lookup_status !== "pending";
+          // An API without `sources` saves the facts at the end, so they arrive together.
+          if (live || done) take(latest);
+          if (done) {
+            setLookup(lookupState(latest));
+            return;
+          }
         }
       } catch {
         // A failed poll is retried until the window closes.
@@ -241,19 +276,21 @@ export function OnboardingFlow() {
         setLookup("down");
         return;
       }
-      timer = setTimeout(tick, POLL_EVERY_MS);
+      timer = setTimeout(tick, every);
     };
-    timer = setTimeout(tick, POLL_EVERY_MS);
+    timer = setTimeout(tick, every);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [token, lookup]);
+  }, [token, lookup, live]);
 
   const retryLookup = useCallback(async () => {
     if (!token) return;
     try {
-      await retryOnboardingLookup(token);
+      const restarted = await retryOnboardingLookup(token);
+      setLive(isLive(restarted));
+      setDraft((current) => ({ ...current, sources: restarted.sources }));
       setLookup("loading");
     } catch (caught) {
       // Still running on the server: wait for it again rather than call it a failure.
@@ -264,6 +301,7 @@ export function OnboardingFlow() {
 
   const patch = useCallback(
     (next: Partial<OnboardingDraft>, toStep?: number) => {
+      for (const key of editedKeys(draft, next)) edited.current.add(key);
       const merged = { ...draft, ...next, step: Math.max(draft.step, toStep ?? step) };
       setDraft(merged);
       if (token) {
@@ -622,6 +660,9 @@ export function OnboardingFlow() {
       <StepFound
         lookup={lookup}
         draft={draft}
+        live={live}
+        fresh={fresh}
+        announce={announce}
         token={token}
         error={error}
         resume={draft.resume}
