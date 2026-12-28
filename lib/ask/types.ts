@@ -1,5 +1,7 @@
 import type { ProvenanceKind } from "@/components/ui/Provenance";
 
+import type { AskChart, AskDiagram, AskTable } from "./visuals";
+
 export interface AskItem {
   title: string;
   sub: string;
@@ -26,7 +28,10 @@ export type AskBlock =
   /** A project the agents started; the answer links to its page. */
   | { kind: "project"; projectId: string; name: string }
   /** A message the agents wrote; an approval below keeps it in Review. */
-  | { kind: "draft"; subject: string; body: string; personName: string; company: string };
+  | { kind: "draft"; subject: string; body: string; personName: string; company: string }
+  | AskTable
+  | AskChart
+  | AskDiagram;
 
 export interface AskConfirm {
   approvalId: string;

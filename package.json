@@ -20,6 +20,7 @@
     "framer-motion": "^13.4.1",
     "jose": "^6.3.1",
     "libphonenumber-js": "^1.13.18",
+    "mermaid": "^13.0.0",
     "next": "^15.5.28",
     "openapi-fetch": "^0.17.0",
     "react": "19.3.1",
