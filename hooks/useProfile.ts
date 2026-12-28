@@ -1,7 +1,10 @@
 "use client";
 
+import { useCallback, useState } from "react";
+
 import { fetchProfile, type Profile } from "@/lib/api-client/client";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
+import { useOnInvalidate } from "@/lib/data/use-live";
 
 interface UseProfileResult {
   profile: Profile | null;
@@ -15,11 +18,17 @@ interface UseProfileResult {
 /** A null profile with no error means onboarding was never finished, which
  * callers route on. It is not a failure. */
 export function useProfile(): UseProfileResult {
+  const [version, setVersion] = useState(0);
   const { data, setData, loading, error } = useAsyncResource<Profile | null>(
     null,
     (token, signal) => fetchProfile(token, signal),
-    [],
+    [version],
     "Could not load your profile.",
+  );
+  // Ask Inroad can change the profile while it is on screen.
+  useOnInvalidate(
+    "profile",
+    useCallback(() => setVersion((n) => n + 1), []),
   );
 
   return { profile: data, setProfile: setData, loading, error };
