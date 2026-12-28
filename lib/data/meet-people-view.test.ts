@@ -31,8 +31,10 @@ import {
   allGoalPeople,
   detailIntent,
   fewTitle,
+  fitPointsLabel,
   fitRows,
   fitSource,
+  fitSummary,
   arrivingPeople,
   foundSoFar,
   groupTitle,
@@ -331,6 +333,56 @@ describe("why a fit", () => {
     ]);
     expect(fitSource(p)).toBe("sadapay.pk");
     expect(fitRows(person("A B"))).toEqual([]);
+  });
+
+  it("says in one sentence why the fit is what it is", () => {
+    const strong = person("Strong One", {
+      fit: 82,
+      fit_breakdown: [
+        { criterion: "role", result: "match", evidence: "", points: 50 },
+        { criterion: "field", result: "match", evidence: "", points: 25 },
+        { criterion: "place", result: "partial", evidence: "", points: 7 },
+        { criterion: "subject", result: "unknown", evidence: "", points: 0 },
+      ],
+    });
+    expect(fitSummary(strong)).toEqual({
+      band: "strong",
+      text: "Strong match: 2 of 4 signals match, 1 partly matches, 1 is not known yet.",
+    });
+
+    const thin = person("Thin One", {
+      fit: 25,
+      fit_breakdown: [
+        { criterion: "role", result: "partial", evidence: "", points: 25 },
+        { criterion: "field", result: "no", evidence: "", points: 0 },
+        { criterion: "place", result: "no", evidence: "", points: 0 },
+      ],
+    });
+    expect(fitSummary(thin)?.text).toBe(
+      "Possible match: 0 of 3 signals fully match, 1 partly matches, 2 do not match.",
+    );
+  });
+
+  it("takes the word from the score, not from how many signals match", () => {
+    const checks: MeetPerson["fit_breakdown"] = [
+      { criterion: "role", result: "match", evidence: "", points: 67 },
+      { criterion: "field", result: "no", evidence: "", points: 0 },
+    ];
+    const at = (fit: number) => fitSummary(person("A B", { fit, fit_breakdown: checks }))?.band;
+    expect([at(85), at(67), at(40)]).toEqual(["strong", "good", "possible"]);
+  });
+
+  it("has no summary without the checks or without a score", () => {
+    expect(fitSummary(person("None Yet", { fit: 90 }))).toBeNull();
+    const unscored = person("No Score", {
+      fit: null,
+      fit_breakdown: [{ criterion: "role", result: "match", evidence: "", points: 50 }],
+    });
+    expect(fitSummary(unscored)).toBeNull();
+  });
+
+  it("writes earned points with a plus, and none as 0", () => {
+    expect([25, 0].map(fitPointsLabel)).toEqual(["+25 pts", "0 pts"]);
   });
 });
 
