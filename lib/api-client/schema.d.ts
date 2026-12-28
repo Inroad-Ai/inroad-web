@@ -4050,6 +4050,8 @@ export interface components {
             text: string;
             /** Goal Id */
             goal_id?: string | null;
+            /** Viewing Id */
+            viewing_id?: string | null;
         };
         /** AskResumeIn */
         AskResumeIn: {
@@ -5210,6 +5212,24 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * DraftResume
+         * @description What a resume parse found, held in the draft until the profile is saved.
+         */
+        DraftResume: {
+            /** Skills */
+            skills?: string[];
+            /** Work History */
+            work_history?: components["schemas"]["WorkHistoryEntry"][];
+            /** Education */
+            education?: components["schemas"]["EducationEntry"][];
+            /** Projects */
+            projects?: components["schemas"]["ProjectEntry"][];
+            /** Certificates */
+            certificates?: components["schemas"]["CertificateEntry"][];
+            /** Languages */
+            languages?: components["schemas"]["LanguageEntry"][];
+        };
         /** DraftRow */
         DraftRow: {
             /**
@@ -5433,6 +5453,26 @@ export interface components {
             /** Asks Shifts */
             asks_shifts: boolean;
             proof: components["schemas"]["app__services__career_fields__Proof"];
+        };
+        /**
+         * FindingOut
+         * @description One thing agents' research found, with the words that say so and their page.
+         */
+        FindingOut: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Quote */
+            quote: string;
+            /** Url */
+            url: string;
+            /** Why */
+            why?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Org */
+            org?: string | null;
         };
         /**
          * FitCheck
@@ -6522,6 +6562,7 @@ export interface components {
             name?: string | null;
             /** About */
             about?: string | null;
+            resume?: components["schemas"]["DraftResume"] | null;
         };
         /** LinkedInCompanyResult */
         LinkedInCompanyResult: {
@@ -7359,6 +7400,7 @@ export interface components {
             /** Journey */
             journey?: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+            resume?: components["schemas"]["DraftResume"] | null;
         };
         /** OnboardingDraftOut */
         OnboardingDraftOut: {
@@ -7380,6 +7422,7 @@ export interface components {
             /** Journey */
             journey: ("job_seeker" | "founder" | "explore" | "meet_people" | "general") | null;
             confirmed?: components["schemas"]["ConfirmedAnswers"] | null;
+            resume?: components["schemas"]["DraftResume"] | null;
             intake?: components["schemas"]["IntakeCardOut"] | null;
             intake_question?: components["schemas"]["IntakeQuestionOut"] | null;
             intake_result?: components["schemas"]["IntakeResultOut"] | null;
@@ -8831,6 +8874,8 @@ export interface components {
             /** Suggestions */
             suggestions: components["schemas"]["SuggestionOut"][];
             results: components["schemas"]["GoalResults"];
+            /** Findings */
+            findings?: components["schemas"]["FindingOut"][];
         };
         /**
          * ResearchRunSummary
@@ -8911,6 +8956,8 @@ export interface components {
             person?: string | null;
             /** Person Title */
             person_title?: string | null;
+            /** Person Id */
+            person_id?: string | null;
             /**
              * Has Email
              * @default false

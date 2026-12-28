@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { FindingsPanel } from "@/components/composed/journeys/FindingsPanel";
+import { NeedsYou } from "@/components/composed/journeys/NeedsYou";
 import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { Screen } from "@/components/composed/screen/Screen";
 import { PageTitle } from "@/components/composed/workspace/PageTitle";
@@ -13,7 +15,7 @@ import {
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { pathName } from "@/lib/journeys/goals";
-import { researchIsBusy } from "@/lib/journeys/research";
+import { researchIsBusy, waysToReach } from "@/lib/journeys/research";
 import { useGoals } from "@/lib/workspace/goals";
 
 const POLL_MS = 4_000;
@@ -104,6 +106,9 @@ export function GoalResearch() {
           ))}
         </ol>
       ) : null}
+      <div className="mb-8 empty:hidden">
+        <NeedsYou />
+      </div>
       <section className="mb-8">
         <h2 className="font-display text-xl text-ink">Found so far</h2>
         {items.length ? (
@@ -128,6 +133,7 @@ export function GoalResearch() {
                   </span>
                 </div>
                 {item.why ? <p className="mt-1 text-ink-muted">{item.why}</p> : null}
+                <Reach item={item} />
               </li>
             ))}
           </ul>
@@ -137,10 +143,24 @@ export function GoalResearch() {
           </p>
         )}
       </section>
+      <FindingsPanel findings={research?.findings} />
       <NextSteps goalId={goalId} research={research} onStarted={() => load()} />
       <Button type="button" disabled={busy || !goalId} onClick={() => void again()}>
         {busy ? "Researching" : "Research again"}
       </Button>
     </Screen>
+  );
+}
+
+/** A way to write to a person who was found. Nothing on a company. */
+function Reach({ item }: { item: NonNullable<Research["results"]["items"]>[number] }) {
+  const ways = waysToReach(item);
+  if (!ways) return null;
+  return (
+    <div className="mt-3">
+      <Button size="sm" variant="quiet" href={ways.href}>
+        {ways.label}
+      </Button>
+    </div>
   );
 }

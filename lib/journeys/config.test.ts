@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { navFor, type NavItem } from "./config";
+import { findsPeople, navFor, type NavItem } from "./config";
 
 type Journey = Parameters<typeof navFor>[0];
 
@@ -92,5 +92,13 @@ describe("navFor", () => {
     expect(pipeline("general")).toEqual(["Discover", "Messages"]);
     expect(onItems("general", "/goal")).toEqual(["Discover"]);
     expect(labels("general")).not.toContain("How we choose");
+  });
+});
+
+describe("findsPeople", () => {
+  it("is true where a people search finds who to write to", () => {
+    const all = ["job_seeker", "founder", "explore", "meet_people", "general"] as const;
+    expect(all.filter(findsPeople)).toEqual(["meet_people", "general"]);
+    expect(findsPeople(undefined)).toBe(false);
   });
 });

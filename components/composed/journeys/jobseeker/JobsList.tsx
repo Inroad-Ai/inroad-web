@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { useFindCompanies } from "@/components/composed/dashboard/research/useFindCompanies";
+import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
@@ -184,6 +185,7 @@ function Jobs() {
           ) : null}
         </>
       )}
+      <GoalFindings />
     </div>
   );
 }

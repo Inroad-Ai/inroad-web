@@ -21,6 +21,7 @@ import {
   type ProductReadRun,
   type ProductSuggestion,
   type ProfileUpsert,
+  type ResumeParseResult,
 } from "@/lib/api-client/client";
 import type {
   JourneyId,
@@ -37,15 +38,25 @@ import {
   startReadMySite,
   type ProductRef,
 } from "@/lib/data/founder";
-import { FEATURES } from "@/lib/features";
+import { FEATURES, journeyAvailable } from "@/lib/features";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
-import { NO_TALK, talkFromDraft, understandingWithCard } from "@/lib/onboarding/intake";
+import { suggestJourney } from "@/lib/journeys/suggest";
+import { regionsToSave } from "@/lib/onboarding";
+import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
+import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
+import { customerErrors } from "@/lib/onboarding/customers";
+import { MEET_KEYS, replaceKeys } from "@/lib/onboarding/meet";
+import { placeOffers } from "@/lib/onboarding/places";
+import { rowSourceLabel } from "@/lib/onboarding/summary";
 import {
-  checkAnswers,
-  firstProduct,
-  intentFromAnswers,
-  type FirstProduct,
-} from "@/lib/founder/first-product";
+  EMPTY_RESUME,
+  hasResume,
+  linkAdditions,
+  resumeFromParse,
+  resumeProfileFields,
+} from "@/lib/onboarding/resume";
+import { NO_TALK, talkFromDraft } from "@/lib/onboarding/intake";
+import { firstProduct, intentFromAnswers, type FirstProduct } from "@/lib/founder/first-product";
 import {
   checkRequired,
   formFrom,
@@ -59,15 +70,19 @@ import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read"
 
 import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
+import { ResumeCard, type ResumePlace } from "./ResumeCard";
 import { StepCheckProduct } from "./StepCheckProduct";
-import { StepFound, splitFullName, type LookupState } from "./StepFound";
+import { StepCustomers } from "./StepCustomers";
+import { StepExplore } from "./StepExplore";
+import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
 import { StepIntake } from "./StepIntake";
+import { StepJob } from "./StepJob";
+import { StepMeet } from "./StepMeet";
 import { StepPath, type PathIntent } from "./StepPath";
-import { StepProduct } from "./StepProduct";
+
 import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
-import { StepUnderstood } from "./StepUnderstood";
 
 const POLL_EVERY_MS = 2000;
 const POLL_WINDOW_MS = 20_000;
@@ -101,8 +116,6 @@ interface RowsStep {
   site: SiteRow[];
 }
 
-const hasFullName = (name: string | null) => splitFullName(name)[1] !== "";
-
 export function OnboardingFlow() {
   const router = useRouter();
   const params = useSearchParams();
@@ -125,11 +138,13 @@ export function OnboardingFlow() {
   // Set when the person leaves the conversation for the two fixed questions.
   const [shortForm, setShortForm] = useState(false);
   const [checkRows, setCheckRows] = useState(false);
+  // The optional helper step after Meet people. It has no step number of its own.
+  const [helper, setHelper] = useState(false);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
 
-  const step = Math.min(Math.max(Number(params.get("step")) || 1, 1), 5);
+  const step = stepFromUrl(params.get("step"));
 
   const go = useCallback(
     (next: number) => {
@@ -160,11 +175,35 @@ export function OnboardingFlow() {
         setMe(user);
         const typed = readLandingText();
         if (saved) {
-          setDraft(typed && !saved.about.trim() ? { ...saved, about: typed } : saved);
+          let loaded = typed && !saved.about.trim() ? { ...saved, about: typed } : saved;
+          const asked = initialStep.current ? stepFromUrl(initialStep.current) : saved.step;
+          const resumed = resumeStep({ ...loaded, step: asked });
+          let target = resumed.step;
+          if (resumed.reread) {
+            // A draft from the old flow, or one whose confirmed answers were lost: read the
+            // saved answers again so the later steps have what they need.
+            try {
+              const result = await understandOnboarding(loaded.about, loaded.goal, access);
+              const done = confirmAnswers({
+                result,
+                name: loaded.name,
+                rows: loaded.rows,
+                intent: loaded.confirmed?.intent,
+              });
+              if (done) {
+                loaded = { ...loaded, name: done.name, confirmed: done.confirmed };
+                await saveOnboardingDraft(loaded, access);
+              } else target = STEP.about;
+            } catch {
+              target = STEP.words;
+            }
+          }
+          setDraft(loaded);
           setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
-          if (!initialStep.current && saved.step > 1)
-            router.replace(`/onboarding?step=${saved.step}`);
+          if (target !== stepFromUrl(initialStep.current)) {
+            router.replace(`/onboarding?step=${target}`);
+          }
         } else {
           if (typed) setDraft({ ...EMPTY, about: typed });
           setLookup("nothing");
@@ -250,30 +289,72 @@ export function OnboardingFlow() {
     setLandingText(readLandingText());
   }, []);
 
-  const suggested: JourneyId = understood?.suggested_journey ?? draft.journey ?? "explore";
+  const suggested: JourneyId =
+    understood?.suggested_journey ?? suggestJourney(draft.goal, draft.about);
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
-  const answered = draft.about.trim().length > 0;
   const ending = shortForm ? null : talk.ending;
 
-  const autoRead = useRef(false);
-  // The read-back is not stored, so a reload on step 3 reads the saved answers again by itself.
-  useEffect(() => {
-    if (step !== 3 || understood || !token || !ready || !answered || busy || autoRead.current)
-      return;
-    autoRead.current = true;
-    void understand();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, understood, token, ready, answered, busy]);
+  /** Keeps what the resume holds. Its name and place fill only what is still empty. */
+  function addResume(parsed: ResumeParseResult) {
+    const location = rowsByKey.get("location")?.value ? null : parsed.location?.trim() || null;
+    const named = !draft.name?.trim() && hasFullName(parsed.full_name);
+    patch({
+      resume: resumeFromParse(parsed),
+      name: named ? (parsed.full_name?.trim() ?? null) : draft.name,
+      rows: location
+        ? [
+            ...draft.rows.filter((row) => row.key !== "location"),
+            { key: "location", value: location, source: "told", basis: "told" },
+          ]
+        : draft.rows,
+    });
+  }
 
-  async function finishIntake(text: { about: string; goal: string }) {
+  const resumeCard = (place: ResumePlace) => (
+    <ResumeCard
+      place={place}
+      resume={draft.resume}
+      token={token}
+      onParsed={addResume}
+      onRemove={() => patch({ resume: EMPTY_RESUME })}
+    />
+  );
+
+  /** Reads the two answers, keeps what was read as the confirmed answers, and opens step 3. */
+  async function readAnswers(text: { about: string; goal: string }) {
     if (!token) return;
-    setReopenTalk(false);
     await run(async () => {
       const result = await understandOnboarding(text.about, text.goal, token);
       setUnderstood(result);
-      patch({ about: text.about, goal: text.goal, journey: result.suggested_journey }, 3);
-      go(3);
+      const done = confirmAnswers({
+        result,
+        name: draft.name,
+        rows: draft.rows,
+        intent: draft.confirmed?.intent,
+      });
+      if (!done) {
+        patch({ about: text.about, goal: text.goal });
+        go(STEP.about);
+        setError("Add your first and last name.");
+        return;
+      }
+      const merged = {
+        ...draft,
+        about: text.about,
+        goal: text.goal,
+        name: done.name,
+        confirmed: done.confirmed,
+        step: Math.max(draft.step, STEP.pick),
+      };
+      await saveOnboardingDraft(merged, token);
+      setDraft(merged);
+      go(STEP.pick);
     }, "We could not read that just now. Try again.");
+  }
+
+  async function finishIntake(text: { about: string; goal: string }) {
+    setReopenTalk(false);
+    await readAnswers(text);
   }
 
   function leaveIntake(text: string, chosen: boolean) {
@@ -291,54 +372,7 @@ export function OnboardingFlow() {
     // A talk cut off mid question was finished in the short form, so the saved text is newer.
     if (talk.question) setShortForm(true);
     setReopenTalk(true);
-    go(2);
-  }
-
-  async function understand() {
-    if (!token) return;
-    await run(async () => {
-      const result = await understandOnboarding(draft.about, draft.goal, token);
-      setUnderstood(result);
-      patch({ journey: result.suggested_journey }, 3);
-      go(3);
-    }, "We could not read that just now. Try again.");
-  }
-
-  async function confirmProfile() {
-    if (!token || !me) return;
-    await run(async () => {
-      const stated = understood?.about.find((row) => row.label === "Name")?.value;
-      const fullName = draft.name?.trim() || (stated && stated !== "Not stated" ? stated : null);
-      if (!hasFullName(fullName)) {
-        go(1);
-        setError("Add your first and last name.");
-        return;
-      }
-      const fields = understood?.fields;
-      const read = understood?.about.find((row) => row.label === "Role")?.value;
-      // Someone who only says "find my next role" is searching for the work they do now.
-      const heldRole =
-        rowsByKey.get("role")?.value ?? (read && read !== "Not stated" ? read : null);
-      const confirmed = {
-        fields: {
-          target_roles: fields?.target_roles.length
-            ? fields.target_roles
-            : heldRole
-              ? [heldRole]
-              : [],
-          work_preference: fields?.work_preference ?? [],
-          regions: fields?.regions ?? [],
-          location: fields?.location ?? null,
-          years_experience: fields?.years_experience ?? null,
-          skills: fields?.skills ?? [],
-        },
-        intent: draft.confirmed?.intent ?? {},
-      };
-      const merged = { ...draft, name: fullName, confirmed, step: Math.max(draft.step, 4) };
-      await saveOnboardingDraft(merged, token);
-      setDraft(merged);
-      go(4);
-    }, "We could not save your answers. Try again.");
+    go(STEP.words);
   }
 
   function profileFromDraft(email: string): ProfileUpsert | null {
@@ -351,11 +385,11 @@ export function OnboardingFlow() {
       last_name: last,
       email,
       phone: null,
-      location: value("location") ?? fields.location,
+      location: value("location")?.trim() || fields.location,
       target_roles: fields.target_roles,
       work_preference: fields.work_preference,
-      regions: fields.regions,
-      skills: fields.skills.length ? fields.skills : undefined,
+      regions: regionsToSave(fields.work_preference, fields.regions),
+      ...resumeProfileFields(draft.resume, fields.skills),
       // Read from "who you are"; omitted when not stated so a saved answer stays.
       stated_years: fields.years_experience ?? undefined,
       linkedin_url: value("linkedin"),
@@ -366,38 +400,79 @@ export function OnboardingFlow() {
     };
   }
 
+  function setFields(next: Partial<ConfirmedAnswers["fields"]>) {
+    if (!draft.confirmed) return;
+    patch({
+      confirmed: { ...draft.confirmed, fields: { ...draft.confirmed.fields, ...next } },
+    });
+  }
+
+  function setIntent(keys: readonly string[], next: Record<string, unknown>) {
+    if (!draft.confirmed) return;
+    patch({
+      confirmed: {
+        ...draft.confirmed,
+        intent: replaceKeys(draft.confirmed.intent ?? {}, keys, next),
+      },
+    });
+  }
+
+  /** The `location` row wins over the read location on the profile, so both change. */
+  function setLocation(text: string) {
+    const value = text.trim() ? text : null;
+    const rest = draft.rows.filter((row) => row.key !== "location");
+    patch({
+      rows: value ? [...rest, { key: "location", value, source: "told", basis: "told" }] : rest,
+      confirmed: draft.confirmed
+        ? {
+            ...draft.confirmed,
+            fields: { ...draft.confirmed.fields, location: value?.trim() ?? null },
+          }
+        : draft.confirmed,
+    });
+  }
+
+  /** The founder's answers before they change any: the company found in step 1 as the
+   * name, and a website from the landing page or what they wrote. */
+  function startingProduct(): FirstProduct {
+    const website =
+      websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "";
+    return {
+      ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
+      website,
+      hasSite: Boolean(website),
+    };
+  }
+
+  /** Keeps the picked pipeline and what was already read for it, then opens its screen. */
+  function pickPipeline(journey: JourneyId, seed: Record<string, string>) {
+    const confirmed = draft.confirmed
+      ? { ...draft.confirmed, intent: { ...seed, ...(draft.confirmed.intent ?? {}) } }
+      : draft.confirmed;
+    patch({ journey, confirmed }, STEP.pipeline);
+    clearLandingPath();
+    go(STEP.pipeline);
+  }
+
+  /** Finishes setup for every pipeline except Find customers, which has its own path. */
   async function chooseJourney(journey: JourneyId, intent: PathIntent) {
     if (!token || !me || finishing.current) return;
     const profile = profileFromDraft(me.email);
     if (!profile) {
-      go(1);
+      go(STEP.about);
       setError("Add your first and last name.");
       return;
-    }
-    clearLandingPath();
-    if (journey === "founder") {
-      // The goal is created at the end of step 5, with the product.
-      patch({ journey }, 5);
-      go(5);
-      return;
-    }
-    setDraft((current) => ({ ...current, journey }));
-    let sent = intent;
-    if (journey === "job_seeker") {
-      const role = typeof intent.target_role === "string" ? intent.target_role.trim() : "";
-      if (role) profile.target_roles = [role];
-      sent = {};
     }
     finishing.current = true;
     await run(async () => {
       try {
-        await completeOnboarding({ journey, profile, title: draft.goal, intent: sent }, token);
+        await completeOnboarding({ journey, profile, title: draft.goal, intent }, token);
       } catch (caught) {
         finishing.current = false;
         throw caught;
       }
       if (journey === "meet_people" && FEATURES.helperStep) {
-        go(5);
+        setHelper(true);
         return;
       }
       router.replace("/overview");
@@ -408,7 +483,7 @@ export function OnboardingFlow() {
   async function finishFounder(answers: FirstProduct) {
     if (!token || !me || finishing.current) return;
     setCheckProduct(true);
-    if (Object.keys(checkAnswers(answers)).length > 0) return;
+    if (Object.keys(customerErrors(answers)).length > 0) return;
     const profile = profileFromDraft(me.email);
     if (!profile) {
       go(1);
@@ -515,55 +590,40 @@ export function OnboardingFlow() {
     );
   }
 
-  if (step === 1) {
-    const named = hasFullName(draft.name);
+  if (helper) {
     return (
-      <OnboardingFrame
-        step={1}
-        width="wide"
-        footer={
-          <>
-            <span />
-            <Button onClick={() => go(2)} disabled={!named}>
-              Continue
-            </Button>
-          </>
-        }
-      >
-        <StepFound
-          lookup={lookup}
-          draft={draft}
-          token={token}
-          onChange={(rows, name) => patch({ rows, name })}
-          onRetry={retryLookup}
-          onAbout={(about) => {
-            if (!draft.about.trim()) patch({ about });
-          }}
-          onThin={(company) => {
-            patch({
-              rows: [
-                ...draft.rows.filter((row) => row.key !== "company"),
-                { key: "company", value: company, source: "told", basis: "told" },
-              ],
-            });
-            setLookup("found");
-          }}
-        />
-        {error ? (
-          <Notice boxed className="mt-6 max-w-xl">
-            {error}
-          </Notice>
-        ) : null}
+      <OnboardingFrame step={STEP.pipeline} optional>
+        <StepHelper busy={busy} error={error} onFinish={finishHelper} />
       </OnboardingFrame>
     );
   }
 
-  if (step === 2 && FEATURES.intake && !shortForm && token) {
+  if (step === STEP.about) {
+    return (
+      <StepFound
+        lookup={lookup}
+        draft={draft}
+        token={token}
+        error={error}
+        resume={draft.resume}
+        jobs={draft.resume?.work_history ?? []}
+        resumeBox={resumeCard("about")}
+        onChange={(rows, name, extras) =>
+          patch({ rows, name, ...(extras ? linkAdditions(draft, extras) : {}) })
+        }
+        onRetry={retryLookup}
+        onWrite={(about) => patch({ about })}
+        onNext={() => go(STEP.words)}
+      />
+    );
+  }
+
+  if (step === STEP.words && FEATURES.intake && !shortForm && token) {
     return (
       <OnboardingFrame
-        step={2}
+        step={STEP.words}
         footer={
-          <Button variant="ghost" onClick={() => go(1)}>
+          <Button variant="ghost" onClick={() => go(STEP.about)}>
             Back
           </Button>
         }
@@ -590,101 +650,100 @@ export function OnboardingFlow() {
     );
   }
 
-  if (step === 2) {
+  if (step === STEP.words) {
     return (
-      <OnboardingFrame
-        step={2}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => go(1)}>
-              Back
-            </Button>
-            <Button loading={busy} disabled={!answered} onClick={understand}>
-              Continue
-            </Button>
-          </>
-        }
-      >
-        <StepTell
-          about={draft.about}
-          goal={draft.goal}
-          unreadable={error === "unreadable"}
-          error={error && error !== "unreadable" ? error : null}
-          disabled={busy}
-          onChange={(next) => patch(next)}
-        />
-      </OnboardingFrame>
-    );
-  }
-
-  if (step === 3) {
-    if (!understood) {
-      return (
-        <OnboardingFrame
-          step={3}
-          footer={
-            <Button loading={busy} onClick={understand} disabled={!answered}>
-              Read my answers again
-            </Button>
-          }
-        >
-          <Notice tone="neutral">
-            Your answers are saved. Read them again to see how we understood you.
-          </Notice>
-          {!answered ? (
-            <p className="mt-3 text-sm text-ink-muted">
-              Nothing to read yet.{" "}
-              <button className="underline" onClick={() => go(2)}>
-                Go back to your answers
-              </button>
-            </p>
-          ) : null}
-        </OnboardingFrame>
-      );
-    }
-    return (
-      <StepUnderstood
-        result={shortForm ? understood : understandingWithCard(understood, talk.slots)}
-        summary={shortForm ? undefined : ending?.reason}
+      <StepTell
+        about={draft.about}
+        goal={draft.goal}
+        rows={draft.rows}
+        unreadable={error === "unreadable"}
+        error={error && error !== "unreadable" ? error : null}
         busy={busy}
-        error={error}
-        onBack={() => go(2)}
-        onEdit={changeAnswers}
-        onConfirm={confirmProfile}
+        onChange={(next) => patch(next)}
+        onBack={() => go(STEP.about)}
+        onNext={() => void readAnswers({ about: draft.about, goal: draft.goal })}
       />
     );
   }
 
-  if (step === 4) {
+  const onPipeline =
+    draft.confirmed &&
+    draft.journey &&
+    draft.journey !== "general" &&
+    journeyAvailable(draft.journey);
+  if (step === STEP.pick || !onPipeline) {
     return (
-      <OnboardingFrame
-        step={4}
-        footer={
-          <Button variant="ghost" disabled={busy} onClick={() => go(3)}>
-            Back
-          </Button>
-        }
-      >
-        <StepPath
-          suggested={suggested}
-          preferred={landingPath}
-          about={draft.about}
-          goal={draft.goal}
-          initialIntent={draft.confirmed?.intent ?? {}}
-          askJobTitle={(draft.confirmed?.fields.target_roles.length ?? 0) === 0}
-          busy={busy}
-          error={error}
-          intake={ending}
-          onAddMore={changeAnswers}
-          onChoose={chooseJourney}
-        />
-      </OnboardingFrame>
+      <StepPath
+        suggested={suggested}
+        preferred={landingPath}
+        saved={draft.journey}
+        about={draft.about}
+        goal={draft.goal}
+        intake={ending}
+        busy={busy}
+        error={error}
+        onAddMore={changeAnswers}
+        onBack={() => go(STEP.words)}
+        onPick={pickPipeline}
+      />
+    );
+  }
+
+  if (draft.journey === "job_seeker" && draft.confirmed) {
+    return (
+      <StepJob
+        fields={draft.confirmed.fields}
+        rows={draft.rows}
+        hasResume={hasResume(draft.resume)}
+        resumeCard={resumeCard("job")}
+        busy={busy}
+        error={error}
+        onFields={setFields}
+        onLocation={setLocation}
+        onBack={() => go(STEP.pick)}
+        onFinish={() => void chooseJourney("job_seeker", {})}
+      />
+    );
+  }
+
+  if (draft.journey === "meet_people" && draft.confirmed) {
+    return (
+      <StepMeet
+        intent={draft.confirmed.intent ?? {}}
+        offers={placeOffers(draft.rows, rowSourceLabel)}
+        hasResume={hasResume(draft.resume)}
+        resumeCard={resumeCard("meet")}
+        busy={busy}
+        error={error}
+        onIntent={(next) => setIntent(MEET_KEYS, next)}
+        onBack={() => go(STEP.pick)}
+        onFinish={(intent) => void chooseJourney("meet_people", intent)}
+      />
+    );
+  }
+
+  if (draft.journey === "explore" && draft.confirmed) {
+    const intent = draft.confirmed.intent ?? {};
+    const industry = typeof intent.industry === "string" ? intent.industry : "";
+    const suggestion =
+      typeof intent.suggested_industry === "string" ? intent.suggested_industry : null;
+    return (
+      <StepExplore
+        industry={industry}
+        suggestion={suggestion}
+        busy={busy}
+        error={error}
+        resumeCard={resumeCard("explore")}
+        onIndustry={(next) => setIntent(["industry"], next ? { industry: next } : {})}
+        onBack={() => go(STEP.pick)}
+        onFinish={() => void chooseJourney("explore", { industry: industry.trim() })}
+      />
     );
   }
 
   if (reading) {
     return (
-      <OnboardingFrame step={5} stage="results">
+      <OnboardingFrame step={STEP.pipeline}>
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
       </OnboardingFrame>
     );
@@ -692,7 +751,7 @@ export function OnboardingFlow() {
 
   if (rows) {
     return (
-      <OnboardingFrame step={5} stage="results">
+      <OnboardingFrame step={STEP.pipeline}>
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
@@ -707,40 +766,20 @@ export function OnboardingFlow() {
     );
   }
 
-  if (draft.journey === "founder") {
-    const answers = product ?? {
-      ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
-      website: websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "",
-    };
-    const readsSite = answers.hasSite && websiteFrom(answers.website) !== null;
-    return (
-      <OnboardingFrame
-        step={5}
-        footer={
-          <>
-            <Button variant="ghost" disabled={busy} onClick={() => go(4)}>
-              Back
-            </Button>
-            <Button loading={busy} onClick={() => void finishFounder(answers)}>
-              {readsSite ? "Read my website" : "Finish and find customers"}
-            </Button>
-          </>
-        }
-      >
-        <StepProduct
-          answers={answers}
-          errors={checkProduct ? checkAnswers(answers) : {}}
-          suggestedSite={rowsByKey.get("website")?.value ?? null}
-          error={error}
-          onChange={(next) => setProduct({ ...answers, ...next })}
-        />
-      </OnboardingFrame>
-    );
-  }
-
+  const answers = product ?? startingProduct();
   return (
-    <OnboardingFrame step={4} optional>
-      <StepHelper busy={busy} error={error} onFinish={finishHelper} />
-    </OnboardingFrame>
+    <StepCustomers
+      answers={answers}
+      errors={checkProduct ? customerErrors(answers) : {}}
+      foundSite={rowsByKey.get("website")?.value ?? null}
+      offers={placeOffers(draft.rows, rowSourceLabel)}
+      readsSite={answers.hasSite && websiteFrom(answers.website) !== null}
+      resumeCard={resumeCard("customers")}
+      busy={busy}
+      error={error}
+      onChange={(next) => setProduct({ ...answers, ...next })}
+      onBack={() => go(STEP.pick)}
+      onFinish={() => void finishFounder(answers)}
+    />
   );
 }
