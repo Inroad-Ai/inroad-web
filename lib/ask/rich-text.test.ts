@@ -33,6 +33,21 @@ describe("parseInline", () => {
     ]);
   });
 
+  it("reads *names* and `names` without showing the marks, and leaves a sum alone", () => {
+    expect(parseInline("From *cafe-lease.pdf* and `my_sales.csv`")).toEqual([
+      { kind: "text", text: "From " },
+      { kind: "italic", text: "cafe-lease.pdf" },
+      { kind: "text", text: " and " },
+      { kind: "text", text: "my_sales.csv" },
+    ]);
+    for (const sum of ["2 * 3 * 4", "2*3*4"])
+      expect(parseInline(sum)).toEqual([{ kind: "text", text: sum }]);
+    expect(parseInline("*(see **Leaving early**)*")).toContainEqual({
+      kind: "bold",
+      text: "Leaving early",
+    });
+  });
+
   it("never turns a non-web link into a link", () => {
     expect(parseInline("[click](javascript:alert(1))")).toEqual([
       { kind: "text", text: "[click](javascript:alert(1))" },

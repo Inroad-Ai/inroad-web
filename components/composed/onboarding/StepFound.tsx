@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import type { OnboardingDraft, PrefillRow } from "@/lib/api-client/pending-paths";
 import { hasFullName, splitFullName } from "@/lib/onboarding/confirm";
 import { greeting, headline, type Job, type LookupState } from "@/lib/onboarding/greeting";
-import { lookedLine, lookedSources, type ResumeShape } from "@/lib/onboarding/summary";
+import { lookedLines } from "@/lib/onboarding/live";
+import { lookedLine, type ResumeShape } from "@/lib/onboarding/summary";
 
 import { FactTiles } from "./FactTiles";
 import { LookedPanel } from "./LookedPanel";
@@ -27,6 +28,9 @@ const ABOUT_HINT = "This fills the next screens for you.";
 export function StepFound({
   lookup,
   draft,
+  live = false,
+  fresh,
+  announce = "",
   token,
   error,
   resume,
@@ -39,6 +43,12 @@ export function StepFound({
 }: {
   lookup: LookupState;
   draft: OnboardingDraft;
+  /** The API saves facts source by source, so the card shows them as they arrive. */
+  live?: boolean;
+  /** Facts that just arrived, by key, with their value. */
+  fresh?: Readonly<Record<string, string>>;
+  /** What just arrived, in words, for screen readers. */
+  announce?: string;
   token: string | null;
   error: string | null;
   /** What the resume holds, for the panel. */
@@ -55,12 +65,13 @@ export function StepFound({
 }) {
   const [first] = splitFullName(draft.name);
   const { title, subtitle } = greeting({ lookup, firstName: first, jobs });
-  const looked = lookedSources(draft.rows, resume);
+  const looked = lookedLines(live ? draft.sources : undefined, draft.rows, resume);
+  const foundLines = looked.filter((line) => line.state === "found");
   const bio = draft.about.trim();
   const clear = () => onChange([], null);
 
   const card =
-    lookup === "loading" ? (
+    lookup === "loading" && !live ? (
       <div
         className="grid gap-4 rounded-card border border-line bg-surface p-4"
         role="status"
@@ -105,9 +116,18 @@ export function StepFound({
           </div>
         ) : (
           <>
-            <FactTiles rows={draft.rows} onChange={(rows) => onChange(rows, draft.name)} />
+            <FactTiles
+              rows={draft.rows}
+              pending={lookup === "loading"}
+              fresh={fresh}
+              onChange={(rows) => onChange(rows, draft.name)}
+            />
             {bio ? (
-              <figure className="rounded-card bg-accent-subtle px-3 py-2 sm:px-4">
+              <figure
+                className={`rounded-card bg-accent-subtle px-3 py-2 sm:px-4 ${
+                  live ? "motion-safe:animate-arrive" : ""
+                }`}
+              >
                 <blockquote className="text-sm font-sans-semibold text-ink sm:text-base">
                   &ldquo;{bio}&rdquo;
                 </blockquote>
@@ -140,11 +160,11 @@ export function StepFound({
       width="wide"
       title={title}
       subtitle={subtitle}
-      panel={<LookedPanel looked={looked} lookup={lookup} />}
+      panel={<LookedPanel lines={looked} lookup={lookup} />}
       panelSide="left"
       peek={{
         label: "Where we looked",
-        line: lookup === "loading" ? "Looking now" : lookedLine(looked),
+        line: lookup === "loading" ? "Looking now" : lookedLine(foundLines),
       }}
       footer={
         <SetupFooter
@@ -161,6 +181,9 @@ export function StepFound({
       }
     >
       {card}
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
       {lookup === "down" ? (
         <Notice tone="neutral" boxed className="mt-4">
           Nothing was lost. Add your name and choose Continue, add a link, or{" "}

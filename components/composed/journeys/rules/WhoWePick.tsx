@@ -32,6 +32,9 @@ export function WhoWePick({
           </button>
         )}
       </div>
+      <p className="text-sm text-ink-muted">
+        Everyone gets a score out of 100. The more a rule counts, the more it moves the score.
+      </p>
       <div className="mt-1 divide-y divide-line">
         {WEIGHT_FIELDS.map(({ key, label }) => (
           <div

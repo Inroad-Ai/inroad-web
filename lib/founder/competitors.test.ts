@@ -17,6 +17,8 @@ const apify: FounderCompetitor = {
 
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
+  checking: false,
+  staff: 0,
   name: "Acme",
   url: "https://acme.test",
   customer_type: "ai",

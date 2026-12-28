@@ -17,8 +17,9 @@ describe("navFor", () => {
     expect(pipeline("founder")).toEqual([
       "Companies",
       "Emails",
+      "Deals",
+      "Website report",
       "People",
-      "Your product",
       "Competitors",
       "Investors",
     ]);
@@ -35,10 +36,18 @@ describe("navFor", () => {
     ]);
   });
 
-  it("shows Notifications and Reports only to job seekers", () => {
+  it("has no founder entry left without a page", () => {
+    expect(items("founder").filter((i) => i.soon)).toEqual([]);
+  });
+
+  it("links History for founders and Reports for founders and job seekers", () => {
+    expect(labels("founder")).toEqual(expect.arrayContaining(["History", "Reports"]));
+    expect(items("founder").find((i) => i.label === "Reports")?.href).toBe("/reports");
     expect(labels("job_seeker")).toEqual(expect.arrayContaining(["Notifications", "Reports"]));
-    for (const journey of ["founder", "meet_people", "explore", "general"] as const) {
+    for (const journey of ["meet_people", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Notifications");
+    }
+    for (const journey of ["explore", "general"] as const) {
       expect(labels(journey)).not.toContain("Reports");
     }
   });
@@ -52,6 +61,7 @@ describe("navFor", () => {
       "How you are connected",
       "Your introduction",
       "Live work",
+      "Reports",
       "How we choose",
       "How we write",
       "What Inroad knows",
@@ -64,10 +74,11 @@ describe("navFor", () => {
     expect(onItems("meet_people", "/connections")).toEqual(["How you are connected"]);
     expect(onItems("meet_people", "/integrations")).toEqual(["Connections"]);
     expect(onItems("meet_people", "/contacts")).toEqual(["People"]);
+    expect(onItems("meet_people", "/compare")).toEqual(["People"]);
   });
 
-  it("shows How we write to meet people only", () => {
-    for (const journey of ["founder", "job_seeker", "explore", "general"] as const) {
+  it("links How we write for founders and meet people only", () => {
+    for (const journey of ["job_seeker", "explore", "general"] as const) {
       expect(labels(journey)).not.toContain("How we write");
     }
   });

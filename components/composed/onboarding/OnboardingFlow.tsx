@@ -39,12 +39,24 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { FEATURES, journeyAvailable } from "@/lib/features";
+import { useVisitor } from "@/hooks/useVisitor";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { suggestJourney } from "@/lib/journeys/suggest";
 import { regionsToSave } from "@/lib/onboarding";
 import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
-import { customerErrors } from "@/lib/onboarding/customers";
+import { customerOffers } from "@/lib/onboarding/customers";
+import { homeGuess, withVisitorOffers } from "@/lib/onboarding/home";
+import {
+  arrivalMessage,
+  arrivals,
+  editedKeys,
+  isLive,
+  mergeLookup,
+  POLL_LIVE_MS,
+  POLL_OLD_MS,
+  POLL_WINDOW_MS,
+} from "@/lib/onboarding/live";
 import { MEET_KEYS, replaceKeys } from "@/lib/onboarding/meet";
 import { placeOffers } from "@/lib/onboarding/places";
 import { rowSourceLabel } from "@/lib/onboarding/summary";
@@ -56,7 +68,13 @@ import {
   resumeProfileFields,
 } from "@/lib/onboarding/resume";
 import { NO_TALK, talkFromDraft } from "@/lib/onboarding/intake";
-import { firstProduct, intentFromAnswers, type FirstProduct } from "@/lib/founder/first-product";
+import {
+  checkAnswers,
+  firstProduct,
+  intentFromAnswers,
+  type FirstProduct,
+} from "@/lib/founder/first-product";
+import { clearSetupAnswers, readSetupAnswers, writeSetupAnswers } from "@/lib/founder/setup-draft";
 import {
   checkRequired,
   formFrom,
@@ -68,11 +86,14 @@ import {
 } from "@/lib/founder/product";
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 
+import { FounderSetupFrame } from "@/components/composed/journeys/founder/FounderSetupFrame";
+import { SearchResults } from "@/components/composed/journeys/founder/results/SearchResults";
+import { WhatYouGet } from "@/components/composed/journeys/founder/WhatYouGet";
+
 import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
 import { ResumeCard, type ResumePlace } from "./ResumeCard";
 import { StepCheckProduct } from "./StepCheckProduct";
-import { StepCustomers } from "./StepCustomers";
 import { StepExplore } from "./StepExplore";
 import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
@@ -80,12 +101,10 @@ import { StepIntake } from "./StepIntake";
 import { StepJob } from "./StepJob";
 import { StepMeet } from "./StepMeet";
 import { StepPath, type PathIntent } from "./StepPath";
+import { StepProduct } from "./StepProduct";
 
 import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
-
-const POLL_EVERY_MS = 2000;
-const POLL_WINDOW_MS = 20_000;
 
 const EMPTY: OnboardingDraft = {
   lookup_status: "nothing",
@@ -132,6 +151,10 @@ export function OnboardingFlow() {
   const [checkProduct, setCheckProduct] = useState(false);
   const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
   const [rows, setRows] = useState<RowsStep | null>(null);
+  const [finding, setFinding] = useState<ProductRef | null>(null);
+  const [kept, setKept] = useState(false);
+  // Set once the founder's pipeline exists, so going back never creates a second one.
+  const setupTarget = useRef<ProductRef | null>(null);
   const [talk, setTalk] = useState(NO_TALK);
   // Set when the person asks to change what they told the conversation.
   const [reopenTalk, setReopenTalk] = useState(false);
@@ -140,11 +163,21 @@ export function OnboardingFlow() {
   const [checkRows, setCheckRows] = useState(false);
   // The optional helper step after Meet people. It has no step number of its own.
   const [helper, setHelper] = useState(false);
+  // Once the person edits "Where you live now", a guess from their connection never refills it.
+  const [homeEdited, setHomeEdited] = useState(false);
+  // The API saves facts source by source, so step 1 shows them as they arrive.
+  const [live, setLive] = useState(false);
+  const [fresh, setFresh] = useState<Record<string, string>>({});
+  const [announce, setAnnounce] = useState("");
+  // What the person changed on step 1. A later poll never overwrites these.
+  const edited = useRef(new Set<string>());
+  const draftRef = useRef(draft);
   const started = useRef(false);
   const finishing = useRef(false);
   const initialStep = useRef(params.get("step"));
 
   const step = stepFromUrl(params.get("step"));
+  const visitor = useVisitor(ready && step === STEP.pipeline);
 
   const go = useCallback(
     (next: number) => {
@@ -173,6 +206,11 @@ export function OnboardingFlow() {
         }
         setToken(access);
         setMe(user);
+        const stored = readSetupAnswers(user.id);
+        if (stored) {
+          setProduct(stored);
+          setKept(true);
+        }
         const typed = readLandingText();
         if (saved) {
           let loaded = typed && !saved.about.trim() ? { ...saved, about: typed } : saved;
@@ -199,6 +237,7 @@ export function OnboardingFlow() {
             }
           }
           setDraft(loaded);
+          setLive(isLive(saved));
           setTalk(talkFromDraft(saved));
           setLookup(lookupState(saved));
           if (target !== stepFromUrl(initialStep.current)) {
@@ -216,18 +255,38 @@ export function OnboardingFlow() {
   }, [router]);
 
   useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  useEffect(() => {
     if (!token || lookup !== "loading") return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const startedAt = Date.now();
+    const every = live ? POLL_LIVE_MS : POLL_OLD_MS;
+    const take = (latest: OnboardingDraft) => {
+      const before = draftRef.current;
+      const merged = mergeLookup(before, latest, edited.current);
+      setDraft((current) => ({ ...current, ...mergeLookup(current, latest, edited.current) }));
+      if (!live) return;
+      const came = arrivals(before.rows, merged.rows);
+      const keys = Object.keys(came);
+      if (keys.length) setFresh((shown) => ({ ...shown, ...came }));
+      const message = arrivalMessage(keys, !before.name?.trim() && Boolean(merged.name?.trim()));
+      if (message) setAnnounce(message);
+    };
     const tick = async () => {
       try {
         const latest = await fetchOnboardingDraft(token);
         if (cancelled) return;
-        if (latest && latest.lookup_status !== "pending") {
-          setDraft((current) => ({ ...current, rows: latest.rows, name: latest.name }));
-          setLookup(lookupState(latest));
-          return;
+        if (latest) {
+          const done = latest.lookup_status !== "pending";
+          // An API without `sources` saves the facts at the end, so they arrive together.
+          if (live || done) take(latest);
+          if (done) {
+            setLookup(lookupState(latest));
+            return;
+          }
         }
       } catch {
         // A failed poll is retried until the window closes.
@@ -236,19 +295,21 @@ export function OnboardingFlow() {
         setLookup("down");
         return;
       }
-      timer = setTimeout(tick, POLL_EVERY_MS);
+      timer = setTimeout(tick, every);
     };
-    timer = setTimeout(tick, POLL_EVERY_MS);
+    timer = setTimeout(tick, every);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [token, lookup]);
+  }, [token, lookup, live]);
 
   const retryLookup = useCallback(async () => {
     if (!token) return;
     try {
-      await retryOnboardingLookup(token);
+      const restarted = await retryOnboardingLookup(token);
+      setLive(isLive(restarted));
+      setDraft((current) => ({ ...current, sources: restarted.sources }));
       setLookup("loading");
     } catch (caught) {
       // Still running on the server: wait for it again rather than call it a failure.
@@ -259,6 +320,7 @@ export function OnboardingFlow() {
 
   const patch = useCallback(
     (next: Partial<OnboardingDraft>, toStep?: number) => {
+      for (const key of editedKeys(draft, next)) edited.current.add(key);
       const merged = { ...draft, ...next, step: Math.max(draft.step, toStep ?? step) };
       setDraft(merged);
       if (token) {
@@ -293,6 +355,13 @@ export function OnboardingFlow() {
     understood?.suggested_journey ?? suggestJourney(draft.goal, draft.about);
   const rowsByKey = useMemo(() => new Map(draft.rows.map((row) => [row.key, row])), [draft.rows]);
   const ending = shortForm ? null : talk.ending;
+  const home = homeGuess({
+    rows: draft.rows,
+    written: draft.confirmed?.fields.location,
+    visitor: homeEdited ? null : visitor,
+  });
+  const offers = withVisitorOffers(placeOffers(draft.rows, rowSourceLabel), visitor);
+  const ask = { token, about: draft.about, goal: draft.goal };
 
   /** Keeps what the resume holds. Its name and place fill only what is still empty. */
   function addResume(parsed: ResumeParseResult) {
@@ -375,7 +444,11 @@ export function OnboardingFlow() {
     go(STEP.words);
   }
 
-  function profileFromDraft(email: string): ProfileUpsert | null {
+  /** `guessedHome` fills the location only when nothing the person or a source said does. */
+  function profileFromDraft(
+    email: string,
+    guessedHome: string | null = null,
+  ): ProfileUpsert | null {
     const fields = draft.confirmed?.fields;
     const [first, last] = splitName(draft.name, email);
     if (!fields || !last) return null;
@@ -385,7 +458,7 @@ export function OnboardingFlow() {
       last_name: last,
       email,
       phone: null,
-      location: value("location")?.trim() || fields.location,
+      location: value("location")?.trim() || fields.location || guessedHome,
       target_roles: fields.target_roles,
       work_preference: fields.work_preference,
       regions: regionsToSave(fields.work_preference, fields.regions),
@@ -419,6 +492,7 @@ export function OnboardingFlow() {
 
   /** The `location` row wins over the read location on the profile, so both change. */
   function setLocation(text: string) {
+    setHomeEdited(true);
     const value = text.trim() ? text : null;
     const rest = draft.rows.filter((row) => row.key !== "location");
     patch({
@@ -457,7 +531,10 @@ export function OnboardingFlow() {
   /** Finishes setup for every pipeline except Find customers, which has its own path. */
   async function chooseJourney(journey: JourneyId, intent: PathIntent) {
     if (!token || !me || finishing.current) return;
-    const profile = profileFromDraft(me.email);
+    const profile = profileFromDraft(
+      me.email,
+      journey === "job_seeker" ? (home?.value.trim() ?? null) : null,
+    );
     if (!profile) {
       go(STEP.about);
       setError("Add your first and last name.");
@@ -481,12 +558,14 @@ export function OnboardingFlow() {
   }
 
   async function finishFounder(answers: FirstProduct) {
-    if (!token || !me || finishing.current) return;
+    if (!token || !me || (finishing.current && !setupTarget.current)) return;
     setCheckProduct(true);
-    if (Object.keys(customerErrors(answers)).length > 0) return;
+    if (Object.keys(checkAnswers(answers)).length > 0) return;
+    const again = setupTarget.current;
+    if (again) return restartFounder(again, answers);
     const profile = profileFromDraft(me.email);
     if (!profile) {
-      go(1);
+      go(STEP.about);
       setError("Add your first and last name.");
       return;
     }
@@ -508,16 +587,20 @@ export function OnboardingFlow() {
         finishing.current = false;
         throw caught;
       }
+      clearSetupAnswers(me.id);
       const website = answers.hasSite ? websiteFrom(answers.website) : null;
       try {
         const first = await firstProductOf(goalId);
         if (first) {
+          setupTarget.current = first;
           if (website) {
             await startReadMySite(first, website);
             setReading({ target: first, website });
             return;
           }
           await startFirstWork(first, null);
+          setFinding(first);
+          return;
         }
       } catch {
         // Setup is saved; Home offers the same start again.
@@ -525,6 +608,31 @@ export function OnboardingFlow() {
       router.replace("/overview");
       router.refresh();
     }, "We could not finish your setup. Try again.");
+  }
+
+  async function restartFounder(target: ProductRef, answers: FirstProduct) {
+    const website = answers.hasSite ? websiteFrom(answers.website) : null;
+    await run(async () => {
+      if (website) {
+        await startReadMySite(target, website);
+        setRows(null);
+        setReading({ target, website });
+        return;
+      }
+      await saveFounderProduct(target, intentFromAnswers(answers));
+      await startFounderSearch(target);
+      setRows(null);
+      setFinding(target);
+    }, "We could not start that again. Try again in a moment.");
+  }
+
+  async function readAgain() {
+    if (!rows) return;
+    await run(async () => {
+      await startReadMySite(rows.target, rows.website);
+      setReading({ target: rows.target, website: rows.website });
+      setRows(null);
+    }, "We could not read your site again. Try again.");
   }
 
   function readDone(read: ProductReadRun | null) {
@@ -553,7 +661,7 @@ export function OnboardingFlow() {
     await run(async () => {
       await saveFounderProduct(rows.target, intentFrom(withDefaults(rows.form)));
       await startFounderSearch(rows.target);
-      openHome();
+      setFinding(rows.target);
     }, "We could not start your search. Try again.");
   }
 
@@ -603,6 +711,9 @@ export function OnboardingFlow() {
       <StepFound
         lookup={lookup}
         draft={draft}
+        live={live}
+        fresh={fresh}
+        announce={announce}
         token={token}
         error={error}
         resume={draft.resume}
@@ -656,6 +767,7 @@ export function OnboardingFlow() {
         about={draft.about}
         goal={draft.goal}
         rows={draft.rows}
+        token={token}
         unreadable={error === "unreadable"}
         error={error && error !== "unreadable" ? error : null}
         busy={busy}
@@ -694,6 +806,8 @@ export function OnboardingFlow() {
       <StepJob
         fields={draft.confirmed.fields}
         rows={draft.rows}
+        home={home}
+        ask={ask}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("job")}
         busy={busy}
@@ -710,7 +824,8 @@ export function OnboardingFlow() {
     return (
       <StepMeet
         intent={draft.confirmed.intent ?? {}}
-        offers={placeOffers(draft.rows, rowSourceLabel)}
+        offers={offers}
+        ask={ask}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("meet")}
         busy={busy}
@@ -731,6 +846,7 @@ export function OnboardingFlow() {
       <StepExplore
         industry={industry}
         suggestion={suggestion}
+        ask={ask}
         busy={busy}
         error={error}
         resumeCard={resumeCard("explore")}
@@ -741,17 +857,31 @@ export function OnboardingFlow() {
     );
   }
 
+  if (finding) {
+    return (
+      <FounderSetupFrame
+        stage="results"
+        width="full"
+        leaveHref="/overview"
+        saved
+        onBack={() => setFinding(null)}
+      >
+        <SearchResults target={finding} onLeave={openHome} />
+      </FounderSetupFrame>
+    );
+  }
+
   if (reading) {
     return (
-      <OnboardingFrame step={STEP.pipeline}>
+      <FounderSetupFrame stage="results" saved onBack={() => setReading(null)}>
         <StepReading target={reading.target} website={reading.website} onRead={readDone} />
-      </OnboardingFrame>
+      </FounderSetupFrame>
     );
   }
 
   if (rows) {
     return (
-      <OnboardingFrame step={STEP.pipeline}>
+      <FounderSetupFrame stage="results" onBack={() => setRows(null)}>
         <StepCheckProduct
           website={rows.website}
           found={rows.found}
@@ -761,25 +891,37 @@ export function OnboardingFlow() {
           error={error}
           onChange={(patch) => setRows({ ...rows, form: { ...rows.form, ...patch } })}
           onFind={() => void startSearch()}
+          onReadAgain={() => void readAgain()}
         />
-      </OnboardingFrame>
+      </FounderSetupFrame>
     );
   }
 
-  const answers = product ?? startingProduct();
+  // The newest design opens on one box, so a missing website is asked for only when they say so.
+  const answers = product ?? { ...startingProduct(), hasSite: true };
   return (
-    <StepCustomers
-      answers={answers}
-      errors={checkProduct ? customerErrors(answers) : {}}
-      foundSite={rowsByKey.get("website")?.value ?? null}
-      offers={placeOffers(draft.rows, rowSourceLabel)}
-      readsSite={answers.hasSite && websiteFrom(answers.website) !== null}
-      resumeCard={resumeCard("customers")}
-      busy={busy}
-      error={error}
-      onChange={(next) => setProduct({ ...answers, ...next })}
-      onBack={() => go(STEP.pick)}
-      onFinish={() => void finishFounder(answers)}
-    />
+    <FounderSetupFrame
+      saved={kept}
+      onBack={busy || setupTarget.current ? undefined : () => go(STEP.pick)}
+    >
+      <StepProduct
+        aside={<WhatYouGet />}
+        submit={
+          <Button loading={busy} onClick={() => void finishFounder(answers)}>
+            Find my customers
+          </Button>
+        }
+        answers={answers}
+        errors={checkProduct ? checkAnswers(answers) : {}}
+        suggestedSite={rowsByKey.get("website")?.value ?? null}
+        offers={customerOffers(answers, offers)}
+        error={error}
+        onChange={(next) => {
+          const value = { ...answers, ...next };
+          setProduct(value);
+          setKept(me ? writeSetupAnswers(me.id, value) : false);
+        }}
+      />
+    </FounderSetupFrame>
   );
 }

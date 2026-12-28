@@ -13,6 +13,7 @@ import {
   saveFounderProductRow,
   startCustomerSearch,
   startProductRead,
+  readProductFile,
   type FounderProductIntent,
   type FounderRun,
   type ProductReadRun,
@@ -28,13 +29,13 @@ import {
   type FounderIntent,
   type ProductForm,
 } from "@/lib/founder/product";
+import { POLL_MS, searchPollMs } from "@/lib/founder/live";
 import { chooseProduct, useChosenProduct } from "@/lib/founder/selected-product";
 import { fillFromSite } from "@/lib/founder/site-read";
 
 import type { Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
-const POLL_MS = 4000;
 /** Lost connections in a row before a running search is shown as an error. */
 const MAX_FAILED_POLLS = 5;
 
@@ -96,8 +97,12 @@ export function useProductChoice(goalId: string | null) {
   };
 }
 
-export function productName(intent: FounderIntent | null | undefined): string {
-  return intent?.product?.name?.trim() || "New product";
+/** The product's name, else what stands in for it until its site has been read. */
+export function productName(
+  intent: FounderIntent | null | undefined,
+  until = "Your product",
+): string {
+  return intent?.product?.name?.trim() || until;
 }
 
 export function useFounderProduct(target: ProductRef): Reloadable<FounderIntent> {
@@ -176,12 +181,16 @@ export function useFounderSearch(target: ProductRef): Reloadable<FounderRun | nu
   const run = live.status === "ready" ? live.data : null;
   const { reload } = live;
   useEffect(() => {
-    if (!isRunning(run)) return;
-    const timer = setTimeout(reload, POLL_MS);
+    if (!run || !isRunning(run)) return;
+    const timer = setTimeout(reload, searchPollMs(run.created_at, Date.now()));
     return () => clearTimeout(timer);
   }, [run, reload]);
 
   return live;
+}
+
+export async function readFileAboutProduct(file: File) {
+  return readProductFile(file, await requireAccessToken());
 }
 
 export async function startReadMySite(target: ProductRef, website: string): Promise<void> {

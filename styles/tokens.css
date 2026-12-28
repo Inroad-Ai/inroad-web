@@ -99,6 +99,18 @@
   --color-monogram-5: 176 54 44;
   --color-monogram-6: 76 84 214;
 
+  /* Chart series, always used in this order. Neighbours stay apart for
+     colour-blind readers; some are under 3:1 on white, so a chart always
+     shows its names and figures as text too. */
+  --color-chart-1: var(--color-accent);
+  --color-chart-2: 244 114 48;
+  --color-chart-3: 0 184 148;
+  --color-chart-4: 242 166 0;
+  --color-chart-5: 238 127 172;
+  --color-chart-6: 0 138 23;
+  --color-chart-7: 106 76 226;
+  --color-chart-8: 236 70 71;
+
   /* modal and drawer backdrop, applied at 50% opacity. */
   --color-scrim: 28 29 31;
 
@@ -194,6 +206,7 @@
 
   --size-chart: 17rem; /* Overview chart canvases */
   --size-console: 37.5rem; /* landing Ask console body */
+  --size-map: 37.5rem; /* Market map blocks */
   --size-wall: 40rem; /* landing testimonial wall */
   --size-story-track: 700vh; /* scroll length of the pinned story: about one screen per chapter */
   --size-bleed: 160vw; /* glows wider than the viewport so their edges never show */
@@ -227,6 +240,7 @@
   --grid-sources: 1.5rem minmax(0, 1fr) auto;
   --grid-sources-wide: 2rem minmax(0, 1fr) auto 6rem;
   --grid-meter: 6rem minmax(0, 1fr) 2rem;
+  --grid-bars: minmax(5rem, 8rem) minmax(0, 1fr); /* a bar chart: name, bar */
   --grid-checklist: 4.5rem minmax(0, 1fr) auto;
   /* The stage columns reach down the page, as tall as the window allows. */
   --height-board: max(36rem, calc(100vh - 18rem));

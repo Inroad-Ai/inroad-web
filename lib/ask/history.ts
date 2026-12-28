@@ -11,6 +11,8 @@ export interface ServerThread {
 export interface HistoryItem {
   role: "user" | "assistant";
   text: string;
+  /** Names of the files sent with the message. */
+  files?: string[];
   /** The cards the answer showed, as the live events that made them, plus their outcome. */
   cards?: (AskEvent & { decided?: AskConfirm["decided"] })[];
 }
@@ -44,7 +46,12 @@ export function mergeThreads(local: AskThread[], server: ServerThread[]): AskThr
 export function historyMessages(items: HistoryItem[]): AskMessage[] {
   return items.map((item, i) =>
     item.role === "user"
-      ? { id: `h${i}`, role: "user", text: item.text }
+      ? {
+          id: `h${i}`,
+          role: "user",
+          text: item.text,
+          files: item.files?.length ? item.files : undefined,
+        }
       : {
           id: `h${i}`,
           role: "assistant",

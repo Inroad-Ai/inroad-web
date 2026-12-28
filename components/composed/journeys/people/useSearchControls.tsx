@@ -18,7 +18,6 @@ import type { MeetFrame } from "./useMeetFrame";
 export function useSearchControls(
   goal: Goal,
   frame: MeetFrame,
-  findVariant: "primary" | "quiet" = "primary",
 ): { buttons: ReactNode; find: ReactNode; below: ReactNode; change: () => void } {
   const [dialog, setDialog] = useState<"edit" | "refine" | null>(null);
   const [asWide, setAsWide] = useState<string | null>(null);
@@ -43,14 +42,14 @@ export function useSearchControls(
   const find = frame.run ? (
     <Button
       size="sm"
-      variant={findVariant}
+      variant="primary"
       className="border-solid max-sm:h-11"
       icon={<Ic n="search" size="s" />}
       loading={action.busy}
       disabled={frame.running}
       onClick={() => void more()}
     >
-      <span className="max-sm:sr-only">Find more people</span>
+      Find more people
     </Button>
   ) : null;
 
@@ -62,11 +61,11 @@ export function useSearchControls(
         <Button
           size="sm"
           variant="quiet"
-          className="border-solid max-sm:h-11 max-sm:w-11"
+          className="border-solid max-sm:h-11"
           icon={<Ic n="sliders" size="s" />}
           onClick={change}
         >
-          <span className="max-sm:sr-only">Change who you look for</span>
+          Change who you look for
         </Button>
         {find}
       </>

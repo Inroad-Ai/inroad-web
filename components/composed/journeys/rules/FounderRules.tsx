@@ -1,10 +1,14 @@
 "use client";
 
+import { countryName } from "@/components/composed/journeys/founder/live/CountryPicker";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useFounderProduct, useProductChoice, type ProductRef } from "@/lib/data/founder";
+import { placeNames } from "@/lib/founder/results";
+
+import { FounderChecks } from "./FounderChecks";
 
 function change() {
   return (
@@ -16,12 +20,11 @@ function change() {
 
 function Product({ target }: { target: ProductRef }) {
   const product = useFounderProduct(target);
-  if (product.status === "loading") return <Skeleton className="h-48" />;
+  if (product.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   if (product.status === "error") {
     return <ErrorBlock what="your product" message={product.message} onRetry={product.reload} />;
   }
   const { customer_types: types, where, exclude } = product.data;
-  const places = [...(where?.countries ?? []), ...(where?.cities ?? [])];
   const leftOut = [...exclude.companies, ...exclude.kinds];
   return (
     <>
@@ -41,11 +44,10 @@ function Product({ target }: { target: ProductRef }) {
           ))}
         </ul>
       </Panel>
+      <FounderChecks target={target} />
       {where ? (
         <Panel title="Where">
-          <p className="text-sm text-ink">
-            {where.scope === "worldwide" || places.length === 0 ? "Worldwide" : places.join(", ")}
-          </p>
+          <p className="text-sm text-ink">{placeNames(product.data, countryName) ?? "Worldwide"}</p>
         </Panel>
       ) : null}
       <Panel title="Left out">
@@ -57,7 +59,7 @@ function Product({ target }: { target: ProductRef }) {
 
 export function FounderRules({ goalId }: { goalId: string }) {
   const { list, current } = useProductChoice(goalId);
-  if (list.status === "loading") return <Skeleton className="h-48" />;
+  if (list.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   if (!current) {
     return (
       <EmptyBlock

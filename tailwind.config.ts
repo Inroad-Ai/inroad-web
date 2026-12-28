@@ -56,6 +56,14 @@ const config: Config = {
         "monogram-4": withOpacity("--color-monogram-4"),
         "monogram-5": withOpacity("--color-monogram-5"),
         "monogram-6": withOpacity("--color-monogram-6"),
+        "chart-1": withOpacity("--color-chart-1"),
+        "chart-2": withOpacity("--color-chart-2"),
+        "chart-3": withOpacity("--color-chart-3"),
+        "chart-4": withOpacity("--color-chart-4"),
+        "chart-5": withOpacity("--color-chart-5"),
+        "chart-6": withOpacity("--color-chart-6"),
+        "chart-7": withOpacity("--color-chart-7"),
+        "chart-8": withOpacity("--color-chart-8"),
         scrim: withOpacity("--color-scrim"),
         "sky-deep": withOpacity("--color-sky-deep"),
         sky: withOpacity("--color-sky"),
@@ -119,6 +127,7 @@ const config: Config = {
       height: {
         chart: "var(--size-chart)",
         console: "var(--size-console)",
+        map: "var(--size-map)",
         wall: "var(--size-wall)",
         "story-track": "var(--size-story-track)",
       },
@@ -152,6 +161,7 @@ const config: Config = {
         sources: "var(--grid-sources)",
         "sources-wide": "var(--grid-sources-wide)",
         meter: "var(--grid-meter)",
+        bars: "var(--grid-bars)",
         checklist: "var(--grid-checklist)",
         board: "var(--grid-board)",
         call: "var(--grid-call)",
@@ -207,6 +217,15 @@ const config: Config = {
           "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        // Onboarding step 1: a fact the lookup just found, and its highlight fading out.
+        arrive: {
+          "0%": { opacity: "0", transform: "translateY(4px)" },
+          "100%": { opacity: "1", transform: "none" },
+        },
+        "arrive-glow": {
+          "0%": { opacity: "1" },
+          "100%": { opacity: "0" },
+        },
         // Modal, Menu and Drawer panels arriving.
         "pop-in": {
           "0%": { opacity: "0", transform: "translateY(8px) scale(0.98)" },
@@ -241,6 +260,8 @@ const config: Config = {
         "pulse-dot": "pulse-dot 1.4s ease-in-out infinite",
         "fade-in": "fade-in var(--motion-duration-fast) var(--motion-ease-standard) both",
         "fade-up": "fade-up 0.35s ease-out both",
+        arrive: "arrive var(--motion-duration-fast) var(--motion-ease-standard) both",
+        "arrive-glow": "arrive-glow 600ms ease-out both",
         "pop-in": "pop-in var(--motion-duration-fast) var(--motion-ease-emphasized) both",
         "slide-in-left":
           "slide-in-left var(--motion-duration-base) var(--motion-ease-emphasized) both",

@@ -2,23 +2,24 @@
 
 import { useState } from "react";
 
-import { RateMatch } from "@/components/composed/dashboard/ratings/RateMatch";
 import { useSaved } from "@/components/composed/journeys/jobseeker/useJobseeker";
-import { NoWayYet } from "@/components/composed/journeys/people/NoWayYet";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { Select } from "@/components/ui/Select";
 import { updateCompanyStage } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import type { JobPeople } from "@/lib/data/job-people";
 import { invalidate } from "@/lib/data/use-live";
 import { FEATURES } from "@/lib/features";
 import type { MatchRatings } from "@/lib/match-ratings";
-import { findEmailFor } from "@/lib/data/people";
-import { reachableRow } from "@/lib/outreach/reachable";
+import { contactFor } from "@/lib/outreach/contact-choice";
+import { applyLink } from "@/lib/posting-link";
 import type { CompanyDetail } from "@/lib/types";
-import { PIPELINE_STAGES, type PipelineStage } from "@/lib/types/company";
-import { STAGE_WORDS } from "@/lib/workspace/stage-words";
+import type { PipelineStage } from "@/lib/types/company";
 import type { Company } from "@/lib/workspace/types";
+
+import { JobMenu } from "./JobMenu";
+import { PeopleSearchResult } from "./PeopleSearchResult";
+import { WhoToWriteTo } from "./WhoToWriteTo";
 
 export function CompanyFooter({
   detail,
@@ -26,19 +27,21 @@ export function CompanyFooter({
   ratings,
   reading,
   onReadAgain,
-  onFindPeople,
+  people,
 }: {
   detail: CompanyDetail;
   company: Company;
   ratings: MatchRatings;
   reading: boolean;
   onReadAgain: () => void;
-  onFindPeople: () => void;
+  people: JobPeople;
 }) {
   const { isSaved, toggle } = useSaved();
   const [problem, setProblem] = useState(false);
-  const known = [detail.primary_contact, ...(detail.people ?? [])].filter((each) => each != null);
-  const reachable = known.find(reachableRow);
+  const contact = contactFor(detail);
+  const canWrite = contact?.reachable ?? false;
+  const apply = applyLink(detail.matched_role_url ?? detail.fitting_roles?.[0]?.url);
+  const ratingError = ratings.errorFor(detail.id, "");
 
   async function move(next: PipelineStage) {
     setProblem(false);
@@ -51,22 +54,40 @@ export function CompanyFooter({
   }
 
   return (
-    <footer className="grid gap-3 border-t border-line p-4">
+    <footer className="grid gap-2 border-t border-line p-3 sm:p-4">
       {problem ? <Notice boxed>Could not move that job. Try again.</Notice> : null}
+      {ratingError ? <Notice size="xs">{ratingError}</Notice> : null}
+      <WhoToWriteTo
+        contact={contact}
+        company={company.name}
+        others={(detail.people ?? []).length > 0 && !people.run}
+      />
+      {contact ? null : <PeopleSearchResult search={people} company={company.name} />}
       <div className="flex flex-wrap items-center gap-2">
-        {reachable ? (
-          <Button href={`/messages/new?person=${reachable.id}`} size="sm">
+        {contact && canWrite ? (
+          <Button href={`/messages/new?person=${contact.person.id}`} size="sm">
             Write a note
           </Button>
-        ) : known[0] ? (
-          <NoWayYet
-            name={known[0].name}
-            company={company.name}
-            look={() => findEmailFor(known[0]!.id)}
-          />
-        ) : (
-          <Button size="sm" onClick={onFindPeople}>
-            Find someone to write to
+        ) : null}
+        {apply ? (
+          <Button
+            href={apply.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="sm"
+            variant={canWrite ? "quiet" : "primary"}
+          >
+            {apply.label}
+          </Button>
+        ) : null}
+        {contact ? null : (
+          <Button
+            size="sm"
+            variant={apply ? "quiet" : "primary"}
+            loading={people.searching}
+            onClick={people.start}
+          >
+            {people.run && !people.searching ? "Look again" : "Find someone to write to"}
           </Button>
         )}
         {FEATURES.tailor ? (
@@ -74,25 +95,17 @@ export function CompanyFooter({
             Tailor your resume
           </Button>
         ) : null}
-        <Select
-          aria-label="Stage"
-          value={detail.stage}
-          onChange={(event) => void move(event.target.value as PipelineStage)}
-        >
-          {PIPELINE_STAGES.map((id) => (
-            <option key={id} value={id}>
-              {STAGE_WORDS[id]}
-            </option>
-          ))}
-        </Select>
-        <Button size="sm" variant="quiet" onClick={() => toggle(detail.id)}>
-          {isSaved(detail.id) ? "Saved" : "Save"}
-        </Button>
-        <Button size="sm" variant="ghost" loading={reading} onClick={onReadAgain}>
-          Read again
-        </Button>
+        <JobMenu
+          companyId={detail.id}
+          stage={detail.stage}
+          onStage={(next) => void move(next)}
+          saved={isSaved(detail.id)}
+          onSave={() => toggle(detail.id)}
+          ratings={ratings}
+          reading={reading}
+          onReadAgain={onReadAgain}
+        />
       </div>
-      <RateMatch ratings={ratings} companyId={detail.id} subject={company.name} />
     </footer>
   );
 }

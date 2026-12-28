@@ -1,7 +1,8 @@
 /** Suggestions offered under a question. Fixed ones stand in when nothing better is known;
- * the rest come only from what the person or the lookup already said. */
+ * the rest come only from what the person or the lookup already said, or from the API. */
 
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
+import type { components } from "@/lib/api-client/schema";
 
 export interface Suggestion {
   text: string;
@@ -10,7 +11,13 @@ export interface Suggestion {
 
 export type SuggestField = "about" | "goal" | "who" | "why" | "job_titles" | "industry";
 
+export type SuggestBody = components["schemas"]["SuggestIn"];
+type RemoteSuggestion = components["schemas"]["Suggestion"];
+
 export const MAX_SUGGESTIONS = 4;
+
+/** How long typing must pause before the API is asked. */
+export const SUGGEST_DELAY_MS = 600;
 
 const FIXED: Partial<Record<SuggestField, string[]>> = {
   goal: [
@@ -47,6 +54,8 @@ export function fallbackSuggestions(
     return role ? [{ text: role, reason: FROM_PROFILE }] : [];
   }
   if (field === "why" && !context.who?.trim()) return [];
+  // Once "who" has words, the fixed starts no longer fit it.
+  if (field === "who" && context.who?.trim()) return [];
   return (FIXED[field] ?? []).slice(0, MAX_SUGGESTIONS).map((text) => ({ text }));
 }
 
@@ -72,4 +81,111 @@ export function unused(items: readonly Suggestion[], taken: string | readonly st
       typeof taken === "string" ? entry.includes(text) : entry === text,
     );
   });
+}
+
+/** What the step 4 screens need to ask for suggestions: the person's two answers. */
+export interface SuggestContext {
+  token: string | null;
+  about: string;
+  goal: string;
+}
+
+/** The fields asked for once when their screen opens; the rest only after typing pauses. */
+export const ASKED_ON_OPEN: readonly SuggestField[] = ["job_titles", "industry"];
+
+const LIMITS = { about: 500, goal: 500, who: 200, product: 300 } as const;
+
+/** What to send for a field, cut to the API's limits. Null when there is nothing to ask yet:
+ * reasons to meet someone need to know who. */
+export function suggestBody(
+  field: SuggestField,
+  context: { about?: string; goal?: string; who?: string; product?: string },
+): SuggestBody | null {
+  const cut = (key: keyof typeof LIMITS) => (context[key] ?? "").trim().slice(0, LIMITS[key]);
+  if (field === "why" && !cut("who")) return null;
+  return {
+    field,
+    about: cut("about"),
+    goal: cut("goal"),
+    who: cut("who"),
+    product: cut("product"),
+  };
+}
+
+/** The API's answer as chips: trimmed, no blanks or repeats, at most four. */
+export function cleanSuggestions(items: readonly RemoteSuggestion[]): Suggestion[] {
+  const out: Suggestion[] = [];
+  for (const item of items) {
+    const text = item.text.replace(/\s+/g, " ").trim();
+    if (!text || out.some((each) => folded(each.text) === folded(text))) continue;
+    const reason = item.reason?.trim();
+    out.push(reason ? { text, reason } : { text });
+    if (out.length === MAX_SUGGESTIONS) break;
+  }
+  return out;
+}
+
+/** What to show under a question: the API's suggestions when it gave any still unused,
+ * otherwise the fixed ones. `first` (such as an industry read from their answers) leads
+ * either way. Never what is already typed or picked, and at most four. */
+export function shownSuggestions(input: {
+  remote: readonly Suggestion[] | null;
+  fallback: readonly Suggestion[];
+  taken: string | readonly string[];
+  first?: readonly Suggestion[];
+}): Suggestion[] {
+  const fresh = unused(input.remote ?? [], input.taken);
+  const chosen = fresh.length ? fresh : unused(input.fallback, input.taken);
+  const out: Suggestion[] = [];
+  for (const item of [...unused(input.first ?? [], input.taken), ...chosen]) {
+    if (!out.some((each) => folded(each.text) === folded(item.text))) out.push(item);
+  }
+  return out.slice(0, MAX_SUGGESTIONS);
+}
+
+export interface SuggestCaller {
+  /** Asks after `delayMs`. A newer ask cancels the one waiting and aborts the one running. */
+  ask(
+    fetchItems: (signal: AbortSignal) => Promise<readonly RemoteSuggestion[]>,
+    delayMs: number,
+  ): void;
+  /** Cancels whatever is waiting or running. True when there was something to cancel. */
+  stop(): boolean;
+}
+
+/** One question's calls: only the latest answer is kept, and a failure reads as no
+ * suggestions, so the fixed ones show and no error does. */
+export function suggestCaller(onItems: (items: Suggestion[]) => void): SuggestCaller {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let running: AbortController | null = null;
+
+  function stop(): boolean {
+    const busy = timer !== undefined || running !== null;
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    running?.abort();
+    running = null;
+    return busy;
+  }
+
+  return {
+    ask(fetchItems, delayMs) {
+      stop();
+      timer = setTimeout(() => {
+        timer = undefined;
+        const own = new AbortController();
+        running = own;
+        const settle = (items: Suggestion[]) => {
+          if (own.signal.aborted) return;
+          running = null;
+          onItems(items);
+        };
+        fetchItems(own.signal).then(
+          (items) => settle(cleanSuggestions(items)),
+          () => settle([]),
+        );
+      }, delayMs);
+    },
+    stop,
+  };
 }

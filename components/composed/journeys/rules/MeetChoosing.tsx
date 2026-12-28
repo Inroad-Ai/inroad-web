@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { Choosing } from "@/lib/api-client/meet-people";
+import type { Choosing, Weights } from "@/lib/api-client/meet-people";
 import { sameWeights } from "@/lib/data/choosing";
 import { saveMyChoosing, useChoosing } from "@/lib/data/meet-people";
 import { useChoosingPreview, useJustMissed } from "@/lib/data/use-meet-choosing";
@@ -29,11 +29,18 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
   const [titles, setTitles] = useState(saved.leave_out_titles);
   const [done, setDone] = useState(false);
   const action = useAction();
-  const { preview, error: previewError } = useChoosingPreview(goalId, weights, titles);
+  const {
+    preview,
+    tried,
+    waiting,
+    error: previewError,
+  } = useChoosingPreview(goalId, weights, titles);
   const justMissed = useJustMissed(goalId);
   const missed = justMissed.status === "ready" ? justMissed.data : [];
-  const changed =
-    !sameWeights(weights, saved.weights) || titles.join("\n") !== saved.leave_out_titles.join("\n");
+  const differs = (from: { weights: Weights; leave_out_titles: string[] }) =>
+    !sameWeights(from.weights, saved.weights) ||
+    from.leave_out_titles.join("\n") !== saved.leave_out_titles.join("\n");
+  const changed = differs({ weights, leave_out_titles: titles });
 
   const save = () =>
     void action.run(async () => {
@@ -95,7 +102,15 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
           </LeaveOutTitles>
         </div>
         <div className="grid grid-cols-1 min-w-0 gap-4">
-          {preview ? <WhatChanges preview={preview} changed={changed} /> : null}
+          {preview && tried ? (
+            <WhatChanges
+              preview={preview}
+              saved={saved.weights}
+              tried={tried.weights}
+              changed={differs(tried)}
+              waiting={waiting}
+            />
+          ) : null}
           {previewError ? <Notice boxed>{previewError}</Notice> : null}
           {!preview && !previewError ? <Skeleton className="h-64 rounded-card" /> : null}
           {justMissed.status === "error" ? (

@@ -4,10 +4,34 @@
 
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
-import { companyKey, customerHref } from "./customers";
+import { companyKey, customerHref, foundThrough } from "./customers";
 
 export const isSearching = (run: Pick<FounderRun, "status">): boolean =>
   run.status === "pending" || run.status === "running";
+
+/** Found by the running search and not researched yet, so there is no reason, proof or
+ * anyone to write to. A finished search has none of these. */
+export const isChecking = (customer: Pick<FounderCustomer, "checking">): boolean =>
+  customer.checking === true;
+
+export const checked = (customers: FounderCustomer[]): FounderCustomer[] =>
+  customers.filter((customer) => !isChecking(customer));
+
+/** "Found through Web search, Job posts". */
+export function foundLine(customer: FounderCustomer): string | null {
+  const sources = foundThrough(customer);
+  return sources.length ? `Found through ${sources.join(", ")}` : null;
+}
+
+export const POLL_MS = 4000;
+const EARLY_POLL_MS = 1500;
+const EARLY_MS = 30_000;
+
+/** How long to wait before reading a running search again. The first companies show in the
+ * first seconds, so a new search is read more often. */
+export function searchPollMs(createdAt: string, now: number): number {
+  return now - Date.parse(createdAt) < EARLY_MS ? EARLY_POLL_MS : POLL_MS;
+}
 
 /** A search still running, with only the customers it has found so far. After an earlier
  * search the API reads the earlier lists in too, so those are left out here. Null until it
@@ -33,7 +57,16 @@ export function foundSoFar(count: number): string {
  * company that dropped out of the list leaves its place. */
 export function steadyOrder(shown: readonly string[], customers: FounderCustomer[]): string[] {
   const now = new Set(customers.map(companyKey));
-  const kept = shown.filter((key) => now.has(key));
+  // A company found by name alone gets its website once checked, and with it a new key: it
+  // takes over the place it had.
+  const renamed = new Map(
+    customers.map((c) => [`${c.kind}:${c.name.trim().toLowerCase()}`, companyKey(c)]),
+  );
+  const kept = shown.flatMap((key) => {
+    if (now.has(key)) return [key];
+    const next = renamed.get(key);
+    return next && !shown.includes(next) ? [next] : [];
+  });
   const known = new Set(kept);
   const added = [...customers]
     .sort((a, b) => a.rank - b.rank)

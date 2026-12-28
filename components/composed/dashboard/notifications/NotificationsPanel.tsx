@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useSettings } from "@/hooks/useSettings";
+import { NeedsYou } from "@/components/composed/journeys/NeedsYou";
+import { useNeedsYou } from "@/lib/data/needs-you";
 
 import { DashboardPanel } from "../DashboardPanel";
 import { Tabs } from "@/components/ui/Tabs";
@@ -19,6 +21,7 @@ const SKELETON_ROWS = 3;
 export function NotificationsPanel() {
   const { items, hasMore, loading, loadingMore, error, loadMore, act } = useNotifications();
   const { settings } = useSettings();
+  const needs = useNeedsYou();
   const alertsOff = settings !== null && !settings.opportunity_alerts_enabled;
   const [tab, setTab] = useState<"unread" | "all">("unread");
   const unread = items.filter((notification) => notification.unread);
@@ -27,7 +30,7 @@ export function NotificationsPanel() {
   return (
     <div className="min-w-0 space-y-6">
       {alertsOff ? (
-        <Notice size="xs">
+        <Notice tone="neutral" size="xs">
           Opportunity alerts are off, so nothing new will arrive. Turn them on in{" "}
           <TextLink href="/settings#alerts">Settings</TextLink>.
         </Notice>
@@ -35,12 +38,14 @@ export function NotificationsPanel() {
 
       <Tabs
         items={[
-          { id: "unread", label: "Needs you", count: unread.length },
-          { id: "all", label: "All", count: items.length },
+          { id: "unread", label: "Needs you", count: needs.total },
+          { id: "all", label: "All", count: items.length + needs.drafts },
         ]}
         activeId={tab}
         onChange={(id) => setTab(id as "unread" | "all")}
       />
+
+      <NeedsYou />
 
       <DashboardPanel
         title="Opportunities"

@@ -14,6 +14,7 @@ import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import { customersOf } from "@/lib/founder/competitors";
 import { customerHref, domainOf, listDate } from "@/lib/founder/customers";
 
+import { CompetitorCompare } from "../report/CompetitorCompare";
 import { SearchGate } from "./SearchGate";
 
 const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
@@ -71,6 +72,7 @@ export function CompetitorsList({
     <div>
       <PageHeader
         title="Competitors"
+        icon="target"
         info={`Found on the web for ${run.product.name}${readOn ? `, ${readOn}` : ""}.`}
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
@@ -105,6 +107,7 @@ export function CompetitorsList({
               { value: viaThem, label: "Of your companies are their customers" },
             ]}
           />
+          <CompetitorCompare run={run} />
           <DataTable
             columns={COLUMNS}
             rows={rows.map(({ competitor, theirs }) => {

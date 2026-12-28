@@ -23,6 +23,10 @@ describe("tabForHash", () => {
     expect(tabForHash("#connections")).toBe("connections");
   });
 
+  it("your data opens data", () => {
+    expect(tabForHash("#your-data")).toBe("data");
+  });
+
   it("unknown hash opens you", () => {
     expect(tabForHash("#constructor")).toBe("you");
   });

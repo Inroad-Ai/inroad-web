@@ -18,6 +18,7 @@ import type {
   PersonStage,
   PipelineRunOut,
   PipelineStage,
+  Workplace,
   RatingReason,
   RatingVerdict,
 } from "@/lib/types";
@@ -219,6 +220,8 @@ export interface FetchCompaniesParams {
   search?: string;
   stage?: PipelineStage;
   sort?: CompanySort;
+  workplace?: Workplace;
+  postedWithinDays?: number;
   page?: number;
   pageSize?: number;
 }
@@ -234,6 +237,8 @@ export async function fetchCompanies(
         search: params.search || undefined,
         stage: params.stage,
         sort: params.sort,
+        workplace: params.workplace,
+        posted_within_days: params.postedWithinDays,
         page: params.page,
         page_size: params.pageSize,
       },
@@ -427,16 +432,49 @@ export async function streamResearchCompanyDomain(
  * Returns immediately with a pending run - poll getMatchRun for the
  * result. Reuses an active run instead of starting a second one if one is
  * already in flight. */
+export type Widen = "remote" | "older";
+
+/** `widen` loosens this one search; the profile stays as it is. */
 export async function startMatchRun(
   accessToken: string,
+  widen: Widen[] = [],
   signal?: AbortSignal,
 ): Promise<PipelineRunOut> {
   const result = await client.POST("/api/companies/match", {
+    body: { widen },
     headers: authHeaders(accessToken),
     signal,
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as PipelineRunOut;
+}
+
+export type JobPeopleRun = components["schemas"]["JobPeopleRun"];
+
+/** Looks for someone to write to about one saved job. Pressed twice, it is one search. */
+export async function startJobPeopleSearch(
+  companyId: string,
+  accessToken: string,
+): Promise<JobPeopleRun> {
+  const result = await client.POST("/api/companies/{company_id}/people/search", {
+    params: { path: { company_id: companyId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+/** The latest such search for this job, or null when there was none. */
+export async function fetchJobPeopleSearch(
+  companyId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<JobPeopleRun | null> {
+  const result = await client.GET("/api/companies/{company_id}/people/search", {
+    params: { path: { company_id: companyId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, COMPANIES_UNREACHABLE) ?? null;
 }
 
 const READINESS_UNREACHABLE = "Could not reach your profile check.";
@@ -1183,6 +1221,34 @@ export async function recommendJourney(
 
 export type GoalResearch = components["schemas"]["ResearchOut"];
 
+export type GoalWork = components["schemas"]["WorkOut"];
+export type WorkItem = components["schemas"]["WorkItem"];
+
+/** What a goal has running, and the last five things it finished. */
+export async function fetchGoalWork(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<GoalWork> {
+  const result = await client.GET("/api/goals/{goal_id}/work", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+export type UsageItem = components["schemas"]["UsageItem"];
+
+/** How much of each limit is used. Reading it uses none. */
+export async function fetchUsage(accessToken: string, signal?: AbortSignal): Promise<UsageItem[]> {
+  const result = await client.GET("/api/settings/usage", {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE).items;
+}
+
 export async function fetchGoalResearch(
   goalId: string,
   accessToken: string,
@@ -1575,6 +1641,25 @@ export async function retryOnboardingLookup(accessToken: string): Promise<Onboar
 }
 
 export type LinkRead = components["schemas"]["LinkReadOut"];
+
+export type SuggestRequest = components["schemas"]["SuggestIn"];
+export type SuggestedAnswer = components["schemas"]["Suggestion"];
+
+/** Up to 4 answers to offer under a setup question. Empty when the model is off or slow;
+ * a 429 or any other failure is an ApiError, and the screen shows its fixed ones. */
+export async function suggestOnboarding(
+  body: SuggestRequest,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SuggestedAnswer[]> {
+  const result = await client.POST("/api/onboarding/suggest", {
+    body,
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
 
 /** Facts from a link the person pasted. LinkedIn and other social links come
  * back empty on purpose: they are kept as links and never read. */
@@ -2236,6 +2321,23 @@ export async function fetchLatestProductRead(
   return unwrap(result, READ_UNREACHABLE);
 }
 
+export type ProductFileRead = components["schemas"]["ProductFileRead"];
+
+/** What a file says about the product. Nothing is saved and the file is never stored. */
+export async function readProductFile(file: File, accessToken: string): Promise<ProductFileRead> {
+  const result = await client.POST("/api/founder/product-file", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, "Could not reach the file reader.");
+}
+
 /** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),
  * streamed from /api/ask as SSE. Resolves when the stream ends. */
 async function streamAsk(
@@ -2303,17 +2405,41 @@ async function streamAsk(
   }
 }
 
+export type AskFile = components["schemas"]["AskFileOut"];
+
+/** Reads one file for Ask and keeps what it says for a while. A picture is read by the
+ * person's model, so this can take a minute. */
+export async function attachAskFile(
+  file: File,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AskFile> {
+  const result = await client.POST("/api/ask/files", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, "Ask Inroad is unreachable right now.");
+}
+
 export function sendAskMessage(
   threadId: string,
   text: string,
   goalId: string | null,
   viewingId: string | null,
+  fileIds: string[],
   accessToken: string,
   onEvent: (event: AskEvent) => void,
 ): Promise<void> {
   return streamAsk(
     `/api/ask/threads/${encodeURIComponent(threadId)}/messages`,
-    { text, goal_id: goalId, viewing_id: viewingId },
+    { text, goal_id: goalId, viewing_id: viewingId, file_ids: fileIds },
     accessToken,
     onEvent,
   );
@@ -2496,6 +2622,24 @@ export async function saveFounderContactEmail(
     headers: authHeaders(accessToken),
   });
   return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export type MeetReport = components["schemas"]["MeetReport"];
+
+const REPORTS_UNREACHABLE = "Could not reach the reports service.";
+
+/** Everything the meet people Reports dashboard reads, in one call. */
+export async function fetchMeetReport(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MeetReport> {
+  const result = await client.GET("/api/goals/{goal_id}/report", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, REPORTS_UNREACHABLE);
 }
 
 export type SendLogList = components["schemas"]["SendLogList"];
