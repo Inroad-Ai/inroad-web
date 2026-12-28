@@ -42,7 +42,7 @@ export function ListTools({
   return (
     <div role="search" className="flex flex-wrap items-center gap-2">
       {find ? (
-        <div className="relative min-w-0 flex-1 basis-56 max-sm:basis-full sm:max-w-sm">
+        <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
           <span
             aria-hidden
             className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted"
