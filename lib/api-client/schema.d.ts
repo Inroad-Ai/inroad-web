@@ -1764,6 +1764,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile/found": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Found */
+        get: operations["get_found_api_profile_found_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/found/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Found */
+        post: operations["refresh_found_api_profile_found_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/found/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Link */
+        post: operations["add_link_api_profile_found_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/found/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Found */
+        post: operations["decide_found_api_profile_found_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/resume/parse": {
         parameters: {
             query?: never;
@@ -2702,6 +2770,23 @@ export interface paths {
         get: operations["goal_report_api_goals__goal_id__report_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ask/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach File */
+        post: operations["attach_file_api_ask_files_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4176,6 +4261,26 @@ export interface components {
             /** Companies */
             companies: components["schemas"]["CompanyCard"][];
         };
+        /** AskFileOut */
+        AskFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "document" | "sheet" | "image";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** AskMessageIn */
         AskMessageIn: {
             /** Text */
@@ -4184,6 +4289,8 @@ export interface components {
             goal_id?: string | null;
             /** Viewing Id */
             viewing_id?: string | null;
+            /** File Ids */
+            file_ids?: string[];
         };
         /** AskResumeIn */
         AskResumeIn: {
@@ -4258,6 +4365,11 @@ export interface components {
              * Format: date-time
              */
             send_at: string;
+        };
+        /** Body_attach_file_api_ask_files_post */
+        Body_attach_file_api_ask_files_post: {
+            /** File */
+            file: string;
         };
         /** Body_parse_resume_api_resume_parse_post */
         Body_parse_resume_api_resume_parse_post: {
@@ -5655,6 +5767,47 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** FoundDecisionIn */
+        FoundDecisionIn: {
+            /** Accept */
+            accept?: string[];
+            /** Dismiss */
+            dismiss?: string[];
+        };
+        /** FoundDecisionOut */
+        FoundDecisionOut: {
+            profile: components["schemas"]["ProfileOut"];
+            found: components["schemas"]["ProfileFoundOut"];
+        };
+        /** FoundLinkIn */
+        FoundLinkIn: {
+            /** Url */
+            url: string;
+        };
+        /** FoundSuggestion */
+        FoundSuggestion: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "detail" | "project" | "experience" | "education" | "skill";
+            /** Field */
+            field?: string | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Detail */
+            detail?: string | null;
+            /** Current */
+            current?: string | null;
+            /** Source Name */
+            source_name: string;
+            /** Source Url */
+            source_url?: string | null;
         };
         /**
          * FoundWith
@@ -8462,6 +8615,18 @@ export interface components {
             /** Segments */
             segments?: components["schemas"]["SuggestedSegment"][];
         };
+        /** ProfileFoundOut */
+        ProfileFoundOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "never" | "pending" | "ready" | "failed" | "off";
+            /** Checked At */
+            checked_at?: string | null;
+            /** Suggestions */
+            suggestions?: components["schemas"]["FoundSuggestion"][];
+        };
         /** ProfileOut */
         ProfileOut: {
             /**
@@ -8482,6 +8647,12 @@ export interface components {
             email: string;
             /** Phone */
             phone: string | null;
+            /** Headline */
+            headline?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Photo Url */
+            photo_url?: string | null;
             /** Location */
             location: string | null;
             /** Linkedin Url */
@@ -8545,6 +8716,21 @@ export interface components {
             email: string;
             /** Phone */
             phone?: string | null;
+            /**
+             * Headline
+             * @description Omit to keep the saved value; null clears it.
+             */
+            headline?: string | null;
+            /**
+             * Company
+             * @description Omit to keep the saved value; null clears it.
+             */
+            company?: string | null;
+            /**
+             * Photo Url
+             * @description A GitHub or Gravatar picture. Omit to keep the saved one; null removes it.
+             */
+            photo_url?: string | null;
             /** Location */
             location?: string | null;
             /** Linkedin Url */
@@ -13974,6 +14160,138 @@ export interface operations {
             };
         };
     };
+    get_found_api_profile_found_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileFoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_found_api_profile_found_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileFoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_link_api_profile_found_link_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileFoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_found_api_profile_found_decide_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundDecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     parse_resume_api_resume_parse_post: {
         parameters: {
             query?: never;
@@ -16052,6 +16370,41 @@ export interface operations {
             };
         };
     };
+    attach_file_api_ask_files_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_attach_file_api_ask_files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_threads_api_ask_threads_get: {
         parameters: {
             query?: never;
@@ -18034,7 +18387,7 @@ export interface operations {
     get_moving_api_explore__industry__moving_get: {
         parameters: {
             query?: {
-                kind?: ("funding" | "hiring" | "launches") | null;
+                kind?: ("hiring" | "funding" | "launches") | null;
                 before?: string | null;
             };
             header?: {
