@@ -27,7 +27,7 @@ export function HeldSendsBar() {
 
   if (!sends.length) return null;
   return (
-    <div className="fixed inset-x-3 bottom-3 z-[60] mx-auto grid max-w-md gap-2">
+    <div className="fixed inset-x-3 bottom-3 max-md:bottom-20 z-[60] mx-auto grid max-w-md gap-2">
       {sends.map((send) => (
         <Row key={send.key} send={send} now={now} />
       ))}

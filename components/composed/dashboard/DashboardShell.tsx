@@ -3,7 +3,7 @@
 import { HeldSendsBar } from "@/components/composed/outreach/HeldSendsBar";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useEmptyAreas } from "@/lib/data/empty-areas";
 import { hasProductNav, navFor } from "@/lib/journeys/config";
@@ -11,6 +11,9 @@ import { rememberJourney, useLastJourney } from "@/lib/journeys/last-journey";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { invalidate } from "@/lib/data/use-live";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
+import { useRestoreFocus } from "@/hooks/useRestoreFocus";
 import { useSignOut } from "@/hooks/useSignOut";
 import { NeedsYouContext, useNeedsYouSource } from "@/lib/data/needs-you";
 import { ResearchRunsProvider } from "@/lib/research-runs";
@@ -19,6 +22,7 @@ import { FEATURES } from "@/lib/features";
 import { AskButton } from "@/components/composed/ask/AskButton";
 import { AskProvider } from "@/components/composed/ask/AskProvider";
 import { FounderTabBar } from "@/components/composed/journeys/founder/menu/FounderTabBar";
+import { MeetTabBar } from "@/components/composed/journeys/people/MeetTabBar";
 import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/ReadinessNotice";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
@@ -98,6 +102,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       ? "Add a product"
       : (current?.label ?? TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "");
   const closeNav = () => setNavOpen(false);
+  const side = useRef<HTMLElement>(null);
+  useEscapeKey(navOpen, closeNav);
+  useBodyScrollLock(navOpen);
+  useRestoreFocus(navOpen);
+  useEffect(() => {
+    if (navOpen) side.current?.focus();
+  }, [navOpen]);
 
   return (
     <ResearchRunsProvider>
@@ -114,7 +125,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 onClick={() => setNavOpen(false)}
               />
             ) : null}
-            <aside className={`side ${navOpen ? "open" : ""}`} aria-label="Main">
+            <aside
+              ref={side}
+              tabIndex={-1}
+              className={`side ${navOpen ? "open" : ""}`}
+              aria-label="Main"
+            >
               <Link href="/overview" className="brand" aria-label="Inroad home">
                 <Logo />
               </Link>
@@ -176,7 +192,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <header className="top">
                 <button
                   type="button"
-                  className="iconb menu"
+                  className={`iconb menu ${activeJourney === "meet_people" ? "max-md:!hidden" : ""}`}
                   aria-label="Open menu"
                   onClick={() => setNavOpen(true)}
                 >
@@ -215,6 +231,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </main>
               {activeJourney === "founder" ? (
                 <FounderTabBar path={path} onMore={() => setNavOpen(true)} />
+              ) : null}
+              {active?.journey === "meet_people" ? (
+                <MeetTabBar
+                  goalId={active.id}
+                  path={path}
+                  menuOpen={navOpen}
+                  onMore={() => setNavOpen(true)}
+                />
               ) : null}
             </div>
           </div>

@@ -203,6 +203,9 @@
 
   /* Page side gutter: 20px on a 360px phone, growing to 40px on wide screens. */
   --space-page: clamp(1.25rem, 3vw, 2.5rem);
+  /* The part of a phone's screen its home bar covers, and the bottom tab bar above it. */
+  --space-safe: env(safe-area-inset-bottom, 0px);
+  --space-tabbar: calc(3.25rem + var(--space-safe));
 
   --size-chart: 17rem; /* Overview chart canvases */
   --size-console: 37.5rem; /* landing Ask console body */

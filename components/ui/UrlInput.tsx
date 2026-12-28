@@ -33,7 +33,7 @@ export function UrlInput({
         disabled={!openable}
         tabIndex={-1}
         aria-label="Open link in new tab"
-        className="absolute inset-y-0 right-1.5 my-auto flex h-9 w-9 items-center justify-center rounded-nest text-ink-muted transition-colors duration-fast hover:bg-ink/5 hover:text-ink focus-visible:text-ink disabled:pointer-events-none disabled:opacity-40"
+        className="absolute inset-y-0 right-1.5 my-auto flex h-9 w-9 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-nest text-ink-muted transition-colors duration-fast hover:bg-ink/5 hover:text-ink focus-visible:text-ink disabled:pointer-events-none disabled:opacity-40"
       >
         <ExternalLinkIcon />
       </button>

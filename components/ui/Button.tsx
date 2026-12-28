@@ -13,11 +13,12 @@ const VARIANTS: Record<Variant, string> = {
   ghost: "text-ink-muted hover:bg-ink/5 hover:text-ink",
 };
 
+/** Every size is finger height on a phone. */
 const SIZES: Record<Size, string> = {
   /** Matches Menu's `sm` trigger, for inline actions beside one. */
-  xs: "h-7 gap-1.5 px-2.5 text-xs",
-  sm: "h-8 gap-1.5 px-3 text-sm",
-  md: "h-9 gap-2 px-4 text-sm",
+  xs: "h-7 max-sm:h-11 gap-1.5 px-2.5 text-xs",
+  sm: "h-8 max-sm:h-11 gap-1.5 px-3 text-sm",
+  md: "h-9 max-sm:h-11 gap-2 px-4 text-sm",
   lg: "h-11 gap-2 px-5 text-base",
 };
 

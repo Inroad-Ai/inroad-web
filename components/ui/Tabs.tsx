@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 import type { IconComponent } from "./Icons";
 
 export interface TabItem {
@@ -10,6 +14,10 @@ export interface TabItem {
 }
 
 type Variant = "segmented" | "underline";
+
+// One line that scrolls sideways on a phone, where wrapped tabs would push the page down.
+const PHONE_LIST =
+  "max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain scrollbar-none";
 
 const LIST: Record<Variant, string> = {
   segmented: "inline-flex max-w-full flex-wrap gap-0.5 rounded-md bg-surface-raised p-1",
@@ -41,8 +49,16 @@ export function Tabs({
   onChange: (id: string) => void;
   variant?: Variant;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = list.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
+  }, [activeId]);
+
   return (
-    <div role="tablist" className={LIST[variant]}>
+    <div ref={list} role="tablist" className={`relative ${LIST[variant]} ${PHONE_LIST}`}>
       {items.map((item) => {
         const active = item.id === activeId;
         return (
@@ -53,7 +69,7 @@ export function Tabs({
             aria-selected={active}
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
-            className={`inline-flex items-center gap-1.5 font-sans text-sm ${TAB[variant]} ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-sans text-sm max-sm:h-11 ${TAB[variant]} ${
               active
                 ? ACTIVE[variant]
                 : item.disabled

@@ -42,7 +42,7 @@ export function PageHeader({
             type="button"
             aria-label="About this page"
             aria-describedby={infoId}
-            className="grid h-6 w-6 place-items-center rounded-full text-ink-muted"
+            className="grid h-6 w-6 place-items-center rounded-full text-ink-muted max-sm:-mx-2.5 max-sm:h-11 max-sm:w-11"
           >
             <Ic n="info" size="s" />
           </button>
