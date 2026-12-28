@@ -19,6 +19,7 @@ import { ScheduledSends } from "./ScheduledSends";
 import { SendingModeOptions } from "./SendingModeOptions";
 import { SettingRow } from "./SettingRow";
 import type { SettingsTabId } from "./settings-tabs";
+import { YourData } from "./YourData";
 
 export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: string }) {
   if (tab === "you") {
@@ -101,6 +102,7 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
       </>
     );
   }
+  if (tab === "data") return <YourData />;
   if (tab === "pipelines") {
     return (
       <DashboardPanel
