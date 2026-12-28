@@ -306,6 +306,7 @@ export interface Company {
   /** 0 to 100 from matching; absent or null on older rows and API versions. */
   fit_score?: number | null;
   fit_reasons?: string[] | null;
+  match_facts?: JobFacts | null;
   /** "ats_proof" | "domain_check" */
   verified_via?: string | null;
   /** "index" | "ats_search" | "register" */
@@ -399,7 +400,18 @@ export const COMPANY_SORTS = [
   "created_asc",
   "domain_asc",
   "domain_desc",
+  "fit_desc",
+  "posted_desc",
 ] as const;
+export type Workplace = "remote" | "hybrid" | "onsite";
+/** What a matched job says about itself; null on rows saved before it was kept. */
+export interface JobFacts {
+  place?: string | null;
+  workplace?: Workplace | null;
+  salary?: string | null;
+  gap?: string | null;
+}
+
 export type CompanySort = (typeof COMPANY_SORTS)[number];
 
 export interface CompanyListResponse {

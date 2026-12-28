@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useFindCompanies } from "@/components/composed/dashboard/research/useFindCompanies";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
@@ -22,11 +22,14 @@ import { stageFrom } from "@/lib/workspace/stage-words";
 
 import { JobGoalGate } from "./JobGoalGate";
 import { JobSearchStatus } from "./JobSearchStatus";
+import { isFiltered, NO_FILTERS, type JobFilters } from "@/lib/jobs/filters";
+
 import { JobsControls } from "./JobsControls";
 import { JobsTable } from "./JobsTable";
 import { useSaved } from "./useJobseeker";
 
 const PAGE_SIZE = 20;
+const TYPING_PAUSE_MS = 300;
 
 export function JobsList() {
   return (
@@ -48,9 +51,7 @@ function NoJobs({ match, action }: { match: MatchSummary | null; action: ReactNo
   if (match?.state === "done") {
     return (
       <EmptyBlock title="The last search found no jobs that fit you" action={action}>
-        {match.checked
-          ? `We checked ${match.checked} ${match.checked === 1 ? "opening" : "openings"}. See About the last search above.`
-          : "Add more to your profile, then search again."}
+        Look wider with the choices above, or add more to your profile and search again.
       </EmptyBlock>
     );
   }
@@ -64,15 +65,25 @@ function NoJobs({ match, action }: { match: MatchSummary | null; action: ReactNo
 function Jobs() {
   const initial = stageFrom(useSearchParams().get("stage"));
   const [stage, setStage] = useState(initial);
-  const [sort, setSort] = useState<CompanySort>("updated_desc");
+  const [sort, setSort] = useState<CompanySort>("fit_desc");
+  const [filters, setFilters] = useState<JobFilters>(NO_FILTERS);
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
+
+  // The filters beside it act at once, so typing does too, after a short pause.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(text.trim());
+      setPage(1);
+    }, TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
   const [page, setPage] = useState(1);
 
   const list = useLive(
     (token, signal) =>
-      fetchCompanies({ stage, sort, search, page, pageSize: PAGE_SIZE }, token, signal),
-    `companies-page:${stage ?? "all"}:${sort}:${search}:${page}`,
+      fetchCompanies({ stage, sort, search, page, pageSize: PAGE_SIZE, ...filters }, token, signal),
+    `companies-page:${stage ?? "all"}:${sort}:${search}:${page}:${JSON.stringify(filters)}`,
   );
   const overview = useLive(
     (token, signal) => fetchOverviewStats(token, signal),
@@ -85,7 +96,7 @@ function Jobs() {
   const running = match.status === "ready" && match.data.state === "running";
   const stats = overview.status === "ready" ? overview.data : null;
   const data = list.status === "ready" ? list.data : null;
-  const narrowed = stage !== undefined || search !== "";
+  const narrowed = stage !== undefined || search !== "" || isFiltered(filters);
 
   function showStage(next: PipelineStage | undefined) {
     setStage(next);
@@ -95,10 +106,16 @@ function Jobs() {
     showStage(undefined);
     setSearch("");
     setText("");
+    setFilters(NO_FILTERS);
   }
 
   const findButton = (
-    <Button size="sm" loading={find.starting} disabled={running} onClick={find.findCompanies}>
+    <Button
+      size="sm"
+      loading={find.starting}
+      disabled={running}
+      onClick={() => void find.findCompanies()}
+    >
       Find more jobs
     </Button>
   );
@@ -120,7 +137,11 @@ function Jobs() {
         <Notice boxed>{find.error}</Notice>
       ) : null}
       {match.status === "ready" ? (
-        <JobSearchStatus match={match.data} foundNone={data?.total === 0 && !narrowed} />
+        <JobSearchStatus
+          match={match.data}
+          busy={find.starting}
+          onWiden={(widen) => void find.findCompanies([widen])}
+        />
       ) : null}
 
       {data && data.total === 0 && !narrowed ? (
@@ -128,9 +149,14 @@ function Jobs() {
       ) : (
         <>
           <JobsControls
+            filters={filters}
+            onFilters={(next) => {
+              setFilters(next);
+              setPage(1);
+            }}
             stage={stage}
             onStage={showStage}
-            counts={search ? null : stats}
+            counts={search || isFiltered(filters) ? null : stats}
             text={text}
             onText={setText}
             onSearch={() => {
@@ -160,7 +186,7 @@ function Jobs() {
                 </Button>
               }
             >
-              No job matches this stage or website.
+              No saved job matches what you picked.
             </EmptyBlock>
           ) : data ? (
             <>

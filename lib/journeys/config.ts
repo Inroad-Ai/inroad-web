@@ -128,7 +128,15 @@ export function hasProductNav(journey: JourneyKey): boolean {
   return journey === "founder";
 }
 
-export function navFor(journey: JourneyKey): NavGroup[] {
+/** Pages that stay out of the menu until they have something to show. */
+export function navFor(journey: JourneyKey, empty: readonly string[] = []): NavGroup[] {
+  return everyArea(journey).map((group) => ({
+    ...group,
+    items: group.items.filter((area) => !area.href || !empty.includes(area.href)),
+  }));
+}
+
+function everyArea(journey: JourneyKey): NavGroup[] {
   const jobSeeker = journey === "job_seeker";
   const founder = journey === "founder";
 
@@ -151,6 +159,7 @@ export function navFor(journey: JourneyKey): NavGroup[] {
     if (FEATURES.projects) work.push(item("Projects", "/projects", "rocket"));
     work.push(item("Reports", "/reports", "pie"));
   }
+  if (journey === "meet_people") work.push(item("Reports", "/reports", "pie"));
 
   const decide: NavItem[] = [];
   const chooseIcon = journey === "meet_people" ? "lines" : "filter";

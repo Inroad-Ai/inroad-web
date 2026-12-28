@@ -18,6 +18,7 @@ import type {
   PersonStage,
   PipelineRunOut,
   PipelineStage,
+  Workplace,
   RatingReason,
   RatingVerdict,
 } from "@/lib/types";
@@ -219,6 +220,8 @@ export interface FetchCompaniesParams {
   search?: string;
   stage?: PipelineStage;
   sort?: CompanySort;
+  workplace?: Workplace;
+  postedWithinDays?: number;
   page?: number;
   pageSize?: number;
 }
@@ -234,6 +237,8 @@ export async function fetchCompanies(
         search: params.search || undefined,
         stage: params.stage,
         sort: params.sort,
+        workplace: params.workplace,
+        posted_within_days: params.postedWithinDays,
         page: params.page,
         page_size: params.pageSize,
       },
@@ -427,16 +432,49 @@ export async function streamResearchCompanyDomain(
  * Returns immediately with a pending run - poll getMatchRun for the
  * result. Reuses an active run instead of starting a second one if one is
  * already in flight. */
+export type Widen = "remote" | "older";
+
+/** `widen` loosens this one search; the profile stays as it is. */
 export async function startMatchRun(
   accessToken: string,
+  widen: Widen[] = [],
   signal?: AbortSignal,
 ): Promise<PipelineRunOut> {
   const result = await client.POST("/api/companies/match", {
+    body: { widen },
     headers: authHeaders(accessToken),
     signal,
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as PipelineRunOut;
+}
+
+export type JobPeopleRun = components["schemas"]["JobPeopleRun"];
+
+/** Looks for someone to write to about one saved job. Pressed twice, it is one search. */
+export async function startJobPeopleSearch(
+  companyId: string,
+  accessToken: string,
+): Promise<JobPeopleRun> {
+  const result = await client.POST("/api/companies/{company_id}/people/search", {
+    params: { path: { company_id: companyId } },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, COMPANIES_UNREACHABLE);
+}
+
+/** The latest such search for this job, or null when there was none. */
+export async function fetchJobPeopleSearch(
+  companyId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<JobPeopleRun | null> {
+  const result = await client.GET("/api/companies/{company_id}/people/search", {
+    params: { path: { company_id: companyId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, COMPANIES_UNREACHABLE) ?? null;
 }
 
 const READINESS_UNREACHABLE = "Could not reach your profile check.";
@@ -2513,6 +2551,24 @@ export async function saveFounderContactEmail(
     headers: authHeaders(accessToken),
   });
   return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export type MeetReport = components["schemas"]["MeetReport"];
+
+const REPORTS_UNREACHABLE = "Could not reach the reports service.";
+
+/** Everything the meet people Reports dashboard reads, in one call. */
+export async function fetchMeetReport(
+  goalId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MeetReport> {
+  const result = await client.GET("/api/goals/{goal_id}/report", {
+    params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, REPORTS_UNREACHABLE);
 }
 
 export type SendLogList = components["schemas"]["SendLogList"];

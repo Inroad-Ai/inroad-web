@@ -4,8 +4,10 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
-import { ApiError } from "@/lib/api-client/client";
+import { lookupProblem, NO_EMAIL_FOUND, type LookupProblem } from "@/lib/outreach/lookup-problem";
 import { linkedInSearch } from "@/lib/outreach/reachable";
+
+import { LookupNote } from "./LookupNote";
 
 /** In place of "Write" when there is no address or profile to write to: says so
  * and offers to find one. */
@@ -20,15 +22,15 @@ export function NoWayYet({
   look: () => Promise<boolean>;
 }) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [problem, setProblem] = useState<LookupProblem | null>(null);
 
   async function find() {
     setBusy(true);
-    setMessage(null);
+    setProblem(null);
     try {
-      if (!(await look())) setMessage("No email turned up for them.");
+      if (!(await look())) setProblem(NO_EMAIL_FOUND);
     } catch (caught) {
-      setMessage(caught instanceof ApiError ? caught.message : "The lookup did not go through.");
+      setProblem(lookupProblem(caught));
     } finally {
       setBusy(false);
     }
@@ -43,16 +45,8 @@ export function NoWayYet({
       <TextLink href={linkedInSearch(name, company)} external>
         Search LinkedIn
       </TextLink>
-      {message ? (
-        <span role="status">
-          {message}
-          {/connect|provider/i.test(message) ? (
-            <>
-              {" "}
-              <TextLink href="/integrations">Connect Hunter or Apollo</TextLink>
-            </>
-          ) : null}
-        </span>
+      {problem ? (
+        <LookupNote problem={problem} name={name} company={company} search={false} />
       ) : null}
     </span>
   );
