@@ -238,30 +238,41 @@ export function exploreSummary(industry: string): ScreenSummary {
   };
 }
 
-/** The lookup's sources, by the name the API gives each one. */
-const SOURCES: { name: string; label: string; short: string }[] = [
-  { name: "Your Google account", label: "Your Google account", short: "Google" },
-  { name: "Your company's website", label: "Your company website", short: "Company site" },
-  { name: "Your GitHub profile", label: "GitHub", short: "GitHub" },
-  { name: "Your Gravatar profile", label: "Gravatar", short: "Gravatar" },
-  { name: "Your website", label: "Your own website", short: "Your site" },
+/** The lookup's sources, by the key and the name the API gives each one. */
+const SOURCES: { key: string; name: string; label: string; short: string }[] = [
+  { key: "google", name: "Your Google account", label: "Your Google account", short: "Google" },
+  {
+    key: "company_site",
+    name: "Your company's website",
+    label: "Your company website",
+    short: "Company site",
+  },
+  { key: "github", name: "Your GitHub profile", label: "GitHub", short: "GitHub" },
+  { key: "gravatar", name: "Your Gravatar profile", label: "Gravatar", short: "Gravatar" },
+  { key: "personal_site", name: "Your website", label: "Your own website", short: "Your site" },
 ];
+
+/** The panel label for a lookup source key, such as "GitHub" for "github". */
+export const sourceLabel = (key: string): string =>
+  SOURCES.find((source) => source.key === key)?.label ?? key;
 
 /** Facts a resume linked from a portfolio gave. The panel lists the resume on its own line. */
 const RESUME_SOURCE = "Your resume";
 
-const LINK_KEYS: PrefillRow["key"][] = ["linkedin", "github", "website", "youtube", "x", "threads"];
+const LINK_KEYS: readonly string[] = ["linkedin", "github", "website", "youtube", "x", "threads"];
 
-const FACT_WORDS: Partial<Record<PrefillRow["key"], string>> = {
+const FACT_WORDS: Partial<Record<string, string>> = {
+  name: "your name",
   company: "where you work",
   role: "your role",
   location: "location",
+  about: "a short bio",
 };
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** "Location and 2 links": what one source returned, in words. */
-export function describeKeys(keys: readonly PrefillRow["key"][]): string {
+export function describeKeys(keys: readonly string[]): string {
   const facts = keys.flatMap((key) => (FACT_WORDS[key] ? [FACT_WORDS[key]] : []));
   const links = keys.filter((key) => LINK_KEYS.includes(key)).length;
   const parts = [...facts, ...(links ? [links === 1 ? "1 link" : `${links} links`] : [])];

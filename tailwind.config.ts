@@ -216,6 +216,15 @@ const config: Config = {
           "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        // Onboarding step 1: a fact the lookup just found, and its highlight fading out.
+        arrive: {
+          "0%": { opacity: "0", transform: "translateY(4px)" },
+          "100%": { opacity: "1", transform: "none" },
+        },
+        "arrive-glow": {
+          "0%": { opacity: "1" },
+          "100%": { opacity: "0" },
+        },
         // Modal, Menu and Drawer panels arriving.
         "pop-in": {
           "0%": { opacity: "0", transform: "translateY(8px) scale(0.98)" },
@@ -250,6 +259,8 @@ const config: Config = {
         "pulse-dot": "pulse-dot 1.4s ease-in-out infinite",
         "fade-in": "fade-in var(--motion-duration-fast) var(--motion-ease-standard) both",
         "fade-up": "fade-up 0.35s ease-out both",
+        arrive: "arrive var(--motion-duration-fast) var(--motion-ease-standard) both",
+        "arrive-glow": "arrive-glow 600ms ease-out both",
         "pop-in": "pop-in var(--motion-duration-fast) var(--motion-ease-emphasized) both",
         "slide-in-left":
           "slide-in-left var(--motion-duration-base) var(--motion-ease-emphasized) both",
