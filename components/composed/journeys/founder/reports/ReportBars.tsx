@@ -34,20 +34,41 @@ const Empty = ({ children }: { children: ReactNode }) => (
   <p className="text-sm text-ink-muted">{children}</p>
 );
 
+type Answers = FounderReport["by_kind"];
+
+function AnswerBars({ rows, empty }: { rows: Answers; empty: string }) {
+  if (!rows.length) return <Empty>{empty}</Empty>;
+  return (
+    <Bars
+      rows={rows.map((row) => ({
+        label: row.label,
+        width: share(row.answered, row.written),
+        value: `${row.answered} of ${row.written}`,
+      }))}
+    />
+  );
+}
+
+/** Why each company was chosen, against who answered. */
+export function ByReason({ report }: { report: FounderReport }) {
+  return (
+    <ReportCard title="Which reason gets answers">
+      <AnswerBars
+        rows={report.by_reason ?? []}
+        empty={
+          report.totals.written
+            ? "None of the companies you wrote to matched one of your buying signals yet."
+            : "Shows after your first email goes out."
+        }
+      />
+    </ReportCard>
+  );
+}
+
 export function ByKind({ report }: { report: FounderReport }) {
   return (
     <ReportCard title="Which kind of customer answers">
-      {report.by_kind.length ? (
-        <Bars
-          rows={report.by_kind.map((kind) => ({
-            label: kind.label,
-            width: share(kind.answered, kind.written),
-            value: `${kind.answered} of ${kind.written}`,
-          }))}
-        />
-      ) : (
-        <Empty>Shows after your first email goes out.</Empty>
-      )}
+      <AnswerBars rows={report.by_kind} empty="Shows after your first email goes out." />
     </ReportCard>
   );
 }

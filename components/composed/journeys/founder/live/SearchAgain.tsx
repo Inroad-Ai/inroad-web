@@ -22,6 +22,9 @@ export function SearchAgain({
 }) {
   const [asking, setAsking] = useState(false);
   const { start, busy, error } = useStartSearch(target);
+  async function startAndClose() {
+    if (await start()) setAsking(false);
+  }
   return (
     <>
       <Button size="sm" variant={variant} onClick={() => setAsking(true)}>
@@ -39,7 +42,7 @@ export function SearchAgain({
           </Notice>
         ) : null}
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button loading={busy} onClick={() => void start()}>
+          <Button loading={busy} onClick={() => void startAndClose()}>
             Start the search
           </Button>
           <Button href="/product" variant="ghost">

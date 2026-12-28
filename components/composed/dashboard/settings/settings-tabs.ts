@@ -18,6 +18,8 @@ const HASH_TO_TAB: Record<string, SettingsTabId> = {
   account: "you",
   usage: "you",
   appearance: "you",
+  when: "when",
+  "search-times": "when",
   routine: "when",
   notifications: "when",
   alerts: "when",

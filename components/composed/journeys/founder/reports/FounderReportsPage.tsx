@@ -14,7 +14,7 @@ import { nextSteps, reportAdvice, reportHeadline } from "@/lib/founder/report";
 import type { FounderReport } from "@/lib/founder/reports-api";
 
 import { GoalGate, LoadingRows } from "../live/GoalGate";
-import { AnswerTimes, ByKind, LeftOut } from "./ReportBars";
+import { AnswerTimes, ByKind, ByReason, LeftOut } from "./ReportBars";
 import { NextSteps } from "./NextSteps";
 import { WeekChart, WeekTable } from "./ReportWeeks";
 
@@ -37,7 +37,7 @@ function Report({ report }: { report: FounderReport }) {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <WeekChart report={report} />
-        <ByKind report={report} />
+        <ByReason report={report} />
         <AnswerTimes report={report} />
         <LeftOut
           report={report}
@@ -47,6 +47,9 @@ function Report({ report }: { report: FounderReport }) {
             </Link>
           }
         />
+        <div className="grid lg:col-span-2">
+          <ByKind report={report} />
+        </div>
       </div>
       <WeekTable report={report} />
       <NextSteps steps={nextSteps(report)} />

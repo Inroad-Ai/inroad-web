@@ -15,7 +15,15 @@ export function bestKind(report: FounderReport): string | null {
   return first && first.answered > 0 && report.by_kind.length > 1 ? first.label : null;
 }
 
+/** The reason that gets the best share of answers, when there is another to compare it with. */
+export function bestReason(report: FounderReport): string | null {
+  const [first] = report.by_reason ?? [];
+  return first && first.answered > 0 && report.by_reason!.length > 1 ? first.label : null;
+}
+
 export function reportAdvice(report: FounderReport): string {
+  const reason = bestReason(report);
+  if (reason) return `Emails about "${reason}" work best. Write those first.`;
   const best = bestKind(report);
   if (best) return `${best} answer most often. Write to those first.`;
   if (!report.totals.written) return "Send your first email and the numbers start here.";

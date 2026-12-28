@@ -6764,6 +6764,8 @@ export interface components {
             weeks: components["schemas"]["WeekNumbers"][];
             /** By Kind */
             by_kind: components["schemas"]["KindAnswers"][];
+            /** By Reason */
+            by_reason?: components["schemas"]["KindAnswers"][];
             /** Answer Times */
             answer_times: components["schemas"]["AnswerTime"][];
             /** Left Out */
@@ -10743,6 +10745,12 @@ export interface components {
             days?: number[] | null;
             /** Timezone */
             timezone?: string | null;
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /** Pause When Idle */
+            pause_when_idle?: boolean | null;
+            /** Monday Twice */
+            monday_twice?: boolean | null;
         };
         /** SearchSettingsOut */
         SearchSettingsOut: {
@@ -10768,6 +10776,18 @@ export interface components {
             days: number[];
             /** Timezone */
             timezone?: string | null;
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /**
+             * Pause When Idle
+             * @default true
+             */
+            pause_when_idle: boolean;
+            /**
+             * Monday Twice
+             * @default false
+             */
+            monday_twice: boolean;
         };
         /**
          * SearchSummary

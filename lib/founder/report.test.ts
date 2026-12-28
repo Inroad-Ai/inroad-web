@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { bestKind, nextSteps, reportHeadline, share, usualDays } from "./report";
+import {
+  bestKind,
+  bestReason,
+  nextSteps,
+  reportAdvice,
+  reportHeadline,
+  share,
+  usualDays,
+} from "./report";
 import type { FounderReport } from "./reports-api";
 
 const empty: FounderReport = {
@@ -25,6 +33,16 @@ describe("the founder report words", () => {
     expect(bestKind({ ...empty, by_kind: [one] })).toBeNull();
     expect(bestKind({ ...empty, by_kind: [one, { ...one, label: "Banks", answered: 0 }] })).toBe(
       "Shops",
+    );
+  });
+
+  it("puts the reason that works best first, when there are two to compare", () => {
+    const refund = { label: "Refund problem", written: 2, answered: 2 };
+    const agent = { label: "New AI agent", written: 3, answered: 1 };
+    expect(bestReason(empty)).toBeNull();
+    expect(bestReason({ ...empty, by_reason: [refund] })).toBeNull();
+    expect(reportAdvice({ ...empty, by_reason: [refund, agent] })).toBe(
+      'Emails about "Refund problem" work best. Write those first.',
     );
   });
 

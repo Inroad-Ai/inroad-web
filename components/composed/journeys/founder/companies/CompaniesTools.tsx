@@ -47,7 +47,7 @@ export function CompaniesTools({
     filters.hiddenSize.length +
     (filters.noFails ? 1 : 0);
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
+    <div className="mb-4 grid gap-3">
       <div className="max-w-full overflow-x-auto">
         <Tabs
           items={VIEWS.map((view) => ({ id: view, label: VIEW_LABEL[view], count: counts[view] }))}
@@ -55,9 +55,10 @@ export function CompaniesTools({
           onChange={(id) => onFilters({ ...filters, view: id as CompanyView })}
         />
       </div>
-      <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0">
+      <div className="flex flex-wrap items-center gap-2">
         <Input
           type="search"
+          className="sm:max-w-xs"
           aria-label="Search companies"
           placeholder="Search this list"
           value={filters.query}

@@ -54,13 +54,16 @@ export interface FinishedSearch {
 export function useStartSearch(target: ProductRef) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function start() {
+  /** True once the search has started. */
+  async function start(): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
       await startFounderSearch(target);
+      return true;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The search did not start. Try again.");
+      return false;
     } finally {
       setBusy(false);
     }

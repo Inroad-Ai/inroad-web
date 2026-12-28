@@ -13,7 +13,7 @@ import { NothingRunning } from "./NothingRunning";
 
 function Search({ target, idle }: { target: ProductRef; idle: boolean }) {
   const search = useFounderSearch(target);
-  if (search.status === "loading") return <Skeleton className="h-48" />;
+  if (search.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   const run = search.status === "ready" ? search.data : null;
   if (run && isSearching(run)) return <SearchResults target={target} />;
   // Something else is running, such as reading the site: the list above says so.
@@ -44,7 +44,7 @@ function Search({ target, idle }: { target: ProductRef; idle: boolean }) {
 
 export function LiveFounder({ goalId, idle }: { goalId: string; idle: boolean }) {
   const { list, current } = useProductChoice(goalId);
-  if (list.status === "loading") return <Skeleton className="h-48" />;
+  if (list.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   if (!current) return idle ? <NothingRunning /> : null;
   return <Search target={{ goalId, productId: current.id }} idle={idle} />;
 }
