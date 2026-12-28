@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Provenance, type ProvenanceKind } from "@/components/ui/Provenance";
+import { Skeleton } from "@/components/ui/Skeleton";
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import { ROW_LABELS } from "@/lib/onboarding/intake";
 import { rowSourceLabel } from "@/lib/onboarding/summary";
@@ -26,12 +27,19 @@ const KIND: Record<PrefillRow["source"], ProvenanceKind> = {
 };
 
 /** What was found, one tile each on a wide screen and one row each on a phone. Each can
- * be changed, removed or added. */
+ * be changed, removed or added. While the lookup runs, empty tiles wait for their fact and
+ * a fact that just arrived fades in with a short highlight. */
 export function FactTiles({
   rows,
+  pending = false,
+  fresh = {},
   onChange,
 }: {
   rows: PrefillRow[];
+  /** The lookup is still running, so an empty tile may yet be filled. */
+  pending?: boolean;
+  /** Facts that just arrived, by key, with the value that arrived. */
+  fresh?: Readonly<Record<string, string>>;
   onChange: (rows: PrefillRow[]) => void;
 }) {
   const [editing, setEditing] = useState<PrefillRow["key"] | null>(null);
@@ -86,19 +94,35 @@ export function FactTiles({
             </li>
           );
         }
+        const arrived = Boolean(shown) && fresh[key] === shown;
         return (
           <li
             key={key}
-            className="grid min-w-0 grid-cols-checklist items-center gap-2 border-b border-line py-1.5 sm:flex sm:flex-col sm:items-start sm:gap-1 sm:rounded-card sm:border sm:px-3 sm:py-2.5"
+            className="relative isolate grid min-w-0 grid-cols-checklist items-center gap-2 border-b border-line py-1.5 sm:flex sm:flex-col sm:items-start sm:gap-1 sm:rounded-card sm:border sm:px-3 sm:py-2.5"
           >
+            {arrived ? (
+              <span
+                key={shown}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 bg-accent-subtle opacity-0 motion-safe:animate-arrive-glow sm:rounded-card"
+              />
+            ) : null}
             <span className="text-xs text-ink-muted">{label}</span>
-            <span
-              className={`min-w-0 break-words text-sm ${
-                shown ? "font-sans-semibold text-ink" : "text-ink-faint"
-              }`}
-            >
-              {shown ?? "Not found"}
-            </span>
+            {!shown && pending ? (
+              <div className="min-w-0">
+                <Skeleton className="h-4 w-20 rounded-sm" />
+                <span className="sr-only">Looking</span>
+              </div>
+            ) : (
+              <span
+                key={arrived ? shown : "value"}
+                className={`min-w-0 break-words text-sm ${
+                  shown ? "font-sans-semibold text-ink" : "text-ink-faint"
+                } ${arrived ? "motion-safe:animate-arrive" : ""}`}
+              >
+                {shown ?? "Not found"}
+              </span>
+            )}
             <span className="flex flex-wrap items-center justify-end gap-1 sm:justify-start">
               {row && shown ? (
                 <Provenance kind={KIND[row.source]} label={rowSourceLabel(row)} />

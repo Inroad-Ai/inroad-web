@@ -16,12 +16,16 @@ import { MAX_CUSTOMER_TYPES } from "@/lib/founder/product";
 
 import { Choices, PRODUCT_KINDS } from "@/components/composed/journeys/founder/live/Choices";
 import { ProductInputs } from "@/components/composed/onboarding/ProductInputs";
+import { SuggestionRow } from "@/components/composed/onboarding/SuggestionRow";
+import { whereFromPlace } from "@/lib/onboarding/customers";
+import type { PlaceOffer } from "@/lib/onboarding/places";
 
 /** Saying what you need: the product's website, or a few short answers, and where. */
 export function StepProduct({
   answers,
   errors,
   suggestedSite,
+  offers = [],
   error,
   aside,
   submit,
@@ -31,6 +35,8 @@ export function StepProduct({
   errors: FirstProductErrors;
   /** The website found earlier. Often a personal page, so it is only offered. */
   suggestedSite: string | null;
+  /** Places to add with one tap. Never picked for the founder. */
+  offers?: PlaceOffer[];
   error: string | null;
   /** A panel beside the form on wide screens. */
   aside?: ReactNode;
@@ -52,6 +58,14 @@ export function StepProduct({
         hasPlaces={hasPlaces}
         errors={errors}
         onChange={onChange}
+      />
+      <SuggestionRow
+        items={offers.map((offer) => ({ text: offer.place.name, reason: offer.source }))}
+        onPick={(name) => {
+          const offer = offers.find((item) => item.place.name === name);
+          const picked = offer && whereFromPlace(offer.place);
+          if (picked) onChange(picked);
+        }}
       />
     </div>
   );
