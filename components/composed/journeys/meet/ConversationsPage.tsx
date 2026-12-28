@@ -92,7 +92,7 @@ export function ConversationsPage() {
               className="max-sm:h-11 max-sm:w-11"
               icon={<Ic n="mail" />}
             >
-              <span className="max-sm:sr-only">{label}</span>
+              {label}
             </Button>
           ) : null
         }

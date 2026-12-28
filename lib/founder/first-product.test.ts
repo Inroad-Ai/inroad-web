@@ -5,6 +5,7 @@ import {
   firstProduct,
   intentFromAnswers,
   productFromGoal,
+  productNameFromGoal,
   type FirstProduct,
 } from "./first-product";
 import { isComplete } from "./product";
@@ -23,6 +24,17 @@ describe("productFromGoal", () => {
   it("gives nothing when the goal does not name a product", () => {
     expect(productFromGoal("Find customers")).toBe("");
   });
+
+  it("reads what is sold, and a named product with what it is", () => {
+    expect(productFromGoal("I sell handmade rugs.")).toBe("handmade rugs");
+    expect(productFromGoal("I want to sell to dentists")).toBe("");
+    const named = "Find customers for Ledgerly, an invoicing tool";
+    expect(productNameFromGoal(named)).toBe("Ledgerly");
+    expect(productFromGoal(named)).toBe("invoicing tool");
+    expect(productNameFromGoal("Find customers for our CRM")).toBe("");
+    expect(productFromGoal("Find customers for our CRM")).toBe("CRM");
+    expect(productNameFromGoal("Find customers for my invoicing tool")).toBe("");
+  });
 });
 
 describe("firstProduct", () => {
@@ -32,6 +44,11 @@ describe("firstProduct", () => {
     expect(start.oneLiner).toBe("invoicing tool");
     expect(start.hasSite).toBe(true);
     expect(start.scope).toBe("worldwide");
+  });
+
+  it("takes the website and the name out of the sentence", () => {
+    expect(firstProduct("Find customers for ledgerly.app", null).website).toContain("ledgerly.app");
+    expect(firstProduct("Find customers for Ledgerly", null).name).toBe("Ledgerly");
   });
 });
 

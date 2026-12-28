@@ -12,7 +12,7 @@ import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { invalidate } from "@/lib/data/use-live";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import { useSignOut } from "@/hooks/useSignOut";
-import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
+import { NeedsYouContext, useNeedsYouSource } from "@/lib/data/needs-you";
 import { ResearchRunsProvider } from "@/lib/research-runs";
 
 import { FEATURES } from "@/lib/features";
@@ -23,6 +23,7 @@ import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/Readin
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
+import { usePhone } from "@/hooks/useNarrow";
 import { ProductMenu } from "./ProductMenu";
 import { SideNav } from "./SideNav";
 import { Avatar } from "@/components/ui/Avatar";
@@ -66,6 +67,7 @@ const TITLES: [string, string][] = [
 export function DashboardShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const query = useSearchParams();
+  const phone = usePhone();
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const palette = useCommandPalette();
   const { signOut, signingOut } = useSignOut();
@@ -86,7 +88,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (goalsLoaded && activeJourney) rememberJourney(activeJourney);
   }, [goalsLoaded, activeJourney]);
-  const unread = useUnreadNotifications();
+  const needsYou = useNeedsYouSource(path);
   const current = nav
     ?.flatMap((group) => group.items)
     .find((item) => !item.action && !item.soon && item.match(path, query));
@@ -99,6 +101,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <ResearchRunsProvider>
       <AskProvider>
+        {/* The menu's own word for the page. Dashboard routes set no title of their own. */}
+        <title>{title ? `${title} - Inroad` : "Inroad"}</title>
         <div className="dash">
           <div className="shell">
             {navOpen ? (
@@ -132,7 +136,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     groups={nav}
                     path={path}
                     query={query}
-                    unread={unread}
+                    unread={needsYou.total}
                     onNavigate={closeNav}
                   />
                 ) : (
@@ -183,7 +187,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </div>
                 <div ref={setSlot} className="page-slot" />
                 <span className="sp" />
-                {productNav ? (
+                {productNav && !phone ? (
                   <div data-product-menu>
                     <ProductMenu />
                   </div>
@@ -191,12 +195,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 {FEATURES.askInroad ? <AskButton /> : null}
               </header>
               <main id="main-content" className="content">
+                {/* A phone's bar has room for the title and Ask, not for this too. */}
+                {productNav && phone ? (
+                  <div className="mb-4 flex">
+                    <ProductMenu align="left" />
+                  </div>
+                ) : null}
                 {unreachable ? (
                   <ErrorBlock what="your workspace" onRetry={() => invalidate("")} />
                 ) : (
                   <>
                     <ReadinessNotice />
-                    <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
+                    <NeedsYouContext.Provider value={needsYou}>
+                      <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
+                    </NeedsYouContext.Provider>
                   </>
                 )}
               </main>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
+import { cityAndCountry } from "@/lib/profile/city";
 import { ReadinessCard } from "@/components/composed/journeys/jobseeker/ReadinessCard";
 import type { CareerArcDocument } from "@/lib/api-client/client";
 import { plural } from "@/lib/format";
@@ -103,7 +104,9 @@ export function ProfileForm() {
   if (!form) return null;
 
   const name = `${form.firstName} ${form.lastName}`.trim();
-  const subtitle = [form.targetRoles.join(", "), form.location].filter(Boolean).join(" · ");
+  const subtitle = [form.targetRoles.join(", "), cityAndCountry(form.location)]
+    .filter(Boolean)
+    .join(" · ");
   const completion = completionPercent(form);
   const careerArc = savedArc === undefined ? (profile?.career_arc ?? null) : savedArc;
   const editing = !previewing;

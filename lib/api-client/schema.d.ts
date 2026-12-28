@@ -1950,6 +1950,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description How much of each limit is used; reading it uses none.
+         */
+        get: operations["get_usage_api_settings_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/llm": {
         parameters: {
             query?: never;
@@ -2588,6 +2608,26 @@ export interface paths {
         put?: never;
         /** Start Run */
         post: operations["start_run_api_goals__goal_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Work Overview
+         * @description Everything this goal has running, and the last five things it finished.
+         */
+        get: operations["goal_work_overview_api_goals__goal_id__work_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11255,6 +11295,30 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
+        /** UsageItem */
+        UsageItem: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "job_searches" | "company_research" | "drafts" | "ask" | "customer_searches" | "people_searches";
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "hour" | "day";
+            /** Resets In */
+            resets_in: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Items */
+            items: components["schemas"]["UsageItem"][];
+        };
         /** UserSettingsOut */
         UserSettingsOut: {
             follow_up_cadence: components["schemas"]["FollowUpCadence"];
@@ -11503,6 +11567,45 @@ export interface components {
             end_date?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** WorkItem */
+        WorkItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed";
+            /** About */
+            about?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Found */
+            found?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** WorkOut */
+        WorkOut: {
+            /** Running */
+            running: components["schemas"]["WorkItem"][];
+            /** Finished */
+            finished: components["schemas"]["WorkItem"][];
         };
         /**
          * WorkPreferenceOption
@@ -15551,6 +15654,37 @@ export interface operations {
             };
         };
     };
+    get_usage_api_settings_usage_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_llm_assignments_api_settings_llm_get: {
         parameters: {
             query?: never;
@@ -16943,6 +17077,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_work_overview_api_goals__goal_id__work_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOut"];
                 };
             };
             /** @description Validation Error */
