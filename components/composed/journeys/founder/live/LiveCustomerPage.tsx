@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
@@ -11,6 +12,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { Ic } from "@/components/ui/kit";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderCustomer } from "@/lib/api-client/client";
+import { showingRecord } from "@/lib/ask/open-record";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { FEATURES } from "@/lib/features";
 import { usesCompetitors } from "@/lib/founder/competitors";
@@ -66,6 +68,13 @@ export function CustomerView({
   const ask = useAsk();
   const contacts = useFounderContacts(target.goalId);
   const customer = findCustomer(run, rank, params.get("run"), params.get("company"));
+  const contact =
+    customer !== "replaced" && contacts.status === "ready"
+      ? contactFor(contacts.data, target.productId, customer)
+      : null;
+  // So a question typed into Ask about "this one" means the person at this company.
+  const personId = contact?.person_id ?? null;
+  useEffect(() => showingRecord(personId), [personId]);
   if (customer === "replaced") return <Replaced />;
 
   const { place, total, previous, next } = positionOf(run, customer);
@@ -73,8 +82,6 @@ export function CustomerView({
   const site = webLink(customer.url);
   const checking = isChecking(customer as FounderCustomer);
   const rating = ratingOf(customer);
-  const contact =
-    contacts.status === "ready" ? contactFor(contacts.data, target.productId, customer) : null;
   const open = (to: FounderCustomer) =>
     router.push(liveCustomerHref(run, to, moving), { scroll: false });
   const close = () => router.push("/companies", { scroll: false });
