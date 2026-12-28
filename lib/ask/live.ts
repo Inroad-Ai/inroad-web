@@ -1,6 +1,7 @@
 import type { ProvenanceKind } from "@/components/ui/Provenance";
 
 import type { AskAnswer, AskBlock, AskItem, AskToolStep } from "./types";
+import { readVisual } from "./visuals";
 
 /** One live event from Ask Inroad's stream (inroad-agents via /api/ask). */
 export type AskEvent = { type: string; seq?: number } & Record<string, unknown>;
@@ -134,7 +135,8 @@ export function applyAskEvent(answer: LiveAnswer, event: AskEvent): LiveAnswer {
       if (block.kind === "text" && str(block.text)) {
         return { ...answer, blocks: [...answer.blocks, { kind: "text", text: str(block.text) }] };
       }
-      return answer;
+      const visual = readVisual(block);
+      return visual ? { ...answer, blocks: [...answer.blocks, visual] } : answer;
     }
     case "approval.required": {
       const block = (event.block ?? {}) as Record<string, unknown>;
@@ -193,6 +195,9 @@ const ERROR_MESSAGES: Record<string, string> = {
     "Your own AI key was rejected. Update it in Settings, under Integrations, then ask again.",
   llm_not_configured: "No AI model is set up for Ask Inroad yet.",
   thread_busy: "Still finishing your last message. Send this again in a moment.",
+  ask_file_not_found: "We no longer have that file. Attach it again, then ask.",
+  ask_files_too_large: "Those files are too long to read together. Send fewer at a time.",
+  too_many_files: "This chat holds as many files as it can. Start a new question for more.",
 };
 
 /** What the person reads for a turn's error code. */

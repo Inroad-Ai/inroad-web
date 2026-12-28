@@ -1,5 +1,5 @@
 /** The small part of markdown Ask Inroad's answers use: paragraphs, "- "
- * bullet lists, # headings, > quotes, **bold** and [text](https://...) links. Parsed to data and
+ * bullet lists, # headings, > quotes, **bold**, *italic*, `names` and [text](https://...) links. Parsed to data and
  * rendered as React elements, never as HTML, so nothing in an answer runs. */
 
 export type Block =
@@ -11,6 +11,7 @@ export type Block =
 export type Inline =
   | { kind: "text"; text: string }
   | { kind: "bold"; text: string }
+  | { kind: "italic"; text: string }
   | { kind: "link"; text: string; href: string };
 
 const BULLET = /^\s*[-*•]\s+/;
@@ -45,7 +46,8 @@ export function parseRichText(source: string): Block[] {
   );
 }
 
-const TOKEN = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+const TOKEN =
+  /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(?<![\w*])\*(?=\S)([^*]*[^*\s])\*(?!\*)|`([^`]+)`/g;
 
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
@@ -54,6 +56,8 @@ export function parseInline(text: string): Inline[] {
     const index = match.index ?? 0;
     if (index > at) out.push({ kind: "text", text: text.slice(at, index) });
     if (match[1] !== undefined) out.push({ kind: "bold", text: match[1] });
+    else if (match[4] !== undefined) out.push({ kind: "italic", text: match[4] });
+    else if (match[5] !== undefined) out.push({ kind: "text", text: match[5] });
     else out.push({ kind: "link", text: match[2], href: match[3] });
     at = index + match[0].length;
   }

@@ -8,9 +8,14 @@ import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Provenance } from "@/components/ui/Provenance";
 import { Ic } from "@/components/ui/kit";
+import { AskChart } from "@/components/composed/ask/AskChart";
+import { AskDiagram } from "@/components/composed/ask/AskDiagram";
+import { AskFiles } from "@/components/composed/ask/AskFiles";
+import { AskTable } from "@/components/composed/ask/AskTable";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
 import { RichText } from "@/components/composed/ask/RichText";
 import { useProjects } from "@/components/composed/journeys/projects/useProjects";
+import { useAskFiles } from "@/hooks/useAskFiles";
 import {
   ApiError,
   deleteAskThread,
@@ -358,6 +363,12 @@ function AnswerView({
               </span>
             ) : null}
           </div>
+        ) : block.kind === "table" ? (
+          <AskTable key={i} table={block} />
+        ) : block.kind === "chart" ? (
+          <AskChart key={i} chart={block} />
+        ) : block.kind === "diagram" ? (
+          <AskDiagram key={i} diagram={block} />
         ) : (
           <ul key={i} className="divide-y divide-line rounded-md border border-line bg-surface">
             {block.items.map((item) => {
@@ -425,7 +436,7 @@ export function AskPanel({
   const [threads, setThreads] = useUserState<AskThread[]>("ask:threads", NO_THREADS);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [files, setFiles] = useState<string[]>([]);
+  const attached = useAskFiles();
   const [thinking, setThinking] = useState(false);
   // A held approval starts its own turn when it goes, so no other may start before it.
   const holding = useHeldSends().some((s) => s.key.startsWith("ask:") && s.status === "holding");
@@ -437,20 +448,24 @@ export function AskPanel({
   const thread = threads.find((t) => t.id === activeId) ?? null;
   const goal = active?.text ?? null;
 
+  const { files, clear: clearFiles, restore, busy: reading } = attached;
+  const waiting = thinking || holding || reading;
+
   const ask = useCallback(
-    (question: string, attached: string[] = []) => {
+    (question: string) => {
       const text = question.trim();
-      if (!text || thinking || holding) return;
+      if (!text || waiting) return;
+      const ready = files.filter((f) => f.state === "ready");
       const id = activeId ?? uid();
       const user: AskMessage = {
         id: uid(),
         role: "user",
         text,
-        files: attached.length ? attached : undefined,
+        files: ready.length ? ready.map((f) => f.name) : undefined,
       };
       setActiveId(id);
       setDraft("");
-      setFiles([]);
+      clearFiles();
       setThinking(true);
       setThreads((prev) => {
         const existing = prev.find((t) => t.id === id);
@@ -465,17 +480,24 @@ export function AskPanel({
           text,
           askGoalId(active?.id),
           openRecord(window.location.pathname),
+          ready.flatMap((f) => f.id ?? []),
           token,
           onEvent,
         ),
-      );
+      ).then((refused) => {
+        if (!refused) return;
+        // The message never went, so it is ready to send again. A file we no longer have is not.
+        setDraft((now) => now || text);
+        if (refused !== "ask_file_not_found") restore(ready);
+      });
     },
     // streamReply is stable for the panel's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeId, active, setThreads, thinking, holding],
+    [activeId, active, setThreads, waiting, files, clearFiles, restore],
   );
 
-  /** Streams one live turn into a new assistant message, event by event. */
+  /** Streams one live turn into a new assistant message, event by event. Gives the error when
+   * the turn never started. */
   const streamReply = useCallback(
     async (
       threadId: string,
@@ -506,11 +528,12 @@ export function AskPanel({
           put(toAnswer(live));
         });
       } catch (err) {
-        live = { ...live, done: true, error: err instanceof ApiError ? err.message : "error" };
+        live = { ...live, done: true, error: (err instanceof ApiError && err.code) || "error" };
       } finally {
         put(toAnswer({ ...live, done: true }));
         setThinking(false);
       }
+      return live.turnId ? null : live.error;
     },
     [setThreads],
   );
@@ -613,7 +636,7 @@ export function AskPanel({
   function newQuestion() {
     setActiveId(null);
     setDraft("");
-    setFiles([]);
+    clearFiles();
     setRailOpen(false);
   }
 
@@ -744,39 +767,21 @@ export function AskPanel({
             className="shrink-0 border-t border-line bg-paper px-5 py-3"
             onSubmit={(e) => {
               e.preventDefault();
-              ask(draft, files);
+              ask(draft);
             }}
           >
             <div className="mx-auto max-w-2xl">
-              {files.length > 0 ? (
-                <ul className="mb-2 flex flex-wrap gap-2">
-                  {files.map((f) => (
-                    <li
-                      key={f}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-2.5 py-1 text-xs text-ink"
-                    >
-                      {f}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${f}`}
-                        onClick={() => setFiles(files.filter((x) => x !== f))}
-                      >
-                        <Ic n="x" size="xs" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <AskFiles files={files} tooMany={attached.tooMany} onRemove={attached.remove} />
               <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface p-2 shadow-sm focus-within:border-accent">
                 <input
                   ref={fileInput}
                   type="file"
-                  accept=".pdf,.doc,.docx,.txt"
+                  multiple
+                  accept=".pdf,.docx,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg"
                   className="sr-only"
                   tabIndex={-1}
                   onChange={(e) => {
-                    const name = e.target.files?.[0]?.name;
-                    if (name && !files.includes(name)) setFiles([...files, name]);
+                    attached.add(Array.from(e.target.files ?? []));
                     e.target.value = "";
                   }}
                 />
@@ -794,10 +799,17 @@ export function AskPanel({
                   value={draft}
                   placeholder="Ask about your pipeline"
                   onChange={(e) => setDraft(e.target.value)}
+                  onPaste={(e) => {
+                    // Text copied from Word or Excel also carries a picture of itself.
+                    if (!e.clipboardData.files.length || e.clipboardData.getData("text/plain"))
+                      return;
+                    e.preventDefault();
+                    attached.add(Array.from(e.clipboardData.files));
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
-                      ask(draft, files);
+                      ask(draft);
                     }
                   }}
                   className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
@@ -805,7 +817,7 @@ export function AskPanel({
                 <Button
                   type="submit"
                   size="xs"
-                  disabled={!draft.trim() || thinking || holding}
+                  disabled={!draft.trim() || waiting}
                   icon={<Ic n="send" size="s" />}
                 >
                   Ask
@@ -813,7 +825,8 @@ export function AskPanel({
               </div>
               <p className="mt-2 text-center text-2xs text-ink-faint">
                 Answers come from Inroad&apos;s company data and job index. Changes wait for your
-                approval, and nothing is ever sent for you.
+                approval, and nothing is ever sent for you. What we read from a file is kept with
+                the chat and deleted with it.
               </p>
             </div>
           </form>

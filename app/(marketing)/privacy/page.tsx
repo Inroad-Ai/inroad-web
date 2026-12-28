@@ -52,6 +52,11 @@ const SECTIONS: readonly LegalSection[] = [
           The file is not stored; only the profile fields you keep are.
         </li>
         <li>
+          <strong>Your questions and files in Ask Inroad:</strong> your chats, and the text we read
+          from files you attach. The files themselves are not stored. Both are deleted when you
+          delete the chat or your account, or after 30 days without use.
+        </li>
+        <li>
           <strong>What you do in Inroad:</strong> the companies and people you research and save,
           notes, pipeline stages, ratings, match runs, outreach drafts, your edits to them, and a
           record of what was sent and whether it was answered or bounced.
@@ -173,8 +178,9 @@ const SECTIONS: readonly LegalSection[] = [
             <strong>AI model providers</strong> (such as Google Gemini, Anthropic, OpenAI, Groq or
             ModelScope, depending on configuration, or your own key if you add one): your resume
             text when you upload one, your profile and public facts about the company and person
-            when you ask for an outreach draft, what you tell us during onboarding, and public web
-            pages during research.
+            when you ask for an outreach draft, what you tell us during onboarding, your questions
+            in Ask Inroad with what is needed to answer them, including files and pictures you
+            attach, and public web pages during research.
           </li>
           <li>
             <strong>Olostep</strong>, a web search and page rendering service: search queries and
