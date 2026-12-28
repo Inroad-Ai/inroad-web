@@ -50,6 +50,8 @@ export interface MatchRunResult extends PipelineRunOut {
   notes?: string[];
   /** What to change on the profile when nothing fit; never a lowered bar. */
   suggestions?: string[];
+  /** Wider searches that would have kept something this one left out. */
+  widen_options?: { key: "remote" | "older"; label: string; count: number }[];
   /** The same changes, kept even when matches were found. */
   nudges?: Nudge[];
   /** Where the scan is: "searching" | "ranking" | "researching" | "done". */

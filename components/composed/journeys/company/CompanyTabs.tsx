@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago, dateOf } from "@/lib/workspace/dates";
+import type { JobPeople } from "@/lib/data/job-people";
 import { lookupEmail, usePeople } from "@/lib/data/people";
 import { lookupProblem, NO_EMAIL_FOUND, type LookupProblem } from "@/lib/outreach/lookup-problem";
 import { JS_KEYS, dataQuality, hiringLabel, isStale } from "@/lib/workspace/jobseeker-state";
@@ -232,7 +233,7 @@ const ORDER: Record<string, number> = { Manager: 0, Founder: 0, Leader: 1, Recru
 /** People picked for the job first, then by where they usually sit in a hire. */
 const place = (p: Person) => p.contactRank ?? 10 + (ORDER[p.relation ?? ""] ?? 3);
 
-export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh: () => void }) {
+export function PeopleTab({ company, search }: { company: Company; search: JobPeople }) {
   const everyone = usePeople();
   const people = (everyone.status === "ready" ? everyone.data : [])
     .filter((p) => company.peopleIds.includes(p.id))
@@ -247,12 +248,12 @@ export function PeopleTab({ company, onRefresh }: { company: Company; onRefresh:
       <EmptyBlock
         title="No people found yet"
         action={
-          <Button variant="quiet" size="sm" onClick={onRefresh}>
-            Refresh research
+          <Button variant="quiet" size="sm" loading={search.searching} onClick={search.start}>
+            Find someone to write to
           </Button>
         }
       >
-        We read the team page and public posts and found no one to recommend. Refresh to look again.
+        We look on their team page first, then on other public pages.
       </EmptyBlock>
     );
   }

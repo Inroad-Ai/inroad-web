@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { useEmptyAreas } from "@/lib/data/empty-areas";
 import { hasProductNav, navFor } from "@/lib/journeys/config";
 import { rememberJourney, useLastJourney } from "@/lib/journeys/last-journey";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
@@ -70,7 +71,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const { journey, active, goalsLoaded, goalsFailed } = useGoals();
   const lastJourney = useLastJourney();
   const navJourney = goalsLoaded || goalsFailed ? journey : lastJourney;
-  const nav = navJourney ? navFor(navJourney) : null;
+  const emptyAreas = useEmptyAreas(navJourney, path);
+  const nav = navJourney ? navFor(navJourney, emptyAreas) : null;
   const productNav = navJourney ? hasProductNav(navJourney) : false;
   // Nothing under here works without the goals, so say so once rather than let each page
   // sit on "Loading" or come up blank. A later failed reload leaves the page as it is.

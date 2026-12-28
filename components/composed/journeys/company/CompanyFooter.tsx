@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { updateCompanyStage } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import type { JobPeople } from "@/lib/data/job-people";
 import { invalidate } from "@/lib/data/use-live";
 import { FEATURES } from "@/lib/features";
 import type { MatchRatings } from "@/lib/match-ratings";
@@ -17,6 +18,7 @@ import type { PipelineStage } from "@/lib/types/company";
 import type { Company } from "@/lib/workspace/types";
 
 import { JobMenu } from "./JobMenu";
+import { PeopleSearchResult } from "./PeopleSearchResult";
 import { WhoToWriteTo } from "./WhoToWriteTo";
 
 export function CompanyFooter({
@@ -25,14 +27,14 @@ export function CompanyFooter({
   ratings,
   reading,
   onReadAgain,
-  onFindPeople,
+  people,
 }: {
   detail: CompanyDetail;
   company: Company;
   ratings: MatchRatings;
   reading: boolean;
   onReadAgain: () => void;
-  onFindPeople: () => void;
+  people: JobPeople;
 }) {
   const { isSaved, toggle } = useSaved();
   const [problem, setProblem] = useState(false);
@@ -58,8 +60,9 @@ export function CompanyFooter({
       <WhoToWriteTo
         contact={contact}
         company={company.name}
-        others={(detail.people ?? []).length > 0}
+        others={(detail.people ?? []).length > 0 && !people.run}
       />
+      {contact ? null : <PeopleSearchResult search={people} company={company.name} />}
       <div className="flex flex-wrap items-center gap-2">
         {contact && canWrite ? (
           <Button href={`/messages/new?person=${contact.person.id}`} size="sm">
@@ -78,8 +81,13 @@ export function CompanyFooter({
           </Button>
         ) : null}
         {contact ? null : (
-          <Button size="sm" variant={apply ? "quiet" : "primary"} onClick={onFindPeople}>
-            Find someone to write to
+          <Button
+            size="sm"
+            variant={apply ? "quiet" : "primary"}
+            loading={people.searching}
+            onClick={people.start}
+          >
+            {people.run && !people.searching ? "Look again" : "Find someone to write to"}
           </Button>
         )}
         {FEATURES.tailor ? (

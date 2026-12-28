@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ApiError, startMatchRun } from "@/lib/api-client/client";
+import { ApiError, startMatchRun, type Widen } from "@/lib/api-client/client";
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
 
 import { invalidate } from "@/lib/data/use-live";
@@ -18,7 +18,7 @@ export function useFindCompanies() {
   const [error, setError] = useState("");
   const [missingProfile, setMissingProfile] = useState(false);
 
-  async function findCompanies() {
+  async function findCompanies(widen: Widen[] = []) {
     setStarting(true);
     setError("");
     setMissingProfile(false);
@@ -28,7 +28,7 @@ export function useFindCompanies() {
         setError("Your session expired. Sign in again to run this.");
         return;
       }
-      await startMatchRun(token);
+      await startMatchRun(token, widen);
       invalidate("match");
       router.push("/companies");
     } catch (err) {

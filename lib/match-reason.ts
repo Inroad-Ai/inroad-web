@@ -38,6 +38,8 @@ const COMPARED = [
 function worded(text: string): string {
   return text
     .replace(/^(\d+ of \d+) it asks for/i, "$1 skills it asks for")
+    .replace(/ level, fits your (\d+ years?)$/i, " level, right for your $1 of experience")
+    .replace(/ level, a step from your (\d+ years?)$/i, " level, close to your $1 of experience")
     .replace(/^It names (\d+) of yours$/i, (_, count: string) =>
       count === "1" ? "It names 1 of your skills" : `It names ${count} of your skills`,
     )

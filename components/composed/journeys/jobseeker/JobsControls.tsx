@@ -3,21 +3,27 @@
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
-import type { CompanySort } from "@/lib/types/company";
-import { PIPELINE_STAGES, type PipelineStage } from "@/lib/types/company";
+import { POSTED_WITHIN, WORKPLACE_WORDS, type JobFilters } from "@/lib/jobs/filters";
+import {
+  PIPELINE_STAGES,
+  type CompanySort,
+  type PipelineStage,
+  type Workplace,
+} from "@/lib/types/company";
 import type { OverviewStats } from "@/lib/types/pipeline";
 import { STAGE_WORDS, stageFrom } from "@/lib/workspace/stage-words";
 
 const SORTS: { id: CompanySort; label: string }[] = [
+  { id: "fit_desc", label: "Best fit" },
+  { id: "posted_desc", label: "Newest posting" },
+  { id: "created_desc", label: "Added last" },
   { id: "updated_desc", label: "Recently updated" },
-  { id: "updated_asc", label: "Oldest updated" },
-  { id: "created_desc", label: "Newest first" },
-  { id: "created_asc", label: "Oldest first" },
-  { id: "domain_asc", label: "Website A to Z" },
-  { id: "domain_desc", label: "Website Z to A" },
+  { id: "domain_asc", label: "Company A to Z" },
 ];
 
 export function JobsControls({
+  filters,
+  onFilters,
   stage,
   onStage,
   counts,
@@ -27,6 +33,8 @@ export function JobsControls({
   sort,
   onSort,
 }: {
+  filters: JobFilters;
+  onFilters: (next: JobFilters) => void;
   stage: PipelineStage | undefined;
   onStage: (next: PipelineStage | undefined) => void;
   /** Server counts; null hides them, as while a search narrows the list. */
@@ -54,19 +62,49 @@ export function JobsControls({
         />
       </div>
       <form
-        className="ml-auto flex flex-wrap items-center gap-2"
+        className="flex w-full flex-wrap items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           onSearch();
         }}
       >
-        <Input
-          type="search"
-          aria-label="Search by website"
-          placeholder="Search by website, like acme.com"
-          value={text}
-          onChange={(event) => onText(event.target.value)}
-        />
+        <div className="min-w-56 flex-1">
+          <Input
+            type="search"
+            aria-label="Search your jobs"
+            placeholder="Job, company or place"
+            value={text}
+            onChange={(event) => onText(event.target.value)}
+          />
+        </div>
+        <Select
+          aria-label="How the job is done"
+          value={filters.workplace ?? ""}
+          onChange={(event) =>
+            onFilters({ ...filters, workplace: (event.target.value || undefined) as Workplace })
+          }
+        >
+          <option value="">Remote or office</option>
+          {(Object.keys(WORKPLACE_WORDS) as Workplace[]).map((id) => (
+            <option key={id} value={id}>
+              {WORKPLACE_WORDS[id]}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="When it was posted"
+          value={filters.postedWithinDays ?? ""}
+          onChange={(event) =>
+            onFilters({ ...filters, postedWithinDays: Number(event.target.value) || undefined })
+          }
+        >
+          <option value="">Posted any time</option>
+          {POSTED_WITHIN.map(({ days, label }) => (
+            <option key={days} value={days}>
+              {label}
+            </option>
+          ))}
+        </Select>
         <Select
           aria-label="Sort"
           value={sort}

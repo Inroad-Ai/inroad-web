@@ -107,7 +107,15 @@ export function hasProductNav(journey: JourneyKey): boolean {
   return journey === "founder";
 }
 
-export function navFor(journey: JourneyKey): NavGroup[] {
+/** Pages that stay out of the menu until they have something to show. */
+export function navFor(journey: JourneyKey, empty: readonly string[] = []): NavGroup[] {
+  return everyArea(journey).map((group) => ({
+    ...group,
+    items: group.items.filter((area) => !area.href || !empty.includes(area.href)),
+  }));
+}
+
+function everyArea(journey: JourneyKey): NavGroup[] {
   const jobSeeker = journey === "job_seeker";
 
   const top: NavItem[] = [item("Home", "/overview", "home")];
