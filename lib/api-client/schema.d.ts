@@ -4591,17 +4591,6 @@ export interface components {
             /** New Password */
             new_password: string;
         };
-        /** ChangesOut */
-        ChangesOut: {
-            /** Industry Slug */
-            industry_slug: string;
-            /** Name */
-            name: string;
-            current: components["schemas"]["CountPoint"];
-            previous: components["schemas"]["CountPoint"] | null;
-            /** History */
-            history: components["schemas"]["CountPoint"][];
-        };
         /** ChecklistItem */
         ChecklistItem: {
             /** Text */
@@ -6359,6 +6348,17 @@ export interface components {
             read_on: string;
             /** Version */
             version: number;
+        };
+        /** IndustryChangesOut */
+        IndustryChangesOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** Name */
+            name: string;
+            current: components["schemas"]["CountPoint"];
+            previous: components["schemas"]["CountPoint"] | null;
+            /** History */
+            history: components["schemas"]["CountPoint"][];
         };
         /** IndustryList */
         IndustryList: {
@@ -18409,7 +18409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChangesOut"];
+                    "application/json": components["schemas"]["IndustryChangesOut"];
                 };
             };
             /** @description Validation Error */
