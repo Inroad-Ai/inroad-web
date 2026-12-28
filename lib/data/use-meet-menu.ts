@@ -2,6 +2,7 @@
 
 import { fetchChoosing, fetchMeetGoalPeople } from "@/lib/api-client/meet-people";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
+import { signedInId } from "@/lib/auth-native/browser";
 
 import { join } from "./live-store";
 import { peopleKey } from "./meet-people";
@@ -15,7 +16,9 @@ interface Menu {
 
 async function load(goalId: string, token: string, signal: AbortSignal): Promise<Menu> {
   // The page beside the menu asks for the same people, so it is one request for both.
-  const people = join(peopleKey(goalId), (stop) => fetchMeetGoalPeople(goalId, token, stop));
+  const people = join(peopleKey(goalId), signedInId(), (stop) =>
+    fetchMeetGoalPeople(goalId, token, stop),
+  );
   signal.addEventListener("abort", people.leave);
   const [found, choosing] = await Promise.all([
     people.answer,

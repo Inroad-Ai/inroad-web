@@ -43,16 +43,18 @@ export function useLive<T>(
   useEffect(() => {
     if (!enabled) return;
     let gone = false;
+    const owner = signedInId();
     const start = async (signal: AbortSignal) => load(await requireAccessToken(), signal);
     const controller = new AbortController();
     const request = shared
-      ? join(key, start)
+      ? join(key, owner, start)
       : { answer: start(controller.signal), leave: () => controller.abort() };
     (async () => {
       try {
         const data = await request.answer;
         if (gone) return;
-        if (kept) keep(key, signedInId(), data);
+        // Another tab may have signed in as someone else while this was on its way.
+        if (kept && owner === signedInId()) keep(key, owner, data);
         setState({ status: "ready", data });
       } catch (caught) {
         if (gone) return;

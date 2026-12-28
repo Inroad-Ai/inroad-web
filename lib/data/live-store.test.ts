@@ -14,7 +14,7 @@ describe("join", () => {
   it("asks once for everyone who asks at the same time", async () => {
     const wait = later();
     const start = vi.fn(() => wait.promise);
-    const [one, two] = [join("people", start), join("people", start)];
+    const [one, two] = [join("people", "ada", start), join("people", "ada", start)];
     wait.done("found");
     expect(await Promise.all([one.answer, two.answer])).toEqual(["found", "found"]);
     expect(start).toHaveBeenCalledTimes(1);
@@ -22,14 +22,16 @@ describe("join", () => {
 
   it("asks again once the last request has landed", async () => {
     const start = vi.fn(async () => "found");
-    await join("people", start).answer;
-    await join("people", start).answer;
+    await join("people", "ada", start).answer;
+    await join("people", "ada", start).answer;
     expect(start).toHaveBeenCalledTimes(2);
   });
 
   it("asks again after a failure", async () => {
-    await expect(join("people", () => Promise.reject(new Error("down"))).answer).rejects.toThrow();
-    expect(await join("people", async () => "found").answer).toBe("found");
+    await expect(
+      join("people", "ada", () => Promise.reject(new Error("down"))).answer,
+    ).rejects.toThrow();
+    expect(await join("people", "ada", async () => "found").answer).toBe("found");
   });
 
   it("stops the request only when the last one leaves", () => {
@@ -38,7 +40,7 @@ describe("join", () => {
       signal = given;
       return later().promise;
     };
-    const [one, two] = [join("people", start), join("people", start)];
+    const [one, two] = [join("people", "ada", start), join("people", "ada", start)];
     one.leave();
     one.leave();
     expect(signal?.aborted).toBe(false);
@@ -46,14 +48,20 @@ describe("join", () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  it("never joins another person's request", async () => {
+    const ada = join("people", "ada", async () => "for ada");
+    const ben = join("people", "ben", async () => "for ben");
+    expect(await Promise.all([ada.answer, ben.answer])).toEqual(["for ada", "for ben"]);
+  });
+
   it("does not join a request from before a change", () => {
     const start = vi.fn(() => later().promise);
-    const old = join("people", start);
+    const old = join("people", "ada", start);
     forgetRequest("people");
-    join("people", start);
+    join("people", "ada", start);
     expect(start).toHaveBeenCalledTimes(2);
     old.leave();
-    join("people", start);
+    join("people", "ada", start);
     expect(start).toHaveBeenCalledTimes(2);
   });
 });
@@ -69,6 +77,12 @@ describe("lastAnswer", () => {
   it("keeps nothing when nobody is signed in", () => {
     keep("people", null, ["one"]);
     expect(lastAnswer("people", null)).toBeNull();
+  });
+
+  it("never says from memory that there is nothing yet", () => {
+    keep("search", "ada", { id: 1 });
+    keep("search", "ada", null);
+    expect(lastAnswer("search", "ada")).toBeNull();
   });
 
   it("is gone after a change to anything under its name", () => {
