@@ -8,21 +8,27 @@ import { HERO, HERO_NOTE, LANDING, type LandingPipeline } from "@/lib/landing/la
 import { HeroSearch } from "./HeroSearch";
 import { HeroSpiral } from "./HeroSpiral";
 import { HeroWindow } from "./HeroWindow";
+import type { StartSearch } from "./useStartSearch";
 
+// Moves only, so the top is never blank while the page loads.
 const rise = (delay: number) => ({
-  initial: { opacity: 0, y: 22 },
-  animate: { opacity: 1, y: 0 },
+  initial: { y: 22 },
+  animate: { y: 0 },
   transition: { duration: 0.7, delay, ease: LANDING_EASE },
 });
 
 export function LandingHero({
   pipeline,
+  text,
   onPipelineChange,
+  onTextChange,
   onSearch,
 }: {
   pipeline: LandingPipeline;
+  text: string;
   onPipelineChange: (next: LandingPipeline) => void;
-  onSearch: (pipeline: LandingPipeline, text: string) => void;
+  onTextChange: (next: string) => void;
+  onSearch: StartSearch;
 }) {
   return (
     <section className="lp-sky pb-16">
@@ -57,7 +63,13 @@ export function LandingHero({
           </AnimatePresence>
         </motion.div>
         <motion.div {...rise(0.24)} className="mt-8">
-          <HeroSearch pipeline={pipeline} onPipelineChange={onPipelineChange} onSearch={onSearch} />
+          <HeroSearch
+            pipeline={pipeline}
+            text={text}
+            onPipelineChange={onPipelineChange}
+            onTextChange={onTextChange}
+            onSearch={onSearch}
+          />
         </motion.div>
         <motion.p {...rise(0.32)} className="mx-auto mt-4 max-w-2xl text-xs text-on-ink">
           {HERO_NOTE}
