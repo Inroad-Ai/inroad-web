@@ -50,8 +50,8 @@ const COPY: Record<
     switchLabel: "Create an account",
   },
   signup: {
-    heading: "One step, then your results",
-    subheading: "Create your account so we can save what we find.",
+    heading: "Create your account",
+    subheading: "A few short questions come next, then your results. We save what we find here.",
     submitLabel: "Create account",
     switchPrompt: "Already have an account?",
     switchHref: "/login",

@@ -424,3 +424,7 @@ export function intentOf(saved: Record<string, unknown>): FounderIntent {
 
 export const isComplete = (intent: FounderIntent): boolean =>
   Boolean(intent.product && intent.customer_types.length > 0 && intent.where);
+
+/** A website the way people say it: no https, no www, no last slash. */
+export const siteName = (site: string) =>
+  site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
