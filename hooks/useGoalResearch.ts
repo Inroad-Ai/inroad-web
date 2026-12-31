@@ -27,6 +27,8 @@ export function useGoalResearch(goalId: string | undefined) {
   const [watched, setWatched] = useState(false);
   const [round, setRound] = useState(0);
   const latest = useRef<GoalResearch | null>(null);
+  /** A run started and no read has told about it yet. */
+  const unread = useRef(false);
 
   useEffect(() => {
     if (!goalId) return;
@@ -44,13 +46,16 @@ export function useGoalResearch(goalId: string | undefined) {
           setResearch(next);
           setItems((shown) => mergeFindings(shown, shownFindings(next.findings), watching));
         }
+        if (next.plan.status !== "unavailable") unread.current = false;
         setFailed(false);
       } catch {
         if (controller.signal.aborted) return;
         setFailed(true);
       }
-      setStarting(false);
-      if (researchIsBusy(latest.current?.plan.status)) {
+      // What was read before the run started says nothing about it, so only a read that
+      // agents answered can say it is over.
+      if (!unread.current) setStarting(false);
+      if (unread.current || researchIsBusy(latest.current?.plan.status)) {
         setWatched(true);
         timer = setTimeout(() => void read(), POLL_MS);
       }
@@ -71,6 +76,7 @@ export function useGoalResearch(goalId: string | undefined) {
       setPicked(label);
       try {
         await runGoalResearch(goalId, suggestion, await requireAccessToken(), label);
+        unread.current = true;
         setItems((shown) => shown.map((f) => ({ ...f, fresh: false })));
         setWatched(true);
       } catch (caught) {

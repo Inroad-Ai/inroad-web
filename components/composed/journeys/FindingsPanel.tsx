@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import type { GoalResearchView } from "@/hooks/useGoalResearch";
 import { toLoaderSteps } from "@/lib/data/pipeline-loader";
-import type { FindingKind } from "@/lib/journeys/research";
+import { researchSteps, type FindingKind } from "@/lib/journeys/research";
 
 import { FindingRow } from "./FindingRow";
 
@@ -63,7 +63,7 @@ export function FindingsPanel({
             <PipelineLoader
               heading={picked ? `Looking into: ${picked}` : "Researching your goal"}
               tagline="Results join this list as each step ends. You can leave this page."
-              steps={toLoaderSteps(view.research?.plan.steps)}
+              steps={researchSteps(toLoaderSteps(view.research?.plan.steps), busy)}
               skeletonRows={1}
             />
           </div>

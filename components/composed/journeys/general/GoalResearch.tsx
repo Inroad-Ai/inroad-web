@@ -11,7 +11,7 @@ import { useGoalResearch } from "@/hooks/useGoalResearch";
 import { pipelineTagline, toLoaderSteps } from "@/lib/data/pipeline-loader";
 import type { components } from "@/lib/api-client/schema";
 import { pathName } from "@/lib/journeys/goals";
-import { waysToReach } from "@/lib/journeys/research";
+import { researchSteps, waysToReach } from "@/lib/journeys/research";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -28,6 +28,7 @@ function Research({ goal: active }: { goal: Goal | undefined }) {
   const view = useGoalResearch(active?.id);
   const { research, failed, busy, picked } = view;
   const items = research?.results.items ?? [];
+  const steps = researchSteps(toLoaderSteps(research?.plan.steps), busy);
   return (
     <Screen>
       <PageTitle
@@ -51,8 +52,8 @@ function Research({ goal: active }: { goal: Goal | undefined }) {
         <div className="mb-6">
           <PipelineLoader
             heading={picked ? `Looking into: ${picked}` : "Researching your goal"}
-            tagline={pipelineTagline(toLoaderSteps(research?.plan.steps))}
-            steps={toLoaderSteps(research?.plan.steps)}
+            tagline={pipelineTagline(steps)}
+            steps={steps}
           />
         </div>
       ) : null}

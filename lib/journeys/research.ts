@@ -1,9 +1,20 @@
+import type { LoaderStep } from "@/components/ui/PipelineLoader";
 import type { components } from "@/lib/api-client/schema";
 import { safeHref } from "@/lib/safe-href";
 
 /** Whether a goal's research is still going, so the page keeps asking for its steps. */
 export function researchIsBusy(status: string | undefined): boolean {
   return status === "pending" || status === "running";
+}
+
+/** A run's steps as they really stand. Agents adds a step only when it begins, so between
+ * two of them all look done; and a run that dies leaves its last step open. */
+export function researchSteps(steps: LoaderStep[], busy: boolean): LoaderStep[] {
+  if (!busy) return steps.map((s) => (s.state === "running" ? { ...s, state: "failed" } : s));
+  if (!steps.length || steps.some((s) => s.state === "running" || s.state === "pending")) {
+    return steps;
+  }
+  return [...steps, { key: "next", label: "Deciding what to look at next", state: "running" }];
 }
 
 type Finding = components["schemas"]["FindingOut"];

@@ -4,6 +4,7 @@ import {
   findingQuestion,
   mergeFindings,
   researchIsBusy,
+  researchSteps,
   runOutcome,
   shownFindings,
   waysToReach,
@@ -125,6 +126,22 @@ describe("findingQuestion", () => {
     expect(findingQuestion(ana)).toBe(
       "Tell me more about Ana, Founder. How could they help with my goal, and what should I say first? We found this on https://volt.example/team",
     );
+  });
+});
+
+describe("researchSteps", () => {
+  const read = { label: "Reading pages", state: "done" as const };
+  const look = { label: "Looking for people", state: "running" as const };
+
+  it("shows a run between two steps as still going", () => {
+    expect(researchSteps([read], true).map((s) => s.state)).toEqual(["done", "running"]);
+  });
+  it("leaves a run in the middle of a step, or before its first, as it is", () => {
+    expect(researchSteps([read, look], true)).toEqual([read, look]);
+    expect(researchSteps([], true)).toEqual([]);
+  });
+  it("does not leave a step open once the run is over", () => {
+    expect(researchSteps([read, look], false).map((s) => s.state)).toEqual(["done", "failed"]);
   });
 });
 

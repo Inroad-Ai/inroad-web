@@ -11,7 +11,9 @@ import { FINDINGS_ID } from "./FindingsPanel";
 /** The next steps agents suggested for a goal. Pressing one starts a run on that angle. */
 export function NextSteps({ view }: { view: GoalResearchView }) {
   const steps = view.research?.suggestions ?? [];
-  if (!steps.length) return null;
+  const problem = view.startError ? <Notice className="mt-2">{view.startError}</Notice> : null;
+  // "Research again" can fail too, on a goal that has no next steps.
+  if (!steps.length) return problem ? <div className="mb-4">{problem}</div> : null;
   return (
     <section className="mb-8 mt-8">
       <h2 className="font-display text-xl text-ink">What to look into next</h2>
@@ -25,7 +27,7 @@ export function NextSteps({ view }: { view: GoalResearchView }) {
           "Press one and we research it now."
         )}
       </p>
-      {view.startError ? <Notice className="mt-2">{view.startError}</Notice> : null}
+      {problem}
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {steps.map((s, i) => {
           const running = view.picked === s.label;
