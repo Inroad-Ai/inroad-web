@@ -5,6 +5,7 @@ import {
   forget,
   forgetEverything,
   forgetRequest,
+  forgetRequests,
   join,
   keep,
   lastAnswer,
@@ -99,6 +100,16 @@ describe("lastAnswer", () => {
     forget("threads");
     expect(lastAnswer("meet:1:people", "ada")).toBeNull();
     expect(changeCount()).toBeGreaterThan(before);
+  });
+
+  it("stays when a count is only read again", () => {
+    keep("goals", "ada", ["one"]);
+    const start = vi.fn(() => later().promise);
+    join("review", "ada", start);
+    forgetRequests("review");
+    join("review", "ada", start);
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(lastAnswer("goals", "ada")).toEqual({ data: ["one"] });
   });
 
   it("drops the oldest when there are many", () => {

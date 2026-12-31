@@ -80,6 +80,11 @@ export function lastAnswer<T>(key: string, owner: string | null): { data: T } | 
 export function forget(prefix: string): void {
   changes += 1;
   answers.clear();
+  forgetRequests(prefix);
+}
+
+/** Nothing changed here, it is only time to ask again: the last answers may still show. */
+export function forgetRequests(prefix: string): void {
   for (const key of [...flights.keys()]) if (key.startsWith(prefix)) flights.delete(key);
 }
 

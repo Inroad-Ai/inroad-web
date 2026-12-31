@@ -4,7 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 
 import { requireAccessToken, signedInId } from "@/lib/auth-native/browser";
 
-import { changeCount, forget, forgetRequest, join, keep, lastAnswer } from "./live-store";
+import {
+  changeCount,
+  forget,
+  forgetRequest,
+  forgetRequests,
+  join,
+  keep,
+  lastAnswer,
+} from "./live-store";
 import type { DataState } from "./types";
 
 const listeners = new Map<string, Set<() => void>>();
@@ -12,6 +20,17 @@ const listeners = new Map<string, Set<() => void>>();
 /** Reloads every mounted hook whose key starts with `prefix`, after a write. */
 export function invalidate(prefix: string): void {
   forget(prefix);
+  readAgain(prefix);
+}
+
+/** Reloads the same hooks when nothing was written, such as a count that is read again on every
+ * page. Unlike `invalidate` it leaves the last answers of other pages alone. */
+export function refresh(prefix: string): void {
+  forgetRequests(prefix);
+  readAgain(prefix);
+}
+
+function readAgain(prefix: string): void {
   for (const [key, set] of listeners) {
     if (key.startsWith(prefix)) set.forEach((reload) => reload());
   }
