@@ -9,7 +9,7 @@ import {
 import { useGoals } from "@/lib/workspace/goals";
 
 import { useLiveReview } from "./review";
-import { invalidate } from "./use-live";
+import { refresh } from "./use-live";
 
 export interface NeedsYouCount {
   /** Drafts written and waiting to be read. */
@@ -32,7 +32,7 @@ export function useNeedsYouSource(path: string): NeedsYouCount {
   const unread = useUnreadNotifications();
   const news = journey === "job_seeker" ? unread : 0;
   useEffect(() => {
-    invalidate("review");
+    refresh("review");
     announceNotificationsChanged();
   }, [path]);
   return useMemo(() => ({ drafts, news, total: drafts + news }), [drafts, news]);

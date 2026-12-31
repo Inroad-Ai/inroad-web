@@ -7,6 +7,7 @@ export interface SavedRowIn {
   key: string;
   title: string;
   href: string;
+  source_url?: string | null;
   relation: ApiRelation;
 }
 

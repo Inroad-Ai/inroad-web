@@ -106,16 +106,21 @@ export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?
 export const owedBy = (meeting: Meeting | null | undefined): Promised[] =>
   (meeting?.promises ?? []).filter((promise) => !promise.done && promise.by !== "them");
 
+/** True when the next step with this person is hers. */
+export function needsYou(person: MeetPerson, column: BoardColumn, now = Date.now()): boolean {
+  if (column === "sent") return false;
+  if (column === "call_booked") return Boolean(person.meeting && callIsOver(person.meeting, now));
+  if (column === "met") return owedBy(person.meeting).length > 0;
+  // A written message waits for her yes before anything goes out.
+  return true;
+}
+
 /** First names of the people she has something to do for today. */
 export function needsToday(people: MeetPerson[], now = Date.now()): string[] {
   const board = boardOf(people);
-  return [
-    // A written message waits for her yes before anything goes out.
-    ...board.written,
-    ...board.answered,
-    ...board.call_booked.filter((p) => p.meeting && callIsOver(p.meeting, now)),
-    ...board.met.filter((p) => owedBy(p.meeting).length),
-  ].map((person) => firstName(person.name));
+  return BOARD_COLUMNS.flatMap(({ id }) =>
+    board[id].filter((person) => needsYou(person, id, now)),
+  ).map((person) => firstName(person.name));
 }
 
 export function headline(names: string[]): string {

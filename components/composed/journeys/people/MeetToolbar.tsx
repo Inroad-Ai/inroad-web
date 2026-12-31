@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@/components/ui/Input";
+import { ListTools } from "@/components/ui/ListTools";
 import { Tabs } from "@/components/ui/Tabs";
 import { FIND_BOX_MIN, type MeetFilters, type MeetStatus } from "@/lib/data/meet-people-view";
 
@@ -15,7 +15,7 @@ const TABS: { id: MeetStatus; label: string }[] = [
   { id: "not_relevant", label: "Not relevant" },
 ];
 
-/** The tabs on the left, then place, reason and order. */
+/** The tabs, then one row to find, narrow and order the list. */
 export function MeetToolbar({
   filters,
   onChange,
@@ -42,32 +42,37 @@ export function MeetToolbar({
   const choices = { filters, onChange, places, reasons };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="min-w-0 max-w-full max-sm:w-full">
+    <div className="grid grid-cols-1 min-w-0 gap-3">
+      <div className="min-w-0 max-w-full">
         <Tabs
           items={tabs}
           activeId={filters.status}
           onChange={(id) => set({ status: id as MeetStatus })}
         />
       </div>
-      <div className="flex min-w-0 items-center gap-2 max-sm:w-full sm:ml-auto sm:flex-wrap">
-        {total >= FIND_BOX_MIN ? (
-          <Input
-            type="search"
-            enterKeyHint="search"
-            aria-label="Find in this list"
-            placeholder="Find in this list"
-            value={filters.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        ) : null}
+      <ListTools
+        find={
+          total >= FIND_BOX_MIN || filters.query
+            ? {
+                label: "Search names, jobs or places",
+                value: filters.query,
+                onChange: (query) => set({ query }),
+              }
+            : undefined
+        }
+        onClear={
+          filters.query || filters.place || filters.reason
+            ? () => set({ query: "", place: "", reason: "" })
+            : undefined
+        }
+      >
         <div className="hidden flex-wrap items-center gap-2 sm:flex">
           <MeetFilterSelects {...choices} />
         </div>
         <div className="sm:hidden">
           <MeetFilterSheet {...choices} found={found} />
         </div>
-      </div>
+      </ListTools>
     </div>
   );
 }

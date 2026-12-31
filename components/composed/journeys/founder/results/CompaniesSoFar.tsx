@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { FitBadge } from "@/components/composed/journeys/founder/fit/FitBadge";
+import { Checking } from "@/components/composed/journeys/founder/live/CheckingRow";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Spinner } from "@/components/ui/Spinner";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import { companyKey, domainOf } from "@/lib/founder/customers";
 import { ratingOf } from "@/lib/founder/fit";
@@ -30,15 +30,6 @@ const TONE: Record<EmailTone, BadgeTone> = {
   warning: "warning",
   neutral: "neutral",
 };
-
-function Checking() {
-  return (
-    <span className="flex items-center gap-2 text-ink-muted">
-      <Spinner />
-      Checking...
-    </span>
-  );
-}
 
 function row(customer: FounderCustomer, href: string, open: () => void) {
   const { person } = customer.contact;

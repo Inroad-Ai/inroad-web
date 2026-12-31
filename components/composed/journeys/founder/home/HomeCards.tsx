@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Panel } from "@/components/ui/Panel";
-import { Spinner } from "@/components/ui/Spinner";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderRun } from "@/lib/api-client/client";
 import { companyKey, domainOf } from "@/lib/founder/customers";
@@ -14,6 +13,7 @@ import { logoOf } from "@/lib/founder/facts";
 import type { Lead } from "@/lib/founder/leads";
 import { liveCustomerHref } from "@/lib/founder/live";
 
+import { Checking } from "../live/CheckingRow";
 import { LeadStatus } from "../live/LeadStatus";
 
 function YesRow({ title, why, action }: { title: string; why: string; action: ReactNode }) {
@@ -114,14 +114,7 @@ export function CompanyRows({
                     {customer.name}
                   </span>
                   <span className="line-clamp-2 text-ink-muted">
-                    {customer.checking ? (
-                      <span className="flex items-center gap-2">
-                        <Spinner />
-                        Checking...
-                      </span>
-                    ) : (
-                      customer.why || "No reason read yet"
-                    )}
+                    {customer.checking ? <Checking /> : customer.why || "No reason read yet"}
                   </span>
                 </span>
                 {customer.checking ? null : <LeadStatus lead={lead} />}

@@ -12,9 +12,10 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { FounderRun } from "@/lib/api-client/client";
 import { listDate } from "@/lib/founder/customers";
 import { backsLine, sourceLabel, type FounderInvestor } from "@/lib/founder/investors";
+import { foundSoFar } from "@/lib/founder/live";
 
 import { SearchGate } from "./SearchGate";
-import { StillLooking } from "./StillLooking";
+import { SearchStrip } from "./SearchStrip";
 
 const MOST_SHOWN = 5;
 
@@ -80,7 +81,15 @@ export function InvestorsList({
         info={`Who funded your competitors, from funding news and investors' own portfolio pages${readOn ? `, ${readOn}` : ""}.`}
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
-      {searching ? <StillLooking>More investors can still arrive.</StillLooking> : null}
+      {searching ? (
+        <div className="mb-4">
+          <SearchStrip
+            run={run}
+            heading={foundSoFar(investors.length, "investor", "investors")}
+            tagline="New ones are added as they are found."
+          />
+        </div>
+      ) : null}
       {investors.length === 0 && oneSearch ? (
         <EmptyBlock
           title="This search found none"

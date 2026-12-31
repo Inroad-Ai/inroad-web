@@ -1,6 +1,5 @@
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Spinner } from "@/components/ui/Spinner";
 import type { CompanyFacts } from "@/lib/founder/facts";
 import { siteName } from "@/lib/founder/product";
 
@@ -34,7 +33,6 @@ export function SiteCard({
             <SocialLinks links={facts?.links} name={facts?.name ?? site} />
           </p>
         </div>
-        {looking ? <Spinner label="Opening your website" /> : null}
       </div>
       {facts?.about ? (
         <p className="mt-3 animate-fade-up text-sm text-ink">{facts.about}</p>

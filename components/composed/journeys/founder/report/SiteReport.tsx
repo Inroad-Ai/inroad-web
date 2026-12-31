@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { useSiteCheck } from "@/lib/data/founder-reports";
@@ -52,10 +52,11 @@ export function SiteReport({
   if (checked.status === "loading") {
     return (
       <div className="grid gap-4">
-        <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
-          <Spinner />
-          {`Opening ${address} and checking it, a few seconds`}
-        </p>
+        <PipelineLoader
+          variant="strip"
+          heading={`Checking ${address}`}
+          tagline="This takes a few seconds."
+        />
         <Skeleton className="h-52 w-full rounded-card" />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Skeleton className="h-96 w-full rounded-card" />

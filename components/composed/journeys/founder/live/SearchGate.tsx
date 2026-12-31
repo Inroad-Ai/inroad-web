@@ -6,9 +6,7 @@ import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Spinner } from "@/components/ui/Spinner";
 import { useChosenSearch } from "@/hooks/useChosenSearch";
-import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
 import type { FounderRun } from "@/lib/api-client/client";
 import {
   startFounderSearch,
@@ -25,6 +23,7 @@ import { CompaniesSoFar } from "../results/CompaniesSoFar";
 import { WhatWeDo } from "../results/WhatWeDo";
 import { LoadingRows, ProductGate } from "./GoalGate";
 import { SearchPicker } from "./SearchPicker";
+import { SearchStrip } from "./SearchStrip";
 
 /** Shows a first search before it ends: true for its companies, or which other list. */
 type WhileRunning = boolean | "competitors" | "investors";
@@ -75,27 +74,19 @@ export function useStartSearch(target: ProductRef) {
 }
 
 export function Searching({ run }: { run: FounderRun }) {
-  const seconds = useElapsedSeconds(Date.parse(run.created_at));
-  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const steps = searchSteps(run.progress as SearchEvent[] | undefined);
   return (
     <div className="grid gap-4">
       <div>
-        <div className="flex items-center gap-2">
-          <Spinner />
-          <p role="status" className="text-xl font-sans-semibold text-ink">
-            Finding customers for {run.product.name}
-          </p>
-          <span aria-hidden className="ml-auto text-sm tabular-nums text-ink-muted">
-            {clock}
-          </span>
-        </div>
+        <p className="text-xl font-sans-semibold text-ink">
+          Finding customers for {run.product.name}
+        </p>
         <p className="mt-1 text-sm text-ink-muted">
           This takes about 2 to 3 minutes. You can leave this page and come back.
         </p>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <WhatWeDo steps={steps} running />
+        <WhatWeDo steps={steps} running startedAt={Date.parse(run.created_at)} />
         <CompaniesSoFar customers={[]} searching hrefOf={() => ""} />
       </div>
     </div>
@@ -160,7 +151,6 @@ const sentence = (error: string | null | undefined) =>
   `${(error ?? "something went wrong on our side").replace(/[.\s]+$/, "")}.`;
 
 function LatestSearch({ run }: { run: FounderRun }) {
-  const seconds = useElapsedSeconds(Date.parse(run.created_at));
   if (run.status === "failed") {
     return (
       <Notice boxed className="mb-5">
@@ -170,12 +160,12 @@ function LatestSearch({ run }: { run: FounderRun }) {
     );
   }
   return (
-    <div className="mb-5 flex items-center gap-2 rounded-md bg-surface-raised px-4 py-3 text-sm">
-      <Spinner />
-      <p role="status" className="text-ink">
-        A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        ). New companies join this list as they are found; nothing here is removed.
-      </p>
+    <div className="mb-5">
+      <SearchStrip
+        run={run}
+        heading="A new search is running"
+        tagline="New companies join this list as they are found. Nothing here is removed."
+      />
     </div>
   );
 }

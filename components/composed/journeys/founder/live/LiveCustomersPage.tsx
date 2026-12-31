@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Spinner } from "@/components/ui/Spinner";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import {
@@ -55,6 +54,7 @@ import { LeftOutByYou } from "./LeftOutByYou";
 import { MarketBrief } from "./MarketBrief";
 import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
+import { SearchStrip } from "./SearchStrip";
 
 const MOST_LIKELY = 3;
 
@@ -217,12 +217,12 @@ function Customers({
           ) : null}
 
           {searching ? (
-            <div className="mb-4 flex items-center gap-2 rounded-card border border-accent-line bg-accent-subtle px-4 py-3 text-sm">
-              <Spinner />
-              <p role="status" className="text-ink">
-                {foundSoFar(customers.length)} New ones are added at the bottom, and the list is
-                sorted when the search ends.
-              </p>
+            <div className="mb-4">
+              <SearchStrip
+                run={run}
+                heading={foundSoFar(customers.length)}
+                tagline="New ones are added at the bottom, and the list is sorted when the search ends."
+              />
             </div>
           ) : null}
 

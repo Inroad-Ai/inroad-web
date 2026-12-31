@@ -7,6 +7,7 @@ import { PageTitle } from "@/components/composed/workspace/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TextLink } from "@/components/ui/TextLink";
 
 import { GoalMaker } from "./GoalMaker";
 import { useSaved } from "./hooks";
@@ -63,12 +64,18 @@ function SavedBody() {
                   {items.map((i) => (
                     <tr key={i.id}>
                       <td className="break-words py-2.5 pr-3">
-                        <Link
-                          href={i.href}
-                          className="text-ink hover:underline hover:underline-offset-4"
-                        >
-                          {i.label}
-                        </Link>
+                        {i.sourceUrl ? (
+                          <TextLink href={i.sourceUrl} external>
+                            {i.label}
+                          </TextLink>
+                        ) : (
+                          <Link
+                            href={i.href}
+                            className="text-ink hover:underline hover:underline-offset-4"
+                          >
+                            {i.label}
+                          </Link>
+                        )}
                         {failedFor(i.id, i.kind) ? (
                           <Notice size="xs" className="mt-1">
                             Could not remove {i.label}. Try again.

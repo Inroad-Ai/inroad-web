@@ -4,15 +4,15 @@ import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Ic } from "@/components/ui/kit";
-import { Spinner } from "@/components/ui/Spinner";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import { domainOf } from "@/lib/founder/customers";
 import { foundWho, logoOf, peopleOf, placeOf } from "@/lib/founder/facts";
 import { ratingOf, rulesLine } from "@/lib/founder/fit";
-import { foundLine, isChecking } from "@/lib/founder/live";
+import { isChecking } from "@/lib/founder/live";
 import { sizeBand, SIZE_LABEL } from "@/lib/founder/size";
 
 import { FitBadge } from "../fit/FitBadge";
+import { Checking, CheckingFound } from "../live/CheckingRow";
 import { FundingNote } from "./FundingNote";
 import { SocialLinks } from "./SocialLinks";
 
@@ -68,10 +68,10 @@ export function CompanyCard({
         {rating ? <FitBadge rating={rating} /> : null}
       </div>
       {checking ? (
-        <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
-          <Spinner label="Checking" />
-          {foundLine(customer) ?? "Checking whether they fit"}
-        </p>
+        <div className="mt-3 grid gap-1">
+          <Checking />
+          <CheckingFound customer={customer} />
+        </div>
       ) : (
         <div className="mt-3 text-sm">
           <p className="line-clamp-3 text-ink">{customer.why || "No reason read yet"}</p>

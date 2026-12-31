@@ -1,5 +1,5 @@
 import { Ic } from "@/components/ui/kit";
-import { Spinner } from "@/components/ui/Spinner";
+import { StepMark, type LoaderStepState } from "@/components/ui/StepMark";
 import type { BuildStep, BuildStepId } from "@/lib/founder/build-steps";
 
 export const sectionId = (step: BuildStepId) => `build-${step}`;
@@ -12,6 +12,12 @@ const ICON: Record<BuildStepId, string> = {
   people: "users",
   emails: "mail",
   investors: "dollar",
+};
+
+const MARK: Record<BuildStep["state"], LoaderStepState> = {
+  waiting: "pending",
+  working: "running",
+  done: "done",
 };
 
 /** Every step from a website to people to write to, each with a tick or a count as it happens.
@@ -51,15 +57,7 @@ export function BuildRail({ steps }: { steps: BuildStep[] }) {
                     {step.count}
                   </span>
                 ) : null}
-                {step.state === "working" ? (
-                  <Spinner label="Looking" />
-                ) : step.state === "done" ? (
-                  <span role="img" aria-label="Done" className="text-success">
-                    <Ic n="check" size="s" />
-                  </span>
-                ) : (
-                  <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />
-                )}
+                <StepMark state={MARK[step.state]} />
               </a>
             </li>
           );

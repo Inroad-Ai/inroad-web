@@ -56,8 +56,8 @@ export function liveMarket(
 }
 
 /** "Still searching. 6 companies found so far." */
-export function foundSoFar(count: number): string {
-  return `Still searching. ${count} ${count === 1 ? "company" : "companies"} found so far.`;
+export function foundSoFar(count: number, one = "company", many = "companies"): string {
+  return `Still searching. ${count} ${count === 1 ? one : many} found so far.`;
 }
 
 /** The order to show a growing list in: companies already on screen keep their places, and

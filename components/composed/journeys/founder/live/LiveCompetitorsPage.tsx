@@ -13,10 +13,11 @@ import { compareCompetitors } from "@/lib/founder/compare";
 import { customersOf } from "@/lib/founder/competitors";
 import { companyKey, customerHref, domainOf, listDate } from "@/lib/founder/customers";
 import { logoOf, foundWho } from "@/lib/founder/facts";
+import { foundSoFar } from "@/lib/founder/live";
 
 import { CompetitorCard } from "../shared/CompetitorCard";
 import { SearchGate } from "./SearchGate";
-import { StillLooking } from "./StillLooking";
+import { SearchStrip } from "./SearchStrip";
 
 const MOST_SHOWN = 5;
 
@@ -111,7 +112,15 @@ export function CompetitorsList({
         info={`Found on the web for ${run.product.name}${readOn ? `, ${readOn}` : ""}.`}
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
-      {searching ? <StillLooking>More competitors can still arrive.</StillLooking> : null}
+      {searching ? (
+        <div className="mb-4">
+          <SearchStrip
+            run={run}
+            heading={foundSoFar(rows.length, "competitor", "competitors")}
+            tagline="New ones are added as they are found."
+          />
+        </div>
+      ) : null}
       {rows.length === 0 && oneSearch ? (
         <EmptyBlock
           title="This search found none"
