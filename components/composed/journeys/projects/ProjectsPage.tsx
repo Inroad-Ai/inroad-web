@@ -71,7 +71,7 @@ function ProjectsBody() {
       <PageHeader
         title="Projects"
         icon="rocket"
-        info="Ask for a result. Inroad plans the steps and waits for you before anything is sent."
+        info="Ask for a result. IntroLee plans the steps and waits for you before anything is sent."
       />
 
       <Panel tone="accent">
@@ -85,7 +85,7 @@ function ProjectsBody() {
           <div className="min-w-0 flex-1 basis-72">
             <Input
               id="new-project"
-              aria-label="What should Inroad do?"
+              aria-label="What should IntroLee do?"
               placeholder="For example: find 10 more companies like Ledgerline and the right person at each"
               value={sentence}
               onChange={(e) => {
@@ -161,7 +161,7 @@ function ProjectsBody() {
           }
         >
           {projects.length === 0
-            ? "Describe an outcome above, or ask in Ask Inroad. Larger requests become projects."
+            ? "Describe an outcome above, or ask in Ask IntroLee. Larger requests become projects."
             : "Clear the search or pick another filter."}
         </EmptyBlock>
       ) : (

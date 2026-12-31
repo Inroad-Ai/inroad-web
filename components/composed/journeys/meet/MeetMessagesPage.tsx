@@ -263,7 +263,7 @@ export function MeetMessagesPage() {
       <PageHeader
         title="Messages"
         icon="mail"
-        info="Inroad checks your Gmail for replies every 30 minutes."
+        info="IntroLee checks your Gmail for replies every 30 minutes."
         actions={
           <>
             <Button href="/messages?view=all" variant="quiet" size="sm" className="border-solid">

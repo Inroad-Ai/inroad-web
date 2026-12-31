@@ -5,9 +5,9 @@ import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Terms of Service - Inroad",
+  title: "Terms of Service - IntroLee",
   description:
-    "The rules for using Inroad, what you can expect from it, and what it expects of you.",
+    "The rules for using IntroLee, what you can expect from it, and what it expects of you.",
 };
 
 const mail = (
@@ -23,10 +23,10 @@ const SECTIONS: readonly LegalSection[] = [
     title: "These terms",
     body: (
       <p>
-        These terms are an agreement between you and the {LEGAL.operator}, which runs Inroad. By
-        creating an account or using Inroad you accept them. If you do not agree, do not use Inroad.
-        How we handle information is covered by our{" "}
-        <TextLink href="/privacy">Privacy Policy</TextLink>.
+        These terms are an agreement between you and the {LEGAL.operator}, which runs IntroLee at{" "}
+        <TextLink href={LEGAL.website}>{LEGAL.domain}</TextLink>. By creating an account or using
+        IntroLee you accept them. If you do not agree, do not use IntroLee. How we handle
+        information is covered by our <TextLink href="/privacy">Privacy Policy</TextLink>.
       </p>
     ),
   },
@@ -35,7 +35,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Your account",
     body: (
       <ul>
-        <li>You must be at least 18 to use Inroad.</li>
+        <li>You must be at least 18 to use IntroLee.</li>
         <li>Give accurate information and keep your password to yourself.</li>
         <li>You can sign in with an email address and password, or with Google.</li>
         <li>
@@ -47,18 +47,18 @@ const SECTIONS: readonly LegalSection[] = [
   },
   {
     id: "the-service",
-    title: "What Inroad does",
+    title: "What IntroLee does",
     body: (
       <>
         <p>
-          Inroad helps with four pipelines: Find a job, Find customers (including investors or
+          IntroLee helps with four pipelines: Find a job, Find customers (including investors or
           partners for your product), Explore the market, and Meet people. For each one it finds
           companies and people from public sources, researches them, and helps you draft messages to
           them. It is free during early access, and features may change, be added or be removed as
           it develops.
         </p>
         <p>
-          Inroad is a tool to help your search. It does not promise you a reply, an interview, a
+          IntroLee is a tool to help your search. It does not promise you a reply, an interview, a
           job, a customer, funding, an introduction or a sale.
         </p>
       </>
@@ -70,18 +70,19 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         Your profile, product and business details, notes, drafts and anything else you add stay
-        yours. You let us store and process them only as needed to run Inroad for you, as described
-        in the Privacy Policy. You confirm you have the right to give us anything you upload.
+        yours. You let us store and process them only as needed to run IntroLee for you, as
+        described in the Privacy Policy. You confirm you have the right to give us anything you
+        upload.
       </p>
     ),
   },
   {
     id: "other-people",
-    title: "People who appear in Inroad",
+    title: "People who appear in IntroLee",
     body: (
       <>
         <p>
-          Inroad shows you information about other people, such as a name, job title, employer and
+          IntroLee shows you information about other people, such as a name, job title, employer and
           work email address. It comes from public sources, or from a lookup service you connect. It
           is a lead for you to check, not a verified fact. Each email address is labelled with how
           it was found and how sure we are of it, and a guessed address is marked as guessed.
@@ -89,16 +90,16 @@ const SECTIONS: readonly LegalSection[] = [
         <p>You agree to:</p>
         <ul>
           <li>
-            use that information only to write to a person about the pipeline you have in Inroad,
+            use that information only to write to a person about the pipeline you have in IntroLee,
             and not to build lists, profile people, or pass it on or sell it;
           </li>
           <li>
             check an address before you rely on it, and accept the risk if you choose to write to
-            one Inroad has marked as guessed or unchecked;
+            one IntroLee has marked as guessed or unchecked;
           </li>
           <li>
             stop contacting anyone who asks you to, and add them to your do-not-contact list, which
-            Inroad checks before every send.
+            IntroLee checks before every send.
           </li>
         </ul>
       </>
@@ -110,20 +111,20 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          By default nothing is sent until you approve it. Inroad writes drafts, and you read, edit
-          and send them. You can instead turn on automatic sending in settings. It is off until you
-          choose it, it covers first messages that meet Inroad&apos;s conditions (including that you
-          have approved at least five by hand), follow-ups need their own switch, every automatic
-          decision is logged, and you can return to manual approval at any time.
+          By default nothing is sent until you approve it. IntroLee writes drafts, and you read,
+          edit and send them. You can instead turn on automatic sending in settings. It is off until
+          you choose it, it covers first messages that meet IntroLee&apos;s conditions (including
+          that you have approved at least five by hand), follow-ups need their own switch, every
+          automatic decision is logged, and you can return to manual approval at any time.
         </p>
         <p>
           Either way, messages go from your own email account, and you are responsible for what you
           send and to whom. You must follow the laws that apply to your messages, including
           anti-spam and privacy laws in the places you write to, and respect anyone who asks you not
-          to contact them again. Inroad limits how fast and how often you can send, and pauses
+          to contact them again. IntroLee limits how fast and how often you can send, and pauses
           sending when messages bounce. You must not try to get around those limits.
         </p>
-        <p>You must not use Inroad to:</p>
+        <p>You must not use IntroLee to:</p>
         <ul>
           <li>send spam, bulk unsolicited messages, harassment or threats;</li>
           <li>impersonate anyone or misrepresent who you are or why you are writing;</li>
@@ -147,7 +148,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         You can describe what you can help others with and choose whether it is visible in the
-        helper pool. If it is, other Inroad users who are looking for help may see it and ask you.
+        helper pool. If it is, other IntroLee users who are looking for help may see it and ask you.
         What you write must be true and your own, and you can hide or change it at any time.
       </p>
     ),
@@ -159,8 +160,8 @@ const SECTIONS: readonly LegalSection[] = [
       <p>
         Research about companies, customers, competitors, investors and people comes from public
         sources and AI models, and drafts are written with AI. Both can be wrong, incomplete or out
-        of date. Inroad shows where facts came from so you can check them; read and verify anything
-        before you rely on it or send it.
+        of date. IntroLee shows where facts came from so you can check them; read and verify
+        anything before you rely on it or send it.
       </p>
     ),
   },
@@ -180,7 +181,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Ending your use",
     body: (
       <p>
-        You can stop using Inroad at any time and delete your account in Settings, or ask us to by
+        You can stop using IntroLee at any time and delete your account in Settings, or ask us to by
         writing to {mail}. We may suspend or close an account that breaks these terms or puts other
         people or the service at risk, and we will tell you why where we can.
       </p>
@@ -191,8 +192,8 @@ const SECTIONS: readonly LegalSection[] = [
     title: "No warranty",
     body: (
       <p>
-        Inroad is provided as it is and as available, without warranties of any kind, to the extent
-        the law allows. We do not guarantee that it will always be available, error-free or
+        IntroLee is provided as it is and as available, without warranties of any kind, to the
+        extent the law allows. We do not guarantee that it will always be available, error-free or
         accurate.
       </p>
     ),
@@ -204,8 +205,8 @@ const SECTIONS: readonly LegalSection[] = [
       <p>
         To the extent the law allows, {LEGAL.operatorShort} is not liable for indirect or
         consequential losses, such as lost opportunities, lost income or lost data, arising from
-        your use of Inroad. Our total liability for any claim is limited to the amount you paid us
-        for Inroad in the twelve months before it. Nothing here limits liability that cannot be
+        your use of IntroLee. Our total liability for any claim is limited to the amount you paid us
+        for IntroLee in the twelve months before it. Nothing here limits liability that cannot be
         limited by law.
       </p>
     ),
@@ -226,7 +227,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         We may update these terms. We will change the date at the top, and tell you by email before
-        a significant change applies. If you keep using Inroad after that, the new terms apply.
+        a significant change applies. If you keep using IntroLee after that, the new terms apply.
       </p>
     ),
   },
@@ -243,7 +244,7 @@ export default function TermsPage() {
       title="Terms of Service"
       intro={
         <p>
-          The short version: use Inroad for your own pipeline, whether that is a job, customers,
+          The short version: use IntroLee for your own pipeline, whether that is a job, customers,
           learning an industry or meeting people. Send only messages you would be happy to sign,
           respect anyone who asks you to stop, and check what it tells you. The details are below.
         </p>

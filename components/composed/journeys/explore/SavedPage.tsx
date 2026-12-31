@@ -124,7 +124,7 @@ function SavedBody() {
             industry={industry}
             intro={
               items.length
-                ? `Your saves point to ${focus ? focus.toLowerCase() : "this area"}. Inroad uses your ${items.length} saved ${items.length === 1 ? "item" : "items"} as a starting point. Edit the goal if you like.`
+                ? `Your saves point to ${focus ? focus.toLowerCase() : "this area"}. IntroLee uses your ${items.length} saved ${items.length === 1 ? "item" : "items"} as a starting point. Edit the goal if you like.`
                 : "Save a few things first, or write the goal yourself."
             }
           />

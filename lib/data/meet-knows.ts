@@ -1,4 +1,4 @@
-/** Reads and answers for "What Inroad knows". */
+/** Reads and answers for "What IntroLee knows". */
 
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import {

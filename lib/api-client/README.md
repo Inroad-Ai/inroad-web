@@ -10,8 +10,8 @@ Typed client for the FastAPI backend, generated from its OpenAPI schema.
 
 ## Regenerating `schema.d.ts`
 
-1. Start the backend: `cd ../inroad-api && uv run uvicorn app.main:app --reload --port 8000`
-2. From `inroad-web`, run:
+1. Start the backend: `cd ../introlee-api && uv run uvicorn app.main:app --reload --port 8000`
+2. From `introlee-web`, run:
 
    ```
    pnpm generate-api-client

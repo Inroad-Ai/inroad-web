@@ -1,4 +1,4 @@
-# Contributing to Inroad Web
+# Contributing to IntroLee Web
 
 Thanks for helping out. This guide explains how to get a change from your
 machine into production. It is short on purpose, so please read all of it once.
@@ -31,8 +31,8 @@ You need Node 22 (what CI uses) and pnpm 11. The README has the full steps for
 running the backend and this app locally.
 
 ```bash
-git clone https://github.com/Inroad-Ai/inroad-web.git
-cd inroad-web
+git clone https://github.com/IntroLee-Ai/introlee-web.git
+cd introlee-web
 git checkout staging
 pnpm install
 cp .env.example .env.local
@@ -88,7 +88,7 @@ the pull request anyway.
    pnpm build
    ```
 
-   If `inroad-api`'s `/openapi.json` changed, also run `pnpm generate-api-client`
+   If `introlee-api`'s `/openapi.json` changed, also run `pnpm generate-api-client`
    and commit the result.
 
 5. Commit with a clear message that says what changed and why. Present tense,

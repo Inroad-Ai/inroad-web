@@ -26,7 +26,7 @@ export function StepHelper({
         What can you help others with?
       </h1>
       <p className="mt-3 text-sm text-ink-muted">
-        Optional. Other people on Inroad may ask you for a short intro or advice.
+        Optional. Other people on IntroLee may ask you for a short intro or advice.
       </p>
       <Textarea
         aria-label="What can you help others with?"
