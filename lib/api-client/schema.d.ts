@@ -10636,14 +10636,22 @@ export interface components {
          * @description One of the `What to do with this` cards. The frontend owns the button.
          */
         ReportAction: {
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "offer_help" | "send_day" | "review_dismissed";
             /** Title */
             title: string;
             /** Detail */
             detail: string;
             /** Button Text */
             button_text: string;
+            /**
+             * Day
+             * @description Set for send_day: the day to send on.
+             */
+            day?: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday") | null;
         };
         /**
          * ReportLeftOut
