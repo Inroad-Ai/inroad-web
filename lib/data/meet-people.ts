@@ -144,13 +144,17 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
 }
 
 /** Every person the goal's searches found: the newest search, earlier ones,
- * and the people the user already acts on. */
-export function useMeetGoalPeople(goalId: string | undefined): Reloadable<MeetGoalPeople> {
+ * and the people the user already acts on. `kept: false` waits for a fresh read, for a page
+ * with a form on it. */
+export function useMeetGoalPeople(
+  goalId: string | undefined,
+  { kept = true }: { kept?: boolean } = {},
+): Reloadable<MeetGoalPeople> {
   return useLive<MeetGoalPeople>(
     (token, signal) => fetchMeetGoalPeople(goalId as string, token, signal),
     peopleKey(goalId ?? ""),
     Boolean(goalId),
-    { shared: true, kept: true },
+    { shared: true, kept },
   );
 }
 

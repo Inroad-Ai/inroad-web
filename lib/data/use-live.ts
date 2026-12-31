@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { requireAccessToken, signedInId } from "@/lib/auth-native/browser";
 
-import { forget, forgetRequest, join, keep, lastAnswer } from "./live-store";
+import { changeCount, forget, forgetRequest, join, keep, lastAnswer } from "./live-store";
 import type { DataState } from "./types";
 
 const listeners = new Map<string, Set<() => void>>();
@@ -44,6 +44,7 @@ export function useLive<T>(
     if (!enabled) return;
     let gone = false;
     const owner = signedInId();
+    const asked = changeCount();
     const start = async (signal: AbortSignal) => load(await requireAccessToken(), signal);
     const controller = new AbortController();
     const request = shared
@@ -54,7 +55,7 @@ export function useLive<T>(
         const data = await request.answer;
         if (gone) return;
         // Another tab may have signed in as someone else while this was on its way.
-        if (kept && owner === signedInId()) keep(key, owner, data);
+        if (kept && owner === signedInId() && asked === changeCount()) keep(key, owner, data);
         setState({ status: "ready", data });
       } catch (caught) {
         if (gone) return;

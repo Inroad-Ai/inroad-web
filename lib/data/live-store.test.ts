@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { forget, forgetEverything, forgetRequest, join, keep, lastAnswer } from "./live-store";
+import {
+  changeCount,
+  forget,
+  forgetEverything,
+  forgetRequest,
+  join,
+  keep,
+  lastAnswer,
+} from "./live-store";
 
 const later = () => {
   let done: (value: string) => void = () => {};
@@ -85,12 +93,12 @@ describe("lastAnswer", () => {
     expect(lastAnswer("search", "ada")).toBeNull();
   });
 
-  it("is gone after a change to anything under its name", () => {
+  it("is gone after any change, whatever its name", () => {
+    const before = changeCount();
     keep("meet:1:people", "ada", 1);
-    keep("goals", "ada", 2);
-    forget("meet:1");
+    forget("threads");
     expect(lastAnswer("meet:1:people", "ada")).toBeNull();
-    expect(lastAnswer("goals", "ada")).toEqual({ data: 2 });
+    expect(changeCount()).toBeGreaterThan(before);
   });
 
   it("drops the oldest when there are many", () => {

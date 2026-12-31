@@ -53,6 +53,13 @@ export function forgetRequest(key: string): void {
   flights.delete(key);
 }
 
+let changes = 0;
+
+/** Goes up at every change. An answer asked for before one must not be kept after it. */
+export function changeCount(): number {
+  return changes;
+}
+
 export function keep(key: string, owner: string | null, data: unknown): void {
   answers.delete(key);
   // "Nothing there yet" is always read again: a goal without a search starts a paid one.
@@ -68,11 +75,12 @@ export function lastAnswer<T>(key: string, owner: string | null): { data: T } | 
   return answer && owner && answer.owner === owner ? { data: answer.data as T } : null;
 }
 
-/** After a change nothing older may be shown or joined. */
+/** After a change nothing older may be joined under `prefix`, or shown anywhere: a message
+ * that was sent shows on the board, in the menu and in the report too. */
 export function forget(prefix: string): void {
-  for (const map of [flights, answers]) {
-    for (const key of [...map.keys()]) if (key.startsWith(prefix)) map.delete(key);
-  }
+  changes += 1;
+  answers.clear();
+  for (const key of [...flights.keys()]) if (key.startsWith(prefix)) flights.delete(key);
 }
 
 export function forgetEverything(): void {
