@@ -482,7 +482,7 @@ export type MeetSourceFilter = "all" | "web" | "github";
 export interface MeetFilters {
   query: string;
   place: string;
-  /** The kind of the first thing they have in common. */
+  /** The kind of something they have in common. */
   reason: string;
   fit: "all" | "strong" | "good";
   withEmail: boolean;
@@ -573,7 +573,9 @@ export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPe
       const band = fitBand(person.fit);
       if (band !== "strong" && (filters.fit === "strong" || band !== "good")) return false;
     }
-    if (filters.reason && person.common_ground?.[0]?.kind !== filters.reason) return false;
+    if (filters.reason && !person.common_ground?.some((c) => c.kind === filters.reason)) {
+      return false;
+    }
     if (filters.withEmail && !person.email) return false;
     if (filters.onlyNew && !person.is_new) return false;
     if (filters.openToTalk && !person.open_to_talk) return false;
@@ -603,7 +605,7 @@ export function sortPeople(people: MeetPerson[], sort: MeetSort): MeetPerson[] {
 }
 
 /** A list this long gets a box to find a name; shorter ones are read at a glance. */
-export const FIND_BOX_MIN = 20;
+export const FIND_BOX_MIN = 8;
 const MAX_PLACES = 6;
 
 export interface MeetFacets {

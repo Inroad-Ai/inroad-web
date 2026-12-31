@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { loaderState, pipelineTagline, toLoaderStep, toLoaderSteps } from "./pipeline-loader";
+import {
+  clockText,
+  loaderProgress,
+  loaderState,
+  pipelineTagline,
+  toLoaderStep,
+  toLoaderSteps,
+} from "./pipeline-loader";
 
 describe("loaderState", () => {
   it("maps known server strings to loader states", () => {
@@ -55,14 +62,48 @@ describe("toLoaderSteps", () => {
   });
 });
 
+describe("loaderProgress", () => {
+  const step = (label: string, state: "pending" | "running" | "done" | "failed") => ({
+    label,
+    state,
+  });
+  it("counts out of the total only when the steps to come are known", () => {
+    expect(
+      loaderProgress([step("a", "done"), step("b", "running"), step("c", "pending")]).text,
+    ).toBe("Step 2 of 3");
+    expect(loaderProgress([step("a", "done"), step("b", "running")]).text).toBe("1 step done");
+    expect(loaderProgress([step("a", "running")]).text).toBe("");
+  });
+  it("names the last running step, the smaller one a search reports", () => {
+    const { current } = loaderProgress([step("Searching", "running"), step("Reading", "running")]);
+    expect(current?.label).toBe("Reading");
+  });
+  it("is working before the first step and between two when told so", () => {
+    expect(loaderProgress([]).working).toBe(true);
+    expect(loaderProgress([step("a", "done")]).working).toBe(false);
+    expect(loaderProgress([step("a", "done")], true).state).toBe("running");
+  });
+  it("is not done when a step failed", () => {
+    expect(loaderProgress([step("a", "done"), step("b", "failed")]).state).toBe("failed");
+    expect(loaderProgress([step("a", "failed"), step("b", "pending")]).working).toBe(false);
+  });
+});
+
+describe("clockText", () => {
+  it("pads the seconds", () => {
+    expect(clockText(65)).toBe("1:05");
+    expect(clockText(0)).toBe("0:00");
+  });
+});
+
 describe("pipelineTagline", () => {
-  it("names the current step out of the total when one is running", () => {
+  it("leaves the count to the loader while a step is running", () => {
     const line = pipelineTagline([
       { label: "a", state: "done" },
       { label: "b", state: "running" },
       { label: "c", state: "pending" },
     ]);
-    expect(line).toBe("Step 2 of 3. We are telling you each step as it happens.");
+    expect(line).toBe("You see each step as it happens.");
   });
 
   it("says every step is done when all are done", () => {

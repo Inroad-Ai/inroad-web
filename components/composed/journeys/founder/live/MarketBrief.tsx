@@ -7,6 +7,7 @@ import { RowLink } from "@/components/composed/workspace/Claim";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Provenance } from "@/components/ui/Provenance";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderBrief } from "@/lib/api-client/client";
@@ -31,13 +32,14 @@ function BriefGate({
   build: () => void;
   children: (brief: FounderBrief) => React.ReactNode;
 }) {
-  if (state.phase === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.phase === "loading") return <Skeleton className="h-48 rounded-card" />;
   if (state.phase === "running") {
     return (
       <LiveSteps
         title="Building your market brief"
         intro="From your customer search, our company data and what customers say on their own pages. About half a minute; you can leave this page."
         steps={state.steps}
+        working
       />
     );
   }

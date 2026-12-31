@@ -2,19 +2,10 @@
 
 import { useEffect } from "react";
 
-import { useLiveFollows, useLiveSaved } from "@/lib/data/saved";
+import { useLiveFollows, useLiveSaved, type SavedItem } from "@/lib/data/saved";
 import { readUser, useUserState, writeUser } from "@/lib/workspace/store";
 
-export type SavedKind = "Company" | "Industry" | "Problem" | "Person";
-
-export interface SavedItem {
-  id: string;
-  kind: SavedKind;
-  label: string;
-  href: string;
-  /** Milliseconds since the epoch. */
-  savedAt: number;
-}
+export type { SavedItem, SavedKind } from "@/lib/data/saved";
 
 export interface LastVisited {
   href: string;

@@ -18,6 +18,7 @@ import {
   type MeetReportResponseTime,
   type MeetReportWeek,
 } from "@/lib/data/meet-report";
+import { reportActionHref } from "@/lib/data/meet-report-actions";
 import { useGoals } from "@/lib/workspace/goals";
 
 /** Meet people Reports: totals, four interactive tiles, and action cards. */
@@ -318,13 +319,21 @@ function ActionCards({ actions }: { actions: MeetReportAction[] }) {
           >
             <p className="font-sans-semibold text-ink">{action.title}</p>
             <p className="text-sm text-ink-muted">{action.detail}</p>
-            <Button size="sm" variant="quiet" className="mt-auto border-solid self-start">
-              {action.button_text}
-            </Button>
+            <ActionButton action={action} />
           </article>
         ))}
       </div>
     </section>
+  );
+}
+
+function ActionButton({ action }: { action: MeetReportAction }) {
+  const href = reportActionHref(action);
+  if (!href) return null;
+  return (
+    <Button href={href} size="sm" variant="quiet" className="mt-auto border-solid self-start">
+      {action.button_text}
+    </Button>
   );
 }
 

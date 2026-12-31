@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -8,9 +11,10 @@ import type { Need } from "@/lib/data/meet-home";
 
 import { ReasonChip } from "./MeetChips";
 
-const SHOWN = 3;
+const SHOWN = 4;
 
 export function NeedsYourYes({ needs }: { needs: Need[] }) {
+  const [all, setAll] = useState(false);
   return (
     <section className="min-w-0 rounded-card border border-line p-4">
       <h2 className="flex items-center gap-2 font-sans-semibold text-ink">
@@ -24,7 +28,7 @@ export function NeedsYourYes({ needs }: { needs: Need[] }) {
       <p className="text-xs text-ink-muted">Nothing leaves InRoad before you say yes.</p>
       {needs.length ? (
         <ul className="mt-1 divide-y divide-line">
-          {needs.slice(0, SHOWN).map((need) => (
+          {(all ? needs : needs.slice(0, SHOWN)).map((need) => (
             <li key={need.person.id} className="flex flex-wrap items-center gap-3 py-3">
               <Avatar name={need.person.name} size="sm" />
               <div className="min-w-0 flex-1 basis-32">
@@ -45,6 +49,17 @@ export function NeedsYourYes({ needs }: { needs: Need[] }) {
       ) : (
         <p className="mt-3 text-sm text-ink-muted">Nothing waiting for you.</p>
       )}
+      {needs.length > SHOWN ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={all}
+          className="mt-1"
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Show fewer" : `Show all ${needs.length}`}
+        </Button>
+      ) : null}
     </section>
   );
 }
