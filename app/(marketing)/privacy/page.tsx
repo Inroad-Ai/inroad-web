@@ -188,6 +188,13 @@ const SECTIONS: readonly LegalSection[] = [
             details.
           </li>
           <li>
+            <strong>Tavily</strong>, a web search service: your name and your company or city, only
+            when you press the button that searches the web for your name. Tavily may keep the
+            search, use it to improve its service and pass it to the search indexes it relies on.
+            Your email address is not sent. You see each page found, and none is added to your
+            profile until you say it is about you.
+          </li>
+          <li>
             <strong>Google:</strong> if you sign in with Google, it tells us your verified email and
             name. Our own Gmail account sends verification and password reset emails to you. If you
             connect Gmail, Inroad can create drafts and send the messages you approve from your
@@ -222,8 +229,10 @@ const SECTIONS: readonly LegalSection[] = [
         We keep your information while your account exists. You can delete your account in Settings,
         or ask us to. We then delete your account, profile, pipelines, saved companies and people,
         notes, drafts, send records and connected account credentials within 30 days. Public company
-        research is not personal to you and may be kept. Verification links last 24 hours, password
-        reset links one hour, and sign-in sessions up to 7 days.
+        research is not personal to you and may be kept. Pages found by searching for your name are
+        deleted after 30 days if you do not answer. For one you say is not you, we keep only a
+        one-way fingerprint of its address, so it is not shown again. Verification links last 24
+        hours, password reset links one hour, and sign-in sessions up to 7 days.
       </p>
     ),
   },

@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { FoundForYou } from "@/components/composed/profile/FoundForYou";
+import { NameSearch } from "@/components/composed/profile/NameSearch";
 import { ProfileForm } from "@/components/composed/profile/ProfileForm";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
@@ -83,6 +84,7 @@ function Summary({ goalId }: { goalId: string }) {
           </div>
           <KnowsColumns goalId={goalId} knows={knows} />
           <FoundForYou onSaved={state.reload} />
+          <NameSearch onSaved={state.reload} />
         </div>
       )}
     </>

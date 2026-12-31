@@ -4,5 +4,5 @@ export const LEGAL = {
   operatorShort: "DWOSI",
   contactEmails: ["abdul.moiz@devweekends.com", "abdulmoiz3140@gmail.com"],
   governingLaw: "Pakistan",
-  lastUpdated: "30 December 2026",
+  lastUpdated: "31 December 2026",
 } as const;

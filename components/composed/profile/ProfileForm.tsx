@@ -17,6 +17,7 @@ import { CareerArcManager } from "./CareerArcManager";
 import { CertificatesEditor } from "./CertificatesEditor";
 import { EducationEditor } from "./EducationEditor";
 import { FoundForYou } from "./FoundForYou";
+import { NameSearch } from "./NameSearch";
 import { LanguagesEditor } from "./LanguagesEditor";
 import { OnlinePresenceFields } from "./OnlinePresenceFields";
 import { PersonalDetailsFields } from "./PersonalDetailsFields";
@@ -170,8 +171,15 @@ export function ProfileForm() {
             />
           ) : null}
           {profile ? (
-            <div className="mt-6">
+            <div className="mt-6 space-y-6">
               <FoundForYou onSaved={controller.replaceProfile} />
+              <NameSearch
+                onSaved={controller.replaceProfile}
+                about={[
+                  profile.company || profile.work_history?.[0]?.company,
+                  profile.location,
+                ].join("|")}
+              />
             </div>
           ) : null}
           <div style={{ marginTop: 22 }}>
