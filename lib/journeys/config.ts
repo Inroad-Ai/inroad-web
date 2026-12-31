@@ -144,7 +144,7 @@ function everyArea(journey: JourneyKey): NavGroup[] {
   const jobSeeker = journey === "job_seeker";
   const founder = journey === "founder";
 
-  const top: NavItem[] = [item("Home", "/overview", "home")];
+  const top: NavItem[] = [item("Home", "/overview", "home", under("/overview", "/findings"))];
   if (FEATURES.askInroad) {
     top.push({ label: "Ask Inroad", href: "", icon: "spark", match: () => false, action: "ask" });
   }

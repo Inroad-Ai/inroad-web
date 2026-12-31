@@ -34,6 +34,10 @@ export interface ShownFinding {
   quote: string | null;
   href: string;
   source: string;
+  /** A company's own site, when it is not the page this was read on. */
+  website: string | null;
+  /** What a company does. */
+  industry: string | null;
   personId: string | null;
   hasEmail: boolean;
 }
@@ -51,11 +55,16 @@ function findingId(name: string, url: string): string {
   return `${slug}~${hash.toString(36)}`;
 }
 
+function hostOf(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, "");
+}
+
 /** What research found, ready to list: what it is, why it matters and the page it is from. */
 export function shownFindings(findings: Finding[] | undefined): ShownFinding[] {
   return (findings ?? []).flatMap((f) => {
     const href = safeHref(f.url);
     if (!href) return [];
+    const site = f.domain ? safeHref(`https://${f.domain}`) : null;
     return [
       {
         id: findingId(f.name, href),
@@ -65,7 +74,9 @@ export function shownFindings(findings: Finding[] | undefined): ShownFinding[] {
         detail: f.why || f.quote,
         quote: f.why ? f.quote : null,
         href,
-        source: new URL(href).hostname.replace(/^www\./, ""),
+        source: hostOf(href),
+        website: site && hostOf(site) !== hostOf(href) ? site : null,
+        industry: f.industry ?? null,
         personId: f.person_id ?? null,
         hasEmail: f.has_email ?? false,
       },
@@ -90,6 +101,30 @@ export function mergeFindings(
     ...added.map((f) => ({ ...f, fresh: watching })),
     ...shown.map((f) => ({ ...(latest.get(f.id) ?? f), fresh: f.fresh })),
   ];
+}
+
+/** The findings a page does not already list with the goal's results. */
+export function notListed(
+  items: SeenFinding[],
+  results: components["schemas"]["ResultItem"][],
+): SeenFinding[] {
+  const names = new Set(
+    results.flatMap((r) => [r.name, r.person ?? ""]).map((name) => name.trim().toLowerCase()),
+  );
+  return items.filter((f) => !names.has(f.name.trim().toLowerCase()));
+}
+
+/** The result whose details show: the one picked, or the first of this run to arrive, so what
+ * is being read stays put while others join above it. */
+export function openFinding(list: SeenFinding[], picked: string | null): SeenFinding | null {
+  return list.find((f) => f.id === picked) ?? list.findLast((f) => f.fresh) ?? list[0] ?? null;
+}
+
+/** The title over the results, counted for a screen reader too. */
+export function resultsHeading(list: SeenFinding[], busy: boolean): string {
+  const n = busy ? list.filter((f) => f.fresh).length : list.length;
+  if (busy && !n) return "Looking for the first results";
+  return `${n} ${n === 1 ? "result" : "results"}${busy ? " so far" : ""}`;
 }
 
 /** What came of a run the person watched end. */

@@ -38,6 +38,7 @@ import {
   type MeetingTime,
   type MeetGoalPeople,
   type MeetPeopleRun,
+  type MeetPerson,
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 
@@ -156,6 +157,25 @@ export function useMeetGoalPeople(
     Boolean(goalId),
     { shared: true, kept },
   );
+}
+
+/** An industry and a missing place are read in the background, moments after a list is first
+ * opened. */
+const DESCRIBE_MS = 6_000;
+const DESCRIBE_READS = 4;
+
+/** Reads the list again a few times while someone on it has not been described yet. */
+export function useDescribed(goalId: string, people: MeetPerson[]): void {
+  const reads = useRef(0);
+  const waiting = people.some((person) => !person.described_at);
+  useEffect(() => {
+    if (!waiting || reads.current >= DESCRIBE_READS) return;
+    const timer = setTimeout(() => {
+      reads.current += 1;
+      invalidate(peopleKey(goalId));
+    }, DESCRIBE_MS);
+    return () => clearTimeout(timer);
+  }, [goalId, waiting, people]);
 }
 
 export async function startMeetSearch(goalId: string): Promise<void> {

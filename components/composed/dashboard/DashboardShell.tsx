@@ -39,6 +39,7 @@ const TITLES: [string, string][] = [
   ["/companies", "Companies"],
   ["/overview", "Home"],
   ["/research", "Discover"],
+  ["/findings", "Research results"],
   ["/explore", "Discover"],
   ["/goal", "Discover"],
   ["/saved", "Saved"],

@@ -6507,6 +6507,10 @@ export interface components {
             title?: string | null;
             /** Org */
             org?: string | null;
+            /** Domain */
+            domain?: string | null;
+            /** Industry */
+            industry?: string | null;
             /** Person Id */
             person_id?: string | null;
             /**
@@ -8551,6 +8555,10 @@ export interface components {
             org_domain?: string | null;
             /** Place */
             place?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Described At */
+            described_at?: string | null;
             /** Links */
             links?: {
                 [key: string]: string | null;

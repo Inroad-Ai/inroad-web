@@ -11,14 +11,16 @@ export interface FilterChoices {
   filters: MeetFilters;
   onChange: (filters: MeetFilters) => void;
   places: string[];
+  industries: string[];
   reasons: { id: string; label: string }[];
 }
 
-/** Place, reason and order. `labelled` puts a name above each, for the sheet on a phone. */
+/** Place, industry, reason and order. `labelled` puts a name above each, for the sheet on a phone. */
 export function MeetFilterSelects({
   filters,
   onChange,
   places,
+  industries,
   reasons,
   labelled = false,
 }: FilterChoices & { labelled?: boolean }) {
@@ -48,6 +50,24 @@ export function MeetFilterSelects({
               {places.map((place) => (
                 <option key={place} value={place}>
                   {place}
+                </option>
+              ))}
+            </Select>
+          ))
+        : null}
+      {industries.length
+        ? row("industry", "Industry", (id) => (
+            <Select
+              id={id}
+              aria-label="Industry"
+              className={size}
+              value={filters.industry}
+              onChange={(e) => set({ industry: e.target.value })}
+            >
+              <option value="">Any industry</option>
+              {industries.map((industry) => (
+                <option key={industry} value={industry}>
+                  {industry}
                 </option>
               ))}
             </Select>

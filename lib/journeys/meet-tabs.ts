@@ -9,7 +9,7 @@ export interface MeetTab {
 }
 
 export const MEET_TABS: MeetTab[] = [
-  { href: "/overview", label: "Home", icon: "home" },
+  { href: "/overview", label: "Home", icon: "home", also: ["/findings"] },
   { href: "/contacts", label: "People", icon: "users", also: ["/compare"] },
   { href: "/messages", label: "Messages", icon: "mail" },
   { href: "/conversations", label: "Conversations", icon: "kanban" },

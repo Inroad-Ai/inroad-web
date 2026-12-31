@@ -11,7 +11,7 @@ import { useGoalResearch } from "@/hooks/useGoalResearch";
 import { pipelineTagline, toLoaderSteps } from "@/lib/data/pipeline-loader";
 import type { components } from "@/lib/api-client/schema";
 import { pathName } from "@/lib/journeys/goals";
-import { researchSteps, waysToReach } from "@/lib/journeys/research";
+import { notListed, researchSteps, waysToReach } from "@/lib/journeys/research";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -76,7 +76,7 @@ function Research({ goal: active }: { goal: Goal | undefined }) {
           </p>
         )}
       </section>
-      <FindingsPanel view={view} showSteps={false} />
+      <FindingsPanel view={{ ...view, items: notListed(view.items, items) }} showSteps={false} />
       <NextSteps view={view} />
       <Button type="button" disabled={busy || !active} onClick={() => void view.start(null)}>
         {busy ? "Researching" : "Research again"}

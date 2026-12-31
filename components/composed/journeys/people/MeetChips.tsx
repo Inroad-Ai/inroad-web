@@ -13,11 +13,3 @@ export function WhereChip({ person }: { person: MeetPerson }) {
   const where = whereItIs(person);
   return <Badge tone={where.tone}>{where.label}</Badge>;
 }
-
-export function OpenToTalk({ person }: { person: MeetPerson }) {
-  return person.open_to_talk ? (
-    <span className="font-sans-medium text-success">Says so</span>
-  ) : (
-    <span className="text-ink-faint">Not known</span>
-  );
-}
