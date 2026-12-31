@@ -81,7 +81,8 @@ export function PipelineLoader({
     );
   }
 
-  const open = choice ?? (variant === "list" && progress.working);
+  // A step that failed stays in sight: what went wrong is written beside it.
+  const open = choice ?? (variant === "list" && (progress.working || progress.state === "failed"));
   const facts = [
     progress.text,
     progress.working && startedAt !== null ? clockText(seconds) : "",

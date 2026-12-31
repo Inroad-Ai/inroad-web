@@ -99,6 +99,7 @@ export function GoalResearch() {
             heading="Researching your goal"
             tagline={pipelineTagline(toLoaderSteps(research?.plan.steps))}
             steps={toLoaderSteps(research?.plan.steps)}
+            working={busy}
           />
         </div>
       ) : null}

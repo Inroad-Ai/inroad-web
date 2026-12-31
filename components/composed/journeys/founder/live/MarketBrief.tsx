@@ -39,6 +39,7 @@ function BriefGate({
         title="Building your market brief"
         intro="From your customer search, our company data and what customers say on their own pages. About half a minute; you can leave this page."
         steps={state.steps}
+        working
       />
     );
   }
