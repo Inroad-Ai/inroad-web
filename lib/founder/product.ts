@@ -206,7 +206,7 @@ const PROFILE_HOSTS = [
   "calendly.com",
 ];
 
-const isProfileHost = (host: string) =>
+export const isProfileHost = (host: string) =>
   PROFILE_HOSTS.some((profile) => host === profile || host.endsWith(`.${profile}`));
 
 /** The website in one word of text, or null when the word is not clearly one. */
@@ -227,19 +227,26 @@ function siteInWord(word: string): string | null {
   return explicit || SITE_ENDINGS.has(ending) ? site : null;
 }
 
-/**
- * The website inside free text, as in "I run olostep.com". Null when there is none, or when
- * there are two or more, since then it is a guess which one is theirs.
- */
-export function websiteIn(text: string): string | null {
+/** Every website in free text, in the order written, each host once. */
+export function websitesIn(text: string): string[] {
   const found = new Map<string, string>();
-  for (const word of text.split(/\s+/)) {
+  // A comma without a space after it still separates two addresses.
+  for (const word of text.split(/[\s,;]+/)) {
     const site = siteInWord(word);
     if (!site) continue;
     const host = new URL(site).hostname.replace(/^www\./, "");
     if (!found.has(host)) found.set(host, site);
   }
-  return found.size === 1 ? [...found.values()][0] : null;
+  return [...found.values()];
+}
+
+/**
+ * The website inside free text, as in "I run olostep.com". Null when there is none, or when
+ * there are two or more, since then it is a guess which one is theirs.
+ */
+export function websiteIn(text: string): string | null {
+  const sites = websitesIn(text);
+  return sites.length === 1 ? sites[0] : null;
 }
 
 const lines = (text: string) =>

@@ -23,7 +23,7 @@ export function BuildSection({
   children: ReactNode;
 }) {
   return (
-    <section id={sectionId(id)} className="animate-fade-up scroll-mt-4">
+    <section id={sectionId(id)} className="animate-fade-up scroll-mt-14 split:scroll-mt-sticky">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h3 className="text-lg font-sans-semibold text-ink">{title}</h3>
@@ -43,7 +43,7 @@ export function BuildSection({
 /** A list whose items appear one after the other. */
 export function Arriving({ children, columns = 2 }: { children: ReactNode[]; columns?: 1 | 2 }) {
   return (
-    <ul className={`grid grid-cols-1 gap-3 ${columns === 2 ? "md:grid-cols-2" : ""}`}>
+    <ul className={`grid grid-cols-1 gap-3 ${columns === 2 ? "pair:grid-cols-2" : ""}`}>
       {children.map((child, index) => (
         <li
           key={(child as { key?: string | null } | null)?.key ?? index}

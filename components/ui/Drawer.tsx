@@ -6,7 +6,9 @@ import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useMounted } from "@/hooks/useMounted";
+import { usePanelWidth } from "@/hooks/usePanelWidth";
 import { useRestoreFocus } from "@/hooks/useRestoreFocus";
+import { PANEL_MIN } from "@/lib/panel-width";
 
 const SIZES = { read: "max-w-4xl", work: "max-w-6xl" } as const;
 
@@ -24,6 +26,7 @@ export function Drawer({
   side = "left",
   wide = false,
   size,
+  resizable,
   children,
 }: {
   open: boolean;
@@ -34,10 +37,16 @@ export function Drawer({
   wide?: boolean;
   /** Two sides next to each other: `read` for one record, `work` for work followed as it runs. */
   size?: "read" | "work";
+  /** Names the kind of panel, so its left edge can be dragged and the width is remembered. */
+  resizable?: string;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const mounted = useMounted();
+  const { width, dragging, edge } = usePanelWidth(
+    resizable ?? "",
+    () => panelRef.current?.offsetWidth ?? PANEL_MIN,
+  );
 
   useEscapeKey(open, onClose);
   useBodyScrollLock(open);
@@ -50,6 +59,7 @@ export function Drawer({
   if (!open || !mounted) return null;
 
   const right = side === "right";
+  const sized = right && resizable !== undefined;
 
   return createPortal(
     <div
@@ -63,12 +73,30 @@ export function Drawer({
         aria-label={label}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
+        style={sized && width !== null ? { maxWidth: width } : undefined}
         className={
           right
-            ? `h-full w-full ${size ? SIZES[size] : wide ? "max-w-2xl" : "max-w-panel"} animate-slide-in-right border-l border-line bg-surface pb-safe shadow-pop outline-none`
+            ? `relative h-full w-full ${size ? SIZES[size] : wide ? "max-w-2xl" : "max-w-panel"} animate-slide-in-right border-l border-line bg-surface pb-safe shadow-pop outline-none`
             : "h-full w-72 max-w-drawer animate-slide-in-left rounded-r-card bg-surface pb-safe shadow-pop outline-none"
         }
       >
+        {sized ? (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Width of this panel. Use the left and right arrow keys."
+            aria-valuemin={PANEL_MIN}
+            aria-valuenow={width ?? undefined}
+            tabIndex={0}
+            title="Drag to change the width. Double click to undo."
+            className={`group absolute inset-y-0 -left-1.5 z-20 flex w-3 cursor-ew-resize touch-none items-center justify-center outline-none max-lg:hidden ${dragging ? "select-none" : ""}`}
+            {...edge}
+          >
+            <span
+              className={`h-12 w-1 rounded-full transition-colors duration-fast group-hover:bg-accent group-focus-visible:bg-accent ${dragging ? "bg-accent" : "bg-line-strong"}`}
+            />
+          </div>
+        ) : null}
         {children}
       </div>
     </div>,

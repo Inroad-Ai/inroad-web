@@ -1,12 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
 import { WorkingNow } from "@/components/composed/journeys/WorkingNow";
+import { HomeTemplate } from "@/components/composed/screen/HomeTemplate";
 import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import {
@@ -29,11 +27,14 @@ import {
 import { homeCard } from "@/lib/founder/home";
 import { homeStep } from "@/lib/founder/home-step";
 import { leadsFrom, type Lead } from "@/lib/founder/leads";
+import { isSearching } from "@/lib/founder/live";
+import { isRunningTask, wholeSearch } from "@/lib/founder/more";
 import { reachedByCompany } from "@/lib/founder/outcomes";
 import { isComplete } from "@/lib/founder/product";
 import { useCurrentUser } from "@/lib/workspace/goals";
 import { useNarrow } from "@/hooks/useNarrow";
 
+import { CouldFit } from "../companies/CouldFit";
 import { LiveBuild } from "../launch/LiveBuild";
 import { useLaunch } from "../launch/LaunchProvider";
 import { SearchAgain } from "../live/SearchAgain";
@@ -49,18 +50,6 @@ import { RecentActivity } from "./RecentActivity";
 import { ThreeAnswers } from "./ThreeAnswers";
 
 const NEWEST = 3;
-
-function Title({ title, sub, action }: { title: string; sub: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="text-xl font-sans-semibold text-ink sm:text-2xl">{title}</h2>
-        <div className="mt-1 text-sm text-ink-muted">{sub}</div>
-      </div>
-      {action}
-    </div>
-  );
-}
 
 /** A phone has Ask in its top bar and Talk in its bottom one, so this is for wider screens. */
 function AskRow() {
@@ -107,7 +96,8 @@ function Product({ target }: { target: ProductRef }) {
     return <HomeLoading />;
   }
 
-  const run = search.data;
+  const run = wholeSearch(search.data);
+  const couldFit = search.data?.couldFit ?? [];
   const card = homeCard(product.data, run, !run && homeStep(first).fromSite);
   const listed = card === "customers" ? run : null;
   const searching = card === "searching";
@@ -118,48 +108,42 @@ function Product({ target }: { target: ProductRef }) {
   const noWebsite = isComplete(product.data) && !product.data.product?.website;
 
   const lookNow = <SearchAgain target={target} label="Check for new companies" variant="quiet" />;
-  const header = (
-    <PageHeader
-      title="Home"
-      icon="home"
-      actions={card === "customers" && !narrow && !isFirstDay(sent) ? lookNow : undefined}
-    />
-  );
   const reading = !run && (first.phase === "reading" || first.phase === "starting");
   if (searching || reading) {
     return (
-      <>
-        {header}
-        <Title
-          title={named("Welcome")}
-          sub="We are finding your customers. Results show here as they arrive, about 2 to 3 minutes in all."
-        />
+      <HomeTemplate
+        title={named("Welcome")}
+        sub="We are finding your customers. Results show here as they arrive, about 2 to 3 minutes in all."
+      >
         <LiveBuild target={target} footer={<ThreeAnswers target={target} />} />
-      </>
+      </HomeTemplate>
     );
   }
 
   if (!listed) {
     return (
-      <>
-        {header}
-        <Title
-          title={named(card === "empty" ? "We are still looking" : "Welcome")}
-          sub={
-            card === "empty"
-              ? "Nothing fits what you asked for yet."
-              : "One step and we start looking."
-          }
-        />
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
-          <div className="min-w-0 space-y-4">
-            <NothingYet card={card} target={target} run={run} first={first} />
-            <RecentActivity run={run} />
-          </div>
-          <HomeAside noWebsite={noWebsite} target={target} />
-        </div>
-        <ThreeAnswers target={target} />
-      </>
+      <HomeTemplate
+        title={named(card === "empty" ? "We are still looking" : "Welcome")}
+        sub={
+          card === "empty"
+            ? "Nothing fits what you asked for yet."
+            : "One step and we start looking."
+        }
+        aside={<HomeAside noWebsite={noWebsite} target={target} />}
+        bottom={<ThreeAnswers target={target} />}
+      >
+        {couldFit.length ? (
+          <CouldFit
+            target={target}
+            customers={couldFit}
+            running={isRunningTask(search.data, "check")}
+            busy={search.data !== null && isSearching(search.data)}
+          />
+        ) : (
+          <NothingYet card={card} target={target} run={run} first={first} />
+        )}
+        <RecentActivity run={run} />
+      </HomeTemplate>
     );
   }
 
@@ -181,42 +165,27 @@ function Product({ target }: { target: ProductRef }) {
     // A company to decide on can wait until the founder has seen the good ones.
     const written = yes.filter((item) => item.kind === "email");
     return (
-      <>
-        {header}
-        <Title
-          title={named("Your pipeline is ready")}
-          sub={`${count} with a reason to buy now. Start with the blue ones.`}
-          action={<SearchAgain target={target} />}
-        />
-        {written.length ? <NeedsYes items={written} run={listed} writing={false} /> : null}
+      <HomeTemplate
+        title={named("Your pipeline is ready")}
+        sub={`${count} with a reason to buy now. Start with the blue ones.`}
+        action={<SearchAgain target={target} />}
+        top={written.length ? <NeedsYes items={written} run={listed} writing={false} /> : null}
+      >
         <LiveBuild target={target} footer={<ThreeAnswers target={target} />} />
-      </>
+      </HomeTemplate>
     );
   }
 
   const answered = sent.filter((c) => c.status === "replied");
   const drafts = sent.filter((c) => c.status === "draft").length;
   return (
-    <>
-      {header}
-      <Title title={named(greetingFor(new Date()))} sub={waitingLine(answered.length, drafts)} />
-      <Funnel steps={funnel(customers.length, sent, booked)} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
-        <div className="min-w-0 space-y-4">
-          {answered[0] ? <AnswerCard contact={answered[0]} more={answered.length - 1} /> : null}
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-            <NeedsYes items={yes} run={listed} writing={false} />
-            <div className="grid min-w-0 gap-4">
-              <CompanyRows
-                title="Newest finds"
-                leads={rowsOf(newestFirst(customers).slice(0, NEWEST))}
-                run={listed}
-              />
-              <RecentActivity run={run} />
-            </div>
-          </div>
-        </div>
-        <aside className="h-fit space-y-4">
+    <HomeTemplate
+      title={named(greetingFor(new Date()))}
+      sub={waitingLine(answered.length, drafts)}
+      headerActions={narrow ? undefined : lookNow}
+      top={<Funnel steps={funnel(customers.length, sent, booked)} />}
+      aside={
+        <>
           <NewSinceYouAsked target={target} />
           <ThisWeek items={thisWeek(sent, booked)}>
             <HomeReminders
@@ -230,10 +199,23 @@ function Product({ target }: { target: ProductRef }) {
             <LookAgain target={target} />
             {narrow ? lookNow : null}
           </Panel>
-        </aside>
+        </>
+      }
+      bottom={<AskRow />}
+    >
+      {answered[0] ? <AnswerCard contact={answered[0]} more={answered.length - 1} /> : null}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <NeedsYes items={yes} run={listed} writing={false} />
+        <div className="grid min-w-0 gap-4">
+          <CompanyRows
+            title="Newest finds"
+            leads={rowsOf(newestFirst(customers).slice(0, NEWEST))}
+            run={listed}
+          />
+          <RecentActivity run={run} />
+        </div>
       </div>
-      <AskRow />
-    </>
+    </HomeTemplate>
   );
 }
 
@@ -243,26 +225,12 @@ export function FounderHomePage({ goalId }: { goalId: string }) {
   const launch = useLaunch();
   if (list.status === "error") return <HomeFailed onRetry={list.reload} />;
   if (list.status !== "ready") return <HomeLoading />;
+  if (current) return <Product key={current.id} target={{ goalId, productId: current.id }} />;
   return (
-    <div className="space-y-4">
-      {current ? (
-        <Product key={current.id} target={{ goalId, productId: current.id }} />
-      ) : (
-        <>
-          <PageHeader title="Home" icon="home" />
-          <div className="rounded-card border border-line bg-surface p-5">
-            <h2 className="text-base font-sans-semibold text-ink">
-              Which product should we find customers for?
-            </h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              Customers and competitors are found for one product at a time.
-            </p>
-            <Button size="sm" className="mt-4" onClick={launch}>
-              Add your website
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
+    <HomeTemplate
+      title="Which product should we find customers for?"
+      sub="Customers and competitors are found for one product at a time."
+      action={<Button onClick={launch}>Add your website</Button>}
+    />
   );
 }

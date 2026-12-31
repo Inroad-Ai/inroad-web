@@ -4,15 +4,16 @@ import { useState } from "react";
 
 import { EmailRow } from "@/components/composed/journeys/founder/emails/EmailRow";
 import { PickBar } from "@/components/composed/journeys/founder/emails/PickBar";
-import { ShowOnlyDrawer } from "@/components/composed/journeys/founder/emails/ShowOnlyDrawer";
-import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Ic } from "@/components/ui/kit";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
+import { ListTools } from "@/components/ui/ListTools";
+import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
+import { TickGroup } from "@/components/ui/TickGroup";
+import { usePagination } from "@/hooks/usePagination";
 import type { FounderContact } from "@/lib/api-client/client";
-import { emailGroup, type EmailGroup } from "@/lib/founder/emails";
+import { EMAIL_GROUPS, emailGroup, type EmailGroup } from "@/lib/founder/emails";
 import { filterContacts, MESSAGE_TABS, messageTab, type MessageTab } from "@/lib/founder/outreach";
+import { needsTools, ROWS_PAGE } from "@/lib/list-page";
 import { useGoals } from "@/lib/workspace/goals";
 
 /** The customers a founder started to write to, whatever happened to the search since, with
@@ -22,11 +23,16 @@ export function FounderMessagesList({ contacts }: { contacts: FounderContact[] }
   const [tab, setTab] = useState<MessageTab>("all");
   const [query, setQuery] = useState("");
   const [hidden, setHidden] = useState<EmailGroup[]>([]);
-  const [filtering, setFiltering] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
-  if (contacts.length === 0) return null;
   const kept = contacts.filter((c) => !hidden.includes(emailGroup(c)));
   const shown = filterContacts(kept, tab, query);
+  const pages = usePagination(shown, ROWS_PAGE, JSON.stringify([tab, query, hidden]));
+  if (contacts.length === 0) return null;
+  const clear = () => {
+    setTab("all");
+    setQuery("");
+    setHidden([]);
+  };
   const count = (id: MessageTab) =>
     id === "all" ? kept.length : kept.filter((c) => messageTab(c.status) === id).length;
   const tabs = MESSAGE_TABS.filter((t) => t.id === "all" || t.id === tab || count(t.id) > 0);
@@ -35,55 +41,47 @@ export function FounderMessagesList({ contacts }: { contacts: FounderContact[] }
 
   return (
     <section aria-label="Customers you write to" className="mb-8 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          items={tabs.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}
-          activeId={tab}
-          onChange={(id) => setTab(id as MessageTab)}
+      <Tabs
+        items={tabs.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}
+        activeId={tab}
+        onChange={(id) => setTab(id as MessageTab)}
+      />
+      {needsTools(contacts.length) ? (
+        <ListTools
+          find={{
+            label: "Search by company, person or subject",
+            value: query,
+            onChange: setQuery,
+          }}
+          panel={{
+            result: `Show ${shown.length} ${shown.length === 1 ? "email" : "emails"}`,
+            active: hidden.length,
+            children: (
+              <TickGroup
+                label="Email"
+                total={contacts.length}
+                options={EMAIL_GROUPS.map((group) => ({
+                  id: group.id,
+                  label: group.label,
+                  checked: !hidden.includes(group.id),
+                  count: contacts.filter((c) => emailGroup(c) === group.id).length,
+                }))}
+                onChange={(id, on) =>
+                  setHidden(
+                    on ? hidden.filter((each) => each !== id) : [...hidden, id as EmailGroup],
+                  )
+                }
+              />
+            ),
+          }}
+          onClear={query || hidden.length ? clear : undefined}
         />
-        <div className="flex w-full max-w-md items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <Input
-              type="search"
-              aria-label="Search emails"
-              placeholder="Search by company, person or subject"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-          <Button
-            variant="quiet"
-            size="sm"
-            className="border-solid"
-            icon={<Ic n="filter" />}
-            onClick={() => setFiltering(true)}
-          >
-            Show only
-          </Button>
-        </div>
-      </div>
+      ) : null}
       {shown.length === 0 ? (
-        <EmptyBlock
-          title="No emails match"
-          action={
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                setTab("all");
-                setQuery("");
-                setHidden([]);
-              }}
-            >
-              Show all
-            </Button>
-          }
-        >
-          Try another tab or word.
-        </EmptyBlock>
+        <NoMatch total={contacts.length} many="emails" onClear={clear} />
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-          {shown.map((contact) => (
+          {pages.pageItems.map((contact) => (
             <EmailRow
               key={contact.person_id}
               contact={contact}
@@ -97,16 +95,8 @@ export function FounderMessagesList({ contacts }: { contacts: FounderContact[] }
           ))}
         </ul>
       )}
+      <Pagination {...pages} onChange={pages.setPage} />
       <PickBar goalId={active?.id ?? null} picked={chosen} onClear={() => setPicked([])} />
-      {filtering ? (
-        <ShowOnlyDrawer
-          contacts={contacts}
-          hidden={hidden}
-          shown={kept.length}
-          onChange={setHidden}
-          onClose={() => setFiltering(false)}
-        />
-      ) : null}
     </section>
   );
 }

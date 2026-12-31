@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -7,6 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import {
+  checkGoal,
   hasRoom,
   LIMIT_MESSAGE,
   MIN_GOAL_LENGTH,
@@ -17,6 +19,10 @@ import { chooseJourney, useJourneyRecommendation } from "@/lib/journeys/recommen
 import { JOURNEY_ORDER, JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { JourneyKey } from "@/lib/workspace/types";
+
+const ConfirmProducts = dynamic(() =>
+  import("./founder/launch/ConfirmProducts").then((step) => step.ConfirmProducts),
+);
 
 /**
  * One sentence, the path we would use, and the checks that keep goals clean: no duplicates,
@@ -54,6 +60,8 @@ export function GoalForm({
   const [picked, setPicked] = useState<JourneyKey | null>(journey ?? null);
   const [problem, setProblem] = useState<GoalCheck | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Find customers asks about the website before anything is made. */
+  const [confirming, setConfirming] = useState<{ force: boolean } | null>(null);
 
   const trimmed = text.trim();
   const recommendation = useJourneyRecommendation(trimmed);
@@ -63,6 +71,14 @@ export function GoalForm({
   const full = !hasRoom(goals);
   async function submit(force = false) {
     if (!suggestion) return;
+    if (suggestion === "founder") {
+      const check = checkGoal(trimmed, goals);
+      if (check.ok || (check.reason === "similar" && force)) {
+        setProblem(null);
+        setConfirming({ force });
+      } else setProblem(check);
+      return;
+    }
     setBusy(true);
     const read =
       !picked && recommendation.status === "ready" && recommendation.journey === suggestion
@@ -111,106 +127,130 @@ export function GoalForm({
       aria-label={title}
     >
       {plain ? null : <h2 className="font-display text-xl text-ink">{title}</h2>}
-      <p className={plain ? "text-sm text-ink-muted" : "mt-1 text-sm text-ink-muted"}>{intro}</p>
-      <div className="mt-4">
-        <Field label="What do you want to do?" htmlFor="goal-text">
-          <Textarea
-            id="goal-text"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setProblem(null);
+      {confirming ? (
+        <div className={plain ? "" : "mt-4"}>
+          <ConfirmProducts
+            text={trimmed}
+            force={confirming.force}
+            onBack={() => setConfirming(null)}
+            onStarted={() => {
+              setText("");
+              setPicked(null);
+              setConfirming(null);
+              onAdded?.();
             }}
-            placeholder="For example: find a backend role at a climate company"
           />
-        </Field>
-      </div>
-
-      {!picked && recommendation.status === "thinking" ? (
-        <p role="status" className="mt-4 text-sm text-ink-muted">
-          Reading what you wrote.
-        </p>
-      ) : null}
-      {!picked && recommendation.status === "unclear" ? (
-        <div className="mt-4">
-          <p role="status" className="text-sm text-ink-muted">
-            {recommendation.reason} Or pick the pipeline yourself:
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {JOURNEY_ORDER.map((j) => (
-              <Button key={j} size="xs" variant="quiet" onClick={() => setPicked(j)}>
-                {JOURNEYS[j].name}
-              </Button>
-            ))}
-          </div>
         </div>
-      ) : null}
-      {suggestion ? (
-        <div className="mt-4">
-          <p className="text-sm text-ink">
-            This looks like <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
+      ) : (
+        <>
+          <p className={plain ? "text-sm text-ink-muted" : "mt-1 text-sm text-ink-muted"}>
+            {intro}
           </p>
-          {!picked && recommendation.status === "ready" ? (
-            <p className="mt-1 text-sm text-ink-muted">{recommendation.reason}</p>
+          <div className="mt-4">
+            <Field label="What do you want to do?" htmlFor="goal-text">
+              <Textarea
+                id="goal-text"
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setProblem(null);
+                }}
+                placeholder="For example: find a backend role at a climate company"
+              />
+            </Field>
+          </div>
+
+          {!picked && recommendation.status === "thinking" ? (
+            <p role="status" className="mt-4 text-sm text-ink-muted">
+              Reading what you wrote.
+            </p>
           ) : null}
-          <div className="mt-2 flex flex-wrap gap-3">
-            {JOURNEY_ORDER.filter((j) => j !== suggestion).map((j) => (
-              <button
-                key={j}
-                type="button"
-                className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
-                onClick={() => setPicked(j)}
-              >
-                Use {JOURNEYS[j].name} instead
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {full ? (
-        <Notice tone="neutral" boxed className="mt-4">
-          {LIMIT_MESSAGE}
-        </Notice>
-      ) : null}
-
-      {problem && !problem.ok ? (
-        <Notice boxed className="mt-4">
-          <span>{problem.message}</span>
-          {"existing" in problem ? (
-            <span className="ml-3 inline-flex gap-3">
-              <button type="button" className="underline underline-offset-4" onClick={openExisting}>
-                {problem.reason === "similar" ? "Open that one" : openLabel}
-              </button>
-              {problem.reason === "similar" ? (
-                <button
-                  type="button"
-                  className="underline underline-offset-4"
-                  onClick={() => void submit(true)}
-                >
-                  Add anyway
-                </button>
+          {!picked && recommendation.status === "unclear" ? (
+            <div className="mt-4">
+              <p role="status" className="text-sm text-ink-muted">
+                {recommendation.reason} Or pick the pipeline yourself:
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {JOURNEY_ORDER.map((j) => (
+                  <Button key={j} size="xs" variant="quiet" onClick={() => setPicked(j)}>
+                    {JOURNEYS[j].name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {suggestion ? (
+            <div className="mt-4">
+              <p className="text-sm text-ink">
+                This looks like <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
+              </p>
+              {!picked && recommendation.status === "ready" ? (
+                <p className="mt-1 text-sm text-ink-muted">{recommendation.reason}</p>
               ) : null}
-            </span>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {JOURNEY_ORDER.filter((j) => j !== suggestion).map((j) => (
+                  <button
+                    key={j}
+                    type="button"
+                    className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
+                    onClick={() => setPicked(j)}
+                  >
+                    Use {JOURNEYS[j].name} instead
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : null}
-        </Notice>
-      ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          loading={busy}
-          disabled={!suggestion || full || trimmed.length < MIN_GOAL_LENGTH}
-          onClick={() => void submit()}
-        >
-          {submitLabel}
-        </Button>
-        {extraActions}
-        {onCancel ? (
-          <Button variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : null}
-      </div>
+          {full ? (
+            <Notice tone="neutral" boxed className="mt-4">
+              {LIMIT_MESSAGE}
+            </Notice>
+          ) : null}
+
+          {problem && !problem.ok ? (
+            <Notice boxed className="mt-4">
+              <span>{problem.message}</span>
+              {"existing" in problem ? (
+                <span className="ml-3 inline-flex gap-3">
+                  <button
+                    type="button"
+                    className="underline underline-offset-4"
+                    onClick={openExisting}
+                  >
+                    {problem.reason === "similar" ? "Open that one" : openLabel}
+                  </button>
+                  {problem.reason === "similar" ? (
+                    <button
+                      type="button"
+                      className="underline underline-offset-4"
+                      onClick={() => void submit(true)}
+                    >
+                      Add anyway
+                    </button>
+                  ) : null}
+                </span>
+              ) : null}
+            </Notice>
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button
+              loading={busy}
+              disabled={!suggestion || full || trimmed.length < MIN_GOAL_LENGTH}
+              onClick={() => void submit()}
+            >
+              {submitLabel}
+            </Button>
+            {extraActions}
+            {onCancel ? (
+              <Button variant="ghost" onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : null}
+          </div>
+        </>
+      )}
     </section>
   );
 }

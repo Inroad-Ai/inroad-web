@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { ItemCard } from "@/components/ui/ItemCard";
 import { Ic } from "@/components/ui/kit";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { StatStrip } from "@/components/ui/StatStrip";
 import { campaignFacts, percent, type Campaign } from "@/lib/founder/campaigns";
 import { companyKey, domainOf } from "@/lib/founder/customers";
 import { logoOf } from "@/lib/founder/facts";
@@ -43,35 +45,38 @@ export function CampaignCard({
   const { type, companies, share } = campaign;
   const facts = campaignFacts(campaign);
   return (
-    <article className="flex h-full flex-col rounded-card border border-line bg-surface p-5 shadow-sm">
-      <div className="flex items-start gap-3">
+    <ItemCard
+      lead={
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-accent-subtle text-accent">
           <Ic n="flag" />
         </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-sans-semibold text-ink">{type.name}</h3>
-          {companies.length ? (
-            <div className="mt-1.5 flex items-center gap-2 text-xs text-ink-muted">
-              <ProgressBar value={share} className="w-20" />
-              {`${percent(share)} of the companies we found`}
-            </div>
-          ) : searching ? (
-            <p className="mt-0.5 text-xs text-ink-muted">Looking for the first company</p>
-          ) : null}
-        </div>
-      </div>
+      }
+      title={type.name}
+      sub={
+        companies.length ? (
+          <div className="mt-1.5 flex items-center gap-2">
+            <ProgressBar value={share} className="w-20" />
+            {`${percent(share)} of the companies we found`}
+          </div>
+        ) : searching ? (
+          "Looking for the first company"
+        ) : null
+      }
+      footer={
+        href && companies.length ? (
+          <Button href={href} size="sm" variant="quiet">
+            {`See ${companies.length === 1 ? "the company" : `the ${companies.length} companies`}`}
+          </Button>
+        ) : null
+      }
+    >
       {type.description && type.description !== type.name ? (
         <p className="mt-3 text-sm text-ink">{type.description}</p>
       ) : null}
       {facts.length ? (
-        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-3">
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dd className="text-lg font-sans-semibold tabular-nums text-ink">{fact.value}</dd>
-              <dt className="text-xs text-ink-muted">{fact.label}</dt>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-4">
+          <StatStrip inset items={facts} />
+        </div>
       ) : null}
       {type.signals.length ? (
         <div className="mt-4">
@@ -99,14 +104,7 @@ export function CampaignCard({
           <Logos campaign={campaign} />
         </div>
       ) : null}
-      {href && companies.length ? (
-        <div className="mt-auto pt-4">
-          <Button href={href} size="sm" variant="quiet">
-            {`See ${companies.length === 1 ? "the company" : `the ${companies.length} companies`}`}
-          </Button>
-        </div>
-      ) : null}
-    </article>
+    </ItemCard>
   );
 }
 

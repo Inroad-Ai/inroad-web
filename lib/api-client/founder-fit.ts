@@ -6,6 +6,8 @@ import type { components } from "./schema";
 export type FounderCheck = components["schemas"]["FounderCheck"];
 export type FounderChecks = components["schemas"]["FounderChecksOut"];
 
+export type ChecksPreview = components["schemas"]["ChecksPreview"];
+
 const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
 
 export async function fetchFounderChecks(
@@ -33,5 +35,25 @@ export async function saveFounderChecks(
     body: { checks },
     headers: authHeaders(accessToken),
   });
+  return unwrap(result, UNREACHABLE);
+}
+
+/** What these checks would change in the list. Saves nothing and searches nothing. */
+export async function previewFounderChecks(
+  goalId: string,
+  productId: string,
+  checks: FounderCheck[],
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ChecksPreview> {
+  const result = await apiClient.POST(
+    "/api/goals/{goal_id}/founder/products/{product_id}/checks/preview",
+    {
+      params: { path: { goal_id: goalId, product_id: productId } },
+      body: { checks },
+      headers: authHeaders(accessToken),
+      signal,
+    },
+  );
   return unwrap(result, UNREACHABLE);
 }

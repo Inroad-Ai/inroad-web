@@ -1,80 +1,75 @@
 "use client";
 
 import { useLaunch } from "@/components/composed/journeys/founder/launch/LaunchProvider";
-import { countryName } from "@/components/composed/journeys/founder/live/CountryPicker";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { Panel } from "@/components/ui/Panel";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useFounderProduct, useProductChoice, type ProductRef } from "@/lib/data/founder";
-import { placeNames } from "@/lib/founder/results";
+import { useFounderChecks } from "@/lib/data/founder-fit";
 
-import { FounderChecks } from "./FounderChecks";
+import { CHOOSE_INFO, FounderChoosing } from "./FounderChoosing";
 
-function change() {
-  return (
-    <Button href="/product?tab=details" variant="quiet" size="xs">
-      Change
-    </Button>
-  );
+function Header() {
+  return <PageHeader title="How we choose" icon="lines" info={CHOOSE_INFO} />;
 }
 
-function Product({ target }: { target: ProductRef }) {
-  const product = useFounderProduct(target);
-  if (product.status === "loading") return <Skeleton className="h-48 rounded-card" />;
-  if (product.status === "error") {
-    return <ErrorBlock what="your product" message={product.message} onRetry={product.reload} />;
-  }
-  const { customer_types: types, where, exclude } = product.data;
-  const leftOut = [...exclude.companies, ...exclude.kinds];
+function Loading() {
   return (
     <>
-      <Panel title="Who we look for" action={change()}>
-        {types.length === 0 ? (
-          <p className="text-sm text-ink-muted">Say who buys your product and we look for them.</p>
-        ) : null}
-        <ul className="grid gap-3 text-sm">
-          {types.map((type) => (
-            <li key={type.id}>
-              <p className="font-sans-semibold text-ink">{type.name}</p>
-              <p className="text-ink-muted">{type.description}</p>
-              {type.buyer_titles.length ? (
-                <p className="text-ink">{type.buyer_titles.join(", ")}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </Panel>
-      <FounderChecks target={target} />
-      {where ? (
-        <Panel title="Where">
-          <p className="text-sm text-ink">{placeNames(product.data, countryName) ?? "Worldwide"}</p>
-        </Panel>
-      ) : null}
-      <Panel title="Left out">
-        <p className="text-sm text-ink">{leftOut.length ? leftOut.join(", ") : "Nothing"}</p>
-      </Panel>
+      <Header />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" role="status" aria-label="Loading">
+        <Skeleton className="h-96 rounded-card" />
+        <Skeleton className="h-96 rounded-card" />
+      </div>
     </>
   );
 }
 
+function ForProduct({ target }: { target: ProductRef }) {
+  const product = useFounderProduct(target);
+  const checks = useFounderChecks(target);
+  const failed = product.status === "error" ? product : checks.status === "error" ? checks : null;
+  if (failed) {
+    return (
+      <>
+        <Header />
+        <ErrorBlock
+          what="your checks"
+          message={failed.message}
+          onRetry={() => {
+            product.reload();
+            checks.reload();
+          }}
+        />
+      </>
+    );
+  }
+  if (product.status !== "ready" || checks.status !== "ready") return <Loading />;
+  return <FounderChoosing target={target} product={product.data} saved={checks.data.checks} />;
+}
+
+/** How we choose for a founder: one product at a time. */
 export function FounderRules({ goalId }: { goalId: string }) {
   const { list, current } = useProductChoice(goalId);
   const launch = useLaunch();
-  if (list.status === "loading") return <Skeleton className="h-48 rounded-card" />;
+  if (list.status === "loading") return <Loading />;
   if (!current) {
     return (
-      <EmptyBlock
-        title="No product yet"
-        action={
-          <Button size="sm" onClick={launch}>
-            Add your website
-          </Button>
-        }
-      >
-        Customers are found for one product at a time.
-      </EmptyBlock>
+      <>
+        <Header />
+        <EmptyBlock
+          title="No product yet"
+          action={
+            <Button size="sm" onClick={launch}>
+              Add your website
+            </Button>
+          }
+        >
+          Customers are found for one product at a time.
+        </EmptyBlock>
+      </>
     );
   }
-  return <Product target={{ goalId, productId: current.id }} />;
+  return <ForProduct key={current.id} target={{ goalId, productId: current.id }} />;
 }

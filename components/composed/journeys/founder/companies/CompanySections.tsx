@@ -15,7 +15,7 @@ import {
   whatsAppLink,
 } from "@/lib/founder/customers";
 import { headlineOf, peopleOf, placeOf } from "@/lib/founder/facts";
-import { sizeText } from "@/lib/founder/size";
+import { sizeBand, sizeText } from "@/lib/founder/size";
 
 import { OutLink } from "../live/OutLink";
 import { FundingNote } from "../shared/FundingNote";
@@ -36,6 +36,21 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-ink-muted">{label}</dt>
       <dd className="min-w-0 break-words text-ink">{children}</dd>
     </div>
+  );
+}
+
+/** A fact their website does not say, with a way to look for it. */
+function NotOnSite({ customer }: { customer: FounderCustomer }) {
+  const site = webLink(customer.url);
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 text-ink-muted">
+      Not on their website
+      {site ? (
+        <TextLink href={site} external>
+          Open it
+        </TextLink>
+      ) : null}
+    </span>
   );
 }
 
@@ -80,9 +95,15 @@ export function Facts({ customer, campaign }: { customer: FounderCustomer; campa
   return (
     <dl className="divide-y divide-line">
       <Line label="Campaign">{campaign}</Line>
-      {place ? <Line label="Location">{place}</Line> : null}
+      <Line label="Location">{place ?? <NotOnSite customer={customer} />}</Line>
       {facts?.industry ? <Line label="Industry">{facts.industry}</Line> : null}
-      <Line label="Size">{sizeText(customer.staff)}</Line>
+      <Line label="Size">
+        {sizeBand(customer.staff) === "unknown" ? (
+          <NotOnSite customer={customer} />
+        ) : (
+          sizeText(customer.staff)
+        )}
+      </Line>
       {facts?.founded ? <Line label="Founded">{facts.founded}</Line> : null}
       {customer.funding ? (
         <Line label="Funding">
@@ -141,11 +162,19 @@ function Email({ customer }: { customer: FounderCustomer }) {
 /** Everyone found at the company. The first is the one to write to. */
 export function People({ customer }: { customer: FounderCustomer }) {
   const people = peopleOf(customer);
+  const site = webLink(customer.url);
   if (!people.length) {
     return (
       <div className="text-sm text-ink-muted">
         <Email customer={customer} />
-        <p>Nobody named on the pages we read.</p>
+        <p className="flex flex-wrap items-center gap-x-2">
+          Nobody is named on their website.
+          {site ? (
+            <TextLink href={site} external>
+              Look for a team page
+            </TextLink>
+          ) : null}
+        </p>
       </div>
     );
   }

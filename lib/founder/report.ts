@@ -9,6 +9,18 @@ export function reportHeadline({ totals }: FounderReport): string {
   return `${totals.answered} of ${totals.written} ${people(totals.written)} answered`;
 }
 
+/** The row of numbers at the top, in the order things happen. */
+export function reportNumbers({ totals }: FounderReport): { value: number; label: string }[] {
+  if (!totals.found) return [];
+  return [
+    { value: totals.found, label: "Companies found" },
+    { value: totals.written, label: "Written to" },
+    { value: totals.answered, label: "Answered" },
+    { value: totals.calls, label: "Calls" },
+    { value: totals.won, label: "Customers won" },
+  ];
+}
+
 /** The kind of customer that answers best, when there is something to compare it with. */
 export function bestKind(report: FounderReport): string | null {
   const [first] = report.by_kind;

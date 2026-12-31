@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupByDay, historyCsv } from "./history";
+import { findEvents, groupByDay, historyCsv, historyNumbers } from "./history";
 import type { HistoryEvent } from "./reports-api";
 
 const event = (id: string, at: Date, actor: "you" | "inroad" = "you"): HistoryEvent => ({
@@ -24,15 +24,28 @@ describe("groupByDay", () => {
   ];
 
   it("splits into today, yesterday and before", () => {
-    expect(groupByDay(events, "all", now).map((g) => [g.title, g.events[0]?.id])).toEqual([
+    expect(groupByDay(events, now).map((g) => [g.title, g.events[0]?.id])).toEqual([
       ["Today", "a"],
       ["Yesterday", "b"],
       ["Before", "c"],
     ]);
   });
 
-  it("keeps only who was picked and drops empty days", () => {
-    expect(groupByDay(events, "inroad", now).map((g) => g.title)).toEqual(["Yesterday"]);
+  it("drops empty days", () => {
+    expect(groupByDay(events.slice(1, 2), now).map((g) => g.title)).toEqual(["Yesterday"]);
+  });
+
+  it("finds by who did it and by any word of it", () => {
+    const ids = (...args: ["all" | "you" | "inroad", string]) =>
+      findEvents(events, ...args).map((each) => each.id);
+    expect(ids("inroad", "")).toEqual(["b"]);
+    expect(ids("all", "finder")).toEqual(["b"]);
+    expect(ids("you", "finder")).toEqual([]);
+    expect(ids("all", "")).toHaveLength(3);
+  });
+
+  it("counts the last week and who did what", () => {
+    expect(historyNumbers(events, now).map((each) => each.value)).toEqual([2, 2, 1]);
   });
 });
 

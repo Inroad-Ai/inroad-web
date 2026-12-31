@@ -1,175 +1,176 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import { ListPage } from "@/components/composed/screen/ListPage";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
-import { TextLink } from "@/components/ui/TextLink";
+import { CardGrid } from "@/components/ui/CardGrid";
+import { ListTools } from "@/components/ui/ListTools";
+import { usePagination } from "@/hooks/usePagination";
 import type { FounderRun } from "@/lib/api-client/client";
 import { listDate } from "@/lib/founder/customers";
-import { backsLine, sourceLabel, type FounderInvestor } from "@/lib/founder/investors";
 import { foundSoFar } from "@/lib/founder/live";
+import {
+  backedCompetitors,
+  filterInvestors,
+  NO_INVESTOR_FILTERS,
+  SEVERAL,
+  type InvestorFilters,
+} from "@/lib/founder/market-lists";
+import { CARDS_PAGE, needsTools } from "@/lib/list-page";
 
+import { InvestorsAside } from "../market/InvestorsAside";
+import { SearchFoundNone } from "../market/SearchFoundNone";
+import { InvestorCard } from "../shared/InvestorCard";
+import { SearchNotes } from "../shared/SearchNotes";
 import { SearchGate } from "./SearchGate";
 import { SearchStrip } from "./SearchStrip";
-
-const MOST_SHOWN = 5;
-
-function InvestorCard({ investor }: { investor: FounderInvestor }) {
-  return (
-    <article className="flex h-full flex-col rounded-card border border-line bg-surface p-4 text-sm shadow-sm">
-      <div className="flex items-center gap-3">
-        <CompanyLogo logoUrl={null} seed={investor.name} size="md" />
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-sans-semibold text-ink">{investor.name}</h3>
-          <p className="text-ink-muted">{`Backs ${backsLine(investor)}`}</p>
-        </div>
-        {investor.kind === "angel" ? <Badge>Angel</Badge> : null}
-      </div>
-      <ul className="mt-3 grid gap-3 border-t border-line pt-3">
-        {investor.backs.map((backing) => (
-          <li key={`${backing.competitor}-${backing.url}`}>
-            <p className="flex flex-wrap items-center gap-2 font-sans-medium text-ink">
-              {backing.competitor}
-              {backing.round ? <Badge tone="teal">{backing.round}</Badge> : null}
-            </p>
-            {backing.quote ? (
-              <p className="mt-1 line-clamp-3 text-ink-muted">&ldquo;{backing.quote}&rdquo;</p>
-            ) : null}
-            <p className="mt-1 text-xs">
-              <TextLink href={backing.url} external>
-                {sourceLabel(backing)}
-              </TextLink>
-            </p>
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-}
+import { StartConfirm } from "./StartConfirm";
 
 /** Who funded the founder's competitors, each with the words and page that say so, and on the
  * right the ones who know this market best. */
-export function InvestorsList({
+function InvestorsList({
   run,
+  actions,
   searchPicker = null,
   oneSearch = false,
   searching = false,
   showAll,
 }: {
   run: FounderRun;
+  actions?: ReactNode;
   searchPicker?: ReactNode;
   oneSearch?: boolean;
   searching?: boolean;
   showAll?: () => void;
 }) {
+  const [filters, setFilters] = useState(NO_INVESTOR_FILTERS);
+  const set = (next: Partial<InvestorFilters>) => setFilters((now) => ({ ...now, ...next }));
   const investors = run.investors ?? [];
+  const shown = filterInvestors(investors, filters);
+  const pages = usePagination(shown, CARDS_PAGE, JSON.stringify(filters));
+  const backed = backedCompetitors(investors);
+  const several = investors.some((investor) => investor.backs.length > 1);
+  const angels = investors.some((investor) => investor.kind === "angel");
   const readOn = listDate(run.finished_at ?? run.created_at);
-  const shared = investors.filter((investor) => investor.backs.length > 1);
-  const backed = [...new Set(investors.flatMap((i) => i.backs.map((b) => b.competitor)))];
-  const know = (shared.length ? shared : investors).slice(0, MOST_SHOWN);
+  const changed = JSON.stringify(filters) !== JSON.stringify(NO_INVESTOR_FILTERS);
+  const tools = needsTools(investors.length) ? (
+    <ListTools
+      find={{
+        label: "Search investors",
+        value: filters.query,
+        onChange: (query) => set({ query }),
+      }}
+      filters={[
+        ...(backed.length > 1
+          ? [
+              {
+                id: "backs",
+                label: "Who they back",
+                value: filters.backs,
+                options: [
+                  { id: "all", label: "Backs any competitor" },
+                  ...(several ? [{ id: SEVERAL, label: "Backs more than one" }] : []),
+                  ...backed.map((name) => ({ id: name, label: `Backs ${name}` })),
+                ],
+                onChange: (id: string) => set({ backs: id }),
+              },
+            ]
+          : []),
+        ...(angels
+          ? [
+              {
+                id: "kind",
+                label: "Kind of investor",
+                value: filters.kind,
+                options: [
+                  { id: "all", label: "Firms and angels" },
+                  { id: "firm", label: "Firms" },
+                  { id: "angel", label: "Angels" },
+                ],
+                onChange: (id: string) => set({ kind: id as InvestorFilters["kind"] }),
+              },
+            ]
+          : []),
+      ]}
+      panel={{ result: `Show ${shown.length} ${shown.length === 1 ? "investor" : "investors"}` }}
+      onClear={changed ? () => setFilters(NO_INVESTOR_FILTERS) : undefined}
+    >
+      {searchPicker}
+    </ListTools>
+  ) : (
+    searchPicker
+  );
 
   return (
-    <div>
-      <PageHeader
-        title="Investors"
-        icon="dollar"
-        info={`Who funded your competitors, from funding news and investors' own portfolio pages${readOn ? `, ${readOn}` : ""}.`}
-      />
-      {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
-      {searching ? (
-        <div className="mb-4">
-          <SearchStrip
-            run={run}
-            heading={foundSoFar(investors.length, "investor", "investors")}
-            tagline="New ones are added as they are found."
-          />
-        </div>
-      ) : null}
-      {investors.length === 0 && oneSearch ? (
+    <ListPage
+      title="Investors"
+      icon="dollar"
+      info={`Who funded your competitors, from funding news and investors' own portfolio pages${readOn ? `, ${readOn}` : ""}.`}
+      actions={actions}
+      above={
+        <>
+          <SearchNotes run={run} list="investors" />
+          {searching ? (
+            <SearchStrip
+              run={run}
+              heading={foundSoFar(investors.length, "investor", "investors")}
+              tagline="New ones are added as they are found."
+            />
+          ) : null}
+        </>
+      }
+      summary={
+        investors.length
+          ? `${investors.length} ${investors.length === 1 ? "investor backs" : "investors back"} your competitors`
+          : undefined
+      }
+      tools={tools}
+      pages={pages}
+      aside={investors.length ? <InvestorsAside investors={investors} /> : null}
+    >
+      {shown.length ? (
+        <CardGrid items={pages.pageItems} keyOf={(investor) => investor.name}>
+          {(investor) => <InvestorCard investor={investor} />}
+        </CardGrid>
+      ) : investors.length ? (
+        <NoMatch
+          total={investors.length}
+          many="investors"
+          onClear={() => setFilters(NO_INVESTOR_FILTERS)}
+        />
+      ) : oneSearch ? (
+        <SearchFoundNone showAll={showAll} />
+      ) : (
         <EmptyBlock
-          title="This search found none"
-          action={
-            <Button size="sm" variant="quiet" onClick={showAll}>
-              Show all searches
-            </Button>
-          }
-        >
-          Pick All searches under Show to see what every search found.
-        </EmptyBlock>
-      ) : investors.length === 0 ? (
-        <EmptyBlock
-          title="No investors found yet"
+          title="No investors yet"
           action={
             <Button href="/companies/competitors" size="sm" variant="quiet">
               See your competitors
             </Button>
           }
         >
-          No funding news or portfolio page named an investor in your competitors. Searches made
-          before this feature did not look for investors; search again to look now.
+          No funding news or portfolio page names an investor in your competitors.
         </EmptyBlock>
-      ) : (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-main-side">
-          <section aria-label="Investors">
-            <h2 className="mb-3 text-lg font-sans-semibold text-ink">
-              {`${investors.length} ${investors.length === 1 ? "investor backs" : "investors back"} your competitors`}
-            </h2>
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {investors.map((investor, index) => (
-                <li
-                  key={investor.name}
-                  className="min-w-0 animate-fade-up"
-                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
-                >
-                  <InvestorCard investor={investor} />
-                </li>
-              ))}
-            </ul>
-          </section>
-          <aside className="grid min-w-0 grid-cols-1 gap-4">
-            <Panel title="They know your market" tone="accent">
-              <p className="text-sm text-ink">
-                {shared.length
-                  ? "These back more than one of your competitors, so they understand what you sell."
-                  : "Each of these has already put money into a product like yours."}
-              </p>
-              <ul className="mt-3 grid gap-2 text-sm">
-                {know.map((investor) => (
-                  <li key={investor.name} className="flex items-center gap-2">
-                    <CompanyLogo logoUrl={null} seed={investor.name} size="xs" />
-                    <span className="min-w-0 truncate text-ink">{investor.name}</span>
-                    <span className="ml-auto shrink-0 text-xs text-ink-muted">
-                      {`Backs ${investor.backs.length}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-            <Panel title="Competitors with money behind them">
-              <p className="text-sm text-ink-muted">{backed.join(", ")}</p>
-              <Button href="/companies/competitors" size="sm" variant="quiet" className="mt-3">
-                See competitors
-              </Button>
-            </Panel>
-          </aside>
-        </div>
       )}
-    </div>
+    </ListPage>
   );
 }
 
 export function LiveInvestorsPage() {
   return (
     <SearchGate title="Investors" bySearch whileRunning="investors">
-      {({ run, searchPicker, oneSearch, searching, showAll }) => (
+      {({ target, run, searchPicker, oneSearch, searching, showAll, moving }) => (
         <InvestorsList
           key={run.run_id}
           run={run}
+          actions={
+            moving || !run.competitors?.length ? null : (
+              <StartConfirm target={target} task="investors" />
+            )
+          }
           searchPicker={searchPicker}
           oneSearch={oneSearch}
           searching={searching}

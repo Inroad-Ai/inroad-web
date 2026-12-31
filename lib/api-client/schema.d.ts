@@ -3530,6 +3530,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/checks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Checks
+         * @description What these checks would change in the list. Saves nothing, searches nothing.
+         */
+        post: operations["preview_checks_api_goals__goal_id__founder_products__product_id__checks_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/founder/outreach/{person_id}/reply": {
         parameters: {
             query?: never;
@@ -4016,6 +4036,27 @@ export interface paths {
          * @description A search for companies like the one named.
          */
         post: operations["search_like_api_goals__goal_id__founder_products__product_id__customers_like_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/more": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find More
+         * @description More competitors, more investors, or a check of the companies nobody
+         *     checked. It reads back like any search, and joins the same lists.
+         */
+        post: operations["find_more_api_goals__goal_id__founder_products__product_id__customers_more_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5265,6 +5306,30 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * CheckPreview
+         * @description One company, rated by the saved checks and by the ones being tried.
+         */
+        CheckPreview: {
+            /** Rank */
+            rank: number;
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /**
+             * Before
+             * @enum {string}
+             */
+            before: "strong" | "good" | "partial" | "unclear";
+            /**
+             * After
+             * @enum {string}
+             */
+            after: "strong" | "good" | "partial" | "unclear";
+            /** Fails */
+            fails?: string[];
+        };
         /** CheckResult */
         CheckResult: {
             /** Id */
@@ -5278,6 +5343,31 @@ export interface components {
             result: "pass" | "fail" | "unknown";
             /** Reason */
             reason: string;
+            /** Url */
+            url?: string | null;
+        };
+        /**
+         * CheckTally
+         * @description How many of the companies pass one of the tried checks.
+         */
+        CheckTally: {
+            /** Id */
+            id: string;
+            /**
+             * Passes
+             * @default 0
+             */
+            passes: number;
+            /**
+             * Fails
+             * @default 0
+             */
+            fails: number;
+            /**
+             * Unknown
+             * @default 0
+             */
+            unknown: number;
         };
         /** CheckedPage */
         CheckedPage: {
@@ -5303,6 +5393,16 @@ export interface components {
              * @default false
              */
             done: boolean;
+        };
+        /**
+         * ChecksPreview
+         * @description Best fit first, by the checks being tried. Nothing is saved.
+         */
+        ChecksPreview: {
+            /** Companies */
+            companies: components["schemas"]["CheckPreview"][];
+            /** Checks */
+            checks?: components["schemas"]["CheckTally"][];
         };
         /**
          * ChipOut
@@ -6051,6 +6151,13 @@ export interface components {
              * @default false
              */
             checking: boolean;
+            /**
+             * Checked
+             * @default true
+             */
+            checked: boolean;
+            /** Rules */
+            rules?: components["schemas"]["RuleAnswer"][];
             /** Found By */
             found_by?: string[];
             /** Found With */
@@ -6489,6 +6596,19 @@ export interface components {
             proof: components["schemas"]["app__services__career_fields__Proof"];
         };
         /**
+         * FindMoreIn
+         * @description competitors: ones not in the list yet. investors: who else funds the
+         *     competitors in the list. check: read and decide about the companies an
+         *     earlier search found and nobody checked.
+         */
+        FindMoreIn: {
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "competitors" | "investors" | "check";
+        };
+        /**
          * FindingOut
          * @description One thing agents' research found, with the words that say so and their page.
          */
@@ -6521,7 +6641,7 @@ export interface components {
              * Rating
              * @enum {string}
              */
-            rating: "strong" | "good" | "partial";
+            rating: "strong" | "good" | "partial" | "unclear";
             /** Score */
             score: number;
             /** Reasons */
@@ -7206,6 +7326,12 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
             product: components["schemas"]["FounderRunProduct"];
+            /**
+             * Task
+             * @default all
+             * @enum {string}
+             */
+            task: "all" | "competitors" | "investors" | "check";
             /** Left Out */
             left_out?: components["schemas"]["NotAFit"][];
             /** Progress */
@@ -10071,6 +10197,19 @@ export interface components {
              */
             cut: boolean;
         };
+        /** ProductReadAsk */
+        ProductReadAsk: {
+            /**
+             * Website
+             * Format: uri
+             */
+            website: string;
+            /**
+             * Then Search
+             * @default false
+             */
+            then_search: boolean;
+        };
         /** ProductReadRun */
         ProductReadRun: {
             product?: components["schemas"]["ProductSuggestion"] | null;
@@ -10087,6 +10226,11 @@ export interface components {
             status: string;
             /** Website */
             website: string;
+            /**
+             * Then Search
+             * @default false
+             */
+            then_search: boolean;
             /** Error */
             error?: string | null;
             /** Error Code */
@@ -11203,6 +11347,26 @@ export interface components {
             /** Daily Limit */
             daily_limit?: number | null;
         };
+        /**
+         * RuleAnswer
+         * @description What a customer's own pages say about one of the founder's rules, in
+         *     the exact words that were read.
+         */
+        RuleAnswer: {
+            /** Id */
+            id: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "yes" | "no";
+            /** Quote */
+            quote: string;
+            /** Url */
+            url?: string | null;
+            /** Date */
+            date?: string | null;
+        };
         /** RunCreate */
         RunCreate: {
             /** Kind */
@@ -11418,6 +11582,12 @@ export interface components {
             run_id: string;
             /** Finished At */
             finished_at?: string | null;
+            /**
+             * Task
+             * @default all
+             * @enum {string}
+             */
+            task: "all" | "competitors" | "investors" | "check";
             /** Customers */
             customers: number;
             /** Competitors */
@@ -12390,6 +12560,8 @@ export interface components {
             person_id?: string | null;
             /** Found */
             found?: number | null;
+            /** Task */
+            task?: ("competitors" | "investors" | "check") | null;
             /** Error */
             error?: string | null;
             /**
@@ -12434,6 +12606,8 @@ export interface components {
             person_id?: string | null;
             /** Found */
             found?: number | null;
+            /** Task */
+            task?: ("competitors" | "investors" | "check") | null;
             /** Error */
             error?: string | null;
             /**
@@ -19991,7 +20165,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProductReadStart"];
+                "application/json": components["schemas"]["ProductReadAsk"];
             };
         };
         responses: {
@@ -20108,6 +20282,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FounderChecksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_checks_api_goals__goal_id__founder_products__product_id__checks_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderChecksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecksPreview"];
                 };
             };
             /** @description Validation Error */
@@ -21303,6 +21515,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LikeCompanyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_more_api_goals__goal_id__founder_products__product_id__customers_more_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindMoreIn"];
             };
         };
         responses: {

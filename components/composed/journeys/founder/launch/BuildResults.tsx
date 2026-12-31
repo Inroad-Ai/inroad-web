@@ -2,9 +2,9 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 
+import { CardsSkeleton } from "@/components/composed/screen/Skeletons";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { Skeleton } from "@/components/ui/Skeleton";
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -35,9 +35,8 @@ const all = (count: number, one: string, many: string) =>
 
 function Waiting() {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-hidden>
-      <Skeleton className="h-28 rounded-card" />
-      <Skeleton className="h-28 rounded-card" />
+    <div aria-hidden>
+      <CardsSkeleton label="On the way" cards={2} />
     </div>
   );
 }
@@ -143,7 +142,7 @@ export function BuildResults({
         id="companies"
         title={
           listed.length
-            ? `${listed.length} ${listed.length === 1 ? "company" : "companies"} ${searching ? "so far" : "that could buy"}`
+            ? `${listed.length} ${listed.length === 1 ? "company" : "companies"} ${searching ? "so far" : "found, best first"}`
             : "Companies that could buy"
         }
         sub={listed.length ? undefined : "They show here one by one, each with a reason."}

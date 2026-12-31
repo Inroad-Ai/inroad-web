@@ -13,6 +13,7 @@ import {
   fetchSiteLook,
   saveFounderProductRow,
   startCustomerSearch,
+  startMoreSearch,
   startProductRead,
   readProductFile,
   type FounderProductIntent,
@@ -21,9 +22,19 @@ import {
   type SiteLook,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import { formFrom, intentFrom, intentOf, type FounderIntent } from "@/lib/founder/product";
+import {
+  formFrom,
+  intentFrom,
+  intentOf,
+  isComplete,
+  siteName,
+  type FounderIntent,
+} from "@/lib/founder/product";
+import type { FirstProduct } from "@/lib/founder/first-product";
 import { firstSearch, type FirstSearch } from "@/lib/founder/first-search";
 import { POLL_MS, searchPollMs } from "@/lib/founder/live";
+import { splitRun, type SearchTask, type SplitRun } from "@/lib/founder/more";
+import { sameProduct, type KnownProduct } from "@/lib/founder/same-product";
 import { chooseProduct, useChosenProduct } from "@/lib/founder/selected-product";
 import { fillFromSite } from "@/lib/founder/site-read";
 
@@ -136,13 +147,54 @@ export async function addFounderProduct(goalId: string, intent: FounderIntent): 
   return row.id;
 }
 
+export interface ExistingProduct extends KnownProduct {
+  target: ProductRef;
+  /** It says enough about itself to be searched for again. */
+  searchable: boolean;
+}
+
+/** The product the founder already has that these answers describe, or null. Asked before one
+ * is added, since a second copy would read the site and search again. */
+export async function findSameProduct(
+  goalId: string,
+  answers: FirstProduct,
+): Promise<ExistingProduct | null> {
+  const token = await requireAccessToken();
+  const list = await fetchFounderProducts(goalId, token);
+  const known = await Promise.all(
+    list.items.map(async (row): Promise<ExistingProduct> => {
+      const intent = intentOf({ ...row.intent });
+      let website = intent.product?.website ?? null;
+      if (!website && answers.hasSite) {
+        // Until its site has been read, only the read knows which site a product is.
+        website = await fetchLatestProductRead(goalId, row.id, token).then(
+          (read) => read.website,
+          () => null,
+        );
+      }
+      return {
+        target: { goalId, productId: row.id },
+        name: productName(intent, website ? siteName(website) : undefined),
+        website,
+        searchable: isComplete(intent),
+      };
+    }),
+  );
+  return sameProduct(answers, known);
+}
+
 export async function removeFounderProduct(target: ProductRef): Promise<void> {
   await deleteFounderProductRow(target.goalId, target.productId, await requireAccessToken());
   invalidate(productsKey(target.goalId));
 }
 
-export async function startFounderSearch(target: ProductRef): Promise<void> {
-  await startCustomerSearch(target.goalId, target.productId, await requireAccessToken());
+export async function startFounderSearch(
+  target: ProductRef,
+  task: SearchTask = "all",
+): Promise<void> {
+  const token = await requireAccessToken();
+  if (task === "all") await startCustomerSearch(target.goalId, target.productId, token);
+  else await startMoreSearch(target.goalId, target.productId, task, token);
   invalidate(`founder-search:${target.productId}`);
 }
 
@@ -152,14 +204,17 @@ export async function startFirstWork(target: ProductRef, website: string | null)
   else await startFounderSearch(target);
 }
 
-/** The product's newest search, followed until it ends. Null data means none was started yet. */
-export function useFounderSearch(target: ProductRef): Reloadable<FounderRun | null> {
-  const running = useRef<FounderRun | null>(null);
+/** The product's newest search, followed until it ends. Null data means none was started yet.
+ * Companies nobody read are apart in `couldFit`. */
+export function useFounderSearch(target: ProductRef): Reloadable<SplitRun | null> {
+  const running = useRef<SplitRun | null>(null);
   const failedPolls = useRef(0);
 
-  const live = useLive<FounderRun | null>(async (token, signal) => {
+  const live = useLive<SplitRun | null>(async (token, signal) => {
     try {
-      const run = await fetchLatestCustomerSearch(target.goalId, target.productId, token, signal);
+      const run = splitRun(
+        await fetchLatestCustomerSearch(target.goalId, target.productId, token, signal),
+      );
       running.current = isRunning(run) ? run : null;
       failedPolls.current = 0;
       return run;
@@ -225,6 +280,16 @@ export function useProductRead(target: ProductRef): Reloadable<ProductReadRun | 
   return live;
 }
 
+async function wasSearched(target: ProductRef): Promise<boolean> {
+  try {
+    await fetchLatestCustomerSearch(target.goalId, target.productId, await requireAccessToken());
+    return true;
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.status === 404) return false;
+    throw caught;
+  }
+}
+
 /** Products whose first search this page load already started, so Home and the side panel,
  * which both wait for the read, do not start it twice. */
 const firstStarted = new Set<string>();
@@ -252,6 +317,14 @@ export function useFirstSearch(target: ProductRef): FirstSearch {
     firstStarted.add(target.productId);
     (async () => {
       try {
+        // The server starts the search itself after a read. This is for one it could not start,
+        // and for a read from before it did.
+        if (await wasSearched(target)) {
+          invalidate(`founder-product:${target.productId}`);
+          invalidate(productsKey(target.goalId));
+          invalidate(`founder-search:${target.productId}`);
+          return;
+        }
         await saveFounderProduct(target, intentFrom(filled));
         await startFounderSearch(target);
       } catch (caught) {

@@ -4,21 +4,22 @@
 import type { FounderCustomer } from "@/lib/api-client/client";
 import type { FounderCheck } from "@/lib/api-client/founder-fit";
 
-export type FitRating = "strong" | "good" | "partial";
+export type FitRating = "strong" | "good" | "partial" | "unclear";
 export type CheckAnswer = "pass" | "fail" | "unknown";
 
-export const FIT_RATINGS: FitRating[] = ["strong", "good", "partial"];
+export const FIT_RATINGS: FitRating[] = ["strong", "good", "partial", "unclear"];
 
 export const FIT_LABEL: Record<FitRating, string> = {
   strong: "Best match",
   good: "Good match",
   partial: "Possible match",
+  unclear: "Not clear yet",
 };
 
 export const ANSWER_LABEL: Record<CheckAnswer, string> = {
   pass: "Yes",
   fail: "No",
-  unknown: "Not sure",
+  unknown: "Check this",
 };
 
 type Rated = Pick<FounderCustomer, "fit" | "checks">;
@@ -27,17 +28,42 @@ type Rated = Pick<FounderCustomer, "fit" | "checks">;
 export const ratingOf = (customer: Rated & { checking?: boolean }): FitRating | null =>
   customer.checking ? null : (customer.fit?.rating ?? null);
 
-/** "Fits all 3 of your rules", "Fits 2 of your 3 rules, 1 we could not tell". Empty when there
- * are no rules, or none of them could be answered. */
+type Check = NonNullable<FounderCustomer["checks"]>[number];
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** What a rule their website does not answer becomes: something the founder can do about it.
+ * The founder's own rules have ids of their own, and their words say what to look for. */
+export function askInstead(check: Pick<Check, "id" | "label">): string {
+  switch (check.id) {
+    case "signals":
+      return "Ask what they are working on now";
+    case "recent":
+      return "Look at their newest posts and news";
+    case "tools":
+      return "Ask which tools they use";
+    case "person":
+      return "Look for a name on their team page";
+    case "reachable":
+      return "Look for a contact page on their website";
+    default:
+      return `Ask about this: ${lowerFirst(check.label)}`;
+  }
+}
+
+/** "Fits all 3 of your rules", "Fits 4 of your 5 rules. Check yourself: shows a buying signal".
+ * Empty when there are no rules, or none of them could be answered. */
 export function rulesLine(customer: Rated): string {
   const checks = customer.checks ?? [];
   const passed = checks.filter((check) => check.result === "pass").length;
-  const unknown = checks.filter((check) => check.result === "unknown").length;
-  if (!checks.length || unknown === checks.length) return "";
+  const open = checks.filter((check) => check.result === "unknown");
+  if (!checks.length || open.length === checks.length) return "";
   if (checks.length === 1) return passed ? "Fits your rule" : "Does not fit your rule";
   if (passed === checks.length) return `Fits all ${passed} of your rules`;
   const head = `Fits ${passed} of your ${checks.length} rules`;
-  return unknown ? `${head}, ${unknown} we could not tell` : head;
+  if (!open.length) return head;
+  const more = open.length > 1 ? ` and ${open.length - 1} more` : "";
+  return `${head}. Check yourself: ${lowerFirst(open[0].label)}${more}`;
 }
 
 export const failsACheck = (customer: Rated): boolean =>
@@ -53,8 +79,10 @@ export const KIND_HELP: Record<FounderCheck["kind"], string> = {
   signals: "Passes when the words we read show one of your buying signals.",
   recent: "Passes when something they said is dated in the last six months.",
   tools: "Passes when they name a tool your product works with.",
-  person: "Passes when we found a named person.",
-  reachable: "Passes with a checked email, a contact page or a phone number.",
+  person:
+    "Passes when we found a named person. It lowers the match only when it is very important.",
+  reachable:
+    "Passes with a checked email, a contact page or a phone number. It lowers the match only when it is very important.",
   mentions: "Passes when the words we read include one of yours.",
   avoid: "Fails when the words we read include one of yours.",
 };

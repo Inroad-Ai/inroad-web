@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { PipelineLoader, type LoaderStep } from "@/components/ui/PipelineLoader";
@@ -19,10 +20,10 @@ import { buildSteps } from "@/lib/founder/build-steps";
 import { homeCard } from "@/lib/founder/home";
 import { homeStep } from "@/lib/founder/home-step";
 import { isSearching } from "@/lib/founder/live";
+import { wholeSearch } from "@/lib/founder/more";
 import { siteName } from "@/lib/founder/product";
 
 import { NothingYet } from "../home/NothingYet";
-import { LoadingRows } from "../live/GoalGate";
 import { SearchStrip } from "../live/SearchStrip";
 import { BuildRail } from "./BuildRail";
 import { BuildResults } from "./BuildResults";
@@ -57,10 +58,10 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
     );
   }
   if (product.status !== "ready" || search.status !== "ready" || read.status === "loading") {
-    return <LoadingRows label="Opening your product" />;
+    return <RecordSkeleton label="Opening your product" />;
   }
 
-  const run = search.data;
+  const run = wholeSearch(search.data);
   const searching = run !== null && isSearching(run);
   const reading = first.phase === "reading" || first.phase === "starting";
   const card = homeCard(product.data, run, !run && homeStep(first).fromSite);
@@ -80,7 +81,7 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
     : [];
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="measured grid min-w-0 grid-cols-1 gap-6">
       {searching ? (
         <SearchStrip
           run={run}
@@ -108,11 +109,11 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
           startedAt={latestRead ? Date.parse(latestRead.created_at) : null}
         />
       ) : null}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
-        <div className="z-10 min-w-0 bg-surface max-lg:sticky max-lg:-top-4 max-lg:py-2 lg:sticky lg:top-0">
-          <BuildRail steps={steps} />
-        </div>
-        <div className="grid min-w-0 grid-cols-1 gap-8">
+      {/* Not a grid until the steps are beside the results, or their row would end where they do
+          and they could not stay put. */}
+      <div className="min-w-0 split:grid split:grid-cols-[14.5rem_minmax(0,1fr)] split:gap-6">
+        <BuildRail steps={steps} />
+        <div className="grid min-w-0 grid-cols-1 gap-8 pt-3 split:pt-0">
           <ProductFound
             product={product.data}
             read={latestRead?.product ?? null}

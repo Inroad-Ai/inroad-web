@@ -36,6 +36,7 @@ const lead = (
     proof: [],
     contact: { route: "none", people_found: false },
     checking: false,
+    checked: true,
     staff: 0,
     ...customer,
   },
@@ -120,6 +121,14 @@ describe("side by side", () => {
     expect(startReason(list[0])).toBe("The search ranked it highest of these.");
   });
 
+  it("starts with the closest match before the easiest one to reach", () => {
+    const fit = (rating: "strong" | "unclear") => ({ fit: { rating, score: 0, reasons: [] } });
+    const reachable = { ...list[1], customer: { ...list[1].customer, ...fit("unclear") } };
+    const close = { ...list[0], customer: { ...list[0].customer, ...fit("strong") } };
+    expect(startHere([reachable, close])).toBe(1);
+    expect(startReason(close)).toBe("It is one of your best matches.");
+  });
+
   it("answers each question and marks the best", () => {
     const rows = compareRows(list, { competitors: [] });
     const row = (question: string) => rows.find((each) => each.question === question)!;
@@ -128,7 +137,7 @@ describe("side by side", () => {
     expect(row("Can you reach them?").answers[0]).toBe("No way in yet");
     expect(row("Can you reach them?").best).toEqual([1]);
     expect(row("How well do they fit?").answers[0]).toBe("Not rated yet");
-    expect(row("Can they pay?").answers[0]).toBe("Company size unknown");
+    expect(row("Can they pay?").answers[0]).toBe("Size not on their website");
   });
 
   it("hides unticked fit ratings and failed checks", () => {

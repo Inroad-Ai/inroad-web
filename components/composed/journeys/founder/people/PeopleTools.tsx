@@ -1,6 +1,6 @@
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import type { ReactNode } from "react";
+
+import { ListTools } from "@/components/ui/ListTools";
 import {
   EMAIL_LABEL,
   NO_PEOPLE_FILTERS,
@@ -12,89 +12,83 @@ import {
 
 const MOST_PLACES = 40;
 
+const optionsOf = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([id, label]) => ({ id, label }));
+
 /** Search and filters over the people. */
 export function PeopleTools({
   filters,
   onFilters,
+  shown,
   campaigns,
   places,
+  children,
 }: {
   filters: PeopleFilters;
   onFilters: (next: PeopleFilters) => void;
+  /** How many stay with the filters on. */
+  shown: number;
   campaigns: { id: string; name: string }[];
   places: string[];
+  children?: ReactNode;
 }) {
   const set = (next: Partial<PeopleFilters>) => onFilters({ ...filters, ...next });
   const changed = JSON.stringify(filters) !== JSON.stringify(NO_PEOPLE_FILTERS);
   return (
-    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-      <Input
-        type="search"
-        className="max-sm:col-span-2 sm:max-w-xs"
-        aria-label="Search people"
-        placeholder="Search by name, job or company"
-        value={filters.query}
-        onChange={(event) => set({ query: event.target.value })}
-      />
-      <Select
-        className="sm:max-w-44"
-        aria-label="Role"
-        value={filters.role}
-        onChange={(event) => set({ role: event.target.value as RoleFilter })}
-      >
-        {Object.entries(ROLE_LABEL).map(([id, label]) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        className="sm:max-w-44"
-        aria-label="Email"
-        value={filters.email}
-        onChange={(event) => set({ email: event.target.value as EmailFilter })}
-      >
-        {Object.entries(EMAIL_LABEL).map(([id, label]) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
-      </Select>
-      {campaigns.length > 1 ? (
-        <Select
-          className="sm:max-w-44"
-          aria-label="Campaign"
-          value={filters.campaign}
-          onChange={(event) => set({ campaign: event.target.value })}
-        >
-          <option value="all">Any campaign</option>
-          {campaigns.map((campaign) => (
-            <option key={campaign.id} value={campaign.id}>
-              {campaign.name}
-            </option>
-          ))}
-        </Select>
-      ) : null}
-      {places.length > 1 ? (
-        <Select
-          className="sm:max-w-44"
-          aria-label="Location"
-          value={filters.place}
-          onChange={(event) => set({ place: event.target.value })}
-        >
-          <option value="all">Any location</option>
-          {places.slice(0, MOST_PLACES).map((place) => (
-            <option key={place} value={place}>
-              {place}
-            </option>
-          ))}
-        </Select>
-      ) : null}
-      {changed ? (
-        <Button size="sm" variant="ghost" onClick={() => onFilters(NO_PEOPLE_FILTERS)}>
-          Clear
-        </Button>
-      ) : null}
-    </div>
+    <ListTools
+      find={{
+        label: "Search by name, job or company",
+        value: filters.query,
+        onChange: (query) => set({ query }),
+      }}
+      filters={[
+        {
+          id: "role",
+          label: "Role",
+          value: filters.role,
+          options: optionsOf(ROLE_LABEL),
+          onChange: (id) => set({ role: id as RoleFilter }),
+        },
+        {
+          id: "email",
+          label: "Email",
+          value: filters.email,
+          options: optionsOf(EMAIL_LABEL),
+          onChange: (id) => set({ email: id as EmailFilter }),
+        },
+        ...(campaigns.length > 1
+          ? [
+              {
+                id: "campaign",
+                label: "Campaign",
+                value: filters.campaign,
+                options: [
+                  { id: "all", label: "Any campaign" },
+                  ...campaigns.map(({ id, name }) => ({ id, label: name })),
+                ],
+                onChange: (id: string) => set({ campaign: id }),
+              },
+            ]
+          : []),
+        ...(places.length > 1
+          ? [
+              {
+                id: "place",
+                label: "Location",
+                value: filters.place,
+                options: [
+                  { id: "all", label: "Any location" },
+                  ...places.slice(0, MOST_PLACES).map((place) => ({ id: place, label: place })),
+                ],
+                onChange: (id: string) => set({ place: id }),
+              },
+            ]
+          : []),
+      ]}
+      panel={{ result: `Show ${shown} ${shown === 1 ? "person" : "people"}` }}
+      onClear={changed ? () => onFilters(NO_PEOPLE_FILTERS) : undefined}
+    >
+      {children}
+    </ListTools>
   );
 }

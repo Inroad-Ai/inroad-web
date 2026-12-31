@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { ItemCard } from "@/components/ui/ItemCard";
 import { Ic } from "@/components/ui/kit";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import { domainOf } from "@/lib/founder/customers";
@@ -46,27 +47,18 @@ export function CompanyCard({
   const facts = factLine(customer);
   const rules = checking ? "" : rulesLine(customer);
   return (
-    <article
-      className={`flex h-full flex-col rounded-card border bg-surface p-4 shadow-sm ${
-        highlight
-          ? "border-accent-line bg-gradient-to-b from-surface to-accent-subtle"
-          : "border-line"
-      }`}
+    <ItemCard
+      tone={highlight ? "accent" : "plain"}
+      lead={<CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="md" />}
+      title={
+        <Link href={href} scroll={false} className="underline-offset-4 hover:underline">
+          {customer.name}
+        </Link>
+      }
+      sub={facts.join(" · ")}
+      corner={rating ? <FitBadge rating={rating} /> : null}
+      footer={checking ? null : action}
     >
-      <div className="flex items-start gap-3">
-        <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="md" />
-        <div className="min-w-0 flex-1">
-          <Link
-            href={href}
-            scroll={false}
-            className="break-words text-base font-sans-semibold text-ink underline-offset-4 hover:underline"
-          >
-            {customer.name}
-          </Link>
-          {facts.length ? <p className="text-xs text-ink-muted">{facts.join(" · ")}</p> : null}
-        </div>
-        {rating ? <FitBadge rating={rating} /> : null}
-      </div>
       {checking ? (
         <div className="mt-3 grid gap-1">
           <Checking />
@@ -79,8 +71,8 @@ export function CompanyCard({
         </div>
       )}
       {rules ? (
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-muted">
-          <span className="text-success">
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-muted">
+          <span className="mt-0.5 text-success">
             <Ic n="check" size="xs" />
           </span>
           {rules}
@@ -100,7 +92,6 @@ export function CompanyCard({
           <SocialLinks links={people[0].links} name={people[0].name} />
         </div>
       ) : null}
-      {action && !checking ? <div className="mt-auto pt-3">{action}</div> : null}
-    </article>
+    </ItemCard>
   );
 }

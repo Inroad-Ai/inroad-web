@@ -14,6 +14,7 @@ import {
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
   checking: false,
+  checked: true,
   staff: 0,
   name: "Acme",
   url: "https://acme.test",

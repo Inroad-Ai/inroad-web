@@ -7,11 +7,15 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
+import { TextLink } from "@/components/ui/TextLink";
 import { useNeverContact } from "@/lib/data/do-not-contact";
 import type { ProductRef } from "@/lib/data/founder";
-import { customerHref, domainOf } from "@/lib/founder/customers";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
+import { customerHref, domainOf, webLink } from "@/lib/founder/customers";
 import { headlineOf, logoOf } from "@/lib/founder/facts";
+import { nextStep } from "@/lib/founder/next-step";
 import { placeOfRow, type PersonRow } from "@/lib/founder/people";
+import { wayIn } from "@/lib/founder/ways-in";
 
 import { NextStepButton } from "../shared/NextStepButton";
 import { SocialLinks } from "../shared/SocialLinks";
@@ -44,17 +48,46 @@ function Who({ row }: { row: PersonRow }) {
   );
 }
 
-function Address({ email }: { email: string | null }) {
+/** Their email, or another way in when nobody has it. The first person's way in is left to the
+ * Next step button when it is the same one. */
+function Address({ row, finder }: { row: PersonRow; finder: boolean | null }) {
   const never = useNeverContact();
-  if (!email) return <span className="whitespace-nowrap text-ink-muted">Not found yet</span>;
-  if (never.blocked(email)) {
-    return <span className="break-all text-ink">{email} (never contact)</span>;
+  const { email, first, person, lead } = row;
+  if (email) {
+    return never.blocked(email) ? (
+      <span className="break-all text-ink">{email} (never contact)</span>
+    ) : (
+      <a href={`mailto:${email}`} className="break-all text-ink underline underline-offset-4">
+        {email}
+      </a>
+    );
   }
+  const way = wayIn(person, lead.customer, finder);
+  const next = nextStep(lead.customer, lead.contact, finder);
+  const same = first && (way?.inside || (next.kind === "page" && next.href === way?.href));
   return (
-    <a href={`mailto:${email}`} className="break-all text-ink underline underline-offset-4">
-      {email}
-    </a>
+    <div className="grid justify-items-start gap-0.5">
+      <span className="whitespace-nowrap text-ink-muted">No email yet</span>
+      {way && !same ? (
+        <TextLink href={way.href} external={way.href.startsWith("http")}>
+          {way.label}
+        </TextLink>
+      ) : null}
+    </div>
   );
+}
+
+function Place({ row }: { row: PersonRow }) {
+  const place = placeOfRow(row);
+  const site = webLink(row.lead.customer.url);
+  if (place) return place;
+  return site ? (
+    <span className="text-xs">
+      <TextLink href={site} external>
+        Not on their website
+      </TextLink>
+    </span>
+  ) : null;
 }
 
 /** Everyone found: who, at which company, where, how to reach them and the next step. The
@@ -64,6 +97,7 @@ export function BuyersTable({
   runId,
   listRunId = runId,
   rows,
+  all = rows,
 }: {
   target: ProductRef;
   /** The run the links name. */
@@ -71,11 +105,15 @@ export function BuyersTable({
   /** The run whose read made the list, for writing to one. */
   listRunId?: string;
   rows: PersonRow[];
+  /** The whole list when `rows` is one page of it, so the columns stay the same on every page. */
+  all?: PersonRow[];
 }) {
   const router = useRouter();
-  // An address to write to is what makes this column worth its place.
-  const anyEmail = rows.some((row) => row.email);
-  const columns = [PERSON, COMPANY, PLACE, ...(anyEmail ? [EMAIL] : []), NEXT];
+  const finders = useEmailFinders();
+  const finder = finders === null ? null : finders.length > 0;
+  // A column nobody has anything for is only empty space.
+  const placed = all.some((row) => placeOfRow(row));
+  const columns = [PERSON, COMPANY, ...(placed ? [PLACE] : []), EMAIL, NEXT];
   return (
     <DataTable
       columns={columns}
@@ -104,8 +142,8 @@ export function BuyersTable({
                 </Link>
               </div>
             ),
-            place: placeOfRow(row) ?? <span className="text-ink-muted">Not found</span>,
-            email: <Address email={row.email} />,
+            place: <Place row={row} />,
+            email: <Address row={row} finder={finder} />,
             next: row.first ? (
               <NextStepButton
                 target={target}

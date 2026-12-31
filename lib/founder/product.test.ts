@@ -14,6 +14,7 @@ import {
   withDefaults,
   websiteFrom,
   websiteIn,
+  websitesIn,
   type CustomerTypeForm,
   type ProductForm,
 } from "./product";
@@ -124,6 +125,25 @@ describe("websiteFrom", () => {
   it("adds https to an address typed without it", () => {
     expect(websiteFrom("labsprint.io")).toBe("https://labsprint.io/");
   });
+});
+
+describe("websitesIn", () => {
+  it("lists each product once, in the order written", () => {
+    expect(
+      websitesIn(
+        "find customers for ledgerly.app, https://northcove.io/pricing and www.ledgerly.app",
+      ),
+    ).toEqual(["https://ledgerly.app/", "https://northcove.io/pricing"]);
+  });
+  it("separates addresses joined by a comma", () => {
+    expect(websitesIn("ledgerly.app,northcove.io")).toHaveLength(2);
+  });
+  it("reads an address on a shared host", () => {
+    expect(websitesIn("find customers for https://my-app.vercel.app/")).toEqual([
+      "https://my-app.vercel.app/",
+    ]);
+  });
+  it("finds none in plain words", () => expect(websitesIn("sell my Node.js course")).toEqual([]));
 });
 
 describe("websiteIn", () => {

@@ -17,7 +17,7 @@ describe("company size", () => {
 
   it("says when it is an estimate and when it is not known", () => {
     expect(sizeText(40)).toBe("11 to 50 people (estimate)");
-    expect(sizeText(0)).toBe("Company size unknown");
-    expect(sizeText(undefined)).toBe("Company size unknown");
+    expect(sizeText(0)).toBe("Size not on their website");
+    expect(sizeText(undefined)).toBe("Size not on their website");
   });
 });

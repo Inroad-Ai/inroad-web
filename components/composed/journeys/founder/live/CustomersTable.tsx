@@ -4,7 +4,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { companyKey, domainOf, KIND_LABEL } from "@/lib/founder/customers";
+import { TextLink } from "@/components/ui/TextLink";
+import { companyKey, domainOf, KIND_LABEL, webLink } from "@/lib/founder/customers";
 import type { CompanyLead } from "@/lib/founder/companies";
 import type { ProductRef } from "@/lib/data/founder";
 import { foundWho, logoOf, peopleOf, placeOf } from "@/lib/founder/facts";
@@ -19,24 +20,27 @@ import { SocialLinks } from "../shared/SocialLinks";
 import { Checking, CheckingFound } from "./CheckingRow";
 import { LeadStatus } from "./LeadStatus";
 
-const HEADINGS = [
-  "Company",
-  "Why now",
-  "Match",
-  "Location",
-  "Team size",
-  "Who we found",
-  "Next step",
-];
 const HEAD = "h-11 whitespace-nowrap px-3 text-left font-sans-medium text-ink-muted";
 // Until the whole table fits, a row is a card that wraps: the name and the reason each take a line, and the small
 // facts share the rest.
 const CELL = "px-3 py-2 align-middle max-xl:p-0";
 const WHOLE_LINE = `${CELL} max-xl:w-full`;
 
-/** A fact no page gave us. Hidden on a card, where a missing fact needs no place. */
-function Blank() {
-  return <span className="text-xs text-ink-muted max-xl:hidden">Not found</span>;
+/** A fact their website does not say, with the website to look for it. Hidden on a card, where a
+ * missing fact needs no place. */
+function Blank({ url }: { url: string | null | undefined }) {
+  const site = webLink(url);
+  return (
+    <span className="whitespace-normal text-xs text-ink-muted max-xl:hidden">
+      {site ? (
+        <TextLink href={site} external>
+          Not on their website
+        </TextLink>
+      ) : (
+        "Not on their website"
+      )}
+    </span>
+  );
 }
 
 /** A row per company: why now, where it is, who we found and the one next step. The rest opens in the side
@@ -46,6 +50,7 @@ export function CustomersTable({
   runId,
   hrefOf,
   leads,
+  all = leads,
   fresh = new Set(),
   picked,
   onPick,
@@ -57,6 +62,8 @@ export function CustomersTable({
   /** The company's page. */
   hrefOf: (lead: CompanyLead) => string;
   leads: CompanyLead[];
+  /** The whole list when `leads` is one page of it, so the columns stay the same on every page. */
+  all?: CompanyLead[];
   /** Numbers of the companies the newest search found first. */
   fresh?: ReadonlySet<number>;
   /** Keys of the ticked companies. */
@@ -71,6 +78,19 @@ export function CustomersTable({
   const allPicked = keys.length > 0 && keys.every((key) => picked.includes(key));
   const toggle = (key: string) =>
     onPick(picked.includes(key) ? picked.filter((each) => each !== key) : [...picked, key]);
+
+  // A column no company has anything for is only empty space.
+  const placed = all.some((lead) => placeOf(lead.customer));
+  const sized = all.some((lead) => sizeBand(lead.customer.staff) !== "unknown");
+  const headings = [
+    "Company",
+    "Why now",
+    "Match",
+    ...(placed ? ["Location"] : []),
+    ...(sized ? ["Team size"] : []),
+    "Who we found",
+    "Next step",
+  ];
 
   return (
     <div className="xl:overflow-x-auto xl:rounded-card xl:border xl:border-line xl:bg-surface">
@@ -90,7 +110,7 @@ export function CustomersTable({
                 onChange={() => onPick(allPicked ? [] : keys)}
               />
             </th>
-            {HEADINGS.map((heading) => (
+            {headings.map((heading) => (
               <th key={heading} scope="col" className={HEAD}>
                 {heading}
               </th>
@@ -177,14 +197,22 @@ export function CustomersTable({
                     </div>
                   ) : null}
                 </td>
-                <td className={`${CELL} text-ink max-xl:text-xs max-xl:empty:hidden`}>
-                  {place ?? (checking ? null : <Blank />)}
-                </td>
-                <td
-                  className={`${CELL} whitespace-nowrap text-ink max-xl:text-xs max-xl:empty:hidden`}
-                >
-                  {size === "unknown" ? checking ? null : <Blank /> : SIZE_SHORT[size]}
-                </td>
+                {placed ? (
+                  <td className={`${CELL} text-ink max-xl:text-xs max-xl:empty:hidden`}>
+                    {place ?? (checking ? null : <Blank url={customer.url} />)}
+                  </td>
+                ) : null}
+                {sized ? (
+                  <td
+                    className={`${CELL} whitespace-nowrap text-ink max-xl:text-xs max-xl:empty:hidden`}
+                  >
+                    {size !== "unknown" ? (
+                      SIZE_SHORT[size]
+                    ) : checking ? null : (
+                      <Blank url={customer.url} />
+                    )}
+                  </td>
+                ) : null}
                 <td
                   className={`${CELL} max-xl:order-2 max-xl:min-w-0 max-xl:grow max-xl:basis-3/5 max-xl:empty:hidden`}
                 >
