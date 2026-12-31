@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checksSummary, failsACheck, ownCheck, ratingOf, wordsFrom } from "./fit";
+import { failsACheck, ownCheck, ratingOf, rulesLine, wordsFrom } from "./fit";
 
 const check = (result: "pass" | "fail" | "unknown") => ({
   id: result,
@@ -17,11 +17,14 @@ describe("fit", () => {
     expect(ratingOf({})).toBeNull();
   });
 
-  it("sums up the checks", () => {
-    expect(checksSummary({ checks: [check("pass"), check("unknown"), check("fail")] })).toBe(
-      "1 of 3 checks pass, 1 not known",
+  it("says in words how many rules fit", () => {
+    expect(rulesLine({ checks: [check("pass"), check("unknown"), check("fail")] })).toBe(
+      "Fits 1 of your 3 rules, 1 we could not tell",
     );
-    expect(checksSummary({ checks: [] })).toBe("");
+    expect(rulesLine({ checks: [check("pass"), check("pass")] })).toBe("Fits all 2 of your rules");
+    expect(rulesLine({ checks: [check("fail")] })).toBe("Does not fit your rule");
+    expect(rulesLine({ checks: [check("unknown")] })).toBe("");
+    expect(rulesLine({ checks: [] })).toBe("");
     expect(failsACheck({ checks: [check("unknown")] })).toBe(false);
     expect(failsACheck({ checks: [check("fail")] })).toBe(true);
   });

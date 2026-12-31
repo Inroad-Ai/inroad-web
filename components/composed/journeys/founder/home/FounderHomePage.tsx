@@ -8,7 +8,6 @@ import { WorkingNow } from "@/components/composed/journeys/WorkingNow";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
-import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import {
   useFirstSearch,
@@ -27,15 +26,16 @@ import {
   thisWeek,
   waitingLine,
 } from "@/lib/founder/daily";
-import { bestCustomers, homeCard } from "@/lib/founder/home";
+import { homeCard } from "@/lib/founder/home";
 import { homeStep } from "@/lib/founder/home-step";
 import { leadsFrom, type Lead } from "@/lib/founder/leads";
-import { liveRun } from "@/lib/founder/live";
 import { reachedByCompany } from "@/lib/founder/outcomes";
 import { isComplete } from "@/lib/founder/product";
 import { useCurrentUser } from "@/lib/workspace/goals";
 import { useNarrow } from "@/hooks/useNarrow";
 
+import { LiveBuild } from "../launch/LiveBuild";
+import { useLaunch } from "../launch/LaunchProvider";
 import { SearchAgain } from "../live/SearchAgain";
 import { AnswerCard, ThisWeek } from "./DailySide";
 import { Funnel } from "./Funnel";
@@ -48,7 +48,6 @@ import { NothingYet } from "./NothingYet";
 import { RecentActivity } from "./RecentActivity";
 import { ThreeAnswers } from "./ThreeAnswers";
 
-const ROWS = 5;
 const NEWEST = 3;
 
 function Title({ title, sub, action }: { title: string; sub: ReactNode; action?: ReactNode }) {
@@ -110,8 +109,7 @@ function Product({ target }: { target: ProductRef }) {
 
   const run = search.data;
   const card = homeCard(product.data, run, !run && homeStep(first).fromSite);
-  const live = liveRun(run);
-  const listed = card === "customers" ? run : live;
+  const listed = card === "customers" ? run : null;
   const searching = card === "searching";
   const sent =
     contacts.status === "ready"
@@ -124,15 +122,22 @@ function Product({ target }: { target: ProductRef }) {
     <PageHeader
       title="Home"
       icon="home"
-      actions={card === "customers" && !narrow ? lookNow : undefined}
+      actions={card === "customers" && !narrow && !isFirstDay(sent) ? lookNow : undefined}
     />
   );
-  const searchingLine = (count: number) => (
-    <PipelineLoader
-      variant="inline"
-      heading={`Looking for companies with a reason to buy. ${count} so far`}
-    />
-  );
+  const reading = !run && (first.phase === "reading" || first.phase === "starting");
+  if (searching || reading) {
+    return (
+      <>
+        {header}
+        <Title
+          title={named("Welcome")}
+          sub="We are finding your customers. Results show here as they arrive, about 2 to 3 minutes in all."
+        />
+        <LiveBuild target={target} footer={<ThreeAnswers target={target} />} />
+      </>
+    );
+  }
 
   if (!listed) {
     return (
@@ -141,22 +146,14 @@ function Product({ target }: { target: ProductRef }) {
         <Title
           title={named(card === "empty" ? "We are still looking" : "Welcome")}
           sub={
-            searching
-              ? searchingLine(0)
-              : card === "empty"
-                ? "Nothing fits what you asked for yet."
-                : "One step and we start looking."
+            card === "empty"
+              ? "Nothing fits what you asked for yet."
+              : "One step and we start looking."
           }
         />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
           <div className="min-w-0 space-y-4">
-            {searching ? (
-              <p className="rounded-card border border-line bg-surface p-5 text-sm text-ink-muted">
-                This takes about 2 to 3 minutes. You can leave this page and come back.
-              </p>
-            ) : (
-              <NothingYet card={card} target={target} run={run} first={first} />
-            )}
+            <NothingYet card={card} target={target} run={run} first={first} />
             <RecentActivity run={run} />
           </div>
           <HomeAside noWebsite={noWebsite} target={target} />
@@ -178,26 +175,21 @@ function Product({ target }: { target: ProductRef }) {
   const rowsOf = (picked: typeof customers): Lead[] =>
     picked.flatMap((customer) => byKey.get(customer) ?? []);
   const yes = needsYes(sent, leads);
-  const best = rowsOf(bestCustomers(customers, ROWS));
   const count = `${customers.length} ${customers.length === 1 ? "company" : "companies"}`;
 
-  if (searching || isFirstDay(sent)) {
+  if (isFirstDay(sent)) {
+    // A company to decide on can wait until the founder has seen the good ones.
+    const written = yes.filter((item) => item.kind === "email");
     return (
       <>
         {header}
         <Title
-          title={named(searching ? "Welcome" : "Your pipeline is ready")}
-          sub={searching ? searchingLine(customers.length) : `${count} with a reason to buy now.`}
-          action={searching ? undefined : <SearchAgain target={target} />}
+          title={named("Your pipeline is ready")}
+          sub={`${count} with a reason to buy now. Start with the blue ones.`}
+          action={<SearchAgain target={target} />}
         />
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-main-side">
-          <div className="min-w-0 space-y-4">
-            <NeedsYes items={yes} run={listed} writing={searching} />
-            <CompanyRows title={count} leads={best} run={listed} />
-          </div>
-          <HomeAside noWebsite={noWebsite} target={target} />
-        </div>
-        <ThreeAnswers target={target} />
+        {written.length ? <NeedsYes items={written} run={listed} writing={false} /> : null}
+        <LiveBuild target={target} footer={<ThreeAnswers target={target} />} />
       </>
     );
   }
@@ -214,11 +206,14 @@ function Product({ target }: { target: ProductRef }) {
           {answered[0] ? <AnswerCard contact={answered[0]} more={answered.length - 1} /> : null}
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             <NeedsYes items={yes} run={listed} writing={false} />
-            <CompanyRows
-              title="Newest finds"
-              leads={rowsOf(newestFirst(customers).slice(0, NEWEST))}
-              run={listed}
-            />
+            <div className="grid min-w-0 gap-4">
+              <CompanyRows
+                title="Newest finds"
+                leads={rowsOf(newestFirst(customers).slice(0, NEWEST))}
+                run={listed}
+              />
+              <RecentActivity run={run} />
+            </div>
           </div>
         </div>
         <aside className="h-fit space-y-4">
@@ -231,7 +226,6 @@ function Product({ target }: { target: ProductRef }) {
             />
           </ThisWeek>
           <WorkingNow />
-          <RecentActivity run={run} />
           <Panel title="Looking again">
             <LookAgain target={target} />
             {narrow ? lookNow : null}
@@ -246,6 +240,7 @@ function Product({ target }: { target: ProductRef }) {
 /** The founder's Home, for the product on screen. */
 export function FounderHomePage({ goalId }: { goalId: string }) {
   const { list, current } = useProductChoice(goalId);
+  const launch = useLaunch();
   if (list.status === "error") return <HomeFailed onRetry={list.reload} />;
   if (list.status !== "ready") return <HomeLoading />;
   return (
@@ -256,12 +251,14 @@ export function FounderHomePage({ goalId }: { goalId: string }) {
         <>
           <PageHeader title="Home" icon="home" />
           <div className="rounded-card border border-line bg-surface p-5">
-            <h2 className="text-base font-sans-semibold text-ink">Add your product</h2>
+            <h2 className="text-base font-sans-semibold text-ink">
+              Which product should we find customers for?
+            </h2>
             <p className="mt-1 text-sm text-ink-muted">
               Customers and competitors are found for one product at a time.
             </p>
-            <Button href="/product/new" size="sm" className="mt-4">
-              Add a product
+            <Button size="sm" className="mt-4" onClick={launch}>
+              Add your website
             </Button>
           </div>
         </>

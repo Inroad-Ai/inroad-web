@@ -8,6 +8,7 @@ type Schemas = components["schemas"];
 export type HistoryEvent = Schemas["HistoryEvent"];
 export type FounderReport = Schemas["FounderReport"];
 export type SiteCheck = Schemas["SiteCheck"];
+export type SiteLookup = Schemas["SiteLookup"];
 
 const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
 

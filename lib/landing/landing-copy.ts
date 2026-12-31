@@ -62,9 +62,9 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
     example: {
       request: "fernlight.example. I want my first ten customers.",
       rows: [
-        row("Larkspur Hotels", "Assistant now answers 4,000 questions a week", "Strong"),
-        row("Harbor Health", "Hiring someone to check AI answers", "Strong"),
-        row("Kestrel Travel", "Added an AI agent to live chat", "Strong"),
+        row("Larkspur Hotels", "Assistant now answers 4,000 questions a week", "Best match"),
+        row("Harbor Health", "Hiring someone to check AI answers", "Best match"),
+        row("Kestrel Travel", "Added an AI agent to live chat", "Best match"),
       ],
       draftLabel: "Example first email",
       draft:

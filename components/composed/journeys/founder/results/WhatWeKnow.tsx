@@ -43,7 +43,7 @@ export function WhatWeKnow({
             </dd>
             {editable ? (
               <Link
-                href="/product"
+                href="/product?tab=details"
                 aria-label={`Change ${row.label.toLowerCase()}`}
                 className="relative grid h-6 w-6 shrink-0 place-items-center rounded-sm text-ink-muted touch:after:absolute touch:after:-inset-2.5 touch:after:content-[''] hover:bg-ink/5 hover:text-ink"
               >

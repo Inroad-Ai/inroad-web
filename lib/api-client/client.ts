@@ -2363,7 +2363,22 @@ export async function fetchLatestProductRead(
   return unwrap(result, READ_UNREACHABLE);
 }
 
+export type SiteLook = components["schemas"]["SiteLook"];
 export type ProductFileRead = components["schemas"]["ProductFileRead"];
+
+/** The name, line and logo on a site's home page, in one quick request. */
+export async function fetchSiteLook(
+  website: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SiteLook> {
+  const result = await client.POST("/api/founder/site-look", {
+    body: { website },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, "Could not open that website.");
+}
 
 /** What a file says about the product. Nothing is saved and the file is never stored. */
 export async function readProductFile(file: File, accessToken: string): Promise<ProductFileRead> {

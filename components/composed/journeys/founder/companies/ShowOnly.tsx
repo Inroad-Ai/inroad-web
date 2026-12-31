@@ -84,7 +84,7 @@ export function ShowOnly({
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
           <div className="mb-6 grid gap-4 lg:hidden">{children}</div>
           <fieldset className="mb-4 grid gap-1">
-            <legend className="mb-2 text-sm font-sans-semibold text-ink">Fit</legend>
+            <legend className="mb-2 text-sm font-sans-semibold text-ink">Match</legend>
             {FIT_RATINGS.map((rating) => (
               <Tick
                 key={rating}
@@ -99,9 +99,9 @@ export function ShowOnly({
             ))}
           </fieldset>
           <fieldset className="mb-4 grid gap-1">
-            <legend className="mb-2 text-sm font-sans-semibold text-ink">Your checks</legend>
+            <legend className="mb-2 text-sm font-sans-semibold text-ink">Your rules</legend>
             <Tick
-              label="Only ones that fail none"
+              label="Only ones that break none"
               checked={noFails}
               count={clean}
               total={leads.length}

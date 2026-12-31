@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs } from "@/components/ui/Tabs";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 import {
   productName,
@@ -44,7 +45,7 @@ import {
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 import { useGoals } from "@/lib/workspace/goals";
 
-import { ReportFailed, ReportNoSite, ReportReading } from "../report/ReportStates";
+import { ReportFailed, ReportNoSite, ReportReading, ReportUnread } from "../report/ReportStates";
 import { SiteReport } from "../report/SiteReport";
 import { LoadingRows, ProductGate } from "./GoalGate";
 import { ProductCards } from "./ProductCards";
@@ -52,6 +53,7 @@ import { ProductSaveBar, scrollToInvalid } from "./ProductSaveBar";
 import { SiteUnread } from "./SiteUnread";
 
 type Busy = "save" | "search" | null;
+type ProductTab = "report" | "details";
 
 /** How many of the form's single-value rows have something in them. */
 function filledCount(form: ProductForm): number {
@@ -101,6 +103,10 @@ function ProductEditor({
   // A form opened from the site shows its gaps at once, not after a Save.
   const [checking, setChecking] = useState(Boolean(start));
   const [busy, setBusy] = useState<Busy>(null);
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<ProductTab>(
+    start || asked === "details" || (!found && !lastRead) ? "details" : "report",
+  );
   const [problem, setProblem] = useState<string | null>(startProblem ?? null);
   const [isSaved, setIsSaved] = useState(false);
   const [current, setCurrent] = useState<FounderIntent>(saved);
@@ -169,6 +175,7 @@ function ProductEditor({
     setChecking(true);
     setProblem(null);
     if (Object.keys(checkRequired(form)).length > 0) {
+      setTab("details");
       setProblem("Some required rows are empty. They are marked in red.");
       scrollToInvalid();
       return;
@@ -191,6 +198,12 @@ function ProductEditor({
     }
   }
 
+  function addSite() {
+    setTab("details");
+    // The form is drawn first; then the cursor goes to it.
+    setTimeout(() => document.getElementById("extra-site")?.focus());
+  }
+
   const address = siteName(lastRead?.website || current.product?.website || "");
 
   function report() {
@@ -199,52 +212,13 @@ function ProductEditor({
       return <SiteReport target={target} address={address} name={form.name} found={found} />;
     if (lastRead?.failed) return <ReportFailed onRetry={() => void readAgain()} />;
     if (!form.website.trim()) {
-      return <ReportNoSite onAdd={() => document.getElementById("extra-site")?.focus()} />;
+      return <ReportNoSite onAdd={addSite} />;
     }
-    return null;
+    return <ReportUnread onRead={() => void readAgain()} />;
   }
 
-  return (
-    <div className="max-w-5xl">
-      <PageHeader
-        title="Website report"
-        icon="globe"
-        info={
-          start
-            ? "We filled this from your site. Add what is marked, then we start the search."
-            : "What a buyer can tell from your site, and the product every search uses."
-        }
-        actions={
-          <>
-            {form.website.trim() ? (
-              <Button size="sm" variant="quiet" loading={reading} onClick={() => void readAgain()}>
-                Read my website again
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              loading={busy === "search"}
-              disabled={busy !== null}
-              onClick={() => void submit("search")}
-            >
-              Find customers
-            </Button>
-            <RemoveProduct target={target} />
-          </>
-        }
-      />
-      {note ? (
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Notice tone={note.tone} boxed className="flex-1">
-            {note.text}
-          </Notice>
-          <Button type="button" size="xs" variant="ghost" onClick={() => setNote(null)}>
-            Dismiss
-          </Button>
-        </div>
-      ) : null}
-      {report()}
-      <h2 className="mb-4 text-lg font-sans-semibold text-ink">Your product</h2>
+  const details = (
+    <>
       <ProductCards
         form={form}
         found={found}
@@ -281,13 +255,66 @@ function ProductEditor({
           Save and search again
         </Button>
       </ProductSaveBar>
+    </>
+  );
+
+  return (
+    <div>
+      <PageHeader
+        title="Website report"
+        icon="globe"
+        info={
+          start
+            ? "We filled this from your site. Add what is marked, then we start the search."
+            : "How a buyer, Google and an AI assistant see your site, and the product we search for."
+        }
+        actions={
+          <>
+            {form.website.trim() ? (
+              <Button size="sm" variant="quiet" loading={reading} onClick={() => void readAgain()}>
+                Check my website again
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              loading={busy === "search"}
+              disabled={busy !== null}
+              onClick={() => void submit("search")}
+            >
+              Find customers
+            </Button>
+            <RemoveProduct target={target} />
+          </>
+        }
+      />
+      <div className="mb-5">
+        <Tabs
+          items={[
+            { id: "report", label: "Report" },
+            { id: "details", label: "Your product" },
+          ]}
+          activeId={tab}
+          onChange={(id) => setTab(id as ProductTab)}
+        />
+      </div>
+      {note ? (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <Notice tone={note.tone} boxed className="flex-1">
+            {note.text}
+          </Notice>
+          <Button type="button" size="xs" variant="ghost" onClick={() => setNote(null)}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
+      {tab === "report" ? report() : details}
     </div>
   );
 }
 
 function ReadingSite({ website }: { website: string }) {
   return (
-    <div className="max-w-5xl">
+    <div>
       <PageHeader
         title="Website report"
         icon="globe"

@@ -16,6 +16,7 @@ import { ResearchRunsProvider } from "@/lib/research-runs";
 import { FEATURES } from "@/lib/features";
 import { AskButton } from "@/components/composed/ask/AskButton";
 import { AskProvider } from "@/components/composed/ask/AskProvider";
+import { LaunchProvider } from "@/components/composed/journeys/founder/launch/LaunchProvider";
 import { FounderTabBar } from "@/components/composed/journeys/founder/menu/FounderTabBar";
 import { MeetTabBar } from "@/components/composed/journeys/people/MeetTabBar";
 import { ReadinessNotice } from "@/components/composed/journeys/jobseeker/ReadinessNotice";
@@ -32,7 +33,8 @@ import { PageHeaderSlot } from "@/components/ui/PageHeader";
 
 /** Longer prefixes first: the first match names the page when no menu item does. */
 const TITLES: [string, string][] = [
-  ["/product/new", "Add a product"],
+  ["/product/new", "Find customers for a product"],
+  ["/campaigns", "Campaigns"],
   ["/product", "Your product"],
   ["/companies", "Companies"],
   ["/overview", "Home"],
@@ -92,7 +94,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     .find((item) => !item.action && !item.soon && item.match(path, query));
   const title =
     path === "/product/new"
-      ? "Add a product"
+      ? "Find customers for a product"
       : (current?.label ?? TITLES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? "");
   const closeNav = useCallback(() => setNavOpen(false), []);
   // A founder's phone has the bar at the bottom, so the menu opens from there alone.
@@ -101,97 +103,99 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <ResearchRunsProvider>
       <AskProvider>
-        {/* The menu's own word for the page. Dashboard routes set no title of their own. */}
-        <title>{title ? `${title} - Inroad` : "Inroad"}</title>
-        <div className="dash">
-          <div className="shell" data-tabbed={tabbed || undefined}>
-            <SideRail
-              drawerOpen={drawerOpen}
-              onClose={closeNav}
-              fullName={fullName}
-              onQuickActions={() => {
-                closeNav();
-                palette.openPalette();
-              }}
-            >
-              <GoalSwitcher onNavigate={closeNav} />
-              {productNav && phone ? (
-                <div className="mb-3 px-2">
-                  <ProductMenu align="left" onNavigate={closeNav} />
-                </div>
-              ) : null}
-              <nav>
-                {nav ? (
-                  <SideNav
-                    groups={nav}
-                    path={path}
-                    query={query}
-                    unread={needsYou.total}
-                    onNavigate={closeNav}
-                  />
-                ) : (
-                  <div className="ni-wait" aria-hidden>
-                    {[0, 1, 2, 3].map((row) => (
-                      <span key={row} />
-                    ))}
-                  </div>
-                )}
-              </nav>
-            </SideRail>
-
-            <div className="main" inert={drawerOpen}>
-              <header className="top">
-                <button
-                  type="button"
-                  className={`iconb menu ${activeJourney === "meet_people" ? "max-md:!hidden" : ""}`}
-                  aria-label="Open menu"
-                  onClick={() => setNavOpen(true)}
-                >
-                  <MenuIcon className="h-[18px] w-[18px]" />
-                </button>
-                <div className="crumb">
-                  {current ? <Ic n={current.icon} size="s" /> : null}
-                  <b>{title}</b>
-                </div>
-                <div ref={setSlot} className="page-slot" />
-                <span className="sp" />
-                {productNav && !phone ? (
-                  <div data-product-menu>
-                    <ProductMenu />
+        <LaunchProvider>
+          {/* The menu's own word for the page. Dashboard routes set no title of their own. */}
+          <title>{title ? `${title} - Inroad` : "Inroad"}</title>
+          <div className="dash">
+            <div className="shell" data-tabbed={tabbed || undefined}>
+              <SideRail
+                drawerOpen={drawerOpen}
+                onClose={closeNav}
+                fullName={fullName}
+                onQuickActions={() => {
+                  closeNav();
+                  palette.openPalette();
+                }}
+              >
+                <GoalSwitcher onNavigate={closeNav} />
+                {productNav && phone ? (
+                  <div className="mb-3 px-2">
+                    <ProductMenu align="left" onNavigate={closeNav} />
                   </div>
                 ) : null}
-                {FEATURES.askInroad ? <AskButton talkBelow={tabbed} /> : null}
-              </header>
-              <main id="main-content" className="content">
-                {/* A phone's bar has no room for this. With one product it is in the menu alone. */}
-                {productNav && phone ? <ProductMenu align="left" onlySeveral /> : null}
-                {unreachable ? (
-                  <ErrorBlock what="your workspace" onRetry={() => invalidate("")} />
-                ) : (
-                  <>
-                    <ReadinessNotice />
-                    <NeedsYouContext.Provider value={needsYou}>
-                      <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
-                    </NeedsYouContext.Provider>
-                  </>
-                )}
-              </main>
-              {tabbed ? (
-                <FounderTabBar path={path} menuOpen={navOpen} onMore={() => setNavOpen(true)} />
-              ) : null}
-              {active?.journey === "meet_people" ? (
-                <MeetTabBar
-                  goalId={active.id}
-                  path={path}
-                  menuOpen={navOpen}
-                  onMore={() => setNavOpen(true)}
-                />
-              ) : null}
+                <nav>
+                  {nav ? (
+                    <SideNav
+                      groups={nav}
+                      path={path}
+                      query={query}
+                      unread={needsYou.total}
+                      onNavigate={closeNav}
+                    />
+                  ) : (
+                    <div className="ni-wait" aria-hidden>
+                      {[0, 1, 2, 3].map((row) => (
+                        <span key={row} />
+                      ))}
+                    </div>
+                  )}
+                </nav>
+              </SideRail>
+
+              <div className="main" inert={drawerOpen}>
+                <header className="top">
+                  <button
+                    type="button"
+                    className={`iconb menu ${activeJourney === "meet_people" ? "max-md:!hidden" : ""}`}
+                    aria-label="Open menu"
+                    onClick={() => setNavOpen(true)}
+                  >
+                    <MenuIcon className="h-[18px] w-[18px]" />
+                  </button>
+                  <div className="crumb">
+                    {current ? <Ic n={current.icon} size="s" /> : null}
+                    <b>{title}</b>
+                  </div>
+                  <div ref={setSlot} className="page-slot" />
+                  <span className="sp" />
+                  {productNav && !phone ? (
+                    <div data-product-menu>
+                      <ProductMenu />
+                    </div>
+                  ) : null}
+                  {FEATURES.askInroad ? <AskButton talkBelow={tabbed} /> : null}
+                </header>
+                <main id="main-content" className="content">
+                  {/* A phone's bar has no room for this. With one product it is in the menu alone. */}
+                  {productNav && phone ? <ProductMenu align="left" onlySeveral /> : null}
+                  {unreachable ? (
+                    <ErrorBlock what="your workspace" onRetry={() => invalidate("")} />
+                  ) : (
+                    <>
+                      <ReadinessNotice />
+                      <NeedsYouContext.Provider value={needsYou}>
+                        <PageHeaderSlot.Provider value={slot}>{children}</PageHeaderSlot.Provider>
+                      </NeedsYouContext.Provider>
+                    </>
+                  )}
+                </main>
+                {tabbed ? (
+                  <FounderTabBar path={path} menuOpen={navOpen} onMore={() => setNavOpen(true)} />
+                ) : null}
+                {active?.journey === "meet_people" ? (
+                  <MeetTabBar
+                    goalId={active.id}
+                    path={path}
+                    menuOpen={navOpen}
+                    onMore={() => setNavOpen(true)}
+                  />
+                ) : null}
+              </div>
             </div>
           </div>
-        </div>
-        <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
-        <CommandPalette open={palette.open} onClose={palette.closePalette} />
+          <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
+          <CommandPalette open={palette.open} onClose={palette.closePalette} />
+        </LaunchProvider>
       </AskProvider>
     </ResearchRunsProvider>
   );

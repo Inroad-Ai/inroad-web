@@ -126,7 +126,7 @@ Any screen that runs backend work people can feel the length of (research, peopl
 - `variant="strip"` is a band above results that are already on screen, with its steps folded.
 - `variant="inline"` is a one-line status under a card header.
 
-`LiveSteps` and `WhatWeDo` are thin wrappers around it. Use `PipelineSteps` alone where the page already has its own heading and progress.
+`LiveSteps`, `WhatWeDo` and `SearchStrip` (a running customer search) are thin wrappers around it. Use `PipelineSteps` alone where the page already has its own heading and progress.
 
 Rules:
 

@@ -5,19 +5,23 @@ import type { FounderRun } from "@/lib/api-client/client";
 import { usesCompetitors } from "./competitors";
 import { companyKey, listDate, waysToReach } from "./customers";
 import { emailGroup, type EmailGroup } from "./emails";
-import { checksSummary, failsACheck, FIT_LABEL, ratingOf, type FitRating } from "./fit";
+import { placeOf } from "./facts";
+import { failsACheck, FIT_LABEL, ratingOf, rulesLine, type FitRating } from "./fit";
 import { leadBucket, type ContactFilter, type Lead } from "./leads";
+import { bestFirst } from "./match";
 import type { Reached } from "./outcomes";
 import { sizeBand, sizeText, type SizeBand } from "./size";
 
 /** A lead with how far calls have taken it. */
 export type CompanyLead = Lead & { reached?: Reached | null };
 
-export type CompanySort = "newest" | "ready";
+export type CompanySort = "best" | "newest" | "ready";
 
-/** newest: the latest finds first. ready: the ones that can be contacted first. */
+/** best: the closest matches first. newest: the latest finds first. ready: the ones that can be
+ * written to first. */
 export function sortCompanies<T extends Lead>(leads: T[], sort: CompanySort): T[] {
   if (sort === "ready") return leads;
+  if (sort === "best") return bestFirst(leads);
   const at = (lead: T) => Date.parse(lead.customer.found_at ?? "") || 0;
   return [...leads].sort((a, b) => at(b) - at(a) || a.customer.rank - b.customer.rank);
 }
@@ -40,12 +44,12 @@ export const VIEW_LABEL: Record<CompanyView, string> = {
 };
 
 export const STATUS_FILTER_LABEL: Record<ContactFilter, string> = {
-  any: "Any contact",
-  ready: "Ready to contact",
-  unsure: "Email unsure",
-  company: "Contact page or phone only",
-  none: "No contact yet",
-  draft: "Draft",
+  any: "Any way to reach",
+  ready: "We have their email",
+  unsure: "Email not checked yet",
+  company: "Contact page or phone",
+  none: "No way to reach yet",
+  draft: "Message written",
   sent: "Sent",
   replied: "Replied",
 };
@@ -114,7 +118,16 @@ export function filterCompanies<T extends CompanyLead>(leads: T[], filters: Comp
       !filters.hiddenFit.some((rating) => rating === ratingOf(lead.customer)) &&
       !(filters.hiddenSize.length && filters.hiddenSize.includes(sizeBand(lead.customer.staff))) &&
       !(filters.noFails && failsACheck(lead.customer)) &&
-      `${lead.customer.name} ${lead.customer.why}`.toLowerCase().includes(needle),
+      [
+        lead.customer.name,
+        lead.customer.why,
+        lead.customer.facts?.industry,
+        placeOf(lead.customer),
+        lead.customer.contact.person?.name,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle),
   );
 }
 
@@ -138,9 +151,10 @@ export function loosenOptions(
     on.push({ key: "status", label: `Only "${STATUS_FILTER_LABEL[filters.status]}"` });
   if (filters.type !== "all") on.push({ key: "type", label: `Only ${typeName(filters.type)}` });
   if (filters.hidden.length) on.push({ key: "hidden", label: "Only some kinds of email" });
-  if (filters.hiddenFit.length) on.push({ key: "hiddenFit", label: "Only some fit ratings" });
+  if (filters.hiddenFit.length) on.push({ key: "hiddenFit", label: "Only some matches" });
   if (filters.hiddenSize.length) on.push({ key: "hiddenSize", label: "Only some company sizes" });
-  if (filters.noFails) on.push({ key: "noFails", label: "Only ones that fail no check" });
+  if (filters.noFails)
+    on.push({ key: "noFails", label: "Only ones that break none of your rules" });
   return on.map((each) => ({
     ...each,
     back: filterCompanies(leads, { ...filters, [each.key]: NO_FILTERS[each.key] }).length,
@@ -244,8 +258,8 @@ export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">)
       answers: leads.map(({ customer }) => {
         const rating = ratingOf(customer);
         if (!rating) return "Not rated yet";
-        const checks = checksSummary(customer);
-        return checks ? `${FIT_LABEL[rating]}. ${checks}` : FIT_LABEL[rating];
+        const rules = rulesLine(customer);
+        return rules ? `${FIT_LABEL[rating]}. ${rules}` : FIT_LABEL[rating];
       }),
       best: bestFit(leads),
     },
