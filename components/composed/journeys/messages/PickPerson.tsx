@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +13,7 @@ import { isLive } from "@/lib/workspace/messages-machine";
 /** Shown when no draft is waiting: choose who to write to, or go find someone. */
 export function PickPerson() {
   const router = useRouter();
+  const day = useSearchParams().get("day");
   const m = useMessages();
   const people = usePeople();
   const options = (people.status === "ready" ? people.data : []).filter((p) => {
@@ -42,7 +43,12 @@ export function PickPerson() {
           id="msg-person"
           className="w-full"
           defaultValue=""
-          onChange={(e) => e.target.value && router.push(`/messages/new?person=${e.target.value}`)}
+          onChange={(e) => {
+            if (!e.target.value) return;
+            const query = new URLSearchParams({ person: e.target.value });
+            if (day) query.set("day", day);
+            router.push(`/messages/new?${query}`);
+          }}
         >
           <option value="" disabled>
             Choose a person

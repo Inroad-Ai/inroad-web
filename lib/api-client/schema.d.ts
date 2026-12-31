@@ -6385,6 +6385,13 @@ export interface components {
             title?: string | null;
             /** Org */
             org?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /**
+             * Has Email
+             * @default false
+             */
+            has_email: boolean;
         };
         /** Fit */
         Fit: {
@@ -10649,14 +10656,22 @@ export interface components {
          * @description One of the `What to do with this` cards. The frontend owns the button.
          */
         ReportAction: {
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "offer_help" | "send_day" | "review_dismissed";
             /** Title */
             title: string;
             /** Detail */
             detail: string;
             /** Button Text */
             button_text: string;
+            /**
+             * Day
+             * @description Set for send_day: the day to send on.
+             */
+            day?: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday") | null;
         };
         /**
          * ReportLeftOut
@@ -11055,6 +11070,8 @@ export interface components {
             title: string;
             /** Href */
             href: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Relation
              * @default saved
@@ -11068,7 +11085,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
             /** Key */
             key: string;
             /**
@@ -11080,6 +11097,8 @@ export interface components {
             title: string;
             /** Href */
             href: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Saved At
              * Format: date-time
@@ -18870,7 +18889,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
                 key: string;
             };
             cookie?: never;
@@ -18910,7 +18929,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
                 key: string;
             };
             cookie?: never;

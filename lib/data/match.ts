@@ -12,17 +12,20 @@ const POLL_MS = 2000;
 export function useMatch(): DataState<MatchSummary> & { reload: () => void } {
   const job = useHasJobGoal();
   const live = useLive(loadMatch, "match", job === true);
-  const running = live.status === "ready" && live.data.state === "running";
+  const { reload } = live;
+  // Each answer sets the next read. Not `live`, which is new on every render: a page with a
+  // ticking clock would restart the timer before it ever fired.
+  const running = live.status === "ready" && live.data.state === "running" ? live.data : null;
   useEffect(() => {
     if (!running) return;
     // Companies are saved as the scan finds them, so both lists follow it.
     const timer = setTimeout(() => invalidate("compan"), POLL_MS);
-    const again = setTimeout(live.reload, POLL_MS);
+    const again = setTimeout(reload, POLL_MS);
     return () => {
       clearTimeout(timer);
       clearTimeout(again);
     };
-  }, [running, live.reload, live]);
+  }, [running, reload]);
 
   if (job === false) {
     return {

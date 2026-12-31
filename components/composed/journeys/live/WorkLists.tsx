@@ -1,5 +1,5 @@
 import { Panel } from "@/components/ui/Panel";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineSteps } from "@/components/ui/PipelineSteps";
 import { TextLink } from "@/components/ui/TextLink";
 import type { WorkItem } from "@/lib/api-client/client";
 import { agoText } from "@/lib/data/meet-people-view";
@@ -9,15 +9,14 @@ import { workHref, workResult, workTitle } from "@/lib/work/work";
 export function RunningList({ items }: { items: WorkItem[] }) {
   return (
     <Panel title={`Running now (${items.length})`}>
-      <ul className="grid gap-3 text-sm">
-        {items.map((item) => (
-          <li key={item.id} className="flex items-center gap-3">
-            <Spinner />
-            <span className="min-w-0 flex-1 text-ink">{workTitle(item)}</span>
-            <span className="shrink-0 text-ink-muted">started {agoText(item.started_at)}</span>
-          </li>
-        ))}
-      </ul>
+      <PipelineSteps
+        steps={items.map((item) => ({
+          key: item.id,
+          label: workTitle(item),
+          detail: `Started ${agoText(item.started_at)}`,
+          state: "running",
+        }))}
+      />
     </Panel>
   );
 }

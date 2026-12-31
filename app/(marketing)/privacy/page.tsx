@@ -66,8 +66,8 @@ const SECTIONS: readonly LegalSection[] = [
           what you can help others with.
         </li>
         <li>
-          <strong>Connected accounts:</strong> if you connect Gmail, Apollo, Hunter or Prospeo, or
-          your own language model key, the access token or key you give us, stored encrypted.
+          <strong>Connected accounts:</strong> if you connect Gmail, Apollo, Hunter, Prospeo or your
+          own AI account, the access you give us, stored encrypted.
         </li>
         <li>
           <strong>Your browser:</strong> two sign-in cookies that keep you logged in, and browser
@@ -91,7 +91,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>Where it comes from:</strong> a company&apos;s own public website, public job
             boards, news and open data such as public hiring threads, or a lookup service you
-            connect with your own key. We do not read LinkedIn profiles. An email address may be
+            connect with your own account. We do not read LinkedIn profiles. An email address may be
             published on a company page, returned by a lookup service, or inferred from a
             company&apos;s address pattern, and each one is labelled with how it was found and how
             sure we are.
@@ -175,12 +175,12 @@ const SECTIONS: readonly LegalSection[] = [
         </p>
         <ul>
           <li>
-            <strong>AI model providers</strong> (such as Google Gemini, Anthropic, OpenAI, Groq or
-            ModelScope, depending on configuration, or your own key if you add one): your resume
-            text when you upload one, your profile and public facts about the company and person
-            when you ask for an outreach draft, what you tell us during onboarding, your questions
-            in Ask Inroad with what is needed to answer them, including files and pictures you
-            attach, and public web pages during research.
+            <strong>Companies whose AI we use</strong> (such as Google Gemini, Anthropic, OpenAI,
+            Groq or ModelScope, or your own AI account if you connect one): your resume text when
+            you upload one, your profile and public facts about the company and person when you ask
+            for an outreach draft, what you tell us during onboarding, your questions in Ask Inroad
+            with what is needed to answer them, including files and pictures you attach, and public
+            web pages during research.
           </li>
           <li>
             <strong>Olostep</strong>, a web search and page rendering service: search queries and
@@ -194,8 +194,8 @@ const SECTIONS: readonly LegalSection[] = [
             account, and read message headers, not message bodies, to see replies and bounces.
           </li>
           <li>
-            <strong>Apollo, Hunter and Prospeo:</strong> only if you connect them with your own key,
-            to look up work email addresses. They receive a person&apos;s name and company, and the
+            <strong>Apollo, Hunter and Prospeo:</strong> only if you connect your own account, to
+            look up work email addresses. They receive a person&apos;s name and company, and the
             requests run on your account with them.
           </li>
           <li>
@@ -232,9 +232,10 @@ const SECTIONS: readonly LegalSection[] = [
     title: "How we protect it",
     body: (
       <p>
-        Traffic is encrypted in transit, passwords are hashed, and connected-account tokens and keys
-        are encrypted at rest. Each account can see only its own data. No system is perfectly
-        secure, so if you believe your account has been compromised, contact us at once.
+        Traffic is encrypted in transit, passwords are hashed, and the access you give us to
+        connected accounts is encrypted where we store it. Each account can see only its own data.
+        No system is perfectly secure, so if you believe your account has been compromised, contact
+        us at once.
       </p>
     ),
   },

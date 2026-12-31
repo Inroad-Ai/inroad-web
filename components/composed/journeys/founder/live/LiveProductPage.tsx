@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { StepProduct } from "@/components/composed/onboarding/StepProduct";
@@ -29,11 +29,13 @@ import {
   intentFromAnswers,
   type FirstProduct,
 } from "@/lib/founder/first-product";
+import { firstSearch } from "@/lib/founder/first-search";
 import {
   checkRequired,
   formFrom,
   intentFrom,
   isComplete,
+  siteName,
   websiteFrom,
   withDefaults,
   type FounderIntent,
@@ -47,10 +49,9 @@ import { SiteReport } from "../report/SiteReport";
 import { LoadingRows, ProductGate } from "./GoalGate";
 import { ProductCards } from "./ProductCards";
 import { ProductSaveBar, scrollToInvalid } from "./ProductSaveBar";
+import { SiteUnread } from "./SiteUnread";
 
 type Busy = "save" | "search" | null;
-
-const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 /** How many of the form's single-value rows have something in them. */
 function filledCount(form: ProductForm): number {
@@ -82,6 +83,7 @@ function ProductEditor({
   found,
   lastRead,
   start,
+  startProblem,
 }: {
   target: ProductRef;
   saved: FounderIntent;
@@ -91,13 +93,15 @@ function ProductEditor({
   lastRead: { failed: boolean; website: string } | null;
   /** A form already filled from the site, opened with what is still missing marked. */
   start?: ProductForm;
+  /** Why the search this form was filled for did not start. */
+  startProblem?: string | null;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProductForm>(() => start ?? formFrom(saved));
   // A form opened from the site shows its gaps at once, not after a Save.
   const [checking, setChecking] = useState(Boolean(start));
   const [busy, setBusy] = useState<Busy>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(startProblem ?? null);
   const [isSaved, setIsSaved] = useState(false);
   const [current, setCurrent] = useState<FounderIntent>(saved);
   const [note, setNote] = useState<ReadNote | null>(null);
@@ -134,8 +138,8 @@ function ProductEditor({
       tone: "success",
       text:
         filled > 0
-          ? `Read ${bare(latest.website)}: ${filled} empty ${filled === 1 ? "row" : "rows"} filled. Check them below.`
-          : `Read ${bare(latest.website)}: nothing new to fill. Your rows did not change.`,
+          ? `Read ${siteName(latest.website)}: ${filled} empty ${filled === 1 ? "row" : "rows"} filled. Check them below.`
+          : `Read ${siteName(latest.website)}: nothing new to fill. Your rows did not change.`,
     });
   }, [latest, form]);
 
@@ -187,10 +191,10 @@ function ProductEditor({
     }
   }
 
-  const address = bare(lastRead?.website || current.product?.website || "");
+  const address = siteName(lastRead?.website || current.product?.website || "");
 
   function report() {
-    if (reading) return <ReportReading address={bare(form.website)} />;
+    if (reading) return <ReportReading address={siteName(form.website)} />;
     if (found)
       return <SiteReport target={target} address={address} name={form.name} found={found} />;
     if (lastRead?.failed) return <ReportFailed onRetry={() => void readAgain()} />;
@@ -289,7 +293,7 @@ function ReadingSite({ website }: { website: string }) {
         icon="globe"
         info="About a minute; you can leave this page."
       />
-      <ReportReading address={bare(website)} />
+      <ReportReading address={siteName(website)} />
     </div>
   );
 }
@@ -298,26 +302,32 @@ function ReadingSite({ website }: { website: string }) {
 function ShortProduct({
   target,
   goalText,
-  hadSite,
-  error,
+  unread,
 }: {
   target: ProductRef;
   goalText: string;
-  hadSite: boolean;
-  error: string | null;
+  /** The site that did not open, when there was one. */
+  unread: string | null;
 }) {
   const router = useRouter();
+  const start = useSearchParams().get("start");
   const [answers, setAnswers] = useState<FirstProduct>(() => ({
     ...firstProduct(goalText, null),
-    hasSite: !hadSite,
+    hasSite: !unread || start === "page",
+    ...(unread ? { website: unread } : {}),
   }));
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(
-    hadSite ? `We could not read your site${error ? `: ${error}` : "."}` : null,
-  );
+  const [problem, setProblem] = useState<string | null>(null);
 
-  async function start() {
+  function switchTo(hasSite: boolean) {
+    setAnswers((now) => ({ ...now, hasSite }));
+    setChecking(false);
+    // The box is swapped first; then the cursor goes to it.
+    setTimeout(() => document.getElementById(hasSite ? "product-site" : "product-name")?.focus());
+  }
+
+  async function begin() {
     setChecking(true);
     if (Object.keys(checkAnswers(answers)).length > 0) return;
     setBusy(true);
@@ -334,6 +344,16 @@ function ShortProduct({
 
   return (
     <div className="max-w-2xl">
+      {unread ? (
+        <div className="mb-8">
+          <SiteUnread
+            target={target}
+            website={unread}
+            onPage={() => switchTo(true)}
+            onWords={() => switchTo(false)}
+          />
+        </div>
+      ) : null}
       {goalText ? (
         <p className="mb-4 text-sm text-ink-muted">
           You told us: <span className="text-ink">{goalText}</span>
@@ -346,7 +366,7 @@ function ShortProduct({
         error={problem}
         onChange={(next) => setAnswers((now) => ({ ...now, ...next }))}
       />
-      <Button className="mt-8" loading={busy} onClick={() => void start()}>
+      <Button className="mt-8" loading={busy} onClick={() => void begin()}>
         Find customers
       </Button>
     </div>
@@ -407,7 +427,7 @@ function RemoveProduct({ target }: { target: ProductRef }) {
 function ProductBody({ target, goalText }: { target: ProductRef; goalText: string }) {
   const product = useFounderProduct(target);
   const read = useProductRead(target);
-  const first = useFirstSearch(target);
+  const search = useFirstSearch(target);
   if (product.status === "loading" || read.status === "loading") {
     return <LoadingRows label="Loading your website report" />;
   }
@@ -417,6 +437,9 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
     );
   }
   const latest = read.status === "ready" ? read.data : null;
+  // The search hook loads on its own; what this page already knows decides the first draw, so
+  // the short form never opens before a site that did not open is known.
+  const first = search.phase === "none" ? firstSearch(product.data, latest, null) : search;
   const site =
     latest?.status === "completed" && latest.product
       ? sourceRows(latest.product, latest.website)
@@ -427,7 +450,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
   if (!isComplete(product.data)) {
     if (first.phase === "reading") return <ReadingSite website={first.website} />;
     if (first.phase === "starting") return <ReadingSite website={latest?.website ?? ""} />;
-    if (first.phase === "missing") {
+    if (first.phase === "missing" || first.phase === "stopped") {
       return (
         <ProductEditor
           target={target}
@@ -436,6 +459,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
           found={found}
           lastRead={lastRead}
           start={first.form}
+          startProblem={first.phase === "stopped" ? first.error : null}
         />
       );
     }
@@ -443,8 +467,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
       <ShortProduct
         target={target}
         goalText={goalText}
-        hadSite={first.phase === "unread"}
-        error={first.phase === "unread" ? first.error : null}
+        unread={first.phase === "unread" ? first.website : null}
       />
     );
   }

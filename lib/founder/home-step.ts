@@ -1,8 +1,8 @@
 /** The one step Home asks for before a first search can run. */
 
-import type { FirstSearch } from "@/lib/data/founder";
+import type { FirstSearch } from "./first-search";
 
-import { missingWords } from "./product";
+import { missingWords, siteName } from "./product";
 
 export interface HomeStep {
   title: string;
@@ -42,11 +42,17 @@ export function homeStep(first: FirstSearch | null): HomeStep {
     }
     case "unread":
       return {
-        title: "We could not read your site",
-        why: first.error ?? "Answer a few short questions instead, and we start the search.",
+        title: "We couldn't open your site",
+        why: `${siteName(first.website)} did not open, or had too little text to read.`,
         href: "/product",
-        cta: "Answer them",
+        cta: "Describe it in a sentence",
         fromSite: true,
+      };
+    case "stopped":
+      return {
+        title: "Your first search did not start",
+        why: first.error,
+        ...see,
       };
     default:
       return {

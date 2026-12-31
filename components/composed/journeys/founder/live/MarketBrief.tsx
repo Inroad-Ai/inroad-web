@@ -7,6 +7,7 @@ import { RowLink } from "@/components/composed/workspace/Claim";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Provenance } from "@/components/ui/Provenance";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderBrief } from "@/lib/api-client/client";
@@ -31,13 +32,14 @@ function BriefGate({
   build: () => void;
   children: (brief: FounderBrief) => React.ReactNode;
 }) {
-  if (state.phase === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.phase === "loading") return <Skeleton className="h-48 rounded-card" />;
   if (state.phase === "running") {
     return (
       <LiveSteps
         title="Building your market brief"
         intro="From your customer search, our company data and what customers say on their own pages. About half a minute; you can leave this page."
         steps={state.steps}
+        working
       />
     );
   }
@@ -174,8 +176,8 @@ function Partners({ brief }: { brief: FounderBrief }) {
   if (!brief.partners.length) {
     return (
       <Empty>
-        No companies in our data work with the tools your product lists. Add what it works with on{" "}
-        <RowLink href="/product">Your product</RowLink>.
+        No partners yet. We list the company behind a tool only when its whole name matches. Add
+        what your product works with on <RowLink href="/product">Your product</RowLink>.
       </Empty>
     );
   }
@@ -189,6 +191,14 @@ function Partners({ brief }: { brief: FounderBrief }) {
           <div className="min-w-0">
             <p className="font-sans-semibold text-ink">{p.name}</p>
             <p className="text-ink-muted">{p.why}</p>
+            {p.url ? (
+              <p className="mt-1 break-words text-ink-muted">
+                {p.quote ? <>&quot;{p.quote}&quot; </> : null}
+                <TextLink href={p.url} external>
+                  See the page
+                </TextLink>
+              </p>
+            ) : null}
           </div>
           <TextLink href={`https://${p.domain}`} external className="break-all sm:shrink-0">
             {p.domain}

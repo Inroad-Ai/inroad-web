@@ -7,7 +7,9 @@ import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
+import { toLoaderSteps } from "@/lib/data/pipeline-loader";
+import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import {
@@ -195,12 +197,15 @@ function Customers({
           ) : null}
 
           {searching ? (
-            <div className="mb-4 flex items-center gap-2 rounded-card border border-accent-line bg-accent-subtle px-4 py-3 text-sm">
-              <Spinner />
-              <p role="status" className="text-ink">
-                {foundSoFar(customers.length)} New ones are added at the bottom, and the list is
-                sorted when the search ends.
-              </p>
+            <div className="mb-4">
+              <PipelineLoader
+                variant="strip"
+                heading={foundSoFar(customers.length)}
+                tagline="New ones are added at the bottom, and the list is sorted when the search ends."
+                steps={toLoaderSteps(searchSteps(run.progress as SearchEvent[] | undefined))}
+                working
+                startedAt={Date.parse(run.created_at)}
+              />
             </div>
           ) : null}
 

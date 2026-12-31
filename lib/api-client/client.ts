@@ -1092,7 +1092,14 @@ export interface FounderBrief {
     }[];
     read: string;
   };
-  partners: { name: string; domain: string; why: string }[];
+  /** `url` is the page on the founder's own site that says so; null when they typed it in. */
+  partners: {
+    name: string;
+    domain: string;
+    why: string;
+    quote?: string | null;
+    url?: string | null;
+  }[];
   gtm: { channels: { name: string; count: number }[]; topics: string[]; first_test: string };
   people: {
     buyers: { name: string; title: string | null; company: string; domain: string | null }[];

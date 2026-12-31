@@ -7,9 +7,10 @@ import { webLink } from "./customers";
 import { isChecking } from "./live";
 import { contactFor } from "./outreach";
 
-/** ready: a checked email, a contact form, a join or profile page, or a phone number.
- * unsure: only an email nobody has checked. none: no way to reach them yet. */
-export type ContactState = "ready" | "unsure" | "none";
+/** ready: a named person with a checked email, so a message can go out now.
+ * unsure: only an email nobody has checked. company: a contact page, a phone number or a
+ * shared email, with nobody named. none: no way to reach them yet. */
+export type ContactState = "ready" | "unsure" | "company" | "none";
 
 /** sent also covers a message scheduled to send, and one marked as contacted by hand. */
 export type MessageStage = "not_started" | "draft" | "sent" | "replied";
@@ -23,7 +24,12 @@ export interface Lead {
 
 const TRUSTED = new Set(["verified", "published"]);
 const PAGE_ROUTES = new Set(["contact_form", "join_link", "profile"]);
-const STATE_ORDER: Record<ContactState, number> = { ready: 0, unsure: 1, none: 2 };
+const STATE_ORDER: Record<ContactState, number> = {
+  ready: 0,
+  unsure: 1,
+  company: 2,
+  none: 3,
+};
 
 export function contactState(
   customer: Pick<FounderCustomer, "contact" | "phone" | "checking">,
@@ -33,10 +39,22 @@ export function contactState(
   const typed = started?.email?.trim();
   if (typed) return TRUSTED.has(started?.email_status ?? "") ? "ready" : "unsure";
   const found = customer.contact.email;
-  if (found?.value?.trim()) return found.status === "verified" ? "ready" : "unsure";
-  if (PAGE_ROUTES.has(customer.contact.route) && webLink(customer.contact.link)) return "ready";
-  if (customer.phone?.trim()) return "ready";
+  if (found?.value?.trim()) {
+    if (found.status !== "verified") return "unsure";
+    return customer.contact.person && !found.shared_inbox ? "ready" : "company";
+  }
+  if (PAGE_ROUTES.has(customer.contact.route) && webLink(customer.contact.link)) return "company";
+  if (customer.phone?.trim()) return "company";
   return "none";
+}
+
+/** What a company with nobody to write to does have. */
+export function companyContactLabel(customer: Pick<FounderCustomer, "contact">): string {
+  if (customer.contact.email?.value?.trim()) return "Shared email only";
+  if (!PAGE_ROUTES.has(customer.contact.route) || !webLink(customer.contact.link)) {
+    return "Phone only";
+  }
+  return customer.contact.route === "contact_form" ? "Contact page only" : "Public page only";
 }
 
 export function messageStage(started: Pick<FounderContact, "status"> | null): MessageStage {

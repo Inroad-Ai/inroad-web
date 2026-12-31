@@ -60,7 +60,9 @@ export function SaveButton({
     <Button
       variant="quiet"
       size={size}
+      className="border-solid"
       aria-pressed={saved}
+      aria-label={`${label} ${item.label}`}
       icon={<Ic n={saved ? "check" : "star"} size="s" />}
       onClick={() => toggle(item)}
     >
