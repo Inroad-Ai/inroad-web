@@ -85,8 +85,8 @@ export function Journeys({
                 {proof.lines.map((line, index) => (
                   <motion.p
                     key={line}
-                    initial={{ opacity: 0, x: 10 }}
-                    animate={{ opacity: 1, x: 0 }}
+                    initial={{ x: 10 }}
+                    animate={{ x: 0 }}
                     transition={{ delay: 0.2 + index * 0.2 }}
                   >
                     {line}

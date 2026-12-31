@@ -36,11 +36,22 @@ export const reasonOf = (person: MeetPerson) => {
 /** The reasons found in this list, for the reason filter. */
 export function reasonsIn(people: MeetPerson[]): { id: ReasonKind; label: string }[] {
   const kinds = new Set(
-    people.filter((p) => !isNotRelevant(p)).map((p) => p.common_ground?.[0]?.kind),
+    people
+      .filter((p) => !isNotRelevant(p))
+      .flatMap((p) => (p.common_ground ?? []).map((c) => c.kind)),
   );
   return (Object.keys(REASONS) as ReasonKind[])
     .filter((id) => kinds.has(id))
     .map((id) => ({ id, label: REASONS[id].label }));
+}
+
+/** With a reason filter on, the row shows that reason, not another one they also share. */
+export function withReasonFirst(person: MeetPerson, kind: string): MeetPerson {
+  const ground = person.common_ground ?? [];
+  if (!kind || !ground.some((c) => c.kind === kind)) return person;
+  const matches = ground.filter((c) => c.kind === kind);
+  const rest = ground.filter((c) => c.kind !== kind);
+  return { ...person, common_ground: [...matches, ...rest] };
 }
 
 export const SORTS: { id: MeetSort; label: string }[] = [

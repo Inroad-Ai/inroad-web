@@ -10,6 +10,7 @@ import {
   type ApiSavedKind,
 } from "@/lib/api-client/explore";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { safeHref } from "@/lib/safe-href";
 
 import { createSavedStore, rowId, type SavedSnapshot } from "./saved-store";
 
@@ -17,13 +18,15 @@ import { createSavedStore, rowId, type SavedSnapshot } from "./saved-store";
  * are on every device. Screens reach these through explore/hooks.ts. Every
  * button shares one copy of the list (saved-store.ts). */
 
-export type SavedKind = "Company" | "Industry" | "Problem" | "Person";
+export type SavedKind = "Company" | "Industry" | "Problem" | "Person" | "Finding";
 
 export interface SavedItem {
   id: string;
   kind: SavedKind;
   label: string;
   href: string;
+  /** The web page it was read on, for something research found. */
+  sourceUrl?: string;
   /** Milliseconds since the epoch. */
   savedAt: number;
 }
@@ -33,12 +36,14 @@ const KIND_OUT: Record<SavedKind, ApiSavedKind> = {
   Industry: "industry",
   Problem: "problem",
   Person: "person",
+  Finding: "finding",
 };
 const KIND_IN: Partial<Record<ApiSavedKind, SavedKind>> = {
   company: "Company",
   industry: "Industry",
   problem: "Problem",
   person: "Person",
+  finding: "Finding",
 };
 
 /** "problem:climate-tech:grid-storage" -> kind problem, key "climate-tech:grid-storage". */
@@ -56,6 +61,7 @@ function toItem(row: ApiSavedItem): SavedItem | null {
     label: row.title,
     // Saved links are pages in this app; anything else goes to the Saved list.
     href: /^\/(?![/\\])/.test(row.href) ? row.href : "/saved",
+    sourceUrl: safeHref(row.source_url) ?? undefined,
     savedAt: Date.parse(row.saved_at),
   };
 }
@@ -85,7 +91,15 @@ export function useLiveSaved() {
   const isSaved = (id: string) => items.some((i) => i.id === id);
   const set = useCallback(
     (item: Omit<SavedItem, "savedAt">, on: boolean) =>
-      void store.write({ ...refOf(item.id, item.kind), title: item.label, href: item.href }, on),
+      void store.write(
+        {
+          ...refOf(item.id, item.kind),
+          title: item.label,
+          href: item.href,
+          source_url: item.sourceUrl ?? null,
+        },
+        on,
+      ),
     [],
   );
   const toggle = (item: Omit<SavedItem, "savedAt">) => set(item, !isSaved(item.id));

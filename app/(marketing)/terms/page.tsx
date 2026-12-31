@@ -169,9 +169,9 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Services you connect",
     body: (
       <p>
-        If you connect Gmail, Apollo, Hunter or Prospeo, or add your own language model key, your
-        use of them is also governed by their own terms. Requests to them run with your own key or
-        account and count against your own limits with them. You can disconnect them at any time.
+        If you connect Gmail, Apollo, Hunter or Prospeo, or your own AI account, your use of them is
+        also governed by their own terms. Requests to them run on your own account and count against
+        your own limits with them. You can disconnect them at any time.
       </p>
     ),
   },
