@@ -26,8 +26,8 @@ const VALUE: Partial<Record<ResumePlace, { tag: string; text: string }>> = {
 };
 
 const NOT_NEEDED: Partial<Record<ResumePlace, string>> = {
-  customers: "Your customers come from your product, not your resume. You can skip it.",
-  explore: "Exploring an industry does not read your resume. You can skip it.",
+  customers: "Your customers come from your product, not your resume, so we do not ask for one.",
+  explore: "Exploring an industry does not read your resume, so we do not ask for one.",
 };
 
 /** The resume on each setup screen: what it changes there, an upload, or what was read. */

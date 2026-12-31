@@ -1,30 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { Ic } from "@/components/ui/kit";
+import { Spinner } from "@/components/ui/Spinner";
 import { useSpeechInput, useSpeechSupported } from "@/hooks/useSpeechInput";
 import { joinWords } from "@/lib/ask/speech";
 import { readFileAboutProduct } from "@/lib/data/founder";
 import type { FirstProduct } from "@/lib/founder/first-product";
 import { answersFromFile, PRODUCT_FILE_ACCEPT, productFileError } from "@/lib/founder/product-file";
 
-/** The other two ways to say what you sell: talk, or add a file. */
+const WAY = "min-h-9 gap-1.5";
+
+/** The four ways to say what you sell: a website, typing, talking, or a file. Each is its
+ * own choice and stays on screen, so picking one by mistake is undone with one tap. */
 export function ProductInputs({
   answers,
   onChange,
-  children,
 }: {
   answers: FirstProduct;
   onChange: (next: Partial<FirstProduct>) => void;
-  /** Buttons at the end of the row. */
-  children?: ReactNode;
 }) {
   const speech = useSpeechSupported();
   const { listening, words, error: speechProblem, listen, pause, reset } = useSpeechInput();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // A refused microphone is old news once the person picks another way.
+  const [heardProblem, setHeardProblem] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   // What was in the box before talking started.
   const before = useRef("");
@@ -36,17 +39,27 @@ export function ProductInputs({
   });
 
   useEffect(() => {
+    // The typing form opens only once there are words to show, so a microphone the
+    // browser refuses leaves the person where they were.
     if (words) onChange({ hasSite: false, oneLiner: joinWords(before.current, words) });
     // Only new words should write; onChange is a new function on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [words]);
 
+  function show(hasSite: boolean) {
+    if (listening) pause();
+    setProblem(null);
+    setHeardProblem(false);
+    onChange({ hasSite });
+  }
+
   function talk() {
     if (listening) return pause();
     // With a website the sentence is hidden and only prefilled, so talking starts fresh.
     before.current = answers.hasSite ? "" : answers.oneLiner;
+    setProblem(null);
+    setHeardProblem(true);
     reset();
-    onChange({ hasSite: false });
     listen();
   }
 
@@ -66,21 +79,41 @@ export function ProductInputs({
     }
   }
 
+  const status = listening
+    ? "Listening. Say what your product does, then press Speak again to stop. Your browser turns it into words."
+    : reading
+      ? "Reading your file."
+      : answers.file
+        ? `Read ${answers.file.filename}: ${answers.name}. ${answers.oneLiner}`
+        : "";
+
+  const said = problem ?? (heardProblem ? speechProblem : null);
+
   return (
-    <div>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+    <div className="mb-4">
+      <div
+        role="group"
+        aria-label="How to tell us about your product"
+        className="flex flex-wrap gap-2"
+      >
+        <Chip selected={answers.hasSite && !listening} className={WAY} onClick={() => show(true)}>
+          <Ic n="globe" size="s" />
+          Website
+        </Chip>
+        <Chip selected={!answers.hasSite && !listening} className={WAY} onClick={() => show(false)}>
+          <Ic n="pen" size="s" />
+          Type
+        </Chip>
         {speech ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="quiet"
-            className="max-sm:h-11"
-            aria-label={listening ? "Stop listening" : "Say what your product does"}
-            aria-pressed={listening}
+          <Chip
+            selected={listening}
+            className={WAY}
+            aria-label={listening ? "Stop listening" : "Speak: say what your product does"}
             onClick={talk}
           >
-            <Ic n={listening ? "check" : "mic"} size="s" />
-          </Button>
+            <Ic n={listening ? "stop" : "mic"} size="s" />
+            {listening ? "Stop" : "Speak"}
+          </Chip>
         ) : null}
         <input
           ref={input}
@@ -95,31 +128,22 @@ export function ProductInputs({
             if (file) void add(file);
           }}
         />
-        <Button
-          type="button"
-          size="sm"
-          variant="quiet"
-          className="max-sm:h-11"
-          icon={<Ic n="file" />}
-          loading={reading}
+        <Chip
+          aria-pressed={undefined}
+          className={WAY}
+          disabled={reading}
           onClick={() => input.current?.click()}
         >
+          {reading ? <Spinner label="Reading your file" /> : <Ic n="file" size="s" />}
           Add a file
-        </Button>
-        {children}
+        </Chip>
       </div>
-      <p role="status" className="mt-2 text-sm text-ink-muted">
-        {listening
-          ? "Listening. Say what your product does, then press the tick. Your browser turns it into words."
-          : reading
-            ? "Reading your file."
-            : answers.file
-              ? `Read ${answers.file.filename}: ${answers.name}. ${answers.oneLiner}`
-              : ""}
+      <p role="status" className={status ? "mt-2 text-sm text-ink-muted" : "sr-only"}>
+        {status}
       </p>
-      {problem || speechProblem ? (
-        <p role="alert" className="text-sm font-sans-semibold text-error">
-          {problem ?? speechProblem}
+      {said ? (
+        <p role="alert" className="mt-2 text-sm font-sans-semibold text-error">
+          {said}
         </p>
       ) : null}
     </div>

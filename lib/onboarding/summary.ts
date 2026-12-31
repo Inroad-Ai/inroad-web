@@ -32,9 +32,27 @@ export function placesText(names: readonly string[]): string {
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-export function wordsSummary(input: { about: string; goal: string }): ScreenSummary {
+/** `known` is the pipeline picked on the home page, by name: the goal is then not asked. */
+export function wordsSummary(input: {
+  about: string;
+  goal: string;
+  known?: string | null;
+}): ScreenSummary {
   const about = input.about.trim();
   const goal = input.goal.trim();
+  if (input.known) {
+    return {
+      line: `${input.known} comes next`,
+      effects: [
+        {
+          label: "About you",
+          text: about ? "Kept and used to fill the next screen" : "Write one line about you",
+          on: Boolean(about),
+        },
+        { label: "Your pipeline", text: `${input.known}, picked on the home page`, on: true },
+      ],
+    };
+  }
   return {
     line: "Your answers pick the pipeline",
     effects: [

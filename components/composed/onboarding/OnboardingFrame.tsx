@@ -89,7 +89,7 @@ export function OnboardingFrame({
       </header>
       <main
         id="main-content"
-        className={`mx-auto w-full flex-1 px-4 py-6 sm:px-8 sm:py-10 ${WIDTHS[width]}`}
+        className={`mx-auto w-full flex-1 px-4 py-6 motion-safe:animate-fade-in sm:px-8 sm:py-10 ${WIDTHS[width]}`}
       >
         {title ? (
           <div className="mb-6 sm:mb-8">

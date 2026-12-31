@@ -11765,7 +11765,7 @@ export interface components {
              * Field
              * @enum {string}
              */
-            field: "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers";
+            field: "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers" | "product";
             /**
              * About
              * @default

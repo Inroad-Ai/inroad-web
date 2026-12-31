@@ -43,9 +43,20 @@ import { useVisitor } from "@/hooks/useVisitor";
 import { clearLandingPath, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { suggestJourney } from "@/lib/journeys/suggest";
 import { regionsToSave } from "@/lib/onboarding";
-import { confirmAnswers, hasFullName, type ConfirmedAnswers } from "@/lib/onboarding/confirm";
+import {
+  confirmAnswers,
+  hasFullName,
+  skippedAnswers,
+  type ConfirmedAnswers,
+} from "@/lib/onboarding/confirm";
 import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
-import { customerOffers } from "@/lib/onboarding/customers";
+import { customerOffers, productStart } from "@/lib/onboarding/customers";
+import {
+  aboutFromLanding,
+  knownPipeline,
+  pipelineName,
+  usesResume,
+} from "@/lib/onboarding/landing";
 import { homeGuess, withVisitorOffers } from "@/lib/onboarding/home";
 import {
   arrivalMessage,
@@ -68,25 +79,20 @@ import {
   resumeProfileFields,
 } from "@/lib/onboarding/resume";
 import { NO_TALK, talkFromDraft } from "@/lib/onboarding/intake";
-import {
-  checkAnswers,
-  firstProduct,
-  intentFromAnswers,
-  type FirstProduct,
-} from "@/lib/founder/first-product";
+import { checkAnswers, intentFromAnswers, type FirstProduct } from "@/lib/founder/first-product";
 import { clearSetupAnswers, readSetupAnswers, writeSetupAnswers } from "@/lib/founder/setup-draft";
 import {
   checkRequired,
   formFrom,
   intentFrom,
   websiteFrom,
-  websiteIn,
   withDefaults,
   type ProductForm,
 } from "@/lib/founder/product";
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 
 import { FounderSetupFrame } from "@/components/composed/journeys/founder/FounderSetupFrame";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { LiveBuild } from "@/components/composed/journeys/founder/launch/LiveBuild";
 import { WhatYouGet } from "@/components/composed/journeys/founder/WhatYouGet";
 
@@ -136,6 +142,8 @@ export function OnboardingFlow() {
   const [fatal, setFatal] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Setup is saved and Home is opening. The button stays busy so nobody presses it twice.
+  const [leaving, setLeaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [product, setProduct] = useState<FirstProduct | null>(null);
   const [checkProduct, setCheckProduct] = useState(false);
@@ -156,6 +164,8 @@ export function OnboardingFlow() {
   const [live, setLive] = useState(false);
   const [fresh, setFresh] = useState<Record<string, string>>({});
   const [announce, setAnnounce] = useState("");
+  // The person stopped waiting for the lookup. It may still finish on the server.
+  const [skippedLookup, setSkippedLookup] = useState(false);
   // What the person changed on step 1. A later poll never overwrites these.
   const edited = useRef(new Set<string>());
   const draftRef = useRef(draft);
@@ -198,7 +208,8 @@ export function OnboardingFlow() {
           setProduct(stored);
           setKept(true);
         }
-        const typed = readLandingText();
+        // A website typed on the home page is the product's, so it never becomes "about".
+        const typed = aboutFromLanding(readLandingText());
         if (saved) {
           let loaded = typed && !saved.about.trim() ? { ...saved, about: typed } : saved;
           const asked = initialStep.current ? stepFromUrl(initialStep.current) : saved.step;
@@ -295,6 +306,7 @@ export function OnboardingFlow() {
     if (!token) return;
     try {
       const restarted = await retryOnboardingLookup(token);
+      setSkippedLookup(false);
       setLive(isLive(restarted));
       setDraft((current) => ({ ...current, sources: restarted.sources }));
       setLookup("loading");
@@ -337,6 +349,10 @@ export function OnboardingFlow() {
     setLandingPath(readLandingPath());
     setLandingText(readLandingText());
   }, []);
+
+  // Picked on the home page: setup asks for the goal once, so step 2 leaves out the goal
+  // question and step 3 is passed over. Back from step 4 still opens step 3 to change it.
+  const known = knownPipeline(landingPath, journeyAvailable);
 
   const suggested: JourneyId =
     understood?.suggested_journey ?? suggestJourney(draft.goal, draft.about);
@@ -394,18 +410,57 @@ export function OnboardingFlow() {
         setError("Add your first and last name.");
         return;
       }
+      const next = known ? STEP.pipeline : STEP.pick;
       const merged = {
         ...draft,
         about: text.about,
         goal: text.goal,
         name: done.name,
         confirmed: done.confirmed,
-        step: Math.max(draft.step, STEP.pick),
+        journey: known ?? draft.journey,
+        step: Math.max(draft.step, next),
       };
       await saveOnboardingDraft(merged, token);
       setDraft(merged);
-      go(STEP.pick);
+      if (known) keepLandingSite();
+      go(next);
     }, "We could not read that just now. Try again.");
+  }
+
+  /** Leaves "In your own words" unanswered. The later screens ask for what they need. */
+  function skipWords() {
+    if (!token) return;
+    if (!hasFullName(draft.name)) {
+      go(STEP.about);
+      setError("Add your first and last name.");
+      return;
+    }
+    const next = known ? STEP.pipeline : STEP.pick;
+    const merged = {
+      ...draft,
+      confirmed: draft.confirmed ?? skippedAnswers(draft.rows),
+      journey: known ?? draft.journey,
+      step: Math.max(draft.step, next),
+    };
+    setDraft(merged);
+    saveOnboardingDraft(merged, token).catch(() => undefined);
+    if (known) keepLandingSite();
+    go(next);
+  }
+
+  /** The website typed on the home page is kept with the founder's answers, so it is still
+   * there after the home page choice is cleared or the page is loaded again. */
+  function keepLandingSite() {
+    if (known !== "founder" || product || !me) return;
+    const start = startingProduct();
+    if (!start.website) return;
+    setProduct(start);
+    setKept(writeSetupAnswers(me.id, start));
+  }
+
+  function forgetLandingPath() {
+    clearLandingPath();
+    setLandingPath(null);
   }
 
   async function finishIntake(text: { about: string; goal: string }) {
@@ -496,13 +551,12 @@ export function OnboardingFlow() {
   /** The founder's answers before they change any: the company found in step 1 as the
    * name, and a website from the landing page or what they wrote. */
   function startingProduct(): FirstProduct {
-    const website =
-      websiteFrom(landingText) ?? websiteIn(draft.about) ?? websiteIn(draft.goal) ?? "";
-    return {
-      ...firstProduct(draft.goal, rowsByKey.get("company")?.value ?? null),
-      website,
-      hasSite: Boolean(website),
-    };
+    return productStart({
+      about: draft.about,
+      goal: draft.goal,
+      landingText,
+      company: rowsByKey.get("company")?.value ?? null,
+    });
   }
 
   /** Keeps the picked pipeline and what was already read for it, then opens its screen. */
@@ -535,10 +589,12 @@ export function OnboardingFlow() {
         finishing.current = false;
         throw caught;
       }
+      clearLandingPath();
       if (journey === "meet_people" && FEATURES.helperStep) {
         setHelper(true);
         return;
       }
+      setLeaving(true);
       router.replace("/overview");
       router.refresh();
     }, "We could not finish your setup. Try again.");
@@ -575,6 +631,7 @@ export function OnboardingFlow() {
         throw caught;
       }
       clearSetupAnswers(me.id);
+      clearLandingPath();
       const website = answers.hasSite ? websiteFrom(answers.website) : null;
       try {
         const first = await firstProductOf(goalId);
@@ -619,6 +676,7 @@ export function OnboardingFlow() {
     if (!token) return;
     await run(async () => {
       if (offer) await saveHelper({ offer, visible }, token);
+      setLeaving(true);
       router.replace("/overview");
       router.refresh();
     }, "We could not save that. Try again.");
@@ -626,7 +684,7 @@ export function OnboardingFlow() {
   if (fatal) {
     return (
       <OnboardingFrame step={1}>
-        <Notice>{fatal}</Notice>
+        <ErrorBlock what="your account" onRetry={() => window.location.reload()} />
       </OnboardingFrame>
     );
   }
@@ -646,7 +704,7 @@ export function OnboardingFlow() {
   if (helper) {
     return (
       <OnboardingFrame step={STEP.pipeline} optional>
-        <StepHelper busy={busy} error={error} onFinish={finishHelper} />
+        <StepHelper busy={busy || leaving} error={error} onFinish={finishHelper} />
       </OnboardingFrame>
     );
   }
@@ -663,7 +721,12 @@ export function OnboardingFlow() {
         error={error}
         resume={draft.resume}
         jobs={draft.resume?.work_history ?? []}
-        resumeBox={resumeCard("about")}
+        resumeBox={usesResume(known) ? resumeCard("about") : null}
+        skipped={skippedLookup}
+        onSkipLookup={() => {
+          setSkippedLookup(true);
+          setLookup(draft.rows.length ? "thin" : "nothing");
+        }}
         onChange={(rows, name, extras) =>
           patch({ rows, name, ...(extras ? linkAdditions(draft, extras) : {}) })
         }
@@ -674,14 +737,31 @@ export function OnboardingFlow() {
     );
   }
 
-  if (step === STEP.words && FEATURES.intake && !shortForm && token) {
+  if (step === STEP.words && FEATURES.intake && !shortForm && token && !known) {
     return (
       <OnboardingFrame
         step={STEP.words}
         footer={
-          <Button variant="ghost" onClick={() => go(STEP.about)}>
-            Back
-          </Button>
+          <>
+            {/* As on every step, a phone has no Back here: the browser's own works. */}
+            <Button
+              variant="ghost"
+              size="lg"
+              className="max-sm:hidden"
+              onClick={() => go(STEP.about)}
+            >
+              Back
+            </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              className="max-sm:w-full"
+              disabled={busy}
+              onClick={skipWords}
+            >
+              Skip this step
+            </Button>
+          </>
         }
       >
         <StepIntake
@@ -716,12 +796,19 @@ export function OnboardingFlow() {
         unreadable={error === "unreadable"}
         error={error && error !== "unreadable" ? error : null}
         busy={busy}
+        known={known ? pipelineName(known) : null}
+        onForget={forgetLandingPath}
+        onSkip={skipWords}
         onChange={(next) => patch(next)}
         onBack={() => go(STEP.about)}
         onNext={() => void readAnswers({ about: draft.about, goal: draft.goal })}
       />
     );
   }
+
+  // A pipeline picked on the home page skipped the pick screen on the way in, so Back skips
+  // it too. "Change" on "In your own words" is how that choice is undone.
+  const backFromPipeline = () => go(known ? STEP.words : STEP.pick);
 
   const onPipeline =
     draft.confirmed &&
@@ -755,11 +842,11 @@ export function OnboardingFlow() {
         ask={ask}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("job")}
-        busy={busy}
+        busy={busy || leaving}
         error={error}
         onFields={setFields}
         onLocation={setLocation}
-        onBack={() => go(STEP.pick)}
+        onBack={backFromPipeline}
         onFinish={() => void chooseJourney("job_seeker", {})}
       />
     );
@@ -773,10 +860,10 @@ export function OnboardingFlow() {
         ask={ask}
         hasResume={hasResume(draft.resume)}
         resumeCard={resumeCard("meet")}
-        busy={busy}
+        busy={busy || leaving}
         error={error}
         onIntent={(next) => setIntent(MEET_KEYS, next)}
-        onBack={() => go(STEP.pick)}
+        onBack={backFromPipeline}
         onFinish={(intent) => void chooseJourney("meet_people", intent)}
       />
     );
@@ -792,11 +879,11 @@ export function OnboardingFlow() {
         industry={industry}
         suggestion={suggestion}
         ask={ask}
-        busy={busy}
+        busy={busy || leaving}
         error={error}
         resumeCard={resumeCard("explore")}
         onIndustry={(next) => setIntent(["industry"], next ? { industry: next } : {})}
-        onBack={() => go(STEP.pick)}
+        onBack={backFromPipeline}
         onFinish={() => void chooseJourney("explore", { industry: industry.trim() })}
       />
     );
@@ -833,9 +920,11 @@ export function OnboardingFlow() {
   return (
     <FounderSetupFrame
       saved={kept}
-      onBack={busy || setupTarget.current ? undefined : () => go(STEP.pick)}
+      onBack={busy || setupTarget.current ? undefined : backFromPipeline}
     >
       <StepProduct
+        title="What do you sell?"
+        ask={ask}
         aside={<WhatYouGet />}
         submit={
           <Button loading={busy} onClick={() => void finishFounder(answers)}>
