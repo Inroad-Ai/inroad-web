@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { ListTools, type ListView } from "@/components/ui/ListTools";
+import { ListTools } from "@/components/ui/ListTools";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { WorkItem } from "@/lib/api-client/client";
@@ -20,11 +20,18 @@ import { WorkTable } from "./WorkTable";
 
 /** Everything the goal's searches did: the totals, and each run with what it found. */
 export function WorkHistory({ goal, latest }: { goal: Goal; latest: WorkItem[] }) {
-  const { query, text, setText, set, clear } = useWorkQuery();
-  const [view, setView] = useState<ListView>("list");
+  const { query, text, setText, set, clear, view, setView } = useWorkQuery();
   const history = useWorkHistory(goal.id, query, latest[0]?.id ?? "");
 
-  if (history.status === "loading") {
+  // An old link can name a page the list no longer has.
+  const lastPage =
+    history.status === "ready" ? Math.max(1, Math.ceil(history.data.total / WORK_PAGE)) : null;
+  const past = lastPage !== null && query.page > lastPage;
+  useEffect(() => {
+    if (past) set({ page: lastPage });
+  }, [past, lastPage, set]);
+
+  if (history.status === "loading" || past) {
     return (
       <div className="grid gap-4" aria-busy="true" aria-label="Loading your history">
         <Skeleton className="h-80 rounded-card" />
