@@ -162,6 +162,7 @@ export function ContactLocationEditor({
         >
           <Input
             id={addressId}
+            autoComplete="address-level2"
             aria-invalid={locationError ? true : undefined}
             aria-describedby={locationError ? `${addressId}-error` : undefined}
             value={parsedLocation.address}
@@ -191,6 +192,8 @@ export function ContactLocationEditor({
             ) : null}
             <Input
               id={phoneId}
+              type="tel"
+              autoComplete="tel-national"
               aria-invalid={phoneError ? true : undefined}
               aria-describedby={phoneError ? `${phoneId}-error` : undefined}
               value={phoneValue}

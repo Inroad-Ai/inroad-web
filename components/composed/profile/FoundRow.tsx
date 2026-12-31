@@ -9,7 +9,7 @@ function Value({ item }: { item: FoundSuggestion }) {
   const href = item.field?.endsWith("_url") ? safeHref(item.value) : null;
   if (href) {
     return (
-      <TextLink href={href} external>
+      <TextLink href={href} external className="max-sm:inline-block max-sm:max-w-full max-sm:py-2">
         {item.value}
       </TextLink>
     );
@@ -56,6 +56,7 @@ export function FoundRow({
         <Button
           size="sm"
           variant="quiet"
+          className="border-solid max-sm:h-11 max-sm:flex-1"
           disabled={busy}
           onClick={onAdd}
           aria-label={`Add ${item.label}: ${item.value}`}
@@ -65,6 +66,7 @@ export function FoundRow({
         <Button
           size="sm"
           variant="ghost"
+          className="max-sm:h-11 max-sm:flex-1"
           disabled={busy}
           onClick={onRefuse}
           aria-label={`Not me: ${item.label} ${item.value}`}

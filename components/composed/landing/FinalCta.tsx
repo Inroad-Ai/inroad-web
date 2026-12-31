@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
@@ -8,6 +8,7 @@ import { HERO_NOTE, LANDING, type LandingPipeline } from "@/lib/landing/landing-
 import { MAX_ANSWER } from "@/lib/onboarding/intake";
 
 import { Reveal } from "./Reveal";
+import type { StartSearch } from "./useStartSearch";
 
 const COLUMNS = [
   ["building", "mail", "search", "users"],
@@ -20,14 +21,18 @@ export function FinalCta({
   onSearch,
 }: {
   pipeline: LandingPipeline;
-  onSearch: (pipeline: LandingPipeline, text: string) => void;
+  onSearch: StartSearch;
 }) {
+  const box = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
+  const [empty, setEmpty] = useState(false);
   const { hero } = LANDING[pipeline];
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSearch(pipeline, text);
+    if (onSearch(pipeline, text)) return;
+    setEmpty(true);
+    box.current?.focus();
   }
 
   return (
@@ -40,8 +45,14 @@ export function FinalCta({
           <p className="mt-4 max-w-md text-base text-ink-muted">{hero.lede}</p>
           <form onSubmit={submit} className="mt-6 flex flex-col gap-2 sm:flex-row">
             <input
+              ref={box}
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => {
+                setText(event.target.value);
+                setEmpty(false);
+              }}
+              aria-invalid={empty || undefined}
+              aria-describedby={empty ? "lp-cta-empty" : undefined}
               aria-label={hero.placeholder}
               placeholder={hero.placeholder}
               maxLength={MAX_ANSWER}
@@ -51,6 +62,11 @@ export function FinalCta({
               {hero.cta}
             </button>
           </form>
+          {empty ? (
+            <p id="lp-cta-empty" role="alert" className="mt-2 text-sm font-sans-medium text-error">
+              {hero.empty}
+            </p>
+          ) : null}
           <p className="mt-3 text-xs text-ink-muted">{HERO_NOTE}</p>
         </div>
         <div aria-hidden="true" className="relative hidden lg:block">

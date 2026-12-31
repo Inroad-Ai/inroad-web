@@ -86,7 +86,7 @@ export function PickBar({
   }
 
   return (
-    <div className="sticky bottom-3 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2 shadow-pop">
+    <div className="sticky bottom-3 z-10 max-md:bottom-over-tabbar flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-2 shadow-pop">
       <span className="px-2 text-sm font-sans-semibold text-accent-hover">{count} picked</span>
       <Button size="sm" href={`/messages?people=${ids}`}>
         {count === 1 ? "Read the email" : `Read the ${count} emails`}

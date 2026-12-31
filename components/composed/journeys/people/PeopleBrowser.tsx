@@ -79,7 +79,9 @@ export function PeopleBrowser({
           onClear={selection.clear}
           onError={setBulkError}
         />
-      ) : (
+      ) : null}
+      {/* On a phone the bar for the people picked is at the bottom, so the list stays still. */}
+      <div className={selection.count > 0 ? "md:hidden" : ""}>
         <MeetToolbar
           filters={filters}
           onChange={change}
@@ -87,8 +89,9 @@ export function PeopleBrowser({
           places={places}
           reasons={reasons}
           total={counts[filters.status]}
+          found={shown.length}
         />
-      )}
+      </div>
       {bulkError ? <Notice boxed>{bulkError}</Notice> : null}
       {shown.length ? (
         <>
@@ -107,7 +110,9 @@ export function PeopleBrowser({
               onChange={pages.setPage}
             />
           ) : null}
-          <p className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm text-ink-muted">
+          <p
+            className={`flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm text-ink-muted ${selection.count > 0 ? "max-md:pb-40" : ""}`}
+          >
             <span>
               <b className="text-ink">{summary.total}</b>{" "}
               {summary.total === 1 ? "person" : "people"}

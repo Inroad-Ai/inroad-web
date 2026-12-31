@@ -36,12 +36,14 @@ export function EmailStatusBadge({
 }) {
   const view = describeEmailStatus(status);
   return (
-    <span className={`inline-flex flex-wrap items-center gap-x-2 gap-y-1 ${className}`}>
+    <span
+      className={`inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 ${className}`}
+    >
       <Badge tone={emailLevelTone(view.level)}>
         <Ic n={ICON[view.level]} size="xs" />
         {view.label}
       </Badge>
-      <span className="text-xs text-ink-muted">{hint ?? view.hint}</span>
+      <span className="min-w-0 text-xs text-ink-muted">{hint ?? view.hint}</span>
       {source ? (
         <span className="text-xs text-ink-faint">
           {providerLabel(provider)}

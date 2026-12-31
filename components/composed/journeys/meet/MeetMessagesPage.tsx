@@ -104,11 +104,12 @@ function Desk({
       tag: yours.find((card) => card.id === `y:${item.id}`)?.tag ?? "",
     })),
   ];
+  const cards = [...theirs, ...yours];
   const selected = picked ?? ids[0] ?? null;
   const report = useCallback((next: string) => setUsed(next), []);
 
   return (
-    <div ref={box} className="relative grid gap-x-12 gap-y-6 lg:grid-cols-5">
+    <div ref={box} className="relative grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-5">
       <div className="min-w-0 max-lg:order-2 lg:col-span-2">
         <MeetProofs
           first={name?.split(" ")[0] ?? ""}
@@ -129,6 +130,7 @@ function Desk({
               context={context}
               goalId={goalId}
               proofs={proofs}
+              cards={cards}
               selected={selected}
               onSelect={setPicked}
               onUsed={report}
@@ -199,7 +201,7 @@ function Messages({ goalId }: { goalId: string }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 min-w-0 gap-5">
       <MeetQueue
         items={items}
         currentKey={key}

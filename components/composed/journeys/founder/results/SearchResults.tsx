@@ -113,7 +113,7 @@ function Results({
   );
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance break-words text-2xl font-sans-semibold text-ink">

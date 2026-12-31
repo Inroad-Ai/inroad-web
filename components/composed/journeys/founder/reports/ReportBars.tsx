@@ -17,9 +17,9 @@ function Bars({
       {rows.map((row, index) => (
         <li
           key={`${row.label}:${index}`}
-          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-3"
+          className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-x-3 gap-y-1 max-sm:grid-cols-[minmax(0,1fr)_auto]"
         >
-          <span className="break-words text-ink">{row.label}</span>
+          <span className="break-words text-ink max-sm:col-span-2">{row.label}</span>
           <span aria-hidden="true" className="h-3 rounded-full bg-surface-raised">
             <span className={`block h-3 rounded-full ${tone}`} style={{ width: `${row.width}%` }} />
           </span>

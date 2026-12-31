@@ -43,6 +43,7 @@ export const STATUS_FILTER_LABEL: Record<ContactFilter, string> = {
   any: "Any contact",
   ready: "Ready to contact",
   unsure: "Email unsure",
+  company: "Contact page or phone only",
   none: "No contact yet",
   draft: "Draft",
   sent: "Sent",
@@ -86,6 +87,20 @@ export const NO_FILTERS: CompanyFilters = {
   hiddenSize: [],
   noFails: false,
 };
+
+/** How many filters are on: the ticks taken away, and with the selects beside them. The tab and
+ * the search box show themselves, so they do not count. */
+export function countFilters(filters: CompanyFilters): { ticks: number; all: number } {
+  const ticks =
+    filters.hidden.length +
+    filters.hiddenFit.length +
+    filters.hiddenSize.length +
+    (filters.noFails ? 1 : 0);
+  const selects = [filters.status !== NO_FILTERS.status, filters.type !== NO_FILTERS.type].filter(
+    Boolean,
+  ).length;
+  return { ticks, all: ticks + selects };
+}
 
 export function filterCompanies<T extends CompanyLead>(leads: T[], filters: CompanyFilters): T[] {
   const needle = filters.query.trim().toLowerCase();

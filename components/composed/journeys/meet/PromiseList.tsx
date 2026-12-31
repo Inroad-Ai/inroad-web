@@ -48,7 +48,7 @@ export function PromiseList({ goalId, person }: { goalId: string; person: MeetPe
                   aria-checked={promise.done}
                   disabled={busy}
                   onClick={() => void change(i, { done: !promise.done })}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-sm py-1 text-left text-sm"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-sm py-1 text-left text-sm max-sm:flex-wrap"
                 >
                   <span
                     aria-hidden
@@ -56,7 +56,7 @@ export function PromiseList({ goalId, person }: { goalId: string; person: MeetPe
                   >
                     <Ic n={promise.done ? "check" : "clock"} />
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 max-sm:basis-40">
                     <span className="block break-words font-sans-semibold text-ink">
                       {promise.text}
                     </span>
@@ -66,7 +66,9 @@ export function PromiseList({ goalId, person }: { goalId: string; person: MeetPe
                         : "You promised"}
                     </span>
                   </span>
-                  <span className={`rounded-chip px-2.5 py-0.5 text-xs font-sans-semibold ${tone}`}>
+                  <span
+                    className={`rounded-chip px-2.5 py-0.5 text-xs font-sans-semibold max-sm:ml-12 ${tone}`}
+                  >
                     {state.text}
                   </span>
                 </button>

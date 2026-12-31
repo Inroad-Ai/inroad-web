@@ -55,7 +55,9 @@ export function NewPeople({ title, people }: { title: string; people: MeetPerson
     <section className="min-w-0 rounded-card border border-line p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-sans-semibold text-ink">{title}</h2>
-        <TextLink href="/contacts">See all</TextLink>
+        <TextLink href="/contacts" className="max-sm:py-3">
+          See all
+        </TextLink>
       </div>
       <ul className="mt-1 divide-y divide-line">
         {people.map((person) => (
@@ -66,10 +68,10 @@ export function NewPeople({ title, people }: { title: string; people: MeetPerson
             >
               <Avatar name={person.name} size="sm" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-sans-semibold text-ink">
+                <span className="block break-words text-sm font-sans-semibold text-ink max-sm:line-clamp-2 sm:truncate">
                   {person.name}
                 </span>
-                <span className="block truncate text-sm text-ink-muted">
+                <span className="block text-sm text-ink-muted max-sm:line-clamp-2 sm:truncate">
                   {person.common_ground?.[0]?.text ?? person.title}
                 </span>
               </span>

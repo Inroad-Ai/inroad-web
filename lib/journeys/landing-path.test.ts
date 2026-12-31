@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   clearLandingPath,
+  landingHomeHref,
   landingPathHref,
   parseLandingPath,
   readLandingText,
-  rememberLandingText,
+  rememberLandingPath,
+  rememberLandingSearch,
 } from "./landing-path";
 
 describe("parseLandingPath", () => {
@@ -45,18 +47,32 @@ describe("landing text", () => {
   });
 
   it("keeps the typed text, trimmed", () => {
-    rememberLandingText("  fernlight.example  ");
+    rememberLandingSearch("founder", "  fernlight.example  ");
     expect(readLandingText()).toBe("fernlight.example");
   });
 
   it("forgets the text when the box is empty", () => {
-    rememberLandingText("something");
-    rememberLandingText("   ");
+    rememberLandingSearch("founder", "something");
+    rememberLandingSearch("founder", "   ");
+    expect(readLandingText()).toBe("");
+  });
+
+  it("keeps the text through sign-up and back for the same goal", () => {
+    rememberLandingSearch("founder", "fernlight.example");
+    rememberLandingPath("founder");
+    const back = landingHomeHref("founder").split("?path=")[1];
+    expect(readLandingText(parseLandingPath(back))).toBe("fernlight.example");
+  });
+
+  it("drops an old search when another goal is picked later", () => {
+    rememberLandingSearch("founder", "fernlight.example");
+    expect(readLandingText("job_seeker")).toBe("");
+    rememberLandingPath("job_seeker");
     expect(readLandingText()).toBe("");
   });
 
   it("clearLandingPath forgets the text too", () => {
-    rememberLandingText("something");
+    rememberLandingSearch("founder", "something");
     clearLandingPath();
     expect(readLandingText()).toBe("");
   });

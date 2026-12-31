@@ -10,7 +10,7 @@ import { NothingRunning } from "./NothingRunning";
 
 export function LiveMeet({ goal, idle }: { goal: Goal; idle: boolean }) {
   const frame = useMeetFrame(goal);
-  if (frame.loading) return <Skeleton className="h-48" />;
+  if (frame.loading) return <Skeleton className="h-48 rounded-card" />;
   return (
     <div className="grid gap-4">
       <SearchStatus goal={goal} frame={frame} />

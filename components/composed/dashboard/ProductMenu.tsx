@@ -43,12 +43,25 @@ function ProductName({
 }
 
 /** The founder's products, with a tick on the one every founder page shows. */
-export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
+export function ProductMenu({
+  align = "right",
+  onlySeveral = false,
+  onNavigate,
+}: {
+  align?: "left" | "right";
+  /** Draws nothing until there is another product to change to. */
+  onlySeveral?: boolean;
+  onNavigate?: () => void;
+}) {
   const router = useRouter();
   const { active } = useGoals();
   const goalId = active?.journey === "founder" ? active.id : null;
   const { items, current, max, select } = useProductChoice(goalId);
-  if (!goalId) return null;
+  if (!goalId || (onlySeveral && items.length < 2)) return null;
+  const go = (path: string) => {
+    onNavigate?.();
+    router.push(path);
+  };
 
   const products: MenuItem[] = items.map((item) => ({
     key: item.id,
@@ -75,7 +88,7 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
                 <span className="flex-1">Edit this product</span>
               </>
             ),
-            onSelect: () => router.push("/product"),
+            onSelect: () => go("/product"),
           },
         ]
       : []),
@@ -88,11 +101,11 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
           <span className="flex-1">Add a product</span>
         </>
       ),
-      onSelect: () => router.push("/product/new"),
+      onSelect: () => go("/product/new"),
     },
   ];
 
-  return (
+  const menu = (
     <Menu
       label="Product on screen"
       align={align}
@@ -113,4 +126,5 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
       }
     />
   );
+  return onlySeveral ? <div className="mb-4 flex">{menu}</div> : menu;
 }

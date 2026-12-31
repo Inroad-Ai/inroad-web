@@ -50,7 +50,7 @@ export function Writer() {
     });
   }, [loaded, param, items]);
 
-  if (!loaded) return <Skeleton className="h-64" />;
+  if (!loaded) return <Skeleton className="h-64 rounded-card" />;
   if (!current) return <PickPerson />;
 
   const key = `${current.personId}:${current.sequence}`;

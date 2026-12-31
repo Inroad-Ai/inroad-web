@@ -72,9 +72,9 @@ function ReportBody({ report }: { report: MeetReport }) {
   const leftOut = report.left_out ?? [];
   const actions = report.actions ?? [];
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 min-w-0 gap-5">
       <HeroStats totals={report.totals} />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <WeeklyChart weekly={weekly} />
         <ReasonsChart reasons={reasons} />
         <ResponseTimeChart times={times} />
@@ -87,7 +87,7 @@ function ReportBody({ report }: { report: MeetReport }) {
 
 function HeroStats({ totals }: { totals: MeetReport["totals"] }) {
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <p className="text-base text-ink-muted">{totals.sub}</p>
       <StatStrip
         items={[
@@ -113,11 +113,15 @@ function Tile({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-card border border-line bg-surface p-4 sm:p-5">
+    <section className="min-w-0 rounded-card border border-line bg-surface p-4 sm:p-5">
       <header className="mb-4 flex items-start justify-between gap-3">
-        <h2 className="text-base font-sans-semibold text-ink">{title}</h2>
+        <div>
+          <h2 className="text-base font-sans-semibold text-ink">{title}</h2>
+          {/* A finger cannot hover, so a phone reads the words the icon holds. */}
+          {help ? <p className="mt-0.5 text-xs text-ink-muted sm:hidden">{help}</p> : null}
+        </div>
         {help ? (
-          <span className="text-xs text-ink-muted" title={help}>
+          <span className="text-xs text-ink-muted max-sm:hidden" title={help}>
             {"\u24d8"}
           </span>
         ) : null}
@@ -142,8 +146,8 @@ function WeeklyChart({ weekly }: { weekly: MeetReportWeek[] }) {
   }
   return (
     <Tile title="Messages and answers each week" help="Each pair of bars is one Monday week.">
-      <div className="flex min-h-[160px] items-end gap-1.5" role="list">
-        {weekly.map((week) => {
+      <div className="flex min-h-[160px] items-end gap-1.5 max-sm:gap-0.5" role="list">
+        {weekly.map((week, index) => {
           const active = hover?.week_start === week.week_start;
           return (
             <button
@@ -153,6 +157,7 @@ function WeeklyChart({ weekly }: { weekly: MeetReportWeek[] }) {
               className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-sm px-0.5 py-1 hover:bg-surface-raised"
               onMouseEnter={() => setHover(week)}
               onMouseLeave={() => setHover((h) => (h === week ? null : h))}
+              onClick={() => setHover(week)}
               onFocus={() => setHover(week)}
               onBlur={() => setHover((h) => (h === week ? null : h))}
               aria-label={`${week.week_start}: ${week.sent} sent, ${week.answered} answered`}
@@ -167,14 +172,17 @@ function WeeklyChart({ weekly }: { weekly: MeetReportWeek[] }) {
                   style={{ height: `${barShare(week.answered, max) * 100}%` }}
                 />
               </div>
-              <span className={`truncate text-[10px] ${active ? "text-ink" : "text-ink-muted"}`}>
+              {/* Twelve dates do not fit a phone, so it shows every third. */}
+              <span
+                className={`whitespace-nowrap text-2xs ${active ? "text-ink" : "text-ink-muted"} ${index % 3 ? "max-sm:invisible" : ""} max-sm:w-0 max-sm:self-start`}
+              >
                 {weekLabel(week.week_start)}
               </span>
             </button>
           );
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-muted">
         <span className="flex items-center gap-3">
           <Swatch className="bg-accent-line" /> Sent
           <Swatch className="bg-accent" /> Answered
@@ -248,7 +256,7 @@ function ResponseTimeChart({ times }: { times: MeetReportResponseTime[] }) {
           return (
             <li
               key={row.person_name}
-              className="grid grid-cols-[6rem_1fr_3rem] items-center gap-3 text-sm"
+              className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 text-sm"
             >
               <span className="truncate text-ink">{row.person_name}</span>
               <div className="h-1 w-full rounded-full bg-surface-raised">
@@ -257,7 +265,7 @@ function ResponseTimeChart({ times }: { times: MeetReportResponseTime[] }) {
                   style={{ width: `${barShare(row.days, Math.max(max, 1)) * 100}%` }}
                 />
               </div>
-              <span className="text-right tabular-nums text-ink-muted">
+              <span className="whitespace-nowrap text-right tabular-nums text-ink-muted">
                 {row.days} {row.days === 1 ? "day" : "days"}
               </span>
             </li>
@@ -303,7 +311,7 @@ function ActionCards({ actions }: { actions: MeetReportAction[] }) {
   return (
     <section className="grid gap-3">
       <h2 className="text-base font-sans-semibold text-ink">What to do with this</h2>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {actions.map((action) => (
           <article
             key={action.kind}
