@@ -43,7 +43,7 @@ function ExploreHomeBody() {
     <div>
       <PageTitle
         title="Explore an industry"
-        sub="Search any industry and Inroad finds its companies, news and people. Your searches are kept, so you can come back to them."
+        sub="Search any industry and IntroLee finds its companies, news and people. Your searches are kept, so you can come back to them."
       />
 
       <div className="grid gap-10 lg:grid-cols-3">
@@ -75,7 +75,7 @@ function ExploreHomeBody() {
               <Notice className="mt-4">{industries.message}</Notice>
             ) : industries.data.length === 0 ? (
               <p className="mt-4 text-sm text-ink-muted">
-                No industry is ready yet. Search for one above and Inroad prepares it.
+                No industry is ready yet. Search for one above and IntroLee prepares it.
               </p>
             ) : (
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -135,7 +135,7 @@ function ExploreHomeBody() {
             </section>
           ) : null}
           <p className="text-xs text-ink-muted">
-            Everything here comes from public sources Inroad reads: company websites, job boards,
+            Everything here comes from public sources IntroLee reads: company websites, job boards,
             news and investor pages.
           </p>
         </aside>

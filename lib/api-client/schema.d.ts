@@ -2044,7 +2044,7 @@ export interface paths {
          * Oauth Callback
          * @description No Authorization header on this request - it's the provider
          *     redirecting the user's browser, not a fetch - so state is what says
-         *     which Inroad user this is for (see services/connectors/oauth.py).
+         *     which IntroLee user this is for (see services/connectors/oauth.py).
          */
         get: operations["oauth_callback_api_connections__provider__oauth_callback_get"];
         put?: never;
@@ -8203,7 +8203,7 @@ export interface components {
         };
         /**
          * LearningOut
-         * @description What Inroad has learned from the person's ratings, for Settings.
+         * @description What IntroLee has learned from the person's ratings, for Settings.
          */
         LearningOut: {
             /**

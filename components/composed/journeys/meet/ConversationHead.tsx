@@ -60,7 +60,7 @@ export function ConversationHead({ person, goalId }: { person: MeetPerson; goalI
             variant="quiet"
             className="border-solid max-sm:h-11"
             loading={busy}
-            title="Use this if they answered somewhere Inroad cannot see."
+            title="Use this if they answered somewhere IntroLee cannot see."
             onClick={() => void run(() => markAnswered(goalId, person.id))}
           >
             Mark as answered

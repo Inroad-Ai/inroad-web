@@ -6,7 +6,7 @@ import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { LandingPathSync } from "@/components/composed/auth/LandingPathSync";
 import { parseLandingPath } from "@/lib/journeys/landing-path";
 
-export const metadata: Metadata = { title: "Create your account - Inroad" };
+export const metadata: Metadata = { title: "Create your account - IntroLee" };
 
 export default async function SignupPage({
   searchParams,

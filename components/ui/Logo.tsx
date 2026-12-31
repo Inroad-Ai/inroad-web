@@ -1,5 +1,5 @@
 /**
- * 32-unit grid, 3-unit stroke, so it survives rendering at 16px in a tab.
+ * The Folded Road mark on a 64-unit grid: a ribbon of road folding upward.
  * app/icon.svg is the same artwork with literal colours, since a static
  * favicon can't reach the CSS custom properties.
  */
@@ -15,23 +15,16 @@ export function Logo({
   const box = size === "sm" ? "h-[18px] w-[18px]" : "h-8 w-8";
   const mark = (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 64 64"
       aria-hidden
       className={variant === "mark" ? `${box} ${className}` : `${box} shrink-0`}
     >
-      <rect width="32" height="32" rx="9" className="fill-accent" />
-      <g
-        transform="translate(1.5 0)"
-        fill="none"
-        className="stroke-on-ink"
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M9 21.5V15.5A5 5 0 0 1 14 10.5H20.5" />
-        <path d="M17.25 6.75 21.75 10.5 17.25 14.25" />
+      <rect width="64" height="64" rx="14" className="fill-accent" />
+      <g transform="translate(0 -3)" className="fill-on-ink">
+        <path d="M11 41L25 33V45L11 53Z" />
+        <path d="M25 33L39 41V53L25 45Z" opacity="0.6" />
+        <path d="M39 41L53 17V29L39 53Z" />
       </g>
-      <rect x="8.75" y="23.5" width="3.5" height="3.5" rx="1" className="fill-on-ink" />
     </svg>
   );
 
@@ -41,7 +34,7 @@ export function Logo({
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {mark}
       <span className="font-display text-xl font-sans-bold leading-none tracking-heading text-ink">
-        Inroad
+        IntroLee
       </span>
     </span>
   );

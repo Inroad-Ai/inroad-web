@@ -1,6 +1,6 @@
 /** Wording for the search by name. */
 
-/** Says what leaves Inroad before the person presses the button. */
+/** Says what leaves IntroLee before the person presses the button. */
 export function sendsLine(sends: string[]): string {
   const [name, detail] = sends;
   if (!name) return "";

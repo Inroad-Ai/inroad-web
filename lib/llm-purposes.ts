@@ -1,6 +1,6 @@
 /** The features a user may point at their own provider key, in one place so
  * the picker, labels and copy never drift. Mirrors app/schemas/llm.py's
- * LLMPurpose; resume parsing is not one, it always runs on Inroad's model. */
+ * LLMPurpose; resume parsing is not one, it always runs on IntroLee's model. */
 
 import type { LlmAssignmentProvider, LlmPurpose } from "@/lib/api-client/client";
 
@@ -18,13 +18,13 @@ export const LLM_PURPOSES: LlmPurposeMeta[] = [
   },
   {
     id: "agent_concierge",
-    label: "Ask Inroad",
+    label: "Ask IntroLee",
     hint: "Answers your questions and proposes changes for you to approve.",
   },
   {
     id: "agent_planner",
     label: "Planning",
-    hint: "Decides how Inroad works on each of your pipelines.",
+    hint: "Decides how IntroLee works on each of your pipelines.",
   },
   {
     id: "agent_writer",

@@ -8,13 +8,13 @@ export const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   Outreach: "Send outreach from your own accounts with full transparency and control.",
   "Contact data": "Enrich people found during research with verified email addresses.",
   "AI models":
-    "Optional. Run Ask Inroad, your outreach drafts and more on your own AI provider account " +
-    "instead of Inroad's model. Resume parsing and company research always use Inroad's model.",
+    "Optional. Run Ask IntroLee, your outreach drafts and more on your own AI provider account " +
+    "instead of IntroLee's model. Resume parsing and company research always use IntroLee's model.",
 };
 
 // Kept out of the card body, which stays short.
 const AI_KEY_NOTE =
-  "Inroad uses this key only for the features you choose. It is encrypted, stored write-only " +
+  "IntroLee uses this key only for the features you choose. It is encrypted, stored write-only " +
   "and never shown again. You pay the provider directly for those calls.";
 
 function aiModelProvider<P extends LlmAssignmentProvider>(provider: P) {
@@ -24,7 +24,7 @@ function aiModelProvider<P extends LlmAssignmentProvider>(provider: P) {
     label,
     category: "AI models",
     eyebrow: "Use your own key",
-    description: `Runs the features you choose, such as Ask Inroad, on your own ${label} account.`,
+    description: `Runs the features you choose, such as Ask IntroLee, on your own ${label} account.`,
     logoSrc: null,
     authMode: "api_key",
     keyNote: AI_KEY_NOTE,
@@ -40,7 +40,7 @@ export const KNOWN_PROVIDERS = [
     description:
       "Puts a drafted outreach email into your own Gmail Drafts, or sends it from your " +
       "account. Nothing goes out on its own unless you turn on automatic sending, and " +
-      "Inroad cannot read your existing mail.",
+      "IntroLee cannot read your existing mail.",
     logoSrc: "/logos/gmail.svg",
     authMode: "oauth",
     keyNote: null,

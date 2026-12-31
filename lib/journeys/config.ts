@@ -146,7 +146,7 @@ function everyArea(journey: JourneyKey): NavGroup[] {
 
   const top: NavItem[] = [item("Home", "/overview", "home", under("/overview", "/findings"))];
   if (FEATURES.askInroad) {
-    top.push({ label: "Ask Inroad", href: "", icon: "spark", match: () => false, action: "ask" });
+    top.push({ label: "Ask IntroLee", href: "", icon: "spark", match: () => false, action: "ask" });
   }
   if (founder) {
     top.push(
@@ -169,7 +169,7 @@ function everyArea(journey: JourneyKey): NavGroup[] {
   const chooseIcon = journey === "meet_people" ? "lines" : "filter";
   if (journey !== "general") decide.push(item("How we choose", "/rules", chooseIcon));
   if (founder || journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
-  decide.push(item("What Inroad knows", "/profile", "db"));
+  decide.push(item("What IntroLee knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));
 
   return [

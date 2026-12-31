@@ -1,55 +1,56 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/inroad-logo-dark.png">
-    <img alt="Inroad" src=".github/assets/inroad-logo-light.png" height="56">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/introlee-logo-dark.png">
+    <img alt="IntroLee" src=".github/assets/introlee-logo-light.png" height="56">
   </picture>
 </p>
 
-<h3 align="center">inroad-web</h3>
+<h3 align="center">introlee-web</h3>
 
 <p align="center">
-  The Inroad web app, built with Next.js.
+  The IntroLee web app, built with Next.js.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Inroad-Ai/inroad-docs">Docs</a> ·
-  <a href="https://github.com/Inroad-Ai/inroad-web/issues">Issues</a> ·
+  <a href="https://introlee.com">introlee.com</a> ·
+  <a href="https://github.com/IntroLee-Ai/introlee-docs">Docs</a> ·
+  <a href="https://github.com/IntroLee-Ai/introlee-web/issues">Issues</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="https://www.devweekends.com/dwosi">DWOSI</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="https://github.com/Inroad-Ai/inroad-web/actions/workflows/ci.yml"><img src="https://github.com/Inroad-Ai/inroad-web/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
+  <a href="https://github.com/IntroLee-Ai/introlee-web/actions/workflows/ci.yml"><img src="https://github.com/IntroLee-Ai/introlee-web/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
   <a href="https://www.devweekends.com/dwosi"><img src="https://img.shields.io/badge/part%20of-DWOSI-f2a91c" alt="Part of DWOSI"></a>
 </p>
 
 <p align="center">
-  <img alt="The Inroad landing page" src=".github/assets/inroad-preview.png" width="900">
+  <img alt="The IntroLee landing page" src=".github/assets/introlee-preview.png" width="900">
 </p>
 
-The web frontend for Inroad. A Next.js App Router app in TypeScript and Tailwind that renders every
-screen and talks to one backend, `inroad-api`.
+The web frontend for IntroLee. A Next.js App Router app in TypeScript and Tailwind that renders every
+screen and talks to one backend, `introlee-api`.
 
-Inroad is for people job hunting who have given up on job boards. You build a profile once, and the
+IntroLee is for people job hunting who have given up on job boards. You build a profile once, and the
 platform finds companies that fit, researches each one, and drafts outreach that reads like a person
 did the homework.
 
 ## How it fits
 
 ```
-inroad-web (Next.js) ──> inroad-api (FastAPI + arq worker) ──> inroad-sourcing (public company data)
-                                     └──> inroad-intelligence (opportunity feed) ──> inroad-sourcing
+introlee-web (Next.js) ──> introlee-api (FastAPI + arq worker) ──> introlee-sourcing (public company data)
+                                     └──> introlee-intelligence (opportunity feed) ──> introlee-sourcing
 ```
 
-- This app talks only to [`inroad-api`](https://github.com/Inroad-Ai/inroad-api), through the typed
+- This app talks only to [`introlee-api`](https://github.com/IntroLee-Ai/introlee-api), through the typed
   client in `lib/api-client/`. There is no API route in this repo.
-- It never calls [`inroad-sourcing`](https://github.com/Inroad-Ai/inroad-sourcing),
-  [`inroad-intelligence`](https://github.com/Inroad-Ai/inroad-intelligence) or any third-party
+- It never calls [`introlee-sourcing`](https://github.com/IntroLee-Ai/introlee-sourcing),
+  [`introlee-intelligence`](https://github.com/IntroLee-Ai/introlee-intelligence) or any third-party
   provider directly. The API decides what to ask them.
 - Architecture and local full-stack setup live in
-  [`inroad-docs`](https://github.com/Inroad-Ai/inroad-docs). See
-  [architecture overview](https://github.com/Inroad-Ai/inroad-docs/blob/main/docs/architecture/overview.md)
+  [`introlee-docs`](https://github.com/IntroLee-Ai/introlee-docs). See
+  [architecture overview](https://github.com/IntroLee-Ai/introlee-docs/blob/main/docs/architecture/overview.md)
   (section 5 covers this app).
 
 ## What it does
@@ -94,19 +95,19 @@ From `package.json`:
 
 - Node.js. CI builds with Node 22; use that.
 - pnpm 11 (`packageManager` pins `pnpm@11.9.0`; Corepack will pick it up).
-- A running `inroad-api`, which needs Postgres and Redis. Research also needs the API's arq worker
-  and `inroad-sourcing`. Clone `inroad-api` and `inroad-docs` as siblings of this repo and follow
-  the Quickstart in the `inroad-docs` README. `inroad-docs/local/inroad-local.sh up` starts the
+- A running `introlee-api`, which needs Postgres and Redis. Research also needs the API's arq worker
+  and `introlee-sourcing`. Clone `introlee-api` and `introlee-docs` as siblings of this repo and follow
+  the Quickstart in the `introlee-docs` README. `introlee-docs/local/introlee-local.sh up` starts the
   full stack, this app included.
 
 Without the backend, only the marketing, legal and auth pages render. Everything else needs
-`inroad-api`.
+`introlee-api`.
 
 ### Setup
 
 ```bash
-git clone https://github.com/Inroad-Ai/inroad-web.git
-cd inroad-web
+git clone https://github.com/IntroLee-Ai/introlee-web.git
+cd introlee-web
 git checkout staging
 pnpm install
 cp .env.example .env.local
@@ -119,9 +120,9 @@ cp .env.example .env.local
 
 `.env.example` lists the two variables:
 
-- `NEXT_PUBLIC_API_URL`: where `inroad-api` listens, no trailing slash. Defaults to
+- `NEXT_PUBLIC_API_URL`: where `introlee-api` listens, no trailing slash. Defaults to
   `http://127.0.0.1:8000`. It is inlined at build time, so changing it means a rebuild.
-- `JWT_SECRET`: must equal `inroad-api`'s `JWT_SECRET`. Server-side only (middleware and layouts),
+- `JWT_SECRET`: must equal `introlee-api`'s `JWT_SECRET`. Server-side only (middleware and layouts),
   never sent to the browser.
 
 The API accepts one browser origin, its `ALLOWED_ORIGIN`, which defaults to
@@ -153,7 +154,7 @@ pnpm build
 
 ### Regenerating the API client
 
-When `inroad-api`'s `/openapi.json` changes, regenerate the types with the API running and commit
+When `introlee-api`'s `/openapi.json` changes, regenerate the types with the API running and commit
 the result:
 
 ```bash
@@ -166,14 +167,14 @@ It reads `${NEXT_PUBLIC_API_URL:-http://127.0.0.1:8000}/openapi.json` and writes
 ## Project structure
 
 ```
-inroad-web/
+introlee-web/
 ├── app/                # routes: (marketing), (auth), (onboarding), (dashboard)
 ├── components/
 │   ├── ui/             # design-system primitives (Button, Input, Card, ...)
 │   └── composed/       # feature components built from ui/ primitives
 ├── hooks/              # shared React hooks
 ├── lib/
-│   ├── api-client/     # typed client for inroad-api (client.ts, generated schema.d.ts)
+│   ├── api-client/     # typed client for introlee-api (client.ts, generated schema.d.ts)
 │   ├── auth-native/    # token cookies and JWT verification
 │   └── types/          # shared domain types
 ├── styles/tokens.css   # every design token
@@ -195,7 +196,7 @@ font size. Need a new value? Add a token first.
 ## Known gaps
 
 - No automated tests. CI checks formatting, types, lint and the build, nothing more.
-- No mock mode. You cannot work on the signed-in screens without a running `inroad-api`.
+- No mock mode. You cannot work on the signed-in screens without a running `introlee-api`.
 - The Node version is not pinned: `package.json` has no `engines` field and there is no `.nvmrc`.
 
 ## Contributing
@@ -212,10 +213,10 @@ Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 
 MIT. See [LICENSE](LICENSE).
 
-The Inroad name and logo are not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md). Dependency licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
+The IntroLee name and logo are not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md). Dependency licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
 Third-party logos in `public/logos/` are trademarks of their respective owners and are used only to
-show which services Inroad connects to.
+show which services IntroLee connects to.
 
 ---
 
@@ -229,7 +230,7 @@ show which services Inroad connects to.
 </p>
 
 <p align="center">
-  <strong>Inroad is part of <a href="https://www.devweekends.com/dwosi">DWOSI</a>, the Dev Weekends Open Source Initiative.</strong><br>
+  <strong>IntroLee is part of <a href="https://www.devweekends.com/dwosi">DWOSI</a>, the Dev Weekends Open Source Initiative.</strong><br>
   DWOSI is an initiative of <a href="https://devweekends.com/">Dev Weekends</a>. Free and open to every contributor.
 </p>
 

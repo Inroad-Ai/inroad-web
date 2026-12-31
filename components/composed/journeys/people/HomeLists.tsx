@@ -25,7 +25,7 @@ export function NeedsYourYes({ needs }: { needs: Need[] }) {
           </span>
         ) : null}
       </h2>
-      <p className="text-xs text-ink-muted">Nothing leaves InRoad before you say yes.</p>
+      <p className="text-xs text-ink-muted">Nothing leaves IntroLee before you say yes.</p>
       {needs.length ? (
         <ul className="mt-1 divide-y divide-line">
           {(all ? needs : needs.slice(0, SHOWN)).map((need) => (

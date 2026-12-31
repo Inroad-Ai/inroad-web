@@ -7,7 +7,7 @@ export type HistoryFilter = "all" | "you" | "inroad";
 export const FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "you", label: "You" },
-  { id: "inroad", label: "InRoad" },
+  { id: "inroad", label: "IntroLee" },
 ];
 
 export interface HistoryGroup {

@@ -58,7 +58,7 @@ const TITLES: [string, string][] = [
   ["/history", "History"],
   ["/rules", "How we choose"],
   ["/projects", "Projects"],
-  ["/profile", "What Inroad knows"],
+  ["/profile", "What IntroLee knows"],
   ["/settings", "Settings"],
   ["/integrations", "Connections"],
   ["/notifications", "Notifications"],
@@ -106,7 +106,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <AskProvider>
         <LaunchProvider>
           {/* The menu's own word for the page. Dashboard routes set no title of their own. */}
-          <title>{title ? `${title} - Inroad` : "Inroad"}</title>
+          <title>{title ? `${title} - IntroLee` : "IntroLee"}</title>
           <div className="dash">
             <div className="shell" data-tabbed={tabbed || undefined}>
               <SideRail

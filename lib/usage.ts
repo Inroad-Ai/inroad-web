@@ -5,7 +5,7 @@ const LABELS: Record<UsageItem["key"], string> = {
   job_searches: "Job searches",
   company_research: "Companies read",
   drafts: "Messages written",
-  ask: "Questions to Ask Inroad",
+  ask: "Questions to Ask IntroLee",
   customer_searches: "Customer searches",
   people_searches: "People searches",
 };

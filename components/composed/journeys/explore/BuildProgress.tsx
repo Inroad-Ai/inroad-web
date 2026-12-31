@@ -65,7 +65,7 @@ export function BuildProgress({
       tone="amber"
       eyebrow={eyebrow}
       title={`Preparing ${name}`}
-      sub="Inroad is finding its companies and reading their websites. It opens here on its own when it is ready; you can keep using Inroad."
+      sub="IntroLee is finding its companies and reading their websites. It opens here on its own when it is ready; you can keep using IntroLee."
     >
       <div role="status" aria-live="polite" className="mt-5">
         <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">

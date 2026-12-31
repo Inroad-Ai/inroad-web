@@ -58,7 +58,7 @@ export function OnboardingFrame({
     <div className="flex min-h-svh flex-col bg-paper">
       <header className="shrink-0 border-b border-line">
         <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-8">
-          <Link href="/overview" aria-label="Inroad" className="rounded-sm">
+          <Link href="/overview" aria-label="IntroLee" className="rounded-sm">
             <Logo variant="mark" />
           </Link>
           <div className="flex items-center gap-4">
