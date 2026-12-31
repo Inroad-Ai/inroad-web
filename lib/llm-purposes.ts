@@ -44,4 +44,7 @@ export const LLM_PROVIDER_LABELS: Record<LlmAssignmentProvider, string> = {
   groq: "Groq",
   modelscope: "ModelScope",
   gemini: "Gemini",
+  // Named with its maker: "Grok" and "Groq" are easy to mix up.
+  xai: "Grok (xAI)",
+  claude: "Claude",
 };

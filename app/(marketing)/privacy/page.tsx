@@ -176,11 +176,11 @@ const SECTIONS: readonly LegalSection[] = [
         <ul>
           <li>
             <strong>Companies whose AI we use</strong> (such as Google Gemini, Anthropic, OpenAI,
-            Groq or ModelScope, or your own AI account if you connect one): your resume text when
-            you upload one, your profile and public facts about the company and person when you ask
-            for an outreach draft, what you tell us during onboarding, your questions in Ask Inroad
-            with what is needed to answer them, including files and pictures you attach, and public
-            web pages during research.
+            xAI, Groq or ModelScope, or your own AI account if you connect one): your resume text
+            when you upload one, your profile and public facts about the company and person when you
+            ask for an outreach draft, what you tell us during onboarding, your questions in Ask
+            Inroad with what is needed to answer them, including files and pictures you attach, and
+            public web pages during research.
           </li>
           <li>
             <strong>Olostep</strong>, a web search and page rendering service: search queries and
