@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo } from "react";
 
 import { nextSendTime, toLocalInput } from "@/lib/data/meet-report-actions";
 
@@ -9,9 +9,8 @@ import { nextSendTime, toLocalInput } from "@/lib/data/meet-report-actions";
  * holds it. Empty without one. Reports links to Messages with the day. */
 export function useSuggestedSendTime(): string {
   const day = useSearchParams().get("day");
-  const [time] = useState(() => {
+  return useMemo(() => {
     const next = nextSendTime(day, new Date());
     return next ? toLocalInput(next) : "";
-  });
-  return time;
+  }, [day]);
 }
