@@ -482,6 +482,8 @@ export type MeetSourceFilter = "all" | "web" | "github";
 export interface MeetFilters {
   query: string;
   place: string;
+  /** What their company does. */
+  industry: string;
   /** The kind of something they have in common. */
   reason: string;
   fit: "all" | "strong" | "good";
@@ -496,6 +498,7 @@ export interface MeetFilters {
 export const NO_FILTERS: MeetFilters = {
   query: "",
   place: "",
+  industry: "",
   reason: "",
   fit: "all",
   withEmail: false,
@@ -527,7 +530,7 @@ export const sourceOf = (person: MeetPerson): "github" | "web" =>
   (person.found_by ?? []).includes("github") ? "github" : "web";
 
 const searchable = (person: MeetPerson): string =>
-  [person.name, person.title, person.org, person.place, person.why]
+  [person.name, person.title, person.org, person.place, person.industry, person.why]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
@@ -581,6 +584,7 @@ export function filterPeople(people: MeetPerson[], filters: MeetFilters): MeetPe
     if (filters.openToTalk && !person.open_to_talk) return false;
     if (filters.source !== "all" && sourceOf(person) !== filters.source) return false;
     if (filters.place && placeKey(person.place) !== placeKey(filters.place)) return false;
+    if (filters.industry && person.industry !== filters.industry) return false;
     if (!words.length) return true;
     const text = searchable(person);
     return words.every((word) => text.includes(word));
@@ -647,6 +651,7 @@ export function activeFilters(filters: MeetFilters): number {
   return [
     filters.query.trim() !== "",
     filters.place !== "",
+    filters.industry !== "",
     filters.reason !== "",
     filters.fit !== "all",
     filters.withEmail,
