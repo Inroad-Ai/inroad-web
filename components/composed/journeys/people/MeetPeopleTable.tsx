@@ -5,42 +5,67 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
-import { titleLine } from "@/lib/data/meet-list";
+import { rowAction, titleLine } from "@/lib/data/meet-list";
 
 import type { MeetSelection } from "./useMeetSelection";
-import { OpenToTalk, ReasonChip, WhereChip } from "./MeetChips";
+import { ReasonChip, WhereChip } from "./MeetChips";
 import { MeetPersonActions } from "./MeetPersonActions";
 import { bestWay } from "./meet-row";
 
 interface Column {
   label: string;
   col: string;
+  /** Left out where there is no room for it beside the menu. */
   wide?: boolean;
-  /** When set, the column is shown only if some person has a value for it. */
-  shownFor?: (people: MeetPerson[]) => boolean;
 }
 
 const COLUMNS: Column[] = [
-  { label: "Person", col: "w-1/4" },
-  { label: "What you share", col: "" },
-  { label: "Reason", col: "w-36" },
-  {
-    label: "Open to talk",
-    col: "w-28",
-    wide: true,
-    shownFor: (people) => people.some((person) => Boolean(person.open_to_talk)),
-  },
-  { label: "Best way", col: "w-32", wide: true },
-  { label: "Where it is", col: "w-32" },
+  { label: "Person", col: "xl:w-[20%]" },
+  { label: "Company", col: "w-[17%] xl:w-[13%]" },
+  { label: "Location", col: "w-[17%] xl:w-[12%]" },
+  { label: "Industry", col: "w-[17%] xl:w-[12%]" },
+  { label: "What you share", col: "", wide: true },
+  { label: "Where it is", col: "w-[6.5rem]", wide: true },
 ];
 
 // Clicks on these act on their own and must not also open the row.
 const INTERACTIVE = "a,button,input,select,label,[role=menu]";
 
 const shareOf = (person: MeetPerson) => person.common_ground?.[0]?.text ?? null;
+
+/** One fact in its own column, cut to one line with the whole of it on hover. */
+function Fact({ value }: { value: string | null | undefined }) {
+  return value ? (
+    <span className="line-clamp-2 break-words text-ink" title={value}>
+      {value}
+    </span>
+  ) : (
+    <span className="text-ink-faint">Not known</span>
+  );
+}
+
+/** The one thing to do next with this person, without opening them first. */
+function NextButton({ person, full = false }: { person: MeetPerson; full?: boolean }) {
+  const action = rowAction(person);
+  if (!action) return null;
+  return (
+    <Button
+      size={full ? "sm" : "xs"}
+      variant="quiet"
+      href={action.href}
+      icon={<Ic n={action.icon} size="s" />}
+      aria-label={`${action.label}: ${person.name}`}
+      className="border-solid"
+    >
+      {full ? action.label : action.short}
+    </Button>
+  );
+}
 
 /** A table from a tablet up, cards on a phone. The whole row or card opens the panel. */
 export function MeetPeopleTable({
@@ -61,7 +86,6 @@ export function MeetPeopleTable({
   const { id: openId } = useParams<{ id?: string }>();
   const [error, setError] = useState<string | null>(null);
   const hrefOf = (id: string) => `/contacts/${id}${search ? `?${search}` : ""}`;
-  const showOpenToTalk = people.some((person) => Boolean(person.open_to_talk));
   const open = (event: MouseEvent, id: string) => {
     if (!(event.target as Element).closest(INTERACTIVE)) {
       router.push(hrefOf(id), { scroll: false });
@@ -102,19 +126,17 @@ export function MeetPeopleTable({
                   />
                 </th>
               ) : null}
-              {COLUMNS.map((column) =>
-                column.shownFor && !column.shownFor(people) ? null : (
-                  <th
-                    key={column.label}
-                    scope="col"
-                    className={`h-10 truncate px-3 text-left text-xs font-sans-medium text-ink-muted ${column.col} ${column.wide ? "max-xl:hidden" : ""}`}
-                  >
-                    {column.label}
-                  </th>
-                ),
-              )}
-              <th scope="col" className="w-12">
-                <span className="sr-only">More</span>
+              {COLUMNS.map((column) => (
+                <th
+                  key={column.label}
+                  scope="col"
+                  className={`h-10 truncate px-3 text-left text-xs font-sans-medium text-ink-muted ${column.col} ${column.wide ? "max-xl:hidden" : ""}`}
+                >
+                  {column.label}
+                </th>
+              ))}
+              <th scope="col" className="w-40">
+                <span className="sr-only">What to do</span>
               </th>
             </tr>
           </thead>
@@ -150,30 +172,44 @@ export function MeetPeopleTable({
                         >
                           {person.name}
                         </Link>
-                        <p className="truncate text-xs text-ink-muted" title={titleLine(person)}>
-                          {titleLine(person)}
-                        </p>
+                        {person.title ? (
+                          <p className="truncate text-xs text-ink-muted" title={person.title}>
+                            {person.title}
+                          </p>
+                        ) : null}
+                        {person.open_to_talk ? (
+                          <p className="text-xs font-sans-medium text-success">Open to talk</p>
+                        ) : null}
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 text-ink" title={shareOf(person) ?? undefined}>
+                  <td className="px-3">
+                    <Fact value={person.org} />
+                  </td>
+                  <td className="px-3">
+                    <Fact value={person.place} />
+                  </td>
+                  <td className="px-3">
+                    <Fact value={person.industry} />
+                  </td>
+                  <td
+                    className="px-3 py-2 text-ink max-xl:hidden"
+                    title={shareOf(person) ?? undefined}
+                  >
+                    <ReasonChip person={person} />
                     <span className="line-clamp-2 break-words">
                       {shareOf(person) ?? <span className="text-ink-faint">Nothing found yet</span>}
                     </span>
                   </td>
-                  <td className="px-3">
-                    <ReasonChip person={person} />
-                  </td>
-                  {showOpenToTalk ? (
-                    <td className="px-3 max-xl:hidden">
-                      <OpenToTalk person={person} />
-                    </td>
-                  ) : null}
-                  <td className="px-3 text-ink max-xl:hidden">{bestWay(person)}</td>
-                  <td className="px-3">
+                  <td className="px-3 max-xl:hidden">
                     <WhereChip person={person} />
                   </td>
-                  <td className="px-2">{menu(person)}</td>
+                  <td className="px-2">
+                    <div className="flex items-center justify-end gap-1">
+                      <NextButton person={person} />
+                      {menu(person)}
+                    </div>
+                  </td>
                 </tr>
               );
             })}
@@ -213,6 +249,11 @@ export function MeetPeopleTable({
                 </div>
                 {menu(person)}
               </div>
+              {person.place || person.industry ? (
+                <p className="mt-2 break-words text-xs text-ink-muted">
+                  {[person.place, person.industry].filter(Boolean).join(" · ")}
+                </p>
+              ) : null}
               {shareOf(person) ? (
                 <p className="mt-2 break-words text-sm text-ink">{shareOf(person)}</p>
               ) : null}
@@ -224,6 +265,9 @@ export function MeetPeopleTable({
                 ) : null}
                 {/* No column heads on a card, so the words say what they are. */}
                 <span>Best way: {bestWay(person)}</span>
+              </div>
+              <div className="mt-3 empty:hidden">
+                <NextButton person={person} full />
               </div>
             </li>
           );

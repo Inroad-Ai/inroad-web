@@ -12,7 +12,7 @@ import { MeetFilterSelects, type FilterChoices } from "./MeetFilterSelects";
 export function MeetFilterSheet({ found, ...choices }: FilterChoices & { found: number }) {
   const [open, setOpen] = useState(false);
   const { filters, onChange } = choices;
-  const on = [filters.place, filters.reason].filter(Boolean).length;
+  const on = [filters.place, filters.industry, filters.reason].filter(Boolean).length;
   return (
     <>
       <Button
@@ -38,7 +38,7 @@ export function MeetFilterSheet({ found, ...choices }: FilterChoices & { found: 
               <Button
                 variant="quiet"
                 className="border-solid"
-                onClick={() => onChange({ ...filters, place: "", reason: "" })}
+                onClick={() => onChange({ ...filters, place: "", industry: "", reason: "" })}
               >
                 Clear
               </Button>

@@ -3,11 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   findingQuestion,
   mergeFindings,
+  notListed,
+  openFinding,
   researchIsBusy,
   researchSteps,
+  resultsHeading,
   runOutcome,
   shownFindings,
   waysToReach,
+  type SeenFinding,
 } from "./research";
 
 describe("researchIsBusy", () => {
@@ -42,6 +46,8 @@ describe("shownFindings", () => {
         quote: "We sponsor visas",
         href: "https://www.harbour.example/visas",
         source: "harbour.example",
+        website: null,
+        industry: null,
         personId: null,
         hasEmail: false,
       },
@@ -55,6 +61,17 @@ describe("shownFindings", () => {
     expect(fact?.detail).toBe("We sponsor visas");
     expect(fact?.quote).toBeNull();
     expect(person).toMatchObject({ kind: "person", name: "Ana", role: "Founder, Volt Grid" });
+  });
+  it("gives a company's own site only when it is another page", () => {
+    const company = { ...finding, kind: "company", industry: "Healthcare" };
+    const [own, other, none] = shownFindings([
+      { ...company, domain: "harbour.example" },
+      { ...company, domain: "volt.example" },
+      { ...company, domain: null },
+    ]);
+    expect(own).toMatchObject({ website: null, industry: "Healthcare" });
+    expect(other?.website).toBe("https://volt.example");
+    expect(none?.website).toBeNull();
   });
   it("leaves out one whose link is not a web page", () => {
     expect(shownFindings([{ ...finding, url: "javascript:alert(1)" }])).toEqual([]);
@@ -161,5 +178,40 @@ describe("waysToReach", () => {
   it("offers nothing on a company or an API that does not name the person", () => {
     expect(waysToReach({ has_email: false })).toBeNull();
     expect(waysToReach({ person_id: null, has_email: true })).toBeNull();
+  });
+});
+
+describe("openFinding", () => {
+  const seen = (id: string, fresh: boolean) => ({ id, fresh }) as SeenFinding;
+  it("keeps the first of this run open while others join above it", () => {
+    const old = seen("old", false);
+    const first = seen("first", true);
+    expect(openFinding([old], null)?.id).toBe("old");
+    expect(openFinding([first, old], null)?.id).toBe("first");
+    expect(openFinding([seen("second", true), first, old], null)?.id).toBe("first");
+  });
+  it("shows the one picked, unless the filter took it away", () => {
+    const list = [seen("a", false), seen("b", false)];
+    expect(openFinding(list, "b")?.id).toBe("b");
+    expect(openFinding(list, "gone")?.id).toBe("a");
+    expect(openFinding([], "b")).toBeNull();
+  });
+});
+
+describe("resultsHeading", () => {
+  const seen = (fresh: boolean) => ({ fresh }) as SeenFinding;
+  it("counts only this run while it goes on, and everything after", () => {
+    expect(resultsHeading([seen(false)], true)).toBe("Looking for the first results");
+    expect(resultsHeading([seen(true), seen(false)], true)).toBe("1 result so far");
+    expect(resultsHeading([seen(true), seen(false)], false)).toBe("2 results");
+  });
+});
+
+describe("notListed", () => {
+  it("leaves out what the page lists already, by its own name or the person's", () => {
+    const seen = (name: string) => ({ name }) as SeenFinding;
+    const results = [{ name: "Volt Grid", person: "Ana Climate", has_email: false }];
+    const left = notListed([seen("volt grid"), seen("Ana Climate"), seen("Bo Solar")], results);
+    expect(left.map((f) => f.name)).toEqual(["Bo Solar"]);
   });
 });

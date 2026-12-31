@@ -21,6 +21,7 @@ export function MeetToolbar({
   onChange,
   counts,
   places,
+  industries,
   reasons,
   total,
   found,
@@ -29,6 +30,7 @@ export function MeetToolbar({
   onChange: (filters: MeetFilters) => void;
   counts: Record<MeetStatus, number>;
   places: string[];
+  industries: string[];
   reasons: { id: string; label: string }[];
   /** People in the tab being looked at, which decides if a find box is worth it. */
   total: number;
@@ -39,7 +41,7 @@ export function MeetToolbar({
   const tabs = TABS.filter(
     (tab) => tab.id !== "not_relevant" || counts.not_relevant || filters.status === tab.id,
   ).map((tab) => ({ ...tab, count: counts[tab.id] }));
-  const choices = { filters, onChange, places, reasons };
+  const choices = { filters, onChange, places, industries, reasons };
 
   return (
     <div className="grid grid-cols-1 min-w-0 gap-3">
@@ -54,15 +56,15 @@ export function MeetToolbar({
         find={
           total >= FIND_BOX_MIN || filters.query
             ? {
-                label: "Search names, jobs or places",
+                label: "Search names, companies or places",
                 value: filters.query,
                 onChange: (query) => set({ query }),
               }
             : undefined
         }
         onClear={
-          filters.query || filters.place || filters.reason
-            ? () => set({ query: "", place: "", reason: "" })
+          filters.query || filters.place || filters.industry || filters.reason
+            ? () => set({ query: "", place: "", industry: "", reason: "" })
             : undefined
         }
       >
