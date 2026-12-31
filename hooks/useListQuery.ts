@@ -1,13 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** What narrows a list, kept in the address so going back or reloading keeps it. The text
  * box has its own copy, because the address follows a moment later. */
 export function useListQuery() {
   const params = useSearchParams();
   const [text, setTextNow] = useState(params.get("q") ?? "");
+  const written = useRef(text);
 
   const set = (patch: Record<string, string>) => {
     const next = new URLSearchParams(window.location.search);
@@ -24,7 +25,16 @@ export function useListQuery() {
   };
   const setText = (value: string) => {
     setTextNow(value);
-    set({ q: value.trim() });
+    written.current = value.trim();
+    set({ q: written.current });
   };
+  // The menu or the back button changed the address, so the text box follows it. The address
+  // itself is read, because `params` can still be a letter behind the typing.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (q === written.current) return;
+    written.current = q;
+    setTextNow(q);
+  }, [params]);
   return { params, text, set, setText };
 }

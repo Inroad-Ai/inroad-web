@@ -39,7 +39,7 @@ export function MeetQueue({
     if (!strip || !card || strip.scrollWidth <= strip.clientWidth) return;
     const gap = card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     strip.scrollLeft += gap - (strip.clientWidth - card.offsetWidth) / 2;
-  }, [currentKey]);
+  }, [currentKey, pages.page]);
 
   // "Next message" can open one on another page, so its page comes along.
   const at = found.findIndex((draft) => draftKey(draft) === currentKey);
@@ -52,7 +52,7 @@ export function MeetQueue({
 
   return (
     <div className="grid grid-cols-1 min-w-0">
-      {items.length > PAGE_SIZE ? (
+      {items.length > PAGE_SIZE || query ? (
         <div className="mb-3">
           <ListTools find={{ label: "Search who it is for", value: query, onChange: setQuery }} />
         </div>

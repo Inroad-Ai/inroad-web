@@ -45,7 +45,7 @@ export function WhatChanges({
       <p className="mt-1 text-sm text-ink-muted" role="status">
         {waiting ? "Working out the new order." : summary}
       </p>
-      {people.length > PAGE_SIZE ? (
+      {people.length > PAGE_SIZE || query ? (
         <div className="mt-3">
           <ListTools find={{ label: "Find someone", value: query, onChange: setQuery }} />
         </div>

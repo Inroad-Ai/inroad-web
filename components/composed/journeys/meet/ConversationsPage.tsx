@@ -96,7 +96,8 @@ function Board({ goalId, people }: { goalId: string; people: MeetPerson[] }) {
         <ConversationList rows={rows} />
       ) : (
         <BoardColumns
-          key={filters.stage}
+          // A phone shows one stage: a new search opens the first one with a match.
+          key={`${filters.stage}:${text.trim()}`}
           people={rows.map((row) => row.person)}
           stage={filters.stage}
           wanted={wanted}
