@@ -8151,7 +8151,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "groq" | "modelscope" | "gemini";
+            provider: "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude";
             /** Model */
             model?: string | null;
         };
@@ -8166,7 +8166,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "groq" | "modelscope" | "gemini";
+            provider: "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude";
             /** Models */
             models: string[];
             /** Default */
@@ -16601,7 +16601,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "prospeo";
+                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude" | "prospeo";
             };
             cookie?: never;
         };
@@ -16638,7 +16638,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "prospeo";
+                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude" | "prospeo";
             };
             cookie?: never;
         };
