@@ -338,6 +338,7 @@ function LiveTailor({ id }: { id: string }) {
         title={`Tailoring your resume for ${name}`}
         intro="Every suggestion is checked against the words on your resume. About half a minute."
         steps={steps}
+        working
       />
     );
   }

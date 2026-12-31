@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 
-import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
-import { Spinner } from "@/components/ui/Spinner";
 import { Notice } from "@/components/ui/Notice";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { searchAgainWith, startMeetSearch } from "@/lib/data/meet-people";
 import {
   detailIntent,
@@ -17,6 +16,7 @@ import {
   progressSteps,
   widenIntent,
 } from "@/lib/data/meet-people-view";
+import { toLoaderSteps } from "@/lib/data/pipeline-loader";
 import type { Goal } from "@/lib/workspace/types";
 
 import { StopSearch } from "./StopSearch";
@@ -55,29 +55,6 @@ function Answer({
   );
 }
 
-function Strip({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-card border border-accent-line bg-accent-subtle px-4 py-3 text-sm">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Spinner />
-        <p role="status" className="font-sans-semibold text-ink">
-          {title}
-        </p>
-        {action ? <div className="ml-auto">{action}</div> : null}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 /** What the search is doing or needs, in the least space: nothing when all is well. */
 export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) {
   const action = useAction();
@@ -90,11 +67,11 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
 
   if (frame.starting) {
     return (
-      <Strip title="Starting your first search">
-        <p className="mt-1 text-ink-muted">
-          People appear here as they are found, usually within two minutes. You can leave this page.
-        </p>
-      </Strip>
+      <PipelineLoader
+        variant="strip"
+        heading="Starting your first search"
+        tagline="People appear here as they are found, usually within two minutes. You can leave this page."
+      />
     );
   }
 
@@ -115,29 +92,27 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
   }
 
   if (view === "running" && run) {
-    const steps = progressSteps(run);
-    const now = steps.find((step) => step.state === "running") ?? steps[steps.length - 1];
-    const so = frame.arriving.length + frame.everyone.length;
     const looking = frame.everyone.length ? "Looking for more people" : "Finding people";
+    const some = frame.arriving.length + frame.everyone.length > 0;
     return (
-      <Strip
-        title={run.stop ? "Stopping the search" : looking}
+      <PipelineLoader
+        variant="strip"
+        heading={run.stop ? "Stopping the search" : looking}
+        tagline={
+          <>
+            {run.intent?.who ? <p>Searching for {run.intent.who}</p> : null}
+            <p>
+              {some
+                ? "People you already have stay in your list."
+                : "People appear as they are found."}
+            </p>
+          </>
+        }
+        steps={toLoaderSteps(progressSteps(run))}
+        working
+        startedAt={run.started_at ? Date.parse(run.started_at) : null}
         action={run.stop ? null : <StopSearch goalId={goal.id} run={run} />}
-      >
-        {run.intent?.who ? <p className="mt-1 text-ink">Searching for {run.intent.who}</p> : null}
-        <p className="mt-1 text-ink-muted">
-          {now ? `${now.label}${now.detail ? `: ${now.detail}` : ""}. ` : ""}
-          {so ? "People you already have stay in your list." : "People appear as they are found."}
-        </p>
-        <details className="mt-2">
-          <summary className="cursor-pointer text-xs text-ink-muted hover:text-ink">
-            Show steps
-          </summary>
-          <div className="mt-2">
-            <LiveSteps title="Steps" steps={steps} working />
-          </div>
-        </details>
-      </Strip>
+      />
     );
   }
 
