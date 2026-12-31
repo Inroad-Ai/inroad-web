@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { researchIsBusy, shownFindings, waysToReach } from "./research";
+import {
+  findingQuestion,
+  mergeFindings,
+  researchIsBusy,
+  researchSteps,
+  runOutcome,
+  shownFindings,
+  waysToReach,
+} from "./research";
 
 describe("researchIsBusy", () => {
   it("is busy while the plan waits or runs", () => {
@@ -21,14 +29,21 @@ describe("shownFindings", () => {
     quote: "We sponsor visas",
     url: "https://www.harbour.example/visas",
     why: "You need a sponsor",
+    has_email: false,
   };
   it("names the site each one came from and says why it matters", () => {
     expect(shownFindings([finding])).toEqual([
       {
+        id: expect.stringMatching(/^harbour-hospital-sponsors-nurses~[a-z0-9]+$/),
+        kind: "other",
         name: "Harbour Hospital sponsors nurses",
+        role: "",
         detail: "You need a sponsor",
+        quote: "We sponsor visas",
         href: "https://www.harbour.example/visas",
         source: "harbour.example",
+        personId: null,
+        hasEmail: false,
       },
     ]);
   });
@@ -38,11 +53,95 @@ describe("shownFindings", () => {
       { ...finding, kind: "person", name: "Ana", title: "Founder", org: "Volt Grid" },
     ]);
     expect(fact?.detail).toBe("We sponsor visas");
-    expect(person?.name).toBe("Ana, Founder, Volt Grid");
+    expect(fact?.quote).toBeNull();
+    expect(person).toMatchObject({ kind: "person", name: "Ana", role: "Founder, Volt Grid" });
   });
   it("leaves out one whose link is not a web page", () => {
     expect(shownFindings([{ ...finding, url: "javascript:alert(1)" }])).toEqual([]);
     expect(shownFindings(undefined)).toEqual([]);
+  });
+});
+
+describe("mergeFindings", () => {
+  const [a, b, c] = shownFindings(
+    ["Ana", "Ben", "Cleo"].map((name) => ({
+      kind: "person",
+      name,
+      quote: "Runs the grid team",
+      url: `https://volt.example/${name}`,
+      has_email: false,
+    })),
+  );
+  it("shows what was there when the page opened without calling it new", () => {
+    expect(mergeFindings([], [a, b], false).map((f) => [f.name, f.fresh])).toEqual([
+      ["Ana", false],
+      ["Ben", false],
+    ]);
+  });
+  it("puts what arrives on top and keeps the earlier ones a new run no longer lists", () => {
+    const shown = mergeFindings([], [a, b], false);
+    const later = mergeFindings(shown, [c], true);
+    expect(later.map((f) => [f.name, f.fresh])).toEqual([
+      ["Cleo", true],
+      ["Ana", false],
+      ["Ben", false],
+    ]);
+  });
+  it("keeps a row in place and takes what is newly known about it", () => {
+    const shown = mergeFindings([], [a, b], true);
+    const later = mergeFindings(shown, [{ ...b, personId: "p2" }, a], true);
+    expect(later.map((f) => [f.name, f.personId, f.fresh])).toEqual([
+      ["Ana", null, true],
+      ["Ben", "p2", true],
+    ]);
+  });
+  it("lists the same finding once", () => {
+    expect(mergeFindings([], [a, a], true)).toHaveLength(1);
+  });
+});
+
+describe("runOutcome", () => {
+  it("counts what is new, and says so when nothing is", () => {
+    expect(runOutcome("completed", 1)).toBe("Done. 1 new result, at the top of the list.");
+    expect(runOutcome("completed", 0)).toBe("Done. Nothing new was found this time.");
+  });
+  it("never calls a run that failed done", () => {
+    expect(runOutcome("failed", 2)).toContain("stopped early");
+    expect(runOutcome("failed", 0)).toContain("did not finish");
+  });
+});
+
+describe("findingQuestion", () => {
+  it("names the finding and the page it came from", () => {
+    const [ana] = shownFindings([
+      {
+        kind: "person",
+        name: "Ana",
+        title: "Founder",
+        quote: "Runs the grid team",
+        url: "https://volt.example/team",
+        has_email: false,
+      },
+    ]);
+    expect(findingQuestion(ana)).toBe(
+      "Tell me more about Ana, Founder. How could they help with my goal, and what should I say first? We found this on https://volt.example/team",
+    );
+  });
+});
+
+describe("researchSteps", () => {
+  const read = { label: "Reading pages", state: "done" as const };
+  const look = { label: "Looking for people", state: "running" as const };
+
+  it("shows a run between two steps as still going", () => {
+    expect(researchSteps([read], true).map((s) => s.state)).toEqual(["done", "running"]);
+  });
+  it("leaves a run in the middle of a step, or before its first, as it is", () => {
+    expect(researchSteps([read, look], true)).toEqual([read, look]);
+    expect(researchSteps([], true)).toEqual([]);
+  });
+  it("does not leave a step open once the run is over", () => {
+    expect(researchSteps([read, look], false).map((s) => s.state)).toEqual(["done", "failed"]);
   });
 });
 
