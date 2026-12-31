@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
-import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { HomeNotice, type Reminder } from "@/components/composed/journeys/HomeNotice";
 import { TopJobs } from "@/components/composed/journeys/jobseeker/TopJobs";
 import { useNow } from "@/components/composed/journeys/projects/useProjects";
-import { FounderHome } from "@/components/composed/journeys/founder/live/FounderToday";
+import { FounderHomePage } from "@/components/composed/journeys/founder/home/FounderHomePage";
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
 import { messageWords } from "@/components/composed/journeys/messages/words";
@@ -88,7 +87,7 @@ function TodayPanel({ state }: { state: ReturnType<typeof useToday> }) {
 }
 
 function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
-  if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.status === "loading") return <Skeleton className="h-24 rounded-md" />;
   if (state.status === "error") {
     return <ErrorBlock what="your list" message={state.message} onRetry={state.reload} />;
   }
@@ -131,14 +130,13 @@ function HomeBody() {
   const now = useNow(60_000);
 
   const cfg = JOURNEY_CONFIG[journey];
-  const founder = active?.journey === "founder";
   const today = useToday();
   const needs = useNeedsYou();
   const words = messageWords(journey);
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
   // Until the goals arrive the page does not know which journey it is for.
-  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64" />;
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64 rounded-card" />;
 
   // No active goal: the only thing to do is add one, so nothing else is shown.
   if (goalsLoaded && !active && params.get("goal") !== "new") {
@@ -158,14 +156,25 @@ function HomeBody() {
     return (
       <>
         <JourneyHome goal={active} journey={journey} />
-        <div className="mt-6">
-          <GoalFindings key={active?.id} />
-        </div>
-        <NextSteps goalId={active?.id} />
+        <GoalFindings />
       </>
     );
   }
   if (hasGoal && journey === "general" && !showAdd) return <GoalResearch />;
+  if (active?.journey === "founder") {
+    return (
+      <>
+        {goalError ? (
+          <p role="alert" className="mb-4 text-sm text-danger">
+            {goalError}
+          </p>
+        ) : null}
+        {showAdd ? <AddGoalCard /> : null}
+        <FounderHomePage key={active.id} goalId={active.id} />
+        <GoalFindings />
+      </>
+    );
+  }
 
   return (
     <div>
@@ -189,36 +198,18 @@ function HomeBody() {
       </div>
 
       <div className="grid gap-6 lg:has-[aside>*]:grid-cols-[minmax(0,1fr)_20rem]">
-        {founder ? (
-          <FounderHome
-            key={active.id}
-            goalId={active.id}
-            lead={<NeedsYou />}
-            side={<WorkingNow />}
-          />
-        ) : (
-          <>
-            <div className="min-w-0 space-y-4">
-              {journey === "job_seeker" ? <TopJobs /> : null}
-              <NeedsYou />
-              <HomeNotice reminder={REMINDERS[journey]} />
-              <TodayPanel state={today} />
-            </div>
-            <aside>
-              <WorkingNow />
-            </aside>
-          </>
-        )}
+        <div className="min-w-0 space-y-4">
+          {journey === "job_seeker" ? <TopJobs /> : null}
+          <NeedsYou />
+          <HomeNotice reminder={REMINDERS[journey]} />
+          <TodayPanel state={today} />
+        </div>
+        <aside>
+          <WorkingNow />
+        </aside>
       </div>
 
-      {hasGoal ? (
-        <>
-          <div className="mt-6">
-            <GoalFindings key={active?.id} />
-          </div>
-          <NextSteps goalId={active?.id} />
-        </>
-      ) : null}
+      {hasGoal ? <GoalFindings /> : null}
     </div>
   );
 }

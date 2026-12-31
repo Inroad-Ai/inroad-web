@@ -53,7 +53,7 @@ export function StoryRow({
           </Badge>
           <ChevronDownIcon open={open} />
         </button>
-        <Button type="button" variant="ghost" size="xs" onClick={onRemove}>
+        <Button className="max-sm:h-11" type="button" variant="ghost" size="xs" onClick={onRemove}>
           Remove
         </Button>
       </div>

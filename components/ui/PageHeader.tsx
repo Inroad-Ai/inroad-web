@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 
 import { useNarrow } from "@/hooks/useNarrow";
 
+import { Button } from "./Button";
+import { IconButton } from "./IconButton";
 import { Ic } from "./kit";
 
 /** The shell's top bar. With one, a page's header is drawn there. */
@@ -15,6 +17,8 @@ export function PageHeader({
   icon,
   info,
   actions,
+  compact = false,
+  back,
 }: {
   title: string;
   /** An icon name from icon-paths, or a node. */
@@ -22,14 +26,35 @@ export function PageHeader({
   /** One short sentence about the page, behind an info button. */
   info?: string;
   actions?: ReactNode;
+  /** The actions shrink to icons on a phone, so they stay in the bar there. */
+  compact?: boolean;
+  /** Where Back goes, or what it does. Only an arrow on a phone. */
+  back?: string | (() => void);
 }) {
   const slot = useContext(PageHeaderSlot);
   const infoId = useId();
   // The bar is one row on a phone: buttons go under it, where there is room for their words.
-  const below = useNarrow() && slot !== null;
+  const narrow = useNarrow() && slot !== null;
+  const below = narrow && !compact;
+  const backTo = typeof back === "string" ? { href: back } : { onClick: back };
+
+  const arrow = (
+    <span aria-hidden className="rotate-180">
+      <Ic n="arrow" size="s" />
+    </span>
+  );
 
   const content = (
     <div className="flex min-w-0 flex-1 items-center gap-2">
+      {back && narrow ? (
+        <IconButton label="Back" {...backTo}>
+          {arrow}
+        </IconButton>
+      ) : back ? (
+        <Button size="sm" variant="quiet" icon={arrow} {...backTo}>
+          Back
+        </Button>
+      ) : null}
       {icon ? (
         <span className="shrink-0 text-accent max-sm:hidden">
           {typeof icon === "string" ? <Ic n={icon} /> : icon}
@@ -42,7 +67,7 @@ export function PageHeader({
             type="button"
             aria-label="About this page"
             aria-describedby={infoId}
-            className="grid h-6 w-6 place-items-center rounded-full text-ink-muted"
+            className="relative grid h-6 w-6 place-items-center rounded-full text-ink-muted touch:after:absolute touch:after:-inset-2.5 touch:after:content-['']"
           >
             <Ic n="info" size="s" />
           </button>

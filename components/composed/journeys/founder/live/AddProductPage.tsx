@@ -60,20 +60,22 @@ function AddProduct({ goalId }: { goalId: string }) {
     <div className="max-w-2xl">
       <PageHeader title="Add a product" />
       <StepProduct
+        submit={
+          <>
+            <Button variant="quiet" onClick={() => router.back()} disabled={busy}>
+              Cancel
+            </Button>
+            <Button loading={busy} onClick={() => void add()}>
+              Add and find customers
+            </Button>
+          </>
+        }
         answers={answers}
         errors={checking ? checkAnswers(answers) : {}}
         suggestedSite={null}
         error={problem}
         onChange={(next) => setAnswers((now) => ({ ...now, ...next }))}
       />
-      <div className="mt-8 flex flex-wrap gap-2">
-        <Button loading={busy} onClick={() => void add()}>
-          Add and find customers
-        </Button>
-        <Button variant="quiet" onClick={() => router.back()} disabled={busy}>
-          Cancel
-        </Button>
-      </div>
     </div>
   );
 }

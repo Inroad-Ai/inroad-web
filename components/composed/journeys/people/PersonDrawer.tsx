@@ -21,7 +21,7 @@ export function PersonDrawer() {
     <Drawer open side="right" label="Person" onClose={close}>
       {!goalsLoaded && !goalsFailed ? (
         <div className="p-5" role="status" aria-label="Loading">
-          <Skeleton className="h-64" />
+          <Skeleton className="h-64 rounded-card" />
         </div>
       ) : active?.journey === "meet_people" ? (
         <MeetPersonDrawer id={id} goalId={active.id} onClose={close} />

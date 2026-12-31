@@ -17,6 +17,7 @@ import { CareerArcManager } from "./CareerArcManager";
 import { CertificatesEditor } from "./CertificatesEditor";
 import { EducationEditor } from "./EducationEditor";
 import { FoundForYou } from "./FoundForYou";
+import { NameSearch } from "./NameSearch";
 import { LanguagesEditor } from "./LanguagesEditor";
 import { OnlinePresenceFields } from "./OnlinePresenceFields";
 import { PersonalDetailsFields } from "./PersonalDetailsFields";
@@ -25,6 +26,7 @@ import { ProfessionalStoryFields } from "./ProfessionalStoryFields";
 import { ProfileSaveBar } from "./ProfileSaveBar";
 import { ProfilePreview, type EditTarget } from "./ProfilePreview";
 import { ProfileSection } from "./ProfileSection";
+import { ProfileSectionJump } from "./ProfileSectionJump";
 import { ProjectsEditor } from "./ProjectsEditor";
 import { ResumeManager } from "./ResumeManager";
 import { SearchPreferencesFields } from "./SearchPreferencesFields";
@@ -50,6 +52,17 @@ const SECTIONS = {
   certificates: { id: "profile-certificates", label: "Certificates & achievements" },
   languages: { id: "profile-languages", label: "Languages" },
 } as const;
+
+/** The story tab is long on a phone, so it gets links to each part. */
+const STORY_SECTIONS = [
+  { ...SECTIONS.personal, label: "Personal" },
+  { ...SECTIONS.online, label: "Links" },
+  { ...SECTIONS.story, label: "Summary" },
+  SECTIONS.experience,
+  SECTIONS.education,
+  { ...SECTIONS.certificates, label: "Certificates" },
+  SECTIONS.languages,
+];
 
 const TAB_FOR_HASH: Record<string, ProfileTab> = {
   "profile-found": "story",
@@ -114,11 +127,16 @@ export function ProfileForm() {
   return (
     <div className="max-w-5xl">
       <ProfileHeader form={form} profile={profile} onSaved={controller.replaceProfile}>
-        <Button variant="quiet" size="sm" onClick={() => setPreviewing((on) => !on)}>
+        <Button
+          variant="quiet"
+          size="sm"
+          className="border-solid max-sm:h-11 max-sm:flex-auto"
+          onClick={() => setPreviewing((on) => !on)}
+        >
           {previewing ? "Back to editing" : "Preview profile"}
         </Button>
         {journey === "job_seeker" ? null : (
-          <div className="w-48">
+          <div className="w-48 max-sm:w-full">
             <p className="mb-1.5 text-right text-xs text-ink-faint">{completion}% complete</p>
             <ProgressBar value={completion / 100} label="Profile completeness" />
           </div>
@@ -153,8 +171,15 @@ export function ProfileForm() {
             />
           ) : null}
           {profile ? (
-            <div className="mt-6">
+            <div className="mt-6 space-y-6">
               <FoundForYou onSaved={controller.replaceProfile} />
+              <NameSearch
+                onSaved={controller.replaceProfile}
+                about={[
+                  profile.company || profile.work_history?.[0]?.company,
+                  profile.location,
+                ].join("|")}
+              />
             </div>
           ) : null}
           <div style={{ marginTop: 22 }}>
@@ -166,12 +191,14 @@ export function ProfileForm() {
               }))}
               activeId={tab}
               onChange={(id) => setTab(id as ProfileTab)}
+              phoneColumns={2}
             />
           </div>
 
           <div style={{ marginTop: 24 }} className="space-y-6">
             {tab === "story" ? (
               <>
+                <ProfileSectionJump items={STORY_SECTIONS} />
                 <ProfileSection section={SECTIONS.personal} meta="Name and email required">
                   <PersonalDetailsFields form={form} errors={errors} update={update} />
                 </ProfileSection>
@@ -286,6 +313,14 @@ export function ProfileForm() {
                   saved: controller.saved,
                   missing: missingRequiredFields(form, view.needsSearch),
                 })}
+                // Right after a save it stays, so the person sees that it worked.
+                resting={
+                  Boolean(profile) &&
+                  !controller.isDirty &&
+                  !controller.saved &&
+                  !controller.saveError
+                }
+                aboveTabBar={journey === "founder" || journey === "meet_people"}
                 saving={controller.saving}
                 saveError={controller.saveError}
                 onSave={controller.save}

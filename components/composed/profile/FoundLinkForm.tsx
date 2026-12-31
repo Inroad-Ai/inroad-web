@@ -37,7 +37,13 @@ export function FoundLinkForm({
               placeholder="https://yoursite.com"
             />
           </div>
-          <Button type="submit" variant="quiet" loading={busy} disabled={busy || !url.trim()}>
+          <Button
+            type="submit"
+            variant="quiet"
+            className="border-solid max-sm:h-11"
+            loading={busy}
+            disabled={busy || !url.trim()}
+          >
             Read this link
           </Button>
         </div>

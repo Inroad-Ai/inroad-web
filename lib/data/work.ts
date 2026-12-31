@@ -2,7 +2,13 @@
 
 import { useEffect } from "react";
 
-import { fetchGoalWork, type GoalWork } from "@/lib/api-client/client";
+import {
+  fetchGoalWork,
+  fetchWorkHistory,
+  type GoalWork,
+  type WorkHistory,
+} from "@/lib/api-client/client";
+import { WORK_PAGE, workQueryText, type WorkQuery } from "@/lib/work/history";
 
 import type { Reloadable } from "./types";
 import { useLive } from "./use-live";
@@ -30,4 +36,33 @@ export function useGoalWork(goalId: string | undefined): Reloadable<GoalWork> {
     return () => clearInterval(timer);
   }, [goalId, busy, reload]);
   return live;
+}
+
+/** What a goal's searches did over a period, narrowed by `query`. `changed` is anything that
+ * says the history moved on, such as the newest run that ended. */
+export function useWorkHistory(
+  goalId: string,
+  query: WorkQuery,
+  changed: string,
+): Reloadable<WorkHistory> {
+  return useLive(
+    (token, signal) =>
+      fetchWorkHistory(
+        goalId,
+        {
+          days: query.days,
+          utcOffset: -new Date().getTimezoneOffset(),
+          q: query.q.trim() || undefined,
+          kind: query.kind || undefined,
+          outcome: query.outcome || undefined,
+          fromDay: query.from || undefined,
+          toDay: query.to || undefined,
+          limit: WORK_PAGE,
+          offset: (query.page - 1) * WORK_PAGE,
+        },
+        token,
+        signal,
+      ),
+    `work-history:${goalId}:${workQueryText(query)}:${changed}`,
+  );
 }

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { Ic } from "@/components/ui/kit";
-import { CONNECTORS, MODEL_PROVIDERS } from "@/lib/landing/landing-copy";
+import { CONNECTORS, OWN_AI } from "@/lib/landing/landing-copy";
 
 import { ConnectorHub } from "./ConnectorHub";
 import { Reveal } from "./Reveal";
@@ -70,18 +70,9 @@ export function Connectors() {
             <Ic n="key" />
           </span>
           <div className="min-w-0 flex-1 basis-64">
-            <h3 className="text-base font-sans-semibold">Bring your own model key</h3>
-            <p className="text-sm text-ink-muted">
-              Run outreach drafts and the assistant roles on your own provider account.
-            </p>
+            <h3 className="text-base font-sans-semibold">{OWN_AI.name}</h3>
+            <p className="text-sm text-ink-muted">{OWN_AI.body}</p>
           </div>
-          <ul className="flex flex-wrap gap-2">
-            {MODEL_PROVIDERS.map((name) => (
-              <li key={name} className="lp-pill">
-                {name}
-              </li>
-            ))}
-          </ul>
         </Reveal>
       </div>
     </section>

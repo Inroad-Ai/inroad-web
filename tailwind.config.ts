@@ -123,10 +123,18 @@ const config: Config = {
       },
       spacing: {
         page: "var(--space-page)",
+        gutter: "var(--space-gutter)",
+        tabbar: "var(--size-tabbar)",
+        "over-tabbar": "var(--size-over-tabbar)",
+        safe: "var(--space-safe)",
+      },
+      inset: {
+        topbar: "var(--size-topbar)",
       },
       height: {
         chart: "var(--size-chart)",
         console: "var(--size-console)",
+        map: "var(--size-map)",
         wall: "var(--size-wall)",
         "story-track": "var(--size-story-track)",
       },
@@ -216,6 +224,15 @@ const config: Config = {
           "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        // Onboarding step 1: a fact the lookup just found, and its highlight fading out.
+        arrive: {
+          "0%": { opacity: "0", transform: "translateY(4px)" },
+          "100%": { opacity: "1", transform: "none" },
+        },
+        "arrive-glow": {
+          "0%": { opacity: "1" },
+          "100%": { opacity: "0" },
+        },
         // Modal, Menu and Drawer panels arriving.
         "pop-in": {
           "0%": { opacity: "0", transform: "translateY(8px) scale(0.98)" },
@@ -224,6 +241,11 @@ const config: Config = {
         "slide-in-left": {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(0)" },
+        },
+        // A dialog on a phone, which comes up from the bottom edge.
+        "slide-in-up": {
+          "0%": { transform: "translateY(100%)" },
+          "100%": { transform: "translateY(0)" },
         },
         "slide-in-right": {
           "0%": { transform: "translateX(100%)" },
@@ -250,11 +272,14 @@ const config: Config = {
         "pulse-dot": "pulse-dot 1.4s ease-in-out infinite",
         "fade-in": "fade-in var(--motion-duration-fast) var(--motion-ease-standard) both",
         "fade-up": "fade-up 0.35s ease-out both",
+        arrive: "arrive var(--motion-duration-fast) var(--motion-ease-standard) both",
+        "arrive-glow": "arrive-glow 600ms ease-out both",
         "pop-in": "pop-in var(--motion-duration-fast) var(--motion-ease-emphasized) both",
         "slide-in-left":
           "slide-in-left var(--motion-duration-base) var(--motion-ease-emphasized) both",
         "slide-in-right":
           "slide-in-right var(--motion-duration-base) var(--motion-ease-emphasized) both",
+        "slide-in-up": "slide-in-up var(--motion-duration-base) var(--motion-ease-emphasized) both",
         "ring-pulse": "ring-pulse 1.6s ease-in-out infinite",
         shimmer: "shimmer 1.6s ease-in-out infinite",
         indeterminate: "indeterminate 1.2s ease-in-out infinite",
@@ -264,6 +289,10 @@ const config: Config = {
   plugins: [
     // Phones held landscape or with a short browser chrome: the pinned story drops its copy.
     plugin(({ addVariant }) => addVariant("short", "@media (max-height: 760px)")),
+    // A finger, not a pointer: controls grow to 44px and typed text to 16px, so iOS does not zoom.
+    plugin(({ addVariant }) => addVariant("touch", "@media (max-width: 639px), (pointer: coarse)")),
+    // The narrowest phones, where a bar has room for icons only.
+    plugin(({ addVariant }) => addVariant("tiny", "@media (max-width: 374px)")),
   ],
 };
 

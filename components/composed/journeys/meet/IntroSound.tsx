@@ -77,7 +77,7 @@ export function IntroSound({
           value={own}
           onChange={(event) => setOwn(event.target.value)}
           placeholder="Say what to change, for example: keep it shorter"
-          className="h-9 min-w-0 flex-1 bg-transparent outline-none"
+          className="h-9 w-full min-w-0 flex-1 bg-transparent outline-none"
         />
         <Button
           type="submit"

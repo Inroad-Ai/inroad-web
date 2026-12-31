@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { Textarea } from "@/components/ui/Textarea";
 import type { ExcludeKind, FormErrors, ProductForm } from "@/lib/founder/product";
 
@@ -46,7 +46,7 @@ export function ProductExtras({
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div>
         <Field
           label="Website"
@@ -65,10 +65,7 @@ export function ProductExtras({
         {readAgain && form.website.trim() ? (
           <div className="mt-2">
             {readAgain.reading ? (
-              <span className="inline-flex items-center gap-2 text-xs text-ink-muted">
-                <Spinner label="Reading your site" />
-                Reading your site
-              </span>
+              <PipelineLoader variant="inline" heading="Reading your site" />
             ) : (
               <Button type="button" size="xs" variant="quiet" onClick={readAgain.onRead}>
                 Read my site again

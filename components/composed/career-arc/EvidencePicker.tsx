@@ -34,7 +34,7 @@ export function EvidencePicker({
               onClick={() =>
                 onChange({ ...strength, evidence: evidence.filter((item) => item !== id) })
               }
-              className="rounded-full px-1.5 py-0.5 hover:bg-ink/10"
+              className="rounded-full px-1.5 py-0.5 hover:bg-ink/10 max-sm:grid max-sm:h-9 max-sm:w-9 max-sm:place-items-center"
             >
               ×
             </button>

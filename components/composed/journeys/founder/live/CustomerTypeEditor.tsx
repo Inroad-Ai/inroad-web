@@ -33,7 +33,7 @@ export function CustomerTypeEditor({
     : [...CUSTOMER_KINDS, { id: type.kind, label: "A person" }];
   return (
     <div
-      className="grid max-w-xl gap-4 rounded-md border border-line p-4"
+      className="grid max-w-xl grid-cols-1 gap-4 rounded-md border border-line p-4"
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.stopPropagation();

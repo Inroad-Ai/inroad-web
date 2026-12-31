@@ -1,12 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { Provenance } from "@/components/ui/Provenance";
+import { StepMark } from "@/components/ui/StepMark";
 import { Ic } from "@/components/ui/kit";
 import { AskChart } from "@/components/composed/ask/AskChart";
 import { AskDiagram } from "@/components/composed/ask/AskDiagram";
@@ -14,6 +16,7 @@ import { AskFiles } from "@/components/composed/ask/AskFiles";
 import { AskTable } from "@/components/composed/ask/AskTable";
 import { PlanCard } from "@/components/composed/journeys/projects/PlanCard";
 import { RichText } from "@/components/composed/ask/RichText";
+import { TalkView } from "@/components/composed/ask/TalkView";
 import { useProjects } from "@/components/composed/journeys/projects/useProjects";
 import { useAskFiles } from "@/hooks/useAskFiles";
 import {
@@ -41,6 +44,8 @@ import {
   type AskEvent,
   type LiveAnswer,
 } from "@/lib/ask/live";
+import { pageActions, type PageActions } from "@/lib/ask/page-actions";
+import { useSpeechSupported } from "@/hooks/useSpeechInput";
 import { useHeldSends } from "@/lib/data/held-sends";
 import { useFromAccount } from "@/lib/data/sending";
 import { invalidate } from "@/lib/data/use-live";
@@ -57,26 +62,6 @@ const NO_THREADS: AskThread[] = [];
 
 // The API takes 8 to 64 letters, digits, - and _ as a thread id.
 const uid = () => crypto.randomUUID();
-
-/** A small status mark: a spinner while working, a check when done, a cross on failure. */
-function StepMark({ state }: { state: "pending" | "running" | "done" | "failed" }) {
-  if (state === "running") {
-    return (
-      <span
-        aria-label="Working"
-        className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-signal-amber border-t-transparent"
-      />
-    );
-  }
-  if (state === "pending") {
-    return <span aria-label="Waiting" className="h-2 w-2 shrink-0 rounded-full bg-ink/20" />;
-  }
-  return (
-    <span className={state === "done" ? "text-ink" : "text-rose-700"}>
-      <Ic n={state === "done" ? "check" : "x"} size="s" />
-    </span>
-  );
-}
 
 function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
@@ -414,7 +399,7 @@ function Chips({ items, onPick }: { items: string[]; onPick: (q: string) => void
           key={q}
           type="button"
           onClick={() => onPick(q)}
-          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-sm text-ink transition-colors duration-fast hover:bg-surface-raised"
+          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-sm max-sm:min-h-11 text-ink transition-colors duration-fast hover:bg-surface-raised"
         >
           {q}
         </button>
@@ -423,14 +408,47 @@ function Chips({ items, onPick }: { items: string[]; onPick: (q: string) => void
   );
 }
 
+/** The founder's quick questions and actions for the page behind the panel. */
+function HereActions({ here, onPick }: { here: PageActions; onPick: (q: string) => void }) {
+  return (
+    <div className="grid gap-4">
+      <p className="rounded-md border border-accent-line bg-accent-subtle px-3 py-2 text-sm text-ink">
+        You are on {here.page}. These are quick questions for it.
+      </p>
+      <Chips items={here.questions} onPick={onPick} />
+      <div>
+        <p className="mb-2 text-sm font-sans-semibold text-ink">It can also do things</p>
+        <div className="flex flex-wrap gap-2">
+          {here.things.map((thing) => (
+            <Button
+              key={thing.label}
+              size="sm"
+              variant="quiet"
+              className="max-sm:h-11"
+              onClick={() => onPick(thing.request)}
+            >
+              {thing.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AskPanel({
   open,
   onClose,
   seed,
+  talk,
+  onTalk,
 }: {
   open: boolean;
   onClose: () => void;
   seed: { question: string; key: number } | null;
+  /** The voice view is up. */
+  talk: boolean;
+  onTalk: (talk: boolean) => void;
 }) {
   const { active, journey } = useGoals();
   const [threads, setThreads] = useUserState<AskThread[]>("ask:threads", NO_THREADS);
@@ -641,6 +659,12 @@ export function AskPanel({
   }
 
   const starters = ASK_STARTERS[journey];
+  const pathname = usePathname();
+  const here = journey === "founder" ? pageActions(pathname ?? "") : null;
+  const speech = useSpeechSupported();
+  // Only an answer given while the voice view is up belongs to it.
+  const last = thread?.messages[thread.messages.length - 1];
+  const heard = last?.role === "assistant" ? (last.answer ?? null) : null;
 
   return (
     <Drawer open={open} onClose={onClose} label="Ask Inroad" side="right" wide>
@@ -686,12 +710,20 @@ export function AskPanel({
           </ul>
         </aside>
 
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section className="relative flex min-w-0 flex-1 flex-col">
+          {talk && speech ? (
+            <TalkView
+              answer={heard}
+              busy={thinking || holding}
+              onAsk={(question) => ask(question)}
+              onClose={() => onTalk(false)}
+            />
+          ) : null}
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
             <button
               type="button"
               aria-label="Show recent questions"
-              className="rounded-sm p-1 text-ink-muted hover:text-ink md:hidden"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-ink-muted hover:text-ink md:hidden"
               onClick={() => setRailOpen((v) => !v)}
             >
               <Ic n="history" />
@@ -700,10 +732,21 @@ export function AskPanel({
             <span className="hidden truncate text-xs text-ink-muted sm:inline">
               Answers use what is in your workspace.
             </span>
+            {speech ? (
+              <Button
+                size="sm"
+                variant="quiet"
+                className="ml-auto max-sm:h-11"
+                icon={<Ic n="mic" size="s" />}
+                onClick={() => onTalk(true)}
+              >
+                Talk instead
+              </Button>
+            ) : null}
             <button
               type="button"
               aria-label="Close"
-              className="ml-auto rounded-sm p-1 text-ink-muted hover:text-ink"
+              className={`${speech ? "" : "ml-auto "}grid shrink-0 place-items-center rounded-sm p-1 text-ink-muted hover:text-ink max-sm:h-11 max-sm:w-11`}
               onClick={onClose}
             >
               <Ic n="x" />
@@ -720,7 +763,11 @@ export function AskPanel({
                     : "Add a pipeline on Home and answers get sharper."}
                 </p>
                 <div className="mt-6">
-                  <Chips items={starters} onPick={(q) => ask(q)} />
+                  {here ? (
+                    <HereActions here={here} onPick={(q) => ask(q)} />
+                  ) : (
+                    <Chips items={starters} onPick={(q) => ask(q)} />
+                  )}
                 </div>
               </div>
             ) : (
@@ -750,13 +797,8 @@ export function AskPanel({
                   </li>
                 ))}
                 {thinking ? (
-                  <li role="status" className="text-sm text-ink-muted">
-                    Reading your workspace
-                    <span className="ml-1 inline-flex gap-0.5" aria-hidden>
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint" />
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint [animation-delay:150ms]" />
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint [animation-delay:300ms]" />
-                    </span>
+                  <li>
+                    <PipelineLoader variant="inline" heading="Reading your workspace" />
                   </li>
                 ) : null}
               </ol>
@@ -788,7 +830,7 @@ export function AskPanel({
                 <button
                   type="button"
                   aria-label="Attach a file"
-                  className="rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink"
+                  className="grid shrink-0 place-items-center rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink touch:h-11 touch:w-11"
                   onClick={() => fileInput.current?.click()}
                 >
                   <Ic n="link" />
@@ -812,8 +854,19 @@ export function AskPanel({
                       ask(draft);
                     }
                   }}
-                  className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
+                  className="max-h-32 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none touch:min-h-11 touch:py-2.5 touch:text-base placeholder:text-ink-faint"
                 />
+                {speech ? (
+                  <Button
+                    size="xs"
+                    variant="quiet"
+                    className="max-sm:hidden"
+                    icon={<Ic n="mic" size="s" />}
+                    onClick={() => onTalk(true)}
+                  >
+                    Talk
+                  </Button>
+                ) : null}
                 <Button
                   type="submit"
                   size="xs"

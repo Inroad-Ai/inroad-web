@@ -38,7 +38,7 @@ export function ProductBasics({
   const buyersError = errors.customerTypes ?? typeError;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Field label="Product name" htmlFor="basics-name" error={errors.name}>
         <Input
           id="basics-name"

@@ -56,7 +56,7 @@ export function CareerArcReview({
             role="tab"
             aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
-            className={`rounded-full px-4 py-2 text-sm font-sans-semibold transition-colors duration-fast ${
+            className={`rounded-full px-4 py-2 max-sm:min-h-11 text-sm font-sans-semibold transition-colors duration-fast ${
               tab === item.id
                 ? "bg-signal-amber text-on-amber"
                 : "bg-ink/5 text-ink-muted hover:bg-ink/10 hover:text-ink"

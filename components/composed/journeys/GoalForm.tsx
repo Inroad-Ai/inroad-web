@@ -32,9 +32,12 @@ export function GoalForm({
   onAdded,
   plain = false,
   industry,
+  journey,
 }: {
   /** For an Explore goal: the industry it is about. The sentence stands in without one. */
   industry?: string;
+  /** Picked ahead, when the button that opened the form already names the path. */
+  journey?: JourneyKey;
   title: string;
   intro: string;
   /** Called after a goal is added or an existing one is opened, so the caller can close or refresh. */
@@ -48,7 +51,7 @@ export function GoalForm({
 }) {
   const { goals, addGoal, setActive, resume, reopen } = useGoals();
   const [text, setText] = useState(initial);
-  const [picked, setPicked] = useState<JourneyKey | null>(null);
+  const [picked, setPicked] = useState<JourneyKey | null>(journey ?? null);
   const [problem, setProblem] = useState<GoalCheck | null>(null);
   const [busy, setBusy] = useState(false);
 

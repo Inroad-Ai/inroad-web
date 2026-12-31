@@ -56,7 +56,7 @@ const POLL_MS = 2500;
 const MAX_LOST_POLLS = 4;
 
 const key = (goalId: string) => `meet-people:${goalId}`;
-const peopleKey = (goalId: string) => `meet-people:${goalId}:people`;
+export const peopleKey = (goalId: string) => `meet-people:${goalId}:people`;
 
 /** The goal's newest people search, followed until it ends. Null data means
  * none was started yet. */
@@ -89,6 +89,8 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
     },
     key(goalId ?? ""),
     Boolean(goalId),
+    // Not shared: the loader follows its own component's running search.
+    { kept: true },
   );
 
   const run = live.status === "ready" ? live.data : null;
@@ -142,12 +144,17 @@ export function useMeetPeopleSearch(goalId: string | undefined): Reloadable<Meet
 }
 
 /** Every person the goal's searches found: the newest search, earlier ones,
- * and the people the user already acts on. */
-export function useMeetGoalPeople(goalId: string | undefined): Reloadable<MeetGoalPeople> {
+ * and the people the user already acts on. `kept: false` waits for a fresh read, for a page
+ * with a form on it. */
+export function useMeetGoalPeople(
+  goalId: string | undefined,
+  { kept = true }: { kept?: boolean } = {},
+): Reloadable<MeetGoalPeople> {
   return useLive<MeetGoalPeople>(
     (token, signal) => fetchMeetGoalPeople(goalId as string, token, signal),
     peopleKey(goalId ?? ""),
     Boolean(goalId),
+    { shared: true, kept },
   );
 }
 
@@ -355,6 +362,8 @@ export function useMeetConnections(goalId: string): Reloadable<Connections> {
   return useLive(
     (token, signal) => fetchMeetConnections(goalId, token, signal),
     `meet-people:${goalId}:connections`,
+    true,
+    { shared: true, kept: true },
   );
 }
 

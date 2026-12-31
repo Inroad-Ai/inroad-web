@@ -14,7 +14,9 @@ export interface MailboxState {
 }
 
 export function useMailbox(): MailboxState {
-  const mailbox = useLive((token, signal) => fetchMailbox(token, signal), "mailbox");
+  const mailbox = useLive((token, signal) => fetchMailbox(token, signal), "mailbox", true, {
+    shared: true,
+  });
   const email = mailbox.status === "ready" ? (mailbox.data.email ?? null) : null;
   return { loading: mailbox.status === "loading", connected: Boolean(email), email };
 }

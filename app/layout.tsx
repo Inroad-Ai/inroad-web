@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
 
 import { SkipLink } from "@/components/composed/SkipLink";
@@ -23,6 +23,10 @@ export const metadata: Metadata = {
   description:
     "Find customers, find a job, meet people or explore a market. Nothing is sent unless you approve it or turn on automatic sending.",
 };
+
+// The page runs under a phone's home bar; what is pinned to the bottom pads itself with
+// env(safe-area-inset-bottom).
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

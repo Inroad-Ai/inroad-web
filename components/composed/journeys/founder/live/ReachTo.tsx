@@ -4,7 +4,6 @@ import { useFromAccount } from "@/lib/data/sending";
 import { useState } from "react";
 
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
@@ -21,33 +20,32 @@ export function ReachTo({
   contact,
   goalId,
   gmail,
+  bare = false,
 }: {
   contact: FounderContact;
   goalId: string;
   gmail: GmailState;
+  /** Inside the letter, which has its own frame. */
+  bare?: boolean;
 }) {
   const from = useFromAccount();
   const [editing, setEditing] = useState(false);
   const company = contact.customer.name;
   const who = contact.named_buyer
-    ? [contact.title, company].filter(Boolean).join(" at ")
+    ? [contact.title, company].filter(Boolean).join(", ")
     : "No buyer was named, so it goes to the company.";
 
   return (
-    <section aria-label="Who it goes to" className="space-y-3 rounded-md border border-line p-4">
-      <div className="flex items-center gap-3">
-        <Avatar name={contact.named_buyer ? contact.name : company} />
-        <div className="min-w-0">
-          <p className="font-sans-semibold text-ink">
-            {contact.named_buyer ? contact.name : company}
-          </p>
-          <p className="text-sm text-ink-muted">{who}</p>
-        </div>
-      </div>
-
-      {contact.email && !editing ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="break-all text-ink">{contact.email}</span>
+    <section
+      aria-label="Who it goes to"
+      className={`space-y-2 text-sm ${bare ? "" : "rounded-card border border-line bg-surface px-5 py-4"}`}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="w-16 text-ink-muted">To</span>
+        <b className="text-ink">{contact.named_buyer ? contact.name : company}</b>
+        <span className="text-ink-muted">{who}</span>
+        <span className="flex-1" />
+        {contact.email ? (
           <EmailStatusBadge
             status={contact.email_status}
             hint={
@@ -56,9 +54,16 @@ export function ReachTo({
                 : undefined
             }
           />
+        ) : null}
+      </div>
+
+      {contact.email && !editing ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="w-16 shrink-0 max-sm:hidden" />
+          <span className="min-w-0 break-all text-ink-muted">{contact.email}</span>
           <button
             type="button"
-            className="text-ink-muted underline underline-offset-4 hover:text-ink"
+            className="min-h-6 touch:min-h-11 text-ink-muted underline underline-offset-4 hover:text-ink"
             onClick={() => setEditing(true)}
           >
             Change

@@ -14,13 +14,14 @@ import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import { customersOf } from "@/lib/founder/competitors";
 import { customerHref, domainOf, listDate } from "@/lib/founder/customers";
 
+import { CompetitorCompare } from "../report/CompetitorCompare";
 import { SearchGate } from "./SearchGate";
 
 const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 const COLUMNS = [
   { key: "competitor", label: "Competitor" },
-  { key: "about", label: "What they do", className: "hidden md:table-cell" },
+  { key: "about", label: "What they do", plain: true },
   { key: "uses", label: "Your companies that use them" },
 ];
 
@@ -34,7 +35,7 @@ function Theirs({ theirs, runId }: { theirs: FounderCustomer[]; runId: string })
         <li key={customer.rank}>
           <Link
             href={customerHref(runId, customer.rank)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line-strong py-1 pl-1 pr-2.5 text-xs text-ink hover:bg-surface-raised"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line-strong py-1 pl-1 pr-2.5 text-xs text-ink touch:min-h-11 hover:bg-surface-raised"
           >
             <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="xs" />
             {customer.name}
@@ -71,6 +72,7 @@ export function CompetitorsList({
     <div>
       <PageHeader
         title="Competitors"
+        icon="target"
         info={`Found on the web for ${run.product.name}${readOn ? `, ${readOn}` : ""}.`}
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}
@@ -105,6 +107,7 @@ export function CompetitorsList({
               { value: viaThem, label: "Of your companies are their customers" },
             ]}
           />
+          <CompetitorCompare run={run} />
           <DataTable
             columns={COLUMNS}
             rows={rows.map(({ competitor, theirs }) => {
@@ -126,7 +129,7 @@ export function CompetitorsList({
                     </div>
                   ),
                   about: (
-                    <p className="line-clamp-2 max-w-md text-ink-muted">
+                    <p className="line-clamp-3 max-w-md text-ink-muted sm:line-clamp-2">
                       {competitor.about || "We could not read what they do."}
                     </p>
                   ),

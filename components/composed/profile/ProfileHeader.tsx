@@ -68,10 +68,10 @@ export function ProfileHeader({
           <p className="mt-1 text-sm text-ink">{role || "Add a headline so people know you."}</p>
           {place ? <p className="mt-1 text-sm text-ink-muted">{place}</p> : null}
           {links.length > 0 ? (
-            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm max-sm:mt-0 max-sm:gap-y-0">
               {links.map((link) => (
-                <li key={link.label}>
-                  <TextLink href={link.href} external>
+                <li key={link.label} className="max-sm:flex max-sm:min-h-11 max-sm:items-center">
+                  <TextLink href={link.href} external className="max-sm:py-3">
                     {link.label}
                   </TextLink>
                 </li>
@@ -79,14 +79,24 @@ export function ProfileHeader({
             </ul>
           ) : null}
           {profile?.photo_url ? (
-            <Button size="xs" variant="ghost" className="mt-2 -ml-2.5" onClick={removePhoto}>
+            <Button
+              size="xs"
+              variant="ghost"
+              className="mt-2 -ml-2.5 max-sm:h-11"
+              onClick={removePhoto}
+            >
               Remove picture
             </Button>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {FEATURES.askInroad ? (
-            <Button size="sm" variant="quiet" onClick={() => ask.show(ASK)}>
+            <Button
+              size="sm"
+              variant="quiet"
+              className="border-solid max-sm:h-11 max-sm:flex-auto"
+              onClick={() => ask.show(ASK)}
+            >
               Complete it with Ask Inroad
             </Button>
           ) : null}

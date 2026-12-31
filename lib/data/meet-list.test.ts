@@ -11,8 +11,9 @@ import {
   quotesOf,
   reasonOf,
   reasonsIn,
+  withReasonFirst,
 } from "./meet-list";
-import { NO_FILTERS, statusCounts } from "./meet-people-view";
+import { NO_FILTERS, filterPeople, statusCounts } from "./meet-people-view";
 
 const person = (patch: Record<string, unknown> = {}) =>
   ({
@@ -53,6 +54,27 @@ describe("reasons", () => {
     expect(reasonOf(help)).toEqual({ label: "You can help", tone: "success" });
     expect(reasonOf(person())).toBeNull();
     expect(reasonsIn([help, person()])).toEqual([{ id: "you_can_help", label: "You can help" }]);
+  });
+});
+
+describe("someone who shares more than one thing", () => {
+  const both = person({
+    common_ground: [
+      { kind: "same_place", text: "Both in Lahore" },
+      { kind: "you_can_help", text: "You can help with tests" },
+    ],
+  });
+
+  it("is found by every reason, not only the first", () => {
+    const by = (reason: string) => filterPeople([both], { ...NO_FILTERS, reason }).length;
+    expect([by("same_place"), by("you_can_help"), by("same_school")]).toEqual([1, 1, 0]);
+    expect(reasonsIn([both]).map((r) => r.id)).toEqual(["you_can_help", "same_place"]);
+  });
+
+  it("shows the reason that was asked for", () => {
+    expect(reasonOf(withReasonFirst(both, "you_can_help"))?.label).toBe("You can help");
+    expect(withReasonFirst(both, "")).toBe(both);
+    expect(withReasonFirst(both, "same_school")).toBe(both);
   });
 });
 

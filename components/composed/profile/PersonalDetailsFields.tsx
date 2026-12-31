@@ -23,6 +23,7 @@ export function PersonalDetailsFields({
         >
           <Input
             id="profile-first-name"
+            autoComplete="given-name"
             aria-invalid={errors.firstName ? true : undefined}
             aria-describedby={errors.firstName ? "profile-first-name-error" : undefined}
             value={form.firstName}
@@ -37,6 +38,7 @@ export function PersonalDetailsFields({
         >
           <Input
             id="profile-last-name"
+            autoComplete="family-name"
             aria-invalid={errors.lastName ? true : undefined}
             aria-describedby={errors.lastName ? "profile-last-name-error" : undefined}
             value={form.lastName}
@@ -57,6 +59,7 @@ export function PersonalDetailsFields({
         <Field label="Company" htmlFor="profile-company">
           <Input
             id="profile-company"
+            autoComplete="organization"
             maxLength={200}
             value={form.company}
             onChange={(event) => update("company", event.target.value)}
@@ -74,6 +77,7 @@ export function PersonalDetailsFields({
         <Input
           id="profile-email"
           type="email"
+          autoComplete="email"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? "profile-email-error" : undefined}
           value={form.email}
