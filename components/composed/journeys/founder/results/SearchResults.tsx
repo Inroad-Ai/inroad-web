@@ -9,7 +9,6 @@ import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
-import { Spinner } from "@/components/ui/Spinner";
 import {
   saveFounderProduct,
   useFounderProduct,
@@ -120,8 +119,7 @@ function Results({
             {resultsTitle(run.product.name, searching || failed, customers.length)}
           </h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-ink-muted">
-            {searching ? <Spinner /> : null}
-            <span role="status">
+            <span role={searching ? undefined : "status"}>
               {searching
                 ? (current?.label ?? "Starting the search")
                 : stopped
@@ -151,7 +149,7 @@ function Results({
 
       <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
-          <WhatWeDo steps={steps} running={searching} />
+          <WhatWeDo steps={steps} running={searching} startedAt={Date.parse(run.created_at)} />
           <WhatWeKnow
             name={run.product.name}
             rows={knownRows(intent, countryName, found)}

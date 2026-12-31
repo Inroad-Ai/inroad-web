@@ -4,13 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import type { JourneyId } from "@/lib/api-client/pending-paths";
-import { readLandingText } from "@/lib/journeys/landing-path";
+import { landingHomeHref, readLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import { JOURNEYS } from "@/lib/journeys/suggest";
 
 /** Shows what the visitor typed on the home page, so they see it was not lost. */
 export function LandingNote({ path, kept = false }: { path?: JourneyId | null; kept?: boolean }) {
   const [text, setText] = useState("");
-  useEffect(() => setText(readLandingText()), []);
+  const [goal, setGoal] = useState<JourneyId | null>(null);
+  useEffect(() => {
+    setText(readLandingText(path));
+    setGoal(path ?? readLandingPath());
+  }, [path]);
 
   if (text) {
     return (
@@ -18,7 +22,10 @@ export function LandingNote({ path, kept = false }: { path?: JourneyId | null; k
         {kept ? "Your request is kept: " : "We start with: "}
         <strong className="break-words">{text}</strong>
         {kept ? null : (
-          <Link href="/" className="ml-2 text-accent underline underline-offset-4">
+          <Link
+            href={goal ? landingHomeHref(goal) : "/"}
+            className="ml-2 text-accent underline underline-offset-4"
+          >
             Change
           </Link>
         )}

@@ -1,36 +1,47 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { Ic } from "@/components/ui/kit";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
 import { LANDING, SEARCH, type LandingPipeline } from "@/lib/landing/landing-copy";
 import { MAX_ANSWER } from "@/lib/onboarding/intake";
 
-import { useStill } from "./useStill";
-import { useTypewriter } from "./useTypewriter";
+import type { StartSearch } from "./useStartSearch";
 
 /** The hero's search window: pick what you are after, say it, go. */
 export function HeroSearch({
   pipeline,
+  text,
   onPipelineChange,
+  onTextChange,
   onSearch,
 }: {
   pipeline: LandingPipeline;
+  text: string;
   onPipelineChange: (next: LandingPipeline) => void;
-  onSearch: (pipeline: LandingPipeline, text: string) => void;
+  onTextChange: (next: string) => void;
+  onSearch: StartSearch;
 }) {
-  const still = useStill();
-  const [text, setText] = useState("");
+  const box = useRef<HTMLInputElement>(null);
+  const [empty, setEmpty] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const { hero } = LANDING[pipeline];
-  const typed = useTypewriter(SEARCH[pipeline].samples, still);
+
+  function change(next: string) {
+    setEmpty(false);
+    onTextChange(next);
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setLeaving(true);
-    onSearch(pipeline, text);
+    if (onSearch(pipeline, text)) {
+      setLeaving(true);
+      return;
+    }
+    setEmpty(true);
+    box.current?.focus();
   }
 
   return (
@@ -44,14 +55,26 @@ export function HeroSearch({
         </div>
         <div className="border-b border-line">
           <input
+            ref={box}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => change(event.target.value)}
+            aria-invalid={empty || undefined}
+            aria-describedby={empty ? "lp-search-empty" : undefined}
             aria-label={hero.placeholder}
-            placeholder={text ? "" : typed || hero.placeholder}
+            placeholder={hero.placeholder}
             maxLength={MAX_ANSWER}
             autoComplete="off"
             className="lp-search-input"
           />
+          {empty ? (
+            <p
+              id="lp-search-empty"
+              role="alert"
+              className="px-4 pb-3 text-left text-sm font-sans-medium text-error"
+            >
+              {hero.empty}
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-3 p-2.5">
           <fieldset className="min-w-0 flex-1">
@@ -67,7 +90,10 @@ export function HeroSearch({
                       name="pipeline"
                       className="sr-only"
                       checked={active}
-                      onChange={() => onPipelineChange(id as LandingPipeline)}
+                      onChange={() => {
+                        setEmpty(false);
+                        onPipelineChange(id as LandingPipeline);
+                      }}
                     />
                     <span className="relative flex items-center gap-1.5">
                       <Ic n={SEARCH[id as LandingPipeline].icon} size="xs" />
@@ -91,7 +117,7 @@ export function HeroSearch({
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         <span className="text-xs text-on-ink">Try</span>
         {SEARCH[pipeline].samples.map((sample) => (
-          <button key={sample} type="button" className="lp-chip" onClick={() => setText(sample)}>
+          <button key={sample} type="button" className="lp-chip" onClick={() => change(sample)}>
             {sample}
           </button>
         ))}

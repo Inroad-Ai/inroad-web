@@ -12,8 +12,8 @@ import { SectionHeading } from "./SectionHeading";
 const inView = { once: true, amount: 0.6 } as const;
 
 const pop = (index: number) => ({
-  initial: { opacity: 0, y: 8 },
-  whileInView: { opacity: 1, y: 0 },
+  initial: { y: 8 },
+  whileInView: { y: 0 },
   viewport: inView,
   transition: { delay: 0.15 + index * 0.18 },
 });

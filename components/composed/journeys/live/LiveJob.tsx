@@ -5,13 +5,15 @@ import { useNow, useProjects } from "@/components/composed/journeys/projects/use
 import { Panel } from "@/components/ui/Panel";
 import { TextLink } from "@/components/ui/TextLink";
 import { useSettings } from "@/hooks/useSettings";
+import type { WorkItem } from "@/lib/api-client/client";
 import { useMatch } from "@/lib/data/match";
 import { progressOf } from "@/lib/projects/projects";
+import { lastRunText } from "@/lib/work/history";
 
 import { NothingRunning } from "./NothingRunning";
 
 /** The job search step by step, projects at work, and when the daily run is due. */
-export function LiveJob({ idle }: { idle: boolean }) {
+export function LiveJob({ idle, finished }: { idle: boolean; finished: WorkItem[] }) {
   const match = useMatch();
   const { projects } = useProjects();
   const now = useNow();
@@ -39,7 +41,9 @@ export function LiveJob({ idle }: { idle: boolean }) {
           </ul>
         </Panel>
       ) : null}
-      {idle && !searching && running.length === 0 ? <NothingRunning /> : null}
+      {idle && !searching && running.length === 0 ? (
+        <NothingRunning>{lastRunText(finished)}</NothingRunning>
+      ) : null}
       {settings?.routine.enabled ? (
         <Panel title="Next run">
           <p className="text-sm text-ink">

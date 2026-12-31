@@ -4,7 +4,6 @@ import { greetingFor } from "@/components/composed/dashboard/today/today-greetin
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Spinner } from "@/components/ui/Spinner";
 import { usePhone } from "@/hooks/useNarrow";
 import {
   funnelOf,
@@ -94,12 +93,7 @@ function Home({ goal }: { goal: Goal }) {
             {greeting}
             {firstName ? `, ${firstName}` : ""}
           </h2>
-          {line ? (
-            <p className="mt-1 flex items-center gap-2 text-ink-muted">
-              {searching && !people.length ? <Spinner /> : null}
-              {line}
-            </p>
-          ) : null}
+          {line ? <p className="mt-1 text-ink-muted">{line}</p> : null}
         </div>
         {FEATURES.askInroad ? <HomeAsk /> : null}
       </div>

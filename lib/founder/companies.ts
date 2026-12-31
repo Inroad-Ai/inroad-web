@@ -43,6 +43,7 @@ export const STATUS_FILTER_LABEL: Record<ContactFilter, string> = {
   any: "Any contact",
   ready: "Ready to contact",
   unsure: "Email unsure",
+  company: "Contact page or phone only",
   none: "No contact yet",
   draft: "Draft",
   sent: "Sent",

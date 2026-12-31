@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { Provenance } from "@/components/ui/Provenance";
+import { StepMark } from "@/components/ui/StepMark";
 import { Ic } from "@/components/ui/kit";
 import { AskChart } from "@/components/composed/ask/AskChart";
 import { AskDiagram } from "@/components/composed/ask/AskDiagram";
@@ -60,26 +62,6 @@ const NO_THREADS: AskThread[] = [];
 
 // The API takes 8 to 64 letters, digits, - and _ as a thread id.
 const uid = () => crypto.randomUUID();
-
-/** A small status mark: a spinner while working, a check when done, a cross on failure. */
-function StepMark({ state }: { state: "pending" | "running" | "done" | "failed" }) {
-  if (state === "running") {
-    return (
-      <span
-        aria-label="Working"
-        className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-signal-amber border-t-transparent"
-      />
-    );
-  }
-  if (state === "pending") {
-    return <span aria-label="Waiting" className="h-2 w-2 shrink-0 rounded-full bg-ink/20" />;
-  }
-  return (
-    <span className={state === "done" ? "text-ink" : "text-rose-700"}>
-      <Ic n={state === "done" ? "check" : "x"} size="s" />
-    </span>
-  );
-}
 
 function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
@@ -815,13 +797,8 @@ export function AskPanel({
                   </li>
                 ))}
                 {thinking ? (
-                  <li role="status" className="text-sm text-ink-muted">
-                    Reading your workspace
-                    <span className="ml-1 inline-flex gap-0.5" aria-hidden>
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint" />
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint [animation-delay:150ms]" />
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint [animation-delay:300ms]" />
-                    </span>
+                  <li>
+                    <PipelineLoader variant="inline" heading="Reading your workspace" />
                   </li>
                 ) : null}
               </ol>

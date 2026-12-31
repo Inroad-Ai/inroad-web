@@ -470,13 +470,16 @@ export function SendLater({
   disabled,
   onSchedule,
   onCancel,
+  suggested = "",
 }: {
   scheduledFor: string | null;
   disabled: boolean;
+  /** A time already filled in, as the field holds it. Nothing is scheduled by it. */
+  suggested?: string;
   onSchedule: (when: Date) => void;
   onCancel: () => void;
 }) {
-  const [when, setWhen] = useState("");
+  const [when, setWhen] = useState(suggested);
   const from = useFromAccount();
   if (scheduledFor) {
     return (
@@ -529,6 +532,11 @@ export function SendLater({
       >
         Schedule it
       </Button>
+      {suggested ? (
+        <p className="w-full text-xs text-ink-muted">
+          Nothing goes out until you press Schedule it. You can pick another time.
+        </p>
+      ) : null}
     </div>
   );
 }
