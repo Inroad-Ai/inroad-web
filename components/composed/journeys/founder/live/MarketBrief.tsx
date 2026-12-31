@@ -175,7 +175,7 @@ function Partners({ brief }: { brief: FounderBrief }) {
     return (
       <Empty>
         No partners yet. We list the company behind a tool only when its whole name matches. Add
-        what your product works with on <RowLink href="/product">Your product</RowLink>.
+        what your product works with on <RowLink href="/product?tab=details">Your product</RowLink>.
       </Empty>
     );
   }

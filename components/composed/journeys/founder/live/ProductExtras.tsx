@@ -131,7 +131,20 @@ export function ProductExtras({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
 
+/** The words a search matches on. */
+export function ProductWords({
+  form,
+  onChange,
+}: {
+  form: ProductForm;
+  onChange: (patch: Partial<ProductForm>) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-6">
       <Field label="Category" htmlFor="extra-category" hint="The words a buyer would search for.">
         <Input
           id="extra-category"

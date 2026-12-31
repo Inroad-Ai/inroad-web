@@ -10,6 +10,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { FounderRun } from "@/lib/api-client/client";
 import { companyKey, domainOf } from "@/lib/founder/customers";
 import type { YesItem } from "@/lib/founder/daily";
+import { logoOf } from "@/lib/founder/facts";
 import type { Lead } from "@/lib/founder/leads";
 import { liveCustomerHref } from "@/lib/founder/live";
 
@@ -105,21 +106,23 @@ export function CompanyRows({
             <li key={companyKey(customer)}>
               <Link
                 href={liveCustomerHref(run, customer)}
-                className="flex flex-wrap items-center gap-3 rounded-sm py-2.5 text-sm hover:bg-surface-raised"
+                className="flex items-center gap-3 rounded-sm py-2.5 text-sm hover:bg-surface-raised"
               >
-                <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="xs" />
-                <span className="min-w-0 flex-1 font-sans-semibold text-ink sm:w-40 sm:flex-none sm:truncate">
-                  {customer.name}
-                </span>
-                <span className="min-w-0 text-ink-muted max-sm:order-last max-sm:basis-full sm:flex-1 sm:truncate">
-                  {customer.checking ? (
-                    <span className="flex items-center gap-2">
-                      <Spinner />
-                      Checking...
-                    </span>
-                  ) : (
-                    customer.why || "No reason read yet"
-                  )}
+                <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-sans-semibold text-ink">
+                    {customer.name}
+                  </span>
+                  <span className="line-clamp-2 text-ink-muted">
+                    {customer.checking ? (
+                      <span className="flex items-center gap-2">
+                        <Spinner />
+                        Checking...
+                      </span>
+                    ) : (
+                      customer.why || "No reason read yet"
+                    )}
+                  </span>
                 </span>
                 {customer.checking ? null : <LeadStatus lead={lead} />}
               </Link>

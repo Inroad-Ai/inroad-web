@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
+import { TypingInput } from "@/components/ui/TypingInput";
 import { buyerKind, type FirstProduct, type FirstProductErrors } from "@/lib/founder/first-product";
 import { buyerSuggestions } from "@/lib/founder/buyer-suggestions";
 import { MAX_CUSTOMER_TYPES } from "@/lib/founder/product";
@@ -20,8 +21,16 @@ import { SuggestionRow } from "@/components/composed/onboarding/SuggestionRow";
 import { whereFromPlace } from "@/lib/onboarding/customers";
 import type { PlaceOffer } from "@/lib/onboarding/places";
 
+const SITE_EXAMPLES = ["olostep.com", "ledgerly.app", "yourproduct.com"] as const;
+const LINE_EXAMPLES = [
+  "invoicing for freelance designers",
+  "a help desk for dental clinics",
+  "web data for AI companies",
+] as const;
+
 /** Saying what you need: the product's website, or a few short answers, and where. */
 export function StepProduct({
+  title,
   answers,
   errors,
   suggestedSite,
@@ -31,6 +40,8 @@ export function StepProduct({
   submit,
   onChange,
 }: {
+  /** Replaces the question at the top. */
+  title?: string;
   answers: FirstProduct;
   errors: FirstProductErrors;
   /** The website found earlier. Often a personal page, so it is only offered. */
@@ -73,7 +84,8 @@ export function StepProduct({
     <div className={aside ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}>
       <div className="min-w-0">
         <h1 className="text-balance text-2xl font-sans-semibold text-ink">
-          {aside ? "What should we work on first?" : "What should we find customers for?"}
+          {title ??
+            (aside ? "What should we work on first?" : "What should we find customers for?")}
         </h1>
         <p className="mt-2 text-base text-ink-muted">
           {answers.hasSite
@@ -93,14 +105,15 @@ export function StepProduct({
           >
             {answers.hasSite ? (
               <div>
-                <Input
+                <TypingInput
                   id="product-site"
                   aria-label="Your product's website"
                   aria-invalid={errors.website ? true : undefined}
                   aria-describedby="product-site-note"
                   inputMode="url"
                   className="!w-full !border-0 !px-1 !text-lg !shadow-none"
-                  placeholder="yourproduct.com"
+                  lead="Paste your website, like"
+                  examples={SITE_EXAMPLES}
                   value={answers.website}
                   onChange={(event) => onChange({ website: event.target.value })}
                 />
@@ -142,8 +155,10 @@ export function StepProduct({
                     hint="One sentence."
                     error={errors.oneLiner}
                   >
-                    <Input
+                    <TypingInput
                       id="product-does"
+                      lead="Like"
+                      examples={LINE_EXAMPLES}
                       value={answers.oneLiner}
                       onChange={(event) => onChange({ oneLiner: event.target.value })}
                     />

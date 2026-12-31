@@ -45,7 +45,7 @@ export function SearchAgain({
           <Button loading={busy} onClick={() => void startAndClose()}>
             Start the search
           </Button>
-          <Button href="/product" variant="ghost">
+          <Button href="/product?tab=details" variant="ghost">
             Edit product
           </Button>
           <Button variant="ghost" onClick={() => setAsking(false)}>

@@ -77,7 +77,7 @@ export function NothingYet({
         action={
           <>
             <SearchAgain target={target} label="Search again" />
-            <Button href="/product" variant="quiet" size="sm">
+            <Button href="/product?tab=details" variant="quiet" size="sm">
               Change my request
             </Button>
           </>

@@ -47,6 +47,14 @@ export function liveRun(latest: FounderRun | null): FounderRun | null {
   return customers.length === all.length ? latest : { ...latest, customers };
 }
 
+/** The same for competitors and investors, which arrive before most companies do. */
+export function liveMarket(
+  latest: FounderRun | null,
+  list: "competitors" | "investors",
+): FounderRun | null {
+  return latest && isSearching(latest) && latest[list]?.length ? latest : null;
+}
+
 /** "Still searching. 6 companies found so far." */
 export function foundSoFar(count: number): string {
   return `Still searching. ${count} ${count === 1 ? "company" : "companies"} found so far.`;

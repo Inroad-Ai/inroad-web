@@ -4,10 +4,10 @@ import type { Reached } from "@/lib/founder/outcomes";
 import { statusLabel, type ContactStatus } from "@/lib/founder/outreach";
 
 const STATE: Record<ContactState, { label: string; tone: BadgeTone }> = {
-  ready: { label: "Ready", tone: "success" },
-  unsure: { label: "Email unsure", tone: "warning" },
+  ready: { label: "Email found", tone: "success" },
+  unsure: { label: "Email not checked", tone: "warning" },
   company: { label: "Contact page only", tone: "neutral" },
-  none: { label: "No contact yet", tone: "neutral" },
+  none: { label: "No way to reach yet", tone: "neutral" },
 };
 
 const MESSAGE_TONE: Record<Exclude<ContactStatus, "none">, BadgeTone> = {

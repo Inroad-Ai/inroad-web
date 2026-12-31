@@ -20,7 +20,7 @@ export function CompaniesEmpty({ target }: { target: ProductRef }) {
           Try wider places, or describe your customers in a different way. Then we look again.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button href="/product" size="sm">
+          <Button href="/product?tab=details" size="sm">
             Change my request
           </Button>
           <SearchAgain target={target} variant="quiet" />

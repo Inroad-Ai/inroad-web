@@ -4,27 +4,46 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { foundDay } from "@/lib/founder/companies";
 import { companyKey, domainOf, KIND_LABEL } from "@/lib/founder/customers";
 import type { CompanyLead } from "@/lib/founder/companies";
-import { ratingOf } from "@/lib/founder/fit";
+import type { ProductRef } from "@/lib/data/founder";
+import { foundWho, logoOf, peopleOf, placeOf } from "@/lib/founder/facts";
+import { ratingOf, rulesLine } from "@/lib/founder/fit";
 import { isChecking } from "@/lib/founder/live";
+import { sizeBand, SIZE_SHORT } from "@/lib/founder/size";
 
-import { CheckMarks } from "../fit/CheckMarks";
 import { FitBadge } from "../fit/FitBadge";
+import { NextStepButton } from "../shared/NextStepButton";
+import { FundingNote } from "../shared/FundingNote";
+import { SocialLinks } from "../shared/SocialLinks";
 import { Checking, CheckingFound } from "./CheckingRow";
 import { LeadStatus } from "./LeadStatus";
 
-const HEADINGS = ["Company", "Why now", "Fit", "Your checks", "Write to", "Where it is"];
+const HEADINGS = [
+  "Company",
+  "Why now",
+  "Match",
+  "Location",
+  "Team size",
+  "Who we found",
+  "Next step",
+];
 const HEAD = "h-11 whitespace-nowrap px-3 text-left font-sans-medium text-ink-muted";
 // Until the whole table fits, a row is a card that wraps: the name and the reason each take a line, and the small
 // facts share the rest.
 const CELL = "px-3 py-2 align-middle max-xl:p-0";
 const WHOLE_LINE = `${CELL} max-xl:w-full`;
 
-/** A row per company: why now, who to write to and where it is. The rest opens in the side
+/** A fact no page gave us. Hidden on a card, where a missing fact needs no place. */
+function Blank() {
+  return <span className="text-xs text-ink-muted max-xl:hidden">Not found</span>;
+}
+
+/** A row per company: why now, where it is, who we found and the one next step. The rest opens in the side
  * panel. Where the table does not fit, each row is a card. */
 export function CustomersTable({
+  target,
+  runId,
   hrefOf,
   leads,
   fresh = new Set(),
@@ -32,6 +51,9 @@ export function CustomersTable({
   onPick,
   onOpen,
 }: {
+  target: ProductRef;
+  /** The run whose read made the list (`listRunId`), for writing to one. */
+  runId: string;
   /** The company's page. */
   hrefOf: (lead: CompanyLead) => string;
   leads: CompanyLead[];
@@ -73,15 +95,16 @@ export function CustomersTable({
                 {heading}
               </th>
             ))}
-            <th scope="col" className={HEAD}>
-              Newest
-            </th>
           </tr>
         </thead>
         <tbody className="max-xl:grid max-xl:gap-3 max-sm:grid-cols-1 sm:max-xl:grid-cols-2">
           {leads.map((lead) => {
             const { customer } = lead;
-            const { person } = customer.contact;
+            const [person] = peopleOf(customer);
+            const size = sizeBand(customer.staff);
+            const place = placeOf(customer);
+            const { industry, links } = customer.facts ?? {};
+            const started = lead.reached || (lead.contact && lead.contact.status !== "none");
             // By company, not number: while a search runs the numbers move and rows must not
             // remount.
             const key = companyKey(customer);
@@ -113,7 +136,7 @@ export function CustomersTable({
                 </td>
                 <td className={WHOLE_LINE}>
                   <div className="flex items-center gap-3">
-                    <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="xs" />
+                    <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="sm" />
                     <div className="min-w-0 max-xl:flex max-xl:flex-1 max-xl:flex-wrap max-xl:items-center max-xl:gap-x-2">
                       <Link
                         href={hrefOf(lead)}
@@ -122,12 +145,12 @@ export function CustomersTable({
                       >
                         {customer.name}
                       </Link>
-                      {customer.kind !== "company" || fresh.has(customer.rank) ? (
-                        <p className="flex items-center gap-2 text-xs text-ink-muted">
-                          {customer.kind !== "company" ? KIND_LABEL[customer.kind] : null}
-                          {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
-                        </p>
-                      ) : null}
+                      <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                        {industry ??
+                          (customer.kind !== "company" ? KIND_LABEL[customer.kind] : null)}
+                        {fresh.has(customer.rank) ? <Badge tone="teal">New</Badge> : null}
+                        <SocialLinks links={links} name={customer.name} />
+                      </p>
                     </div>
                   </div>
                 </td>
@@ -138,30 +161,42 @@ export function CustomersTable({
                       <CheckingFound customer={customer} />
                     </>
                   ) : (
-                    <p className="line-clamp-2 max-w-md text-ink">
-                      {customer.why || "No reason read yet"}
-                    </p>
+                    <>
+                      <p className="line-clamp-3 text-ink xl:min-w-40 2xl:max-w-md">
+                        {customer.why || "No reason read yet"}
+                      </p>
+                      <FundingNote customer={customer} />
+                    </>
                   )}
                 </td>
                 <td className={`${CELL} max-xl:empty:hidden`}>
-                  {rating ? <FitBadge rating={rating} /> : null}
+                  {rating ? (
+                    <div className="max-xl:flex max-xl:flex-wrap max-xl:items-center max-xl:gap-2">
+                      <FitBadge rating={rating} />
+                      <p className="text-xs text-ink-muted xl:sr-only">{rulesLine(customer)}</p>
+                    </div>
+                  ) : null}
                 </td>
-                <td className={`${CELL} max-xl:empty:hidden`}>
-                  {checking ? null : <CheckMarks customer={customer} />}
+                <td className={`${CELL} text-ink max-xl:text-xs max-xl:empty:hidden`}>
+                  {place ?? (checking ? null : <Blank />)}
+                </td>
+                <td
+                  className={`${CELL} whitespace-nowrap text-ink max-xl:text-xs max-xl:empty:hidden`}
+                >
+                  {size === "unknown" ? checking ? null : <Blank /> : SIZE_SHORT[size]}
                 </td>
                 <td
                   className={`${CELL} max-xl:order-2 max-xl:min-w-0 max-xl:grow max-xl:basis-3/5 max-xl:empty:hidden`}
                 >
                   {person ? (
                     <div className="flex items-center gap-2">
-                      <Avatar name={person.name} size="xs" />
+                      <Avatar name={person.name} src={person.photo_url} size="sm" />
                       <div className="min-w-0">
-                        <p className="text-ink">{person.name}</p>
-                        {person.title ? (
-                          <p className="truncate text-xs text-ink-muted xl:max-w-40 2xl:max-w-52">
-                            {person.title}
-                          </p>
-                        ) : null}
+                        <p className="flex items-center gap-1 text-ink">
+                          {person.name}
+                          <SocialLinks links={person.links} name={person.name} />
+                        </p>
+                        <p className="text-xs text-ink-muted xl:max-w-44">{foundWho(customer)}</p>
                       </div>
                     </div>
                   ) : checking ? null : (
@@ -169,12 +204,17 @@ export function CustomersTable({
                   )}
                 </td>
                 <td className={`${CELL} max-xl:order-3 max-xl:empty:hidden`}>
-                  {checking ? null : <LeadStatus lead={lead} />}
-                </td>
-                <td
-                  className={`${CELL} whitespace-nowrap text-ink-muted max-xl:order-1 max-xl:ml-auto max-xl:text-xs`}
-                >
-                  {foundDay(customer.found_at)}
+                  {checking ? null : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {started ? <LeadStatus lead={lead} /> : null}
+                      <NextStepButton
+                        target={target}
+                        runId={runId}
+                        customer={customer}
+                        contact={lead.contact}
+                      />
+                    </div>
+                  )}
                 </td>
               </tr>
             );

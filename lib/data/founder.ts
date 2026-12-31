@@ -10,6 +10,7 @@ import {
   fetchFounderProducts,
   fetchLatestCustomerSearch,
   fetchLatestProductRead,
+  fetchSiteLook,
   saveFounderProductRow,
   startCustomerSearch,
   startProductRead,
@@ -17,6 +18,7 @@ import {
   type FounderProductIntent,
   type FounderRun,
   type ProductReadRun,
+  type SiteLook,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { formFrom, intentFrom, intentOf, type FounderIntent } from "@/lib/founder/product";
@@ -185,6 +187,17 @@ export async function readFileAboutProduct(file: File) {
   return readProductFile(file, await requireAccessToken());
 }
 
+/** The first look at a site, a moment after it is typed. Null website: nothing to look at. */
+export function useSiteLook(website: string | null): SiteLook | "looking" | null {
+  const look = useLive(
+    async (token, signal) => ({ website, look: await fetchSiteLook(website ?? "", token, signal) }),
+    `founder-look:${website}`,
+    website !== null,
+  );
+  if (!website || look.status === "error") return null;
+  return look.status === "ready" && look.data.website === website ? look.data.look : "looking";
+}
+
 export async function startReadMySite(target: ProductRef, website: string): Promise<void> {
   await startProductRead(target.goalId, target.productId, website, await requireAccessToken());
   invalidate(`founder-read:${target.productId}`);
@@ -212,14 +225,18 @@ export function useProductRead(target: ProductRef): Reloadable<ProductReadRun | 
   return live;
 }
 
+/** Products whose first search this page load already started, so Home and the side panel,
+ * which both wait for the read, do not start it twice. */
+const firstStarted = new Set<string>();
+const firstFailed = new Map<string, string>();
+
 /** After onboarding sent the founder's website: once the read is done, fills the
  * product from it and starts the first search, so the founder never meets an empty form. */
 export function useFirstSearch(target: ProductRef): FirstSearch {
   const product = useFounderProduct(target);
   const read = useProductRead(target);
   const search = useFounderSearch(target);
-  const [failed, setFailed] = useState<string | null>(null);
-  const started = useRef(false);
+  const failed = firstFailed.get(target.productId) ?? null;
 
   const saved = product.status === "ready" ? product.data : null;
   const latest = read.status === "ready" ? read.data : null;
@@ -231,14 +248,19 @@ export function useFirstSearch(target: ProductRef): FirstSearch {
   const ready = noSearch && !failed && firstSearch(saved, latest, null).phase === "starting";
 
   useEffect(() => {
-    if (!ready || !filled || started.current) return;
-    started.current = true;
+    if (!ready || !filled || firstStarted.has(target.productId)) return;
+    firstStarted.add(target.productId);
     (async () => {
       try {
         await saveFounderProduct(target, intentFrom(filled));
         await startFounderSearch(target);
       } catch (caught) {
-        setFailed(caught instanceof Error ? caught.message : "The search did not start.");
+        firstFailed.set(
+          target.productId,
+          caught instanceof Error ? caught.message : "The search did not start.",
+        );
+        // Every screen waiting on this read shows what went wrong.
+        invalidate(`founder-read:${target.productId}`);
       }
     })();
   }, [ready, filled, target]);

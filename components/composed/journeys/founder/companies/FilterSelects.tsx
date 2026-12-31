@@ -55,7 +55,7 @@ export function FilterSelects({
   sortLocked,
   stacked = false,
 }: FilterSelectsProps & { stacked?: boolean }) {
-  const width = stacked ? "w-full" : "";
+  const width = stacked ? "w-full" : "max-w-48";
   return (
     <>
       <Labelled label="How you can reach them" stacked={stacked}>
@@ -75,14 +75,14 @@ export function FilterSelects({
         </Select>
       </Labelled>
       {types.length > 0 ? (
-        <Labelled label="Customer type" stacked={stacked}>
+        <Labelled label="Campaign" stacked={stacked}>
           <Select
             className={width}
-            aria-label="Customer type"
+            aria-label="Campaign"
             value={filters.type}
             onChange={(event) => onFilters({ ...filters, type: event.target.value })}
           >
-            <option value="all">Any type</option>
+            <option value="all">Any campaign</option>
             {types.map((type) => (
               <option key={type.id} value={type.id}>
                 {`${typeName(type.id)} (${type.customers})`}
@@ -99,8 +99,9 @@ export function FilterSelects({
           value={sort}
           onChange={(event) => onSort(event.target.value as CompanySort)}
         >
+          <option value="best">Best match first</option>
           <option value="newest">Newest first</option>
-          <option value="ready">Ready to contact first</option>
+          <option value="ready">Has an email first</option>
         </Select>
       </Labelled>
     </>

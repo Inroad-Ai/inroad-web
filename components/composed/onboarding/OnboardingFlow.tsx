@@ -87,13 +87,12 @@ import {
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 
 import { FounderSetupFrame } from "@/components/composed/journeys/founder/FounderSetupFrame";
-import { SearchResults } from "@/components/composed/journeys/founder/results/SearchResults";
+import { LiveBuild } from "@/components/composed/journeys/founder/launch/LiveBuild";
 import { WhatYouGet } from "@/components/composed/journeys/founder/WhatYouGet";
 
 import { OnboardingFrame } from "./OnboardingFrame";
 import { scrollToInvalid } from "@/components/composed/journeys/founder/live/ProductSaveBar";
 import { ResumeCard, type ResumePlace } from "./ResumeCard";
-import { StepCheckProduct } from "./StepCheckProduct";
 import { StepExplore } from "./StepExplore";
 import { StepFound, type LookupState } from "./StepFound";
 import { StepHelper } from "./StepHelper";
@@ -103,7 +102,6 @@ import { StepMeet } from "./StepMeet";
 import { StepPath, type PathIntent } from "./StepPath";
 import { StepProduct } from "./StepProduct";
 
-import { StepReading } from "./StepReading";
 import { StepTell } from "./StepTell";
 
 const EMPTY: OnboardingDraft = {
@@ -127,14 +125,6 @@ function splitName(name: string | null, email: string): [string, string] {
   return [parts[0] ?? "", parts.slice(1).join(" ")];
 }
 
-interface RowsStep {
-  target: ProductRef;
-  website: string;
-  found: ProductSuggestion | null;
-  form: ProductForm;
-  site: SiteRow[];
-}
-
 export function OnboardingFlow() {
   const router = useRouter();
   const params = useSearchParams();
@@ -149,8 +139,6 @@ export function OnboardingFlow() {
   const [ready, setReady] = useState(false);
   const [product, setProduct] = useState<FirstProduct | null>(null);
   const [checkProduct, setCheckProduct] = useState(false);
-  const [reading, setReading] = useState<{ target: ProductRef; website: string } | null>(null);
-  const [rows, setRows] = useState<RowsStep | null>(null);
   const [finding, setFinding] = useState<ProductRef | null>(null);
   const [kept, setKept] = useState(false);
   // Set once the founder's pipeline exists, so going back never creates a second one.
@@ -160,7 +148,6 @@ export function OnboardingFlow() {
   const [reopenTalk, setReopenTalk] = useState(false);
   // Set when the person leaves the conversation for the two fixed questions.
   const [shortForm, setShortForm] = useState(false);
-  const [checkRows, setCheckRows] = useState(false);
   // The optional helper step after Meet people. It has no step number of its own.
   const [helper, setHelper] = useState(false);
   // Once the person edits "Where you live now", a guess from their connection never refills it.
@@ -595,10 +582,9 @@ export function OnboardingFlow() {
           setupTarget.current = first;
           if (website) {
             await startReadMySite(first, website);
-            setReading({ target: first, website });
-            return;
+          } else {
+            await startFirstWork(first, null);
           }
-          await startFirstWork(first, null);
           setFinding(first);
           return;
         }
@@ -614,55 +600,14 @@ export function OnboardingFlow() {
     const website = answers.hasSite ? websiteFrom(answers.website) : null;
     await run(async () => {
       if (website) {
+        await saveFounderProduct(target, intentFromAnswers(answers));
         await startReadMySite(target, website);
-        setRows(null);
-        setReading({ target, website });
-        return;
+      } else {
+        await saveFounderProduct(target, intentFromAnswers(answers));
+        await startFounderSearch(target);
       }
-      await saveFounderProduct(target, intentFromAnswers(answers));
-      await startFounderSearch(target);
-      setRows(null);
       setFinding(target);
     }, "We could not start that again. Try again in a moment.");
-  }
-
-  async function readAgain() {
-    if (!rows) return;
-    await run(async () => {
-      await startReadMySite(rows.target, rows.website);
-      setReading({ target: rows.target, website: rows.website });
-      setRows(null);
-    }, "We could not read your site again. Try again.");
-  }
-
-  function readDone(read: ProductReadRun | null) {
-    if (!reading) return;
-    const base = formFrom(intentFromAnswers(product ?? firstProduct(draft.goal, null)));
-    const found = read?.product ?? null;
-    setRows({
-      target: reading.target,
-      website: reading.website,
-      found,
-      form: found
-        ? fillFromSite(base, found, reading.website)
-        : { ...base, website: reading.website },
-      site: sourceRows(found, reading.website),
-    });
-    setReading(null);
-  }
-
-  async function startSearch() {
-    if (!rows) return;
-    setCheckRows(true);
-    if (Object.keys(checkRequired(rows.form)).length > 0) {
-      scrollToInvalid();
-      return;
-    }
-    await run(async () => {
-      await saveFounderProduct(rows.target, intentFrom(withDefaults(rows.form)));
-      await startFounderSearch(rows.target);
-      setFinding(rows.target);
-    }, "We could not start your search. Try again.");
   }
 
   function openHome() {
@@ -866,32 +811,18 @@ export function OnboardingFlow() {
         saved
         onBack={() => setFinding(null)}
       >
-        <SearchResults target={finding} onLeave={openHome} />
-      </FounderSetupFrame>
-    );
-  }
-
-  if (reading) {
-    return (
-      <FounderSetupFrame stage="results" saved onBack={() => setReading(null)}>
-        <StepReading target={reading.target} website={reading.website} onRead={readDone} />
-      </FounderSetupFrame>
-    );
-  }
-
-  if (rows) {
-    return (
-      <FounderSetupFrame stage="results" onBack={() => setRows(null)}>
-        <StepCheckProduct
-          website={rows.website}
-          found={rows.found}
-          form={rows.form}
-          checking={checkRows}
-          busy={busy}
-          error={error}
-          onChange={(patch) => setRows({ ...rows, form: { ...rows.form, ...patch } })}
-          onFind={() => void startSearch()}
-          onReadAgain={() => void readAgain()}
+        <LiveBuild
+          target={finding}
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-side px-5 py-4 text-sm">
+              <p className="text-ink">
+                Everything here is saved. Home shows what to do next each day.
+              </p>
+              <Button size="sm" onClick={openHome}>
+                Open Home
+              </Button>
+            </div>
+          }
         />
       </FounderSetupFrame>
     );

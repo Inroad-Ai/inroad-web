@@ -16,10 +16,11 @@ describe("navFor", () => {
   it("lists the founder menu in order", () => {
     expect(pipeline("founder")).toEqual([
       "Companies",
+      "People",
       "Emails",
       "Deals",
+      "Campaigns",
       "Website report",
-      "People",
       "Competitors",
       "Investors",
     ]);

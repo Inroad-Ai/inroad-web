@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
+import { useLaunch } from "@/components/composed/journeys/founder/launch/LaunchProvider";
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { productName, useProductChoice, useProductRead } from "@/lib/data/founder";
@@ -54,9 +55,10 @@ export function ProductMenu({
   onNavigate?: () => void;
 }) {
   const router = useRouter();
+  const launch = useLaunch();
   const { active } = useGoals();
   const goalId = active?.journey === "founder" ? active.id : null;
-  const { items, current, max, select } = useProductChoice(goalId);
+  const { list, items, current, max, select } = useProductChoice(goalId);
   if (!goalId || (onlySeveral && items.length < 2)) return null;
   const go = (path: string) => {
     onNavigate?.();
@@ -88,7 +90,7 @@ export function ProductMenu({
                 <span className="flex-1">Edit this product</span>
               </>
             ),
-            onSelect: () => go("/product"),
+            onSelect: () => go("/product?tab=details"),
           },
         ]
       : []),
@@ -98,10 +100,13 @@ export function ProductMenu({
       label: (
         <>
           <Ic n="plus" size="s" />
-          <span className="flex-1">Add a product</span>
+          <span className="flex-1">Find customers for another product</span>
         </>
       ),
-      onSelect: () => go("/product/new"),
+      onSelect: () => {
+        onNavigate?.();
+        launch();
+      },
     },
   ];
 
@@ -117,8 +122,10 @@ export function ProductMenu({
           <span className="max-w-48 truncate font-sans-semibold text-ink">
             {current ? (
               <ProductName goalId={goalId} item={current} first={current.id === items[0].id} />
+            ) : list.status === "ready" ? (
+              "Add your website"
             ) : (
-              "Add a product"
+              "Your product"
             )}
           </span>
           <Ic n="chevd" size="s" />

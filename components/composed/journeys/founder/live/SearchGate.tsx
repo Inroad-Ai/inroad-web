@@ -16,7 +16,7 @@ import {
   useFounderSearch,
   type ProductRef,
 } from "@/lib/data/founder";
-import { isSearching, liveRun } from "@/lib/founder/live";
+import { isSearching, liveMarket, liveRun } from "@/lib/founder/live";
 import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
 import { ALL_SEARCHES, chosenSearch, forSearch, shownRun } from "@/lib/founder/searches";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
@@ -25,6 +25,9 @@ import { CompaniesSoFar } from "../results/CompaniesSoFar";
 import { WhatWeDo } from "../results/WhatWeDo";
 import { LoadingRows, ProductGate } from "./GoalGate";
 import { SearchPicker } from "./SearchPicker";
+
+/** Shows a first search before it ends: true for its companies, or which other list. */
+type WhileRunning = boolean | "competitors" | "investors";
 
 export interface FinishedSearch {
   target: ProductRef;
@@ -114,7 +117,7 @@ function NoResults({
       <EmptyBlock
         title="Describe your product first"
         action={
-          <Button href="/product" size="sm">
+          <Button href="/product?tab=details" size="sm">
             Describe your product
           </Button>
         }
@@ -132,7 +135,7 @@ function NoResults({
             <Button size="sm" loading={busy} onClick={() => void start()}>
               {run ? "Try again" : "Find customers"}
             </Button>
-            <Button href="/product" size="sm" variant="quiet">
+            <Button href="/product?tab=details" size="sm" variant="quiet">
               Edit your product
             </Button>
           </div>
@@ -228,14 +231,19 @@ function SearchBody({
   target: ProductRef;
   title: string;
   bySearch: boolean;
-  whileRunning: boolean;
+  whileRunning: WhileRunning;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const product = useFounderProduct(target);
   const search = useFounderSearch(target);
 
   if (product.status === "ready" && search.status === "ready") {
-    const live = whileRunning ? liveRun(search.data) : null;
+    const live =
+      whileRunning === true
+        ? liveRun(search.data)
+        : whileRunning
+          ? liveMarket(search.data, whileRunning)
+          : null;
     const shown = search.data ? (shownRun(search.data) ?? live) : null;
     if (search.data && shown) {
       return (
@@ -284,7 +292,7 @@ function SearchBody({
 /** Shows `children` once a search of the product has finished, and what to do next until
  * then. A newer search running or failing shows above the earlier results. `bySearch`: the
  * page can show one search at a time, and `run` holds only what the picked search found.
- * `whileRunning`: a first search that has found someone already shows them (`searching`). */
+ * `whileRunning`: a first search that has found something already shows it (`searching`). */
 export function SearchGate({
   title,
   bySearch = false,
@@ -293,7 +301,7 @@ export function SearchGate({
 }: {
   title: string;
   bySearch?: boolean;
-  whileRunning?: boolean;
+  whileRunning?: WhileRunning;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   return (

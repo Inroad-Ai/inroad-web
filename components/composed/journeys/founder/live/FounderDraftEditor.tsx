@@ -19,6 +19,7 @@ import { useGoals } from "@/lib/workspace/goals";
 import { FollowUps } from "./FollowUps";
 import { MessageUses } from "./MessageUses";
 import { ReachActions } from "./ReachActions";
+import { NoAddressYet } from "./NoAddressYet";
 import { ReachTo } from "./ReachTo";
 
 export function recipientOf(contact: FounderContact): Recipient {
@@ -78,6 +79,9 @@ export function FounderDraftEditor({
   if (!contact || !goalId) {
     return <LiveDraftEditor personId={personId} compact={compact} sequence={sequence} />;
   }
+  if (!contact.email && contact.status === "none") {
+    return <NoAddressYet contact={contact} goalId={goalId} gmail={gmail} />;
+  }
   const recipient = recipientOf(contact);
   const letter = (context: LetterContext) => (
     <div className="grid grid-cols-1 gap-6">
@@ -118,7 +122,7 @@ export function FounderDraftEditor({
       sequence={sequence}
       compact={compact}
       recipient={recipient}
-      autoWrite={sequence === 0}
+      autoWrite={sequence === 0 && Boolean(contact.email)}
       to={<ReachTo contact={contact} goalId={goalId} gmail={gmail} />}
       renderLetter={letter}
       below={
