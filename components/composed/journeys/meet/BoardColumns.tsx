@@ -17,25 +17,32 @@ export const STAGE_COLOURS: Record<BoardColumn, string> = {
   met: "bg-success",
 };
 
+/** More than this in one stage reads better as a list. */
+const MOST_CARDS = 20;
+
 /** The five stages. They scroll sideways until there is room; a phone shows one, picked
  * from a strip that keeps the size of the others in sight. */
 export function BoardColumns({
   people,
+  stage: only = "",
   wanted,
   onNotNow,
 }: {
   people: MeetPerson[];
+  /** The only stage to show, when one was picked. */
+  stage?: BoardColumn | "";
   wanted?: number;
   onNotNow: (person: MeetPerson) => void;
 }) {
   const board = boardOf(people);
+  const columns = BOARD_COLUMNS.filter((column) => !only || column.id === only);
   const toGo = stillToMeet(wanted, board.met.length);
   const [stage, setStage] = useState<BoardColumn>(
-    () => BOARD_COLUMNS.find((column) => board[column.id].length)?.id ?? "written",
+    () => only || (BOARD_COLUMNS.find((column) => board[column.id].length)?.id ?? "written"),
   );
   return (
     <>
-      <div className="mb-3 sm:hidden">
+      <div className={`mb-3 sm:hidden ${only ? "hidden" : ""}`}>
         <Tabs
           items={BOARD_COLUMNS.map(({ id, label }) => ({ id, label, count: board[id].length }))}
           activeId={stage}
@@ -43,7 +50,7 @@ export function BoardColumns({
         />
       </div>
       <div className="flex items-stretch gap-3 sm:-m-1 sm:snap-x sm:snap-mandatory sm:overflow-x-auto sm:p-1 xl:grid xl:grid-cols-board">
-        {BOARD_COLUMNS.map((column) => (
+        {columns.map((column) => (
           <section
             key={column.id}
             aria-labelledby={`column-${column.id}`}
@@ -64,7 +71,7 @@ export function BoardColumns({
             <p className="mb-2.5 mt-0.5 px-1 text-xs text-ink-muted">{column.hint}</p>
             {board[column.id].length ? (
               <ul className="grid grid-cols-1 gap-2">
-                {board[column.id].map((person) => (
+                {board[column.id].slice(0, MOST_CARDS).map((person) => (
                   <BoardCard
                     key={person.id}
                     person={person}
@@ -76,7 +83,15 @@ export function BoardColumns({
             ) : (
               <p className="px-1 text-sm text-ink-muted">Nobody here</p>
             )}
-            {column.id === "met" && toGo ? (
+            {board[column.id].length > MOST_CARDS ? (
+              <TextLink
+                href={`/conversations?view=list&stage=${column.id}`}
+                className="mt-2 px-1 py-1 text-sm"
+              >
+                See all {board[column.id].length} as a list
+              </TextLink>
+            ) : null}
+            {column.id === "met" && toGo && !only ? (
               <div className="mt-2.5 rounded-card border border-dashed border-line-strong px-3 py-2.5 text-sm">
                 <p className="font-sans-semibold text-ink">{toGo.title}</p>
                 <p className="text-ink-muted">{toGo.text}</p>

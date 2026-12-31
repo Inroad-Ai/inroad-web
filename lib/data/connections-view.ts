@@ -4,6 +4,7 @@
 import type { Connections } from "@/lib/api-client/meet-people";
 
 import type { LayoutGroup, Reached } from "./connections-layout";
+import { matchesWords } from "./list-search";
 
 export const MOST_DRAWN = 14;
 
@@ -120,3 +121,50 @@ export function askText(via: string, to: string): string {
     "Thank you",
   ].join("\n\n");
 }
+
+export const NOTHING_SHARED = "none";
+
+export interface ConnectionRow {
+  id: string;
+  name: string;
+  line: string;
+  /** Every kind of thing they share, or only NOTHING_SHARED. */
+  groups: string[];
+  role: string;
+}
+
+const roleOf = (person: { title?: string | null; org?: string | null }): string =>
+  [person.title, person.org].filter(Boolean).join(", ");
+
+/** Everyone for the list under the drawing: the ones who share something, then the rest. */
+export function connectionRows(connections: Connections, shared: SharedPerson[]): ConnectionRow[] {
+  const kinds = (id: string) =>
+    connections.groups
+      .filter((group) => group.people.some((person) => person.person_id === id))
+      .map((group) => group.kind);
+  return [
+    ...shared.map((person) => ({
+      id: person.person_id,
+      name: person.name,
+      line: person.text,
+      groups: kinds(person.person_id),
+      role: roleOf(person),
+    })),
+    ...connections.none.map((person) => ({
+      id: person.person_id,
+      name: person.name,
+      line: roleOf(person),
+      groups: [NOTHING_SHARED],
+      role: roleOf(person),
+    })),
+  ];
+}
+
+export const filterConnections = (
+  rows: ConnectionRow[],
+  { query, group }: { query: string; group: string },
+): ConnectionRow[] =>
+  rows.filter(
+    (row) =>
+      (!group || row.groups.includes(group)) && matchesWords(query, [row.name, row.line, row.role]),
+  );
