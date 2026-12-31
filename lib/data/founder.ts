@@ -19,16 +19,8 @@ import {
   type ProductReadRun,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import {
-  checkForm,
-  formFrom,
-  intentFrom,
-  intentOf,
-  isComplete,
-  type FormErrors,
-  type FounderIntent,
-  type ProductForm,
-} from "@/lib/founder/product";
+import { formFrom, intentFrom, intentOf, type FounderIntent } from "@/lib/founder/product";
+import { firstSearch, type FirstSearch } from "@/lib/founder/first-search";
 import { POLL_MS, searchPollMs } from "@/lib/founder/live";
 import { chooseProduct, useChosenProduct } from "@/lib/founder/selected-product";
 import { fillFromSite } from "@/lib/founder/site-read";
@@ -220,13 +212,6 @@ export function useProductRead(target: ProductRef): Reloadable<ProductReadRun | 
   return live;
 }
 
-export type FirstSearch =
-  | { phase: "reading"; website: string }
-  | { phase: "starting" }
-  | { phase: "missing"; errors: FormErrors; form: ProductForm }
-  | { phase: "unread"; error: string | null }
-  | { phase: "none" };
-
 /** After onboarding sent the founder's website: once the read is done, fills the
  * product from it and starts the first search, so the founder never meets an empty form. */
 export function useFirstSearch(target: ProductRef): FirstSearch {
@@ -243,10 +228,7 @@ export function useFirstSearch(target: ProductRef): FirstSearch {
     saved && latest?.status === "completed" && latest.product
       ? fillFromSite(formFrom(saved), latest.product, latest.website)
       : null;
-  const errors = filled ? checkForm(filled) : null;
-  const ready = Boolean(
-    saved && !isComplete(saved) && noSearch && errors && !Object.keys(errors).length,
-  );
+  const ready = noSearch && !failed && firstSearch(saved, latest, null).phase === "starting";
 
   useEffect(() => {
     if (!ready || !filled || started.current) return;
@@ -261,13 +243,5 @@ export function useFirstSearch(target: ProductRef): FirstSearch {
     })();
   }, [ready, filled, target]);
 
-  if (!saved || !latest || isComplete(saved)) return { phase: "none" };
-  if (latest.status === "pending" || latest.status === "running") {
-    return { phase: "reading", website: latest.website };
-  }
-  if (latest.status === "failed") return { phase: "unread", error: latest.error ?? null };
-  if (failed) return { phase: "unread", error: failed };
-  if (filled && errors && Object.keys(errors).length)
-    return { phase: "missing", errors, form: filled };
-  return { phase: "starting" };
+  return firstSearch(saved, latest, failed);
 }

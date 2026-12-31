@@ -4,6 +4,7 @@ import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
+import { parseLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import type { LandingPipeline } from "@/lib/landing/landing-copy";
 
 import { Connectors } from "./Connectors";
@@ -21,8 +22,17 @@ import { Workflow } from "./Workflow";
 
 export function LandingView() {
   const [pipeline, setPipeline] = useState<LandingPipeline>("founder");
+  const [text, setText] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const search = useStartSearch(signedIn);
+
+  // "Change" on sign-up comes back here with the goal; what was typed for it is still kept.
+  useEffect(() => {
+    const path = parseLandingPath(new URLSearchParams(window.location.search).get("path"));
+    if (!path) return;
+    setPipeline(path as LandingPipeline);
+    setText(readLandingText(path));
+  }, []);
 
   // A native token is what middleware.ts admits to the app, so ask the same question here.
   useEffect(() => {
@@ -44,9 +54,15 @@ export function LandingView() {
       <div className="lp">
         <Nav signedIn={signedIn} />
         <main id="main-content">
-          <LandingHero pipeline={pipeline} onPipelineChange={setPipeline} onSearch={search} />
+          <LandingHero
+            pipeline={pipeline}
+            text={text}
+            onPipelineChange={setPipeline}
+            onTextChange={setText}
+            onSearch={search}
+          />
           <SourceMarquee />
-          <Workflow />
+          <Workflow pipeline={pipeline} />
           <Features />
           <Connectors />
           <Journeys pipeline={pipeline} onPipelineChange={setPipeline} />

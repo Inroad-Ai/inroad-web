@@ -6,25 +6,22 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
-import { CONNECTORS, MODEL_EVENT, MODEL_PROVIDERS } from "@/lib/landing/landing-copy";
+import { CONNECTORS, OWN_AI } from "@/lib/landing/landing-copy";
 
 import { useStill } from "./useStill";
 
-/** Node positions in percent of the hub: the four accounts, then the model providers. */
+/** Node positions in percent of the hub: the four accounts, then the person's own AI account. */
 const SPOTS = [
   [22, 20],
   [78, 20],
   [15, 52],
   [85, 52],
-  [29, 74],
-  [43, 82],
-  [57, 82],
-  [71, 74],
+  [50, 80],
 ] as const;
 
 export const HUB_NODES = [
   ...CONNECTORS.map((entry) => ({ name: entry.name, logo: entry.logo, event: entry.event })),
-  ...MODEL_PROVIDERS.map((name) => ({ name, logo: "", event: MODEL_EVENT })),
+  { name: OWN_AI.name, logo: "", event: OWN_AI.event },
 ];
 
 /** The workspace in the middle, with each account lighting up in turn. */
@@ -108,7 +105,7 @@ export function ConnectorHub({
         </button>
       ))}
       <div className="absolute inset-x-0 bottom-3 flex justify-center">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={node?.name}
             className="flex items-center gap-2 rounded-full bg-paper py-2 pl-2 pr-4 text-sm text-night shadow-pop ring-1 ring-accent-line"
