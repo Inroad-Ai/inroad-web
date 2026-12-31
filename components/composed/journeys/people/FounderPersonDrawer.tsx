@@ -34,7 +34,7 @@ export function FounderPersonDrawer({
       }
     >
       {state.status === "loading" ? (
-        <Skeleton className="h-64" />
+        <Skeleton className="h-64 rounded-card" />
       ) : state.status === "error" ? (
         <ErrorBlock what="this person" message={state.message} onRetry={state.reload} />
       ) : !contact ? (

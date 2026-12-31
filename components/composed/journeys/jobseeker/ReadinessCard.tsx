@@ -269,7 +269,7 @@ export function ReadinessCard({
       {offersImport ? (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink">
           Have a resume? Add it and we fill most of this in. The file itself is not kept.
-          <Button variant="ghost" size="xs" onClick={onImport}>
+          <Button variant="ghost" size="xs" className="max-sm:h-11" onClick={onImport}>
             Add resume
           </Button>
         </p>
@@ -297,7 +297,12 @@ export function ReadinessCard({
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => save()} disabled={busy || locked || !hasAnswer}>
+            <Button
+              size="sm"
+              className="max-sm:h-11"
+              onClick={() => save()}
+              disabled={busy || locked || !hasAnswer}
+            >
               {busy ? "Saving" : "Save answers"}
             </Button>
           </div>
@@ -320,7 +325,13 @@ export function ReadinessCard({
               a minute or two; what it finds shows on <TextLink href="/overview">Home</TextLink>.
             </p>
           ) : (
-            <Button variant="quiet" size="xs" onClick={lookAgain} disabled={busy}>
+            <Button
+              variant="quiet"
+              size="xs"
+              className="border-solid max-sm:h-11"
+              onClick={lookAgain}
+              disabled={busy}
+            >
               Search again with these answers
             </Button>
           )}
@@ -360,6 +371,7 @@ function Question({
                   key={s}
                   variant="ghost"
                   size="xs"
+                  className="max-sm:h-11"
                   onClick={() =>
                     draft.roles.includes(s)
                       ? null
@@ -384,9 +396,12 @@ function Question({
             placeholder="City, country"
             onChange={(e) => setDraft({ ...draft, location: e.target.value })}
           />
-          <div className="mt-2 flex flex-wrap gap-4">
+          <div className="mt-2 flex flex-wrap gap-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-y-0">
             {WAYS.map((w) => (
-              <label key={w.value} className="flex items-center gap-2 text-sm text-ink">
+              <label
+                key={w.value}
+                className="flex items-center gap-2 text-sm text-ink max-sm:min-h-11"
+              >
                 <Checkbox
                   checked={draft.ways.includes(w.value)}
                   onChange={() => setDraft({ ...draft, ways: toggle(draft.ways, w.value) })}
@@ -396,9 +411,12 @@ function Question({
             ))}
           </div>
           {draft.ways.includes("relocation") ? (
-            <div className="mt-2 flex flex-wrap gap-4">
+            <div className="mt-2 flex flex-wrap gap-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-y-0">
               {REGION_OPTIONS.map((r) => (
-                <label key={r.value} className="flex items-center gap-2 text-sm text-ink">
+                <label
+                  key={r.value}
+                  className="flex items-center gap-2 text-sm text-ink max-sm:min-h-11"
+                >
                   <Checkbox
                     checked={draft.regions.includes(r.value)}
                     onChange={() =>
@@ -489,6 +507,7 @@ function Question({
                   key={s}
                   variant="ghost"
                   size="xs"
+                  className="max-sm:h-11"
                   aria-pressed={draft.credential === s}
                   onClick={() => setDraft({ ...draft, credential: s })}
                 >

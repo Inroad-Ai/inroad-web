@@ -10,6 +10,7 @@ import {
   fetchFounderProducts,
   fetchLatestCustomerSearch,
   fetchLatestProductRead,
+  fetchSiteLook,
   saveFounderProductRow,
   startCustomerSearch,
   startProductRead,
@@ -17,18 +18,11 @@ import {
   type FounderProductIntent,
   type FounderRun,
   type ProductReadRun,
+  type SiteLook,
 } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
-import {
-  checkForm,
-  formFrom,
-  intentFrom,
-  intentOf,
-  isComplete,
-  type FormErrors,
-  type FounderIntent,
-  type ProductForm,
-} from "@/lib/founder/product";
+import { formFrom, intentFrom, intentOf, type FounderIntent } from "@/lib/founder/product";
+import { firstSearch, type FirstSearch } from "@/lib/founder/first-search";
 import { POLL_MS, searchPollMs } from "@/lib/founder/live";
 import { chooseProduct, useChosenProduct } from "@/lib/founder/selected-product";
 import { fillFromSite } from "@/lib/founder/site-read";
@@ -193,6 +187,17 @@ export async function readFileAboutProduct(file: File) {
   return readProductFile(file, await requireAccessToken());
 }
 
+/** The first look at a site, a moment after it is typed. Null website: nothing to look at. */
+export function useSiteLook(website: string | null): SiteLook | "looking" | null {
+  const look = useLive(
+    async (token, signal) => ({ website, look: await fetchSiteLook(website ?? "", token, signal) }),
+    `founder-look:${website}`,
+    website !== null,
+  );
+  if (!website || look.status === "error") return null;
+  return look.status === "ready" && look.data.website === website ? look.data.look : "looking";
+}
+
 export async function startReadMySite(target: ProductRef, website: string): Promise<void> {
   await startProductRead(target.goalId, target.productId, website, await requireAccessToken());
   invalidate(`founder-read:${target.productId}`);
@@ -220,12 +225,10 @@ export function useProductRead(target: ProductRef): Reloadable<ProductReadRun | 
   return live;
 }
 
-export type FirstSearch =
-  | { phase: "reading"; website: string }
-  | { phase: "starting" }
-  | { phase: "missing"; errors: FormErrors; form: ProductForm }
-  | { phase: "unread"; error: string | null }
-  | { phase: "none" };
+/** Products whose first search this page load already started, so Home and the side panel,
+ * which both wait for the read, do not start it twice. */
+const firstStarted = new Set<string>();
+const firstFailed = new Map<string, string>();
 
 /** After onboarding sent the founder's website: once the read is done, fills the
  * product from it and starts the first search, so the founder never meets an empty form. */
@@ -233,8 +236,7 @@ export function useFirstSearch(target: ProductRef): FirstSearch {
   const product = useFounderProduct(target);
   const read = useProductRead(target);
   const search = useFounderSearch(target);
-  const [failed, setFailed] = useState<string | null>(null);
-  const started = useRef(false);
+  const failed = firstFailed.get(target.productId) ?? null;
 
   const saved = product.status === "ready" ? product.data : null;
   const latest = read.status === "ready" ? read.data : null;
@@ -243,31 +245,25 @@ export function useFirstSearch(target: ProductRef): FirstSearch {
     saved && latest?.status === "completed" && latest.product
       ? fillFromSite(formFrom(saved), latest.product, latest.website)
       : null;
-  const errors = filled ? checkForm(filled) : null;
-  const ready = Boolean(
-    saved && !isComplete(saved) && noSearch && errors && !Object.keys(errors).length,
-  );
+  const ready = noSearch && !failed && firstSearch(saved, latest, null).phase === "starting";
 
   useEffect(() => {
-    if (!ready || !filled || started.current) return;
-    started.current = true;
+    if (!ready || !filled || firstStarted.has(target.productId)) return;
+    firstStarted.add(target.productId);
     (async () => {
       try {
         await saveFounderProduct(target, intentFrom(filled));
         await startFounderSearch(target);
       } catch (caught) {
-        setFailed(caught instanceof Error ? caught.message : "The search did not start.");
+        firstFailed.set(
+          target.productId,
+          caught instanceof Error ? caught.message : "The search did not start.",
+        );
+        // Every screen waiting on this read shows what went wrong.
+        invalidate(`founder-read:${target.productId}`);
       }
     })();
   }, [ready, filled, target]);
 
-  if (!saved || !latest || isComplete(saved)) return { phase: "none" };
-  if (latest.status === "pending" || latest.status === "running") {
-    return { phase: "reading", website: latest.website };
-  }
-  if (latest.status === "failed") return { phase: "unread", error: latest.error ?? null };
-  if (failed) return { phase: "unread", error: failed };
-  if (filled && errors && Object.keys(errors).length)
-    return { phase: "missing", errors, form: filled };
-  return { phase: "starting" };
+  return firstSearch(saved, latest, failed);
 }

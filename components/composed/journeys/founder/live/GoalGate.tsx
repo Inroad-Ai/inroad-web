@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useProductChoice, type ProductRef } from "@/lib/data/founder";
 import { useGoals } from "@/lib/workspace/goals";
 
+import { useLaunch } from "../launch/LaunchProvider";
+
 export function LoadingRows({ label }: { label: string }) {
   return (
     <div className="grid gap-3" role="status" aria-label={label}>
@@ -60,6 +62,7 @@ function Products({
   children: (target: ProductRef) => ReactNode;
 }) {
   const { list, current } = useProductChoice(goalId);
+  const launch = useLaunch();
   if (list.status === "loading") return <LoadingRows label={`Loading ${title.toLowerCase()}`} />;
   if (list.status === "error") {
     return (
@@ -83,10 +86,10 @@ function Products({
       <>
         <PageHeader title={title} />
         <EmptyBlock
-          title="Add your product first"
+          title="Which product should we find customers for?"
           action={
-            <Button href="/product/new" variant="primary" size="sm">
-              Add a product
+            <Button variant="primary" size="sm" onClick={launch}>
+              Add your website
             </Button>
           }
         >

@@ -66,10 +66,10 @@ export function FounderLetter({
 
   return (
     <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-      <div className="border-b border-line px-5 py-4">{head}</div>
+      <div className="border-b border-line px-4 py-4 sm:px-5">{head}</div>
 
       {editable ? (
-        <div className="grid gap-3 px-5 py-4">
+        <div className="grid gap-3 px-4 py-4 sm:px-5">
           <Field label="Subject" htmlFor="msg-subject">
             <Input
               id="msg-subject"
@@ -91,11 +91,11 @@ export function FounderLetter({
         </div>
       ) : (
         <>
-          <div className="flex gap-3 border-b border-line px-5 py-3 text-sm">
+          <div className="flex gap-3 border-b border-line px-4 py-3 text-sm sm:px-5">
             <span className="w-16 shrink-0 text-ink-muted">Subject</span>
             <b className="min-w-0 break-words text-ink">{subject}</b>
           </div>
-          <div className="grid gap-2 px-3 py-4 text-sm text-ink">
+          <div className="grid gap-2 px-2 py-4 text-sm sm:px-3 text-ink">
             {lines.map((line, index) => {
               const ids = uses[index] ?? [];
               if (ids.length === 0) {
@@ -131,7 +131,7 @@ export function FounderLetter({
       )}
 
       {blocked ? null : (
-        <div className="border-t border-line px-5 py-4">
+        <div className="border-t border-line px-4 py-4 sm:px-5">
           {footer({ editing, toggle: () => setEditing((on) => !on) })}
         </div>
       )}

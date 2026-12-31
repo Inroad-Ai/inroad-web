@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
+import { useLaunch } from "@/components/composed/journeys/founder/launch/LaunchProvider";
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { productName, useProductChoice, useProductRead } from "@/lib/data/founder";
@@ -43,12 +44,26 @@ function ProductName({
 }
 
 /** The founder's products, with a tick on the one every founder page shows. */
-export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
+export function ProductMenu({
+  align = "right",
+  onlySeveral = false,
+  onNavigate,
+}: {
+  align?: "left" | "right";
+  /** Draws nothing until there is another product to change to. */
+  onlySeveral?: boolean;
+  onNavigate?: () => void;
+}) {
   const router = useRouter();
+  const launch = useLaunch();
   const { active } = useGoals();
   const goalId = active?.journey === "founder" ? active.id : null;
-  const { items, current, max, select } = useProductChoice(goalId);
-  if (!goalId) return null;
+  const { list, items, current, max, select } = useProductChoice(goalId);
+  if (!goalId || (onlySeveral && items.length < 2)) return null;
+  const go = (path: string) => {
+    onNavigate?.();
+    router.push(path);
+  };
 
   const products: MenuItem[] = items.map((item) => ({
     key: item.id,
@@ -75,7 +90,7 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
                 <span className="flex-1">Edit this product</span>
               </>
             ),
-            onSelect: () => router.push("/product"),
+            onSelect: () => go("/product?tab=details"),
           },
         ]
       : []),
@@ -85,14 +100,17 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
       label: (
         <>
           <Ic n="plus" size="s" />
-          <span className="flex-1">Add a product</span>
+          <span className="flex-1">Find customers for another product</span>
         </>
       ),
-      onSelect: () => router.push("/product/new"),
+      onSelect: () => {
+        onNavigate?.();
+        launch();
+      },
     },
   ];
 
-  return (
+  const menu = (
     <Menu
       label="Product on screen"
       align={align}
@@ -104,8 +122,10 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
           <span className="max-w-48 truncate font-sans-semibold text-ink">
             {current ? (
               <ProductName goalId={goalId} item={current} first={current.id === items[0].id} />
+            ) : list.status === "ready" ? (
+              "Add your website"
             ) : (
-              "Add a product"
+              "Your product"
             )}
           </span>
           <Ic n="chevd" size="s" />
@@ -113,4 +133,5 @@ export function ProductMenu({ align = "right" }: { align?: "left" | "right" }) {
       }
     />
   );
+  return onlySeveral ? <div className="mb-4 flex">{menu}</div> : menu;
 }

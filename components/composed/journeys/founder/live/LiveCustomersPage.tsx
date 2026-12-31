@@ -6,12 +6,11 @@ import { useMemo, useState } from "react";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
-import { Spinner } from "@/components/ui/Spinner";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import {
   compareHref,
+  countFilters,
   emailsHref,
   filterCompanies,
   loosenOptions,
@@ -38,19 +37,26 @@ import {
   sameOrder,
   steadyOrder,
 } from "@/lib/founder/live";
+import { bestFirst, isPotential } from "@/lib/founder/match";
 import { reachedByCompany } from "@/lib/founder/outcomes";
 import { isNew } from "@/lib/founder/searches";
 
 import { CompaniesEmpty } from "../companies/CompaniesEmpty";
 import { CompaniesTools } from "../companies/CompaniesTools";
+import { FilterSelects } from "../companies/FilterSelects";
 import { ShowOnly } from "../companies/ShowOnly";
 import { NothingPasses } from "../companies/NothingPasses";
 import { PickedBar } from "../companies/PickedBar";
+import { StartWithThese } from "../companies/StartWithThese";
+import { SearchNotes } from "../shared/SearchNotes";
 import { CustomersTable } from "./CustomersTable";
 import { LeftOutByYou } from "./LeftOutByYou";
 import { MarketBrief } from "./MarketBrief";
 import { SearchAgain } from "./SearchAgain";
 import { SearchGate, type FinishedSearch } from "./SearchGate";
+import { SearchStrip } from "./SearchStrip";
+
+const MOST_LIKELY = 3;
 
 function download(name: string, csv: string) {
   // The mark at the start tells Excel the file is UTF-8, so names keep their accents.
@@ -75,13 +81,18 @@ function Customers({
 }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const calls = useDealCalls(target.goalId);
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const [sort, setSort] = useState<CompanySort>("newest");
+  const params = useSearchParams();
+  // The Campaigns page opens the companies of one campaign.
+  const [filters, setFilters] = useState({
+    ...NO_FILTERS,
+    type: params.get("campaign") ?? NO_FILTERS.type,
+  });
+  const [sort, setSort] = useState<CompanySort>("best");
   const [choosing, setChoosing] = useState(false);
   const [onScreen, setOnScreen] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const router = useRouter();
-  const view = useSearchParams().get("tab") === "brief" ? "brief" : "list";
+  const view = params.get("tab") === "brief" ? "brief" : "list";
 
   const customers = useMemo(
     () => [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank),
@@ -129,29 +140,46 @@ function Customers({
         typeName,
       ),
     );
-  const open = (lead: CompanyLead) =>
-    router.push(liveCustomerHref(run, lead.customer, moving), { scroll: false });
+  const selects = {
+    filters,
+    onFilters: setFilters,
+    types,
+    typeName,
+    sort,
+    onSort: setSort,
+    sortLocked: searching,
+  };
+  const hrefOf = (lead: CompanyLead) => liveCustomerHref(run, lead.customer, moving);
+  const open = (lead: CompanyLead) => router.push(hrefOf(lead), { scroll: false });
+  // Only over the whole list: with a filter on, the founder is looking for something else.
+  const unfiltered = countFilters(filters).all === 0 && !filters.query && filters.view === "all";
+  const potential =
+    unfiltered && !searching
+      ? bestFirst(read.filter((lead) => lead.stage === "not_started" && isPotential(lead))).slice(
+          0,
+          MOST_LIKELY,
+        )
+      : [];
 
   return (
     <div>
       <PageHeader
-        title="Companies"
+        title={view === "brief" ? "Market brief" : "Companies"}
         icon="building"
+        back={view === "brief" ? "/companies" : undefined}
         info={`Who could buy ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
         actions={
           <>
-            {decided.length > 0 ? (
-              <Button size="sm" variant="quiet" onClick={() => csv(read)}>
+            {view === "list" && decided.length > 0 ? (
+              <Button size="sm" variant="quiet" className="max-sm:hidden" onClick={() => csv(read)}>
                 Download list
               </Button>
             ) : null}
-            <Button
-              size="sm"
-              variant="quiet"
-              href={view === "brief" ? "/companies" : "/companies?tab=brief"}
-            >
-              {view === "brief" ? "Back to the list" : "Market brief"}
-            </Button>
+            {view === "list" ? (
+              <Button size="sm" variant="quiet" href="/companies?tab=brief">
+                Market brief
+              </Button>
+            ) : null}
             <SearchAgain target={target} />
           </>
         }
@@ -161,20 +189,18 @@ function Customers({
         <MarketBrief target={target} />
       ) : (
         <>
-          {searchPicker ? <div className="mb-4">{searchPicker}</div> : null}
+          {/* On a narrow screen it sits behind Filters, which needs a list to show. */}
+          {searchPicker ? (
+            <div className={`mb-4 ${customers.length > 0 ? "max-lg:hidden" : ""}`}>
+              {searchPicker}
+            </div>
+          ) : null}
+
+          <SearchNotes runId={run.run_id} notes={run.notes} />
+          <StartWithThese target={target} runId={listRunId} leads={potential} hrefOf={hrefOf} />
 
           {customers.length > 0 ? (
-            <CompaniesTools
-              leads={read}
-              filters={filters}
-              onFilters={setFilters}
-              types={types}
-              typeName={typeName}
-              sort={sort}
-              onSort={setSort}
-              sortLocked={searching}
-              onShowOnly={() => setChoosing(true)}
-            />
+            <CompaniesTools leads={read} {...selects} onShowOnly={() => setChoosing(true)} />
           ) : null}
           {chosen ? (
             <p className="mb-4 text-sm text-ink-muted">
@@ -191,26 +217,20 @@ function Customers({
           ) : null}
 
           {searching ? (
-            <div className="mb-4 flex items-center gap-2 rounded-card border border-accent-line bg-accent-subtle px-4 py-3 text-sm">
-              <Spinner />
-              <p role="status" className="text-ink">
-                {foundSoFar(customers.length)} New ones are added at the bottom, and the list is
-                sorted when the search ends.
-              </p>
+            <div className="mb-4">
+              <SearchStrip
+                run={run}
+                heading={foundSoFar(customers.length)}
+                tagline="New ones are added at the bottom, and the list is sorted when the search ends."
+              />
             </div>
-          ) : null}
-
-          {run.notes?.length ? (
-            <ul className="mb-4 space-y-1 rounded-card border border-warning/30 bg-warning-subtle px-4 py-3 text-sm text-ink">
-              {run.notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
           ) : null}
 
           {shown.length > 0 ? (
             <CustomersTable
-              hrefOf={(lead) => liveCustomerHref(run, lead.customer, moving)}
+              target={target}
+              runId={listRunId}
+              hrefOf={hrefOf}
               leads={shown}
               fresh={fresh}
               picked={picked}
@@ -256,7 +276,13 @@ function Customers({
               shown={passing.filter((lead) => !isChecking(lead.customer)).length}
               onChange={setFilters}
               onClose={() => setChoosing(false)}
-            />
+              onClear={() =>
+                setFilters({ ...NO_FILTERS, view: filters.view, query: filters.query })
+              }
+            >
+              {searchPicker}
+              <FilterSelects {...selects} stacked />
+            </ShowOnly>
           ) : null}
 
           {decided.length > 0 ? (
@@ -268,24 +294,24 @@ function Customers({
                 <b className="text-ink">{named}</b> with a named person
               </span>
               <span>
-                <b className="text-ink">{unreachable}</b> with no way to reach yet
+                <b className="text-ink">{unreachable}</b> we cannot reach yet
               </span>
               {madeOn ? <span className="ml-auto">Read on {madeOn}</span> : null}
+              <Button
+                size="sm"
+                variant="quiet"
+                className="mt-2 sm:hidden"
+                onClick={() => csv(read)}
+              >
+                Download list
+              </Button>
             </div>
           ) : null}
           <LeftOutByYou target={target} companies={run.left_out ?? []} />
           {removed.length > 0 ? (
-            <div className="mt-6 max-w-2xl">
-              <Panel title="Left out of the list">
-                <ul className="space-y-1 text-sm text-ink-muted">
-                  {removed.map(({ reason, count }) => (
-                    <li key={reason}>
-                      {count} {reason}
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            </div>
+            <p className="mt-1 text-sm text-ink-muted">
+              {`We left out ${removed.map(({ reason, count }) => `${count} ${reason}`).join(", ")}.`}
+            </p>
           ) : null}
         </>
       )}

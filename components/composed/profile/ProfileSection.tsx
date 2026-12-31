@@ -17,6 +17,8 @@ export function ProfileSection({
   return (
     <DashboardPanel
       id={id}
+      // Clears the top bar and the row of section links under it.
+      className="max-sm:scroll-mt-10"
       title={label}
       meta={meta ? <span className="utility-label text-ink-muted">{meta}</span> : undefined}
     >

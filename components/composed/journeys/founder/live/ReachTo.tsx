@@ -6,10 +6,12 @@ import { useState } from "react";
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderContact } from "@/lib/api-client/client";
 import { findContactEmail, saveContactEmail } from "@/lib/data/founder-outreach";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
 import type { GmailState } from "@/lib/founder/outreach";
 
 export const CONNECTIONS_HREF = "/settings#connections";
@@ -63,7 +65,7 @@ export function ReachTo({
           <span className="min-w-0 break-all text-ink-muted">{contact.email}</span>
           <button
             type="button"
-            className="min-h-6 text-ink-muted underline underline-offset-4 hover:text-ink"
+            className="min-h-6 touch:min-h-11 text-ink-muted underline underline-offset-4 hover:text-ink"
             onClick={() => setEditing(true)}
           >
             Change
@@ -78,7 +80,7 @@ export function ReachTo({
         />
       )}
 
-      {gmail === "missing" ? (
+      {gmail === "missing" && contact.email ? (
         <Notice tone="neutral" boxed>
           Connect Gmail to send from Inroad. It sends from your own address, when you press Send or
           under automatic sending if you turn that on.{" "}
@@ -109,6 +111,7 @@ function AddressFinder({
   const [looking, setLooking] = useState(false);
   const [message, setMessage] = useState<{ text: string; settings?: boolean } | null>(null);
   const page = contact.customer.contact.route === "contact_form";
+  const noFinder = useEmailFinders()?.length === 0;
 
   async function save() {
     setSaving(true);
@@ -147,7 +150,9 @@ function AddressFinder({
           No email address yet.{" "}
           <span className="text-ink-muted">
             {contact.named_buyer
-              ? "Find it, or type it if you know it."
+              ? noFinder
+                ? "Connect Hunter or Apollo to look it up, or type it if you know it."
+                : "Find it, or type it if you know it."
               : "Type one if you know it."}
             {page ? " You can also write through their contact page below." : ""}
           </span>
@@ -173,7 +178,11 @@ function AddressFinder({
         <Button type="submit" variant="quiet" size="sm" loading={saving} disabled={!value.trim()}>
           Use this address
         </Button>
-        {contact.named_buyer ? (
+        {contact.named_buyer && noFinder ? (
+          <Button href="/integrations" size="sm" icon={<Ic n="plug" />}>
+            Connect Hunter or Apollo
+          </Button>
+        ) : contact.named_buyer ? (
           <Button variant="quiet" size="sm" loading={looking} onClick={() => void find()}>
             Find their email
           </Button>

@@ -1,108 +1,68 @@
 import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
 import {
-  STATUS_FILTER_LABEL,
+  countFilters,
   VIEW_LABEL,
   viewCounts,
-  type CompanyFilters,
   type CompanyLead,
-  type CompanySort,
   type CompanyView,
 } from "@/lib/founder/companies";
-import type { ContactFilter } from "@/lib/founder/leads";
+
+import { FilterSelects, type FilterSelectsProps } from "./FilterSelects";
 
 const VIEWS = Object.keys(VIEW_LABEL) as CompanyView[];
-const STATUSES = Object.keys(STATUS_FILTER_LABEL) as ContactFilter[];
 
-/** Tabs, search, filters and order above the table. */
+/** Tabs, search, filters and order above the table. A phone or a tablet keeps the tabs and the
+ * search, and has the rest behind Filters. */
 export function CompaniesTools({
   leads,
-  filters,
-  onFilters,
-  types,
-  typeName,
-  sort,
-  onSort,
-  sortLocked,
   onShowOnly,
-}: {
+  ...selects
+}: FilterSelectsProps & {
   leads: CompanyLead[];
-  filters: CompanyFilters;
-  onFilters: (next: CompanyFilters) => void;
-  /** Customer type ids in the results, with how many companies each holds. */
-  types: { id: string; customers: number }[];
-  typeName: (id: string) => string;
-  sort: CompanySort;
-  onSort: (next: CompanySort) => void;
-  /** A running search keeps its own order. */
-  sortLocked: boolean;
+  /** Opens the filters: only the ticks on a wide screen, all of them on a narrow one. */
   onShowOnly: () => void;
 }) {
+  const { filters, onFilters } = selects;
   const counts = viewCounts(leads);
-  const hiddenCount =
-    filters.hidden.length +
-    filters.hiddenFit.length +
-    filters.hiddenSize.length +
-    (filters.noFails ? 1 : 0);
+  const { ticks, all } = countFilters(filters);
   return (
-    <div className="mb-4 grid gap-3">
-      <div className="max-w-full overflow-x-auto">
-        <Tabs
-          items={VIEWS.map((view) => ({ id: view, label: VIEW_LABEL[view], count: counts[view] }))}
-          activeId={filters.view}
-          onChange={(id) => onFilters({ ...filters, view: id as CompanyView })}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mb-4 grid grid-cols-1 gap-3">
+      <Tabs
+        items={VIEWS.map((view) => ({
+          id: view,
+          label: VIEW_LABEL[view],
+          count: counts[view] || undefined,
+        }))}
+        activeId={filters.view}
+        onChange={(id) => onFilters({ ...filters, view: id as CompanyView })}
+      />
+      <div className="flex items-center gap-2 sm:flex-wrap">
         <Input
           type="search"
-          className="sm:max-w-xs"
+          className="min-w-0 sm:max-w-xs"
           aria-label="Search companies"
           placeholder="Search this list"
           value={filters.query}
           onChange={(event) => onFilters({ ...filters, query: event.target.value })}
         />
-        <Select
-          aria-label="How you can reach them"
-          value={filters.status}
-          onChange={(event) =>
-            onFilters({ ...filters, status: event.target.value as ContactFilter })
-          }
-        >
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_FILTER_LABEL[status]}
-            </option>
-          ))}
-        </Select>
-        {types.length > 0 ? (
-          <Select
-            aria-label="Customer type"
-            value={filters.type}
-            onChange={(event) => onFilters({ ...filters, type: event.target.value })}
-          >
-            <option value="all">Any type</option>
-            {types.map((type) => (
-              <option key={type.id} value={type.id}>
-                {`${typeName(type.id)} (${type.customers})`}
-              </option>
-            ))}
-          </Select>
-        ) : null}
-        <Button size="sm" variant="quiet" onClick={onShowOnly}>
-          {hiddenCount ? `Show only (${hiddenCount})` : "Show only"}
+        <div className="contents max-lg:hidden">
+          <FilterSelects {...selects} />
+        </div>
+        <Button size="sm" variant="quiet" className="max-lg:hidden" onClick={onShowOnly}>
+          {ticks ? `Show only (${ticks})` : "Show only"}
         </Button>
-        <Select
-          aria-label="Order"
-          disabled={sortLocked}
-          value={sort}
-          onChange={(event) => onSort(event.target.value as CompanySort)}
+        <Button
+          size="sm"
+          variant="quiet"
+          className="lg:hidden"
+          icon={<Ic n="sliders" />}
+          onClick={onShowOnly}
         >
-          <option value="newest">Newest first</option>
-          <option value="ready">Ready to contact first</option>
-        </Select>
+          {all ? `Filters (${all})` : "Filters"}
+        </Button>
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ export const HERO_NOTE =
   "Free to start. No card. Nothing is sent unless you approve it or turn on automatic sending.";
 
 interface PipelineCopy {
-  hero: { title: string; lede: string; placeholder: string; cta: string };
+  hero: { title: string; lede: string; placeholder: string; empty: string; cta: string };
   tagline: string;
   chips: string[];
   proof: {
@@ -32,6 +32,7 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
       title: "Get your first customers",
       lede: "Paste your website. We find companies that need it now and help you write to them.",
       placeholder: "Paste your website, or say what you sell and who buys it",
+      empty: "Paste your website or say what you sell first.",
       cta: "Find my customers",
     },
     tagline: "From your website to your first yes",
@@ -61,9 +62,9 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
     example: {
       request: "fernlight.example. I want my first ten customers.",
       rows: [
-        row("Larkspur Hotels", "Assistant now answers 4,000 questions a week", "Strong"),
-        row("Harbor Health", "Hiring someone to check AI answers", "Strong"),
-        row("Kestrel Travel", "Added an AI agent to live chat", "Strong"),
+        row("Larkspur Hotels", "Assistant now answers 4,000 questions a week", "Best match"),
+        row("Harbor Health", "Hiring someone to check AI answers", "Best match"),
+        row("Kestrel Travel", "Added an AI agent to live chat", "Best match"),
       ],
       draftLabel: "Example first email",
       draft:
@@ -75,6 +76,7 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
       title: "Get the job that fits you",
       lede: "Say the role you want. We find companies hiring for it and help you write to the right person.",
       placeholder: "Say the role you want and where",
+      empty: "Say the role you want first.",
       cta: "Find jobs for me",
     },
     tagline: "From your resume to an offer",
@@ -119,6 +121,7 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
       title: "Meet the people you admire",
       lede: "Say who. We find the right people and help you write a message worth answering.",
       placeholder: "Say who you want to meet and why",
+      empty: "Say who you want to meet first.",
       cta: "Find people for me",
     },
     tagline: 'From "I wish I knew them" to a real reply',
@@ -162,6 +165,7 @@ export const LANDING: Record<LandingPipeline, PipelineCopy> = {
       title: "Know a market before the others",
       lede: "Name a market. We map its companies and people and show what is changing.",
       placeholder: "Name an industry you want to understand",
+      empty: "Name an industry first.",
       cta: "Map this market",
     },
     tagline: "From a question to a clear picture",
@@ -326,21 +330,23 @@ export const CONNECTORS = [
     name: "Hunter",
     event: "tomas@larkspur.example checked and verified",
     logo: "/logos/hunter.png",
-    how: "Your API key",
+    how: "Connect your account",
     body: "Find and check email addresses before you write to them.",
   },
   {
     name: "Prospeo",
     event: "Second source found the missing address",
     logo: "/logos/prospeo.svg",
-    how: "Your API key",
+    how: "Connect your account",
     body: "A second source for addresses when the first one has nothing.",
   },
 ];
 
-export const MODEL_PROVIDERS = ["OpenAI", "Gemini", "Groq", "ModelScope"];
-
-export const MODEL_EVENT = "Draft written on your own key";
+export const OWN_AI = {
+  name: "Your own AI account",
+  event: "Draft written on your own account",
+  body: "Already pay for an AI service? Drafts can run on it. You do not need one to start.",
+};
 
 export const TRUST = [
   {
@@ -365,8 +371,8 @@ export const TRUST = [
   },
   {
     icon: "lock",
-    title: "Keys stay yours",
-    body: "Provider keys are stored encrypted, never shown again and used only for your requests.",
+    title: "Your accounts stay yours",
+    body: "What you connect is stored encrypted, never shown again and used only for your requests.",
   },
   {
     icon: "trash",
@@ -393,8 +399,8 @@ export const FAQ = [
     a: "It is labelled as a guess. Each address shows whether it was published, verified, accept-all, unverified or guessed. A bounced address is not used again.",
   },
   {
-    q: "Do I need Apollo, Hunter or my own model key?",
-    a: "No. They are optional. They help find more addresses, or let you run drafts on your own model.",
+    q: "Do I need any other accounts?",
+    a: "No. You can search, write and copy messages without any. Gmail is only for sending from Inroad, and Apollo and Hunter can find more email addresses if you already use them.",
   },
   {
     q: "Is it really free to start?",

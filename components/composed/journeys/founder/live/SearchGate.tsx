@@ -6,9 +6,7 @@ import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Spinner } from "@/components/ui/Spinner";
 import { useChosenSearch } from "@/hooks/useChosenSearch";
-import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
 import type { FounderRun } from "@/lib/api-client/client";
 import {
   startFounderSearch,
@@ -16,7 +14,7 @@ import {
   useFounderSearch,
   type ProductRef,
 } from "@/lib/data/founder";
-import { isSearching, liveRun } from "@/lib/founder/live";
+import { isSearching, liveMarket, liveRun } from "@/lib/founder/live";
 import { searchSteps, type SearchEvent } from "@/lib/founder/progress";
 import { ALL_SEARCHES, chosenSearch, forSearch, shownRun } from "@/lib/founder/searches";
 import { isComplete, type FounderIntent } from "@/lib/founder/product";
@@ -25,6 +23,10 @@ import { CompaniesSoFar } from "../results/CompaniesSoFar";
 import { WhatWeDo } from "../results/WhatWeDo";
 import { LoadingRows, ProductGate } from "./GoalGate";
 import { SearchPicker } from "./SearchPicker";
+import { SearchStrip } from "./SearchStrip";
+
+/** Shows a first search before it ends: true for its companies, or which other list. */
+type WhileRunning = boolean | "competitors" | "investors";
 
 export interface FinishedSearch {
   target: ProductRef;
@@ -72,27 +74,19 @@ export function useStartSearch(target: ProductRef) {
 }
 
 export function Searching({ run }: { run: FounderRun }) {
-  const seconds = useElapsedSeconds(Date.parse(run.created_at));
-  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const steps = searchSteps(run.progress as SearchEvent[] | undefined);
   return (
     <div className="grid gap-4">
       <div>
-        <div className="flex items-center gap-2">
-          <Spinner />
-          <p role="status" className="text-xl font-sans-semibold text-ink">
-            Finding customers for {run.product.name}
-          </p>
-          <span aria-hidden className="ml-auto text-sm tabular-nums text-ink-muted">
-            {clock}
-          </span>
-        </div>
+        <p className="text-xl font-sans-semibold text-ink">
+          Finding customers for {run.product.name}
+        </p>
         <p className="mt-1 text-sm text-ink-muted">
           This takes about 2 to 3 minutes. You can leave this page and come back.
         </p>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <WhatWeDo steps={steps} running />
+        <WhatWeDo steps={steps} running startedAt={Date.parse(run.created_at)} />
         <CompaniesSoFar customers={[]} searching hrefOf={() => ""} />
       </div>
     </div>
@@ -114,7 +108,7 @@ function NoResults({
       <EmptyBlock
         title="Describe your product first"
         action={
-          <Button href="/product" size="sm">
+          <Button href="/product?tab=details" size="sm">
             Describe your product
           </Button>
         }
@@ -128,11 +122,11 @@ function NoResults({
       <EmptyBlock
         title={run ? "The search did not finish" : "No search yet"}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <Button size="sm" loading={busy} onClick={() => void start()}>
               {run ? "Try again" : "Find customers"}
             </Button>
-            <Button href="/product" size="sm" variant="quiet">
+            <Button href="/product?tab=details" size="sm" variant="quiet">
               Edit your product
             </Button>
           </div>
@@ -157,7 +151,6 @@ const sentence = (error: string | null | undefined) =>
   `${(error ?? "something went wrong on our side").replace(/[.\s]+$/, "")}.`;
 
 function LatestSearch({ run }: { run: FounderRun }) {
-  const seconds = useElapsedSeconds(Date.parse(run.created_at));
   if (run.status === "failed") {
     return (
       <Notice boxed className="mb-5">
@@ -167,12 +160,12 @@ function LatestSearch({ run }: { run: FounderRun }) {
     );
   }
   return (
-    <div className="mb-5 flex items-center gap-2 rounded-md bg-surface-raised px-4 py-3 text-sm">
-      <Spinner />
-      <p role="status" className="text-ink">
-        A new search is running ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        ). New companies join this list as they are found; nothing here is removed.
-      </p>
+    <div className="mb-5">
+      <SearchStrip
+        run={run}
+        heading="A new search is running"
+        tagline="New companies join this list as they are found. Nothing here is removed."
+      />
     </div>
   );
 }
@@ -228,14 +221,19 @@ function SearchBody({
   target: ProductRef;
   title: string;
   bySearch: boolean;
-  whileRunning: boolean;
+  whileRunning: WhileRunning;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const product = useFounderProduct(target);
   const search = useFounderSearch(target);
 
   if (product.status === "ready" && search.status === "ready") {
-    const live = whileRunning ? liveRun(search.data) : null;
+    const live =
+      whileRunning === true
+        ? liveRun(search.data)
+        : whileRunning
+          ? liveMarket(search.data, whileRunning)
+          : null;
     const shown = search.data ? (shownRun(search.data) ?? live) : null;
     if (search.data && shown) {
       return (
@@ -284,7 +282,7 @@ function SearchBody({
 /** Shows `children` once a search of the product has finished, and what to do next until
  * then. A newer search running or failing shows above the earlier results. `bySearch`: the
  * page can show one search at a time, and `run` holds only what the picked search found.
- * `whileRunning`: a first search that has found someone already shows them (`searching`). */
+ * `whileRunning`: a first search that has found something already shows it (`searching`). */
 export function SearchGate({
   title,
   bySearch = false,
@@ -293,7 +291,7 @@ export function SearchGate({
 }: {
   title: string;
   bySearch?: boolean;
-  whileRunning?: boolean;
+  whileRunning?: WhileRunning;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   return (

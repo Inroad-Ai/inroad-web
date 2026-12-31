@@ -28,6 +28,9 @@ const COPY_LABEL = {
   copy: "Copy message",
 } as const;
 
+/** A phone gives the main button its own line, and the smaller ones share the next. */
+const MAIN = "max-sm:w-full";
+
 /** The foot of a founder's email: one main button for the best way to reach them, a few
  * smaller ones, and, once it went out, what happens next. */
 export function ReachActions({
@@ -152,6 +155,7 @@ export function ReachActions({
       <div className="flex flex-wrap items-center gap-2">
         {main === "send" && !confirming ? (
           <Button
+            className={MAIN}
             icon={<Ic n="send" />}
             disabled={busy || !ready || !address}
             onClick={() => setConfirming(true)}
@@ -171,10 +175,16 @@ export function ReachActions({
           </Button>
         ) : null}
         {main === "connect_gmail" ? (
-          <Button href={CONNECTIONS_HREF}>Connect Gmail to send</Button>
+          <Button className={MAIN} href={CONNECTIONS_HREF}>
+            Connect Gmail to send
+          </Button>
         ) : null}
         {main === "copy_open_contact" || main === "copy_open_page" || main === "copy" ? (
-          <Button disabled={busy || !ready} onClick={() => void copy(main !== "copy")}>
+          <Button
+            className={MAIN}
+            disabled={busy || !ready}
+            onClick={() => void copy(main !== "copy")}
+          >
             {COPY_LABEL[main]}
           </Button>
         ) : null}
@@ -202,7 +212,7 @@ export function ReachActions({
             Open in my email app
           </Button>
         ) : null}
-        <span className="flex-1" />
+        <span className="flex-1 max-sm:hidden" />
         <Button variant="ghost" icon={<Ic n="pen" />} onClick={onEdit}>
           {editing ? "Done" : "Edit"}
         </Button>
@@ -210,7 +220,7 @@ export function ReachActions({
           label="More for this email"
           trigger="More"
           disabled={busy}
-          triggerClassName="inline-flex h-10 items-center rounded-sm border border-solid border-line-strong bg-surface px-3 text-sm text-ink disabled:opacity-50"
+          triggerClassName="inline-flex h-10 touch:h-11 items-center rounded-sm border border-solid border-line-strong bg-surface px-3 text-sm text-ink disabled:opacity-50"
           items={menu}
         />
       </div>

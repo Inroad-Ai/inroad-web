@@ -10,6 +10,7 @@ import {
   type LetterMarks,
 } from "@/components/composed/journeys/founder/emails/FounderLetter";
 import { SoundChange } from "@/components/composed/journeys/founder/emails/SoundChange";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useConnections } from "@/hooks/useConnections";
 import type { FounderContact } from "@/lib/api-client/client";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -19,6 +20,7 @@ import { useGoals } from "@/lib/workspace/goals";
 import { FollowUps } from "./FollowUps";
 import { MessageUses } from "./MessageUses";
 import { ReachActions } from "./ReachActions";
+import { NoAddressYet } from "./NoAddressYet";
 import { ReachTo } from "./ReachTo";
 
 export function recipientOf(contact: FounderContact): Recipient {
@@ -72,15 +74,18 @@ export function FounderDraftEditor({
   const contacts = useFounderContacts(goalId);
   const gmail = useGmail();
 
-  if (contacts.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (contacts.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   const contact =
     contacts.status === "ready" ? contacts.data.find((c) => c.person_id === personId) : undefined;
   if (!contact || !goalId) {
     return <LiveDraftEditor personId={personId} compact={compact} sequence={sequence} />;
   }
+  if (!contact.email && contact.status === "none") {
+    return <NoAddressYet contact={contact} goalId={goalId} gmail={gmail} />;
+  }
   const recipient = recipientOf(contact);
   const letter = (context: LetterContext) => (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <FounderLetter
         context={context}
         head={<ReachTo contact={contact} goalId={goalId} gmail={gmail} bare />}
@@ -118,7 +123,7 @@ export function FounderDraftEditor({
       sequence={sequence}
       compact={compact}
       recipient={recipient}
-      autoWrite={sequence === 0}
+      autoWrite={sequence === 0 && Boolean(contact.email)}
       to={<ReachTo contact={contact} goalId={goalId} gmail={gmail} />}
       renderLetter={letter}
       below={
@@ -128,7 +133,7 @@ export function FounderDraftEditor({
           ) : null}
           {desk ? null : (
             <details className="group">
-              <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
+              <summary className="cursor-pointer touch:py-3 text-sm text-ink-muted hover:text-ink">
                 What this email uses
               </summary>
               <div className="mt-3">

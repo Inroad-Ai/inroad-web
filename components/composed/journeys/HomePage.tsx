@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
-import { NextSteps } from "@/components/composed/journeys/NextSteps";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
@@ -88,7 +87,7 @@ function TodayPanel({ state }: { state: ReturnType<typeof useToday> }) {
 }
 
 function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
-  if (state.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (state.status === "loading") return <Skeleton className="h-24 rounded-md" />;
   if (state.status === "error") {
     return <ErrorBlock what="your list" message={state.message} onRetry={state.reload} />;
   }
@@ -137,7 +136,7 @@ function HomeBody() {
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
 
   // Until the goals arrive the page does not know which journey it is for.
-  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64" />;
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64 rounded-card" />;
 
   // No active goal: the only thing to do is add one, so nothing else is shown.
   if (goalsLoaded && !active && params.get("goal") !== "new") {
@@ -157,10 +156,7 @@ function HomeBody() {
     return (
       <>
         <JourneyHome goal={active} journey={journey} />
-        <div className="mt-6">
-          <GoalFindings key={active?.id} />
-        </div>
-        <NextSteps goalId={active?.id} />
+        <GoalFindings />
       </>
     );
   }
@@ -175,7 +171,7 @@ function HomeBody() {
         ) : null}
         {showAdd ? <AddGoalCard /> : null}
         <FounderHomePage key={active.id} goalId={active.id} />
-        <NextSteps goalId={active.id} />
+        <GoalFindings />
       </>
     );
   }
@@ -213,14 +209,7 @@ function HomeBody() {
         </aside>
       </div>
 
-      {hasGoal ? (
-        <>
-          <div className="mt-6">
-            <GoalFindings key={active?.id} />
-          </div>
-          <NextSteps goalId={active?.id} />
-        </>
-      ) : null}
+      {hasGoal ? <GoalFindings /> : null}
     </div>
   );
 }

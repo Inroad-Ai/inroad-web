@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { FoundForYou } from "@/components/composed/profile/FoundForYou";
+import { NameSearch } from "@/components/composed/profile/NameSearch";
 import { ProfileForm } from "@/components/composed/profile/ProfileForm";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
@@ -27,7 +28,7 @@ function FullForm({ back }: { back?: boolean }) {
         icon="user"
         actions={
           back ? (
-            <Button href="/profile" size="sm" variant="quiet" className="border-solid">
+            <Button href="/profile" size="sm" variant="quiet" className="border-solid max-sm:h-11">
               Back to the summary
             </Button>
           ) : undefined
@@ -53,7 +54,7 @@ function Summary({ goalId }: { goalId: string }) {
             href={FULL}
             size="sm"
             variant="quiet"
-            className="border-solid"
+            className="border-solid max-sm:h-11"
             icon={<Ic n="plus" />}
           >
             Add something
@@ -69,7 +70,7 @@ function Summary({ goalId }: { goalId: string }) {
           ))}
         </div>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <div>
             <h2 className="text-2xl font-sans-semibold text-ink">
               {count === 1 ? "1 thing we know about you" : `${count} things we know about you`}
@@ -83,6 +84,7 @@ function Summary({ goalId }: { goalId: string }) {
           </div>
           <KnowsColumns goalId={goalId} knows={knows} />
           <FoundForYou onSaved={state.reload} />
+          <NameSearch onSaved={state.reload} />
         </div>
       )}
     </>
@@ -102,7 +104,7 @@ export function ProfileRoute() {
       <>
         <PageHeader title={TITLE} icon="user" />
         <div role="status" className="space-y-6" aria-label="Loading your profile">
-          <Skeleton className="h-16 w-72" />
+          <Skeleton className="h-16 w-72 max-w-full rounded-card" />
           <Skeleton className="h-80 !rounded-card" />
         </div>
       </>

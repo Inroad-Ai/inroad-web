@@ -102,6 +102,7 @@ function Emails({ goalId }: { goalId: string }) {
       : undefined);
   const sent =
     current.sequence === 0 && Boolean(contact && ["sent", "replied"].includes(contact.status));
+  const noAddress = Boolean(contact && !contact.email && contact.status === "none");
   const others = queue.filter((e) => e.personId !== current.personId);
 
   function show(entry: QueueEntry) {
@@ -120,7 +121,7 @@ function Emails({ goalId }: { goalId: string }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <EmailQueue entries={queue} currentKey={key} onPick={show} />
       {contacts.status === "error" ? (
         <p role="status" className="text-sm text-ink-muted">
@@ -130,7 +131,7 @@ function Emails({ goalId }: { goalId: string }) {
           </button>
         </p>
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-sm:contents">
         <div>
           <h2 className="text-xl font-sans-semibold text-ink">
             {sentTo
@@ -139,7 +140,9 @@ function Emails({ goalId }: { goalId: string }) {
                 ? "Sent"
                 : index >= 0
                   ? `Ready to read: email ${index + 1} of ${queue.length}`
-                  : "Your email"}
+                  : noAddress
+                    ? `No email for ${name ?? "them"} yet`
+                    : "Your email"}
           </h2>
           <p role="status" className="text-sm text-ink-muted">
             {sentTo
@@ -148,10 +151,12 @@ function Emails({ goalId }: { goalId: string }) {
                 ? `To ${name ?? "them"}, from your own address.`
                 : hasMarks
                   ? "Tap a line to see what it is based on."
-                  : "Read it, change what you like, then send."}
+                  : noAddress
+                    ? "Add an address first. Then we write the email for you."
+                    : "Read it, change what you like, then send."}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 [&_button]:border-solid">
+        <div className="flex flex-wrap items-center gap-2 max-sm:order-last [&_button]:border-solid">
           {contact ? (
             <Button size="sm" variant="quiet" onClick={() => setSkipping(true)}>
               Not a fit

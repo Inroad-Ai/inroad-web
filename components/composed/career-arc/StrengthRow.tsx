@@ -39,7 +39,7 @@ export function StrengthRow({
         <Badge tone={proof > 0 ? "success" : "warning"}>
           {proof === 0 ? "No proof yet" : `${proof} ${proof === 1 ? "story" : "stories"} as proof`}
         </Badge>
-        <Button type="button" variant="ghost" size="xs" onClick={onRemove}>
+        <Button className="max-sm:h-11" type="button" variant="ghost" size="xs" onClick={onRemove}>
           {suggested ? "Dismiss" : "Remove"}
         </Button>
       </div>
@@ -50,7 +50,7 @@ export function StrengthRow({
           <Button
             type="button"
             size="xs"
-            className="ml-3"
+            className="max-sm:h-11 ml-3"
             onClick={() => onChange({ ...strength, source: "accepted" })}
           >
             Keep it

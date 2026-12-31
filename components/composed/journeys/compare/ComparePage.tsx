@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 
 import { MeetGate } from "@/components/composed/journeys/meet/MeetGate";
-import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -12,6 +12,7 @@ import { useMeetConnections, useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
 
 import { CompareFirst } from "./CompareFirst";
+import { ComparePick } from "./ComparePick";
 import { CompareTable } from "./CompareTable";
 
 function Body({ goalId }: { goalId: string }) {
@@ -29,18 +30,7 @@ function Body({ goalId }: { goalId: string }) {
   const everyone = uniquePeople(state.data);
   const people = ids.flatMap((id) => everyone.find((person) => person.id === id) ?? []);
   if (people.length < MIN_COMPARE) {
-    return (
-      <EmptyBlock
-        title="Pick two or three people to compare"
-        action={
-          <Button size="sm" href="/contacts">
-            Go to People
-          </Button>
-        }
-      >
-        Tick them on the People page, then choose Compare.
-      </EmptyBlock>
-    );
+    return <ComparePick people={everyone} start={people.map((person) => person.id)} />;
   }
 
   const paths = connections.status === "ready" ? connections.data.paths : null;
@@ -64,6 +54,7 @@ function Body({ goalId }: { goalId: string }) {
 }
 
 export function ComparePage() {
+  const comparing = compareIds(useSearchParams().get("people")).length >= MIN_COMPARE;
   return (
     <Screen>
       <PageHeader
@@ -71,9 +62,11 @@ export function ComparePage() {
         icon="users"
         info="Only what public pages and your profile say. What nobody found is shown as not known."
         actions={
-          <Button size="sm" variant="quiet" href="/contacts">
-            Compare other people
-          </Button>
+          comparing ? (
+            <Button size="sm" variant="quiet" href="/compare">
+              Compare other people
+            </Button>
+          ) : null
         }
       />
       <MeetGate>{(goal) => <Body key={goal.id} goalId={goal.id} />}</MeetGate>

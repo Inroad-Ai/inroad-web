@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { Provenance } from "@/components/ui/Provenance";
+import { StepMark } from "@/components/ui/StepMark";
 import { Ic } from "@/components/ui/kit";
 import { AskChart } from "@/components/composed/ask/AskChart";
 import { AskDiagram } from "@/components/composed/ask/AskDiagram";
@@ -60,26 +62,6 @@ const NO_THREADS: AskThread[] = [];
 
 // The API takes 8 to 64 letters, digits, - and _ as a thread id.
 const uid = () => crypto.randomUUID();
-
-/** A small status mark: a spinner while working, a check when done, a cross on failure. */
-function StepMark({ state }: { state: "pending" | "running" | "done" | "failed" }) {
-  if (state === "running") {
-    return (
-      <span
-        aria-label="Working"
-        className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-signal-amber border-t-transparent"
-      />
-    );
-  }
-  if (state === "pending") {
-    return <span aria-label="Waiting" className="h-2 w-2 shrink-0 rounded-full bg-ink/20" />;
-  }
-  return (
-    <span className={state === "done" ? "text-ink" : "text-rose-700"}>
-      <Ic n={state === "done" ? "check" : "x"} size="s" />
-    </span>
-  );
-}
 
 function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
@@ -417,7 +399,7 @@ function Chips({ items, onPick }: { items: string[]; onPick: (q: string) => void
           key={q}
           type="button"
           onClick={() => onPick(q)}
-          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-sm text-ink transition-colors duration-fast hover:bg-surface-raised"
+          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-sm max-sm:min-h-11 text-ink transition-colors duration-fast hover:bg-surface-raised"
         >
           {q}
         </button>
@@ -741,7 +723,7 @@ export function AskPanel({
             <button
               type="button"
               aria-label="Show recent questions"
-              className="rounded-sm p-1 text-ink-muted hover:text-ink md:hidden"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-ink-muted hover:text-ink md:hidden"
               onClick={() => setRailOpen((v) => !v)}
             >
               <Ic n="history" />
@@ -764,7 +746,7 @@ export function AskPanel({
             <button
               type="button"
               aria-label="Close"
-              className={`${speech ? "" : "ml-auto "}rounded-sm p-1 text-ink-muted hover:text-ink`}
+              className={`${speech ? "" : "ml-auto "}grid shrink-0 place-items-center rounded-sm p-1 text-ink-muted hover:text-ink max-sm:h-11 max-sm:w-11`}
               onClick={onClose}
             >
               <Ic n="x" />
@@ -815,13 +797,8 @@ export function AskPanel({
                   </li>
                 ))}
                 {thinking ? (
-                  <li role="status" className="text-sm text-ink-muted">
-                    Reading your workspace
-                    <span className="ml-1 inline-flex gap-0.5" aria-hidden>
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint" />
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint [animation-delay:150ms]" />
-                      <span className="h-1 w-1 animate-pulse rounded-full bg-ink-faint [animation-delay:300ms]" />
-                    </span>
+                  <li>
+                    <PipelineLoader variant="inline" heading="Reading your workspace" />
                   </li>
                 ) : null}
               </ol>
@@ -853,7 +830,7 @@ export function AskPanel({
                 <button
                   type="button"
                   aria-label="Attach a file"
-                  className="rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink"
+                  className="grid shrink-0 place-items-center rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink touch:h-11 touch:w-11"
                   onClick={() => fileInput.current?.click()}
                 >
                   <Ic n="link" />
@@ -877,13 +854,13 @@ export function AskPanel({
                       ask(draft);
                     }
                   }}
-                  className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
+                  className="max-h-32 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none touch:min-h-11 touch:py-2.5 touch:text-base placeholder:text-ink-faint"
                 />
                 {speech ? (
                   <Button
                     size="xs"
                     variant="quiet"
-                    className="max-sm:h-11"
+                    className="max-sm:hidden"
                     icon={<Ic n="mic" size="s" />}
                     onClick={() => onTalk(true)}
                   >

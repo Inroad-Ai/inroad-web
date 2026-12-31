@@ -20,6 +20,7 @@ export function useMeetReport(goalId: string | undefined) {
     async (token, signal) => fetchMeetReport(goalId as string, token, signal),
     `meet-report-${goalId ?? "none"}`,
     Boolean(goalId),
+    { shared: true, kept: true },
   );
 }
 

@@ -21,22 +21,22 @@ const QUESTIONS: { label: string; answer: (item: ComparedCompetitor) => string }
   },
 ];
 
-/** The competitors with the most of your companies, side by side. */
+/** The competitors with the most of your companies, side by side. On a phone the cards slide. */
 export function CompetitorCompare({ run }: { run: FounderRun }) {
   const items = compareCompetitors(run);
   if (items.length < 2) return null;
   const first = items[0];
   const start = first.theirs[0];
   return (
-    <section aria-labelledby="compare-title" className="grid min-w-0 gap-3">
+    <section aria-labelledby="compare-title" className="grid min-w-0 grid-cols-1 gap-3">
       <h2 id="compare-title" className="text-lg font-sans-semibold text-ink">
         Side by side
       </h2>
-      <ul className="grid min-w-0 gap-3 md:grid-cols-3">
+      <ul className="flex min-w-0 snap-x snap-mandatory gap-3 max-md:-mx-4 max-md:scroll-px-4 max-md:overflow-x-auto max-md:px-4 max-md:scrollbar-none md:grid md:grid-cols-3">
         {items.map((item, place) => (
           <li
             key={item.website}
-            className={`min-w-0 rounded-card border bg-paper p-4 text-sm ${
+            className={`min-w-0 snap-start rounded-card border bg-paper p-4 text-sm max-md:w-4/5 max-md:shrink-0 ${
               place === 0 && start ? "border-accent" : "border-line"
             }`}
           >

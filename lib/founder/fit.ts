@@ -10,15 +10,15 @@ export type CheckAnswer = "pass" | "fail" | "unknown";
 export const FIT_RATINGS: FitRating[] = ["strong", "good", "partial"];
 
 export const FIT_LABEL: Record<FitRating, string> = {
-  strong: "Strong",
-  good: "Good",
-  partial: "Partial",
+  strong: "Best match",
+  good: "Good match",
+  partial: "Possible match",
 };
 
 export const ANSWER_LABEL: Record<CheckAnswer, string> = {
-  pass: "Passes",
-  fail: "Fails",
-  unknown: "Not known",
+  pass: "Yes",
+  fail: "No",
+  unknown: "Not sure",
 };
 
 type Rated = Pick<FounderCustomer, "fit" | "checks">;
@@ -27,14 +27,17 @@ type Rated = Pick<FounderCustomer, "fit" | "checks">;
 export const ratingOf = (customer: Rated & { checking?: boolean }): FitRating | null =>
   customer.checking ? null : (customer.fit?.rating ?? null);
 
-/** "3 of 5 checks pass, 1 not known", or "" when there are no checks. */
-export function checksSummary(customer: Rated): string {
+/** "Fits all 3 of your rules", "Fits 2 of your 3 rules, 1 we could not tell". Empty when there
+ * are no rules, or none of them could be answered. */
+export function rulesLine(customer: Rated): string {
   const checks = customer.checks ?? [];
-  if (!checks.length) return "";
   const passed = checks.filter((check) => check.result === "pass").length;
   const unknown = checks.filter((check) => check.result === "unknown").length;
-  const head = `${passed} of ${checks.length} ${checks.length === 1 ? "check passes" : "checks pass"}`;
-  return unknown ? `${head}, ${unknown} not known` : head;
+  if (!checks.length || unknown === checks.length) return "";
+  if (checks.length === 1) return passed ? "Fits your rule" : "Does not fit your rule";
+  if (passed === checks.length) return `Fits all ${passed} of your rules`;
+  const head = `Fits ${passed} of your ${checks.length} rules`;
+  return unknown ? `${head}, ${unknown} we could not tell` : head;
 }
 
 export const failsACheck = (customer: Rated): boolean =>

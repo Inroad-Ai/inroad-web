@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { JOURNEY_ORDER } from "@/lib/journeys/suggest";
 
 import * as copy from "./landing-copy";
+import { STEP_EXAMPLES } from "./step-examples";
 
 const { LANDING } = copy;
 
-const all = JSON.stringify(Object.values(copy));
+const all = JSON.stringify([...Object.values(copy), STEP_EXAMPLES]);
 
 describe("landing copy", () => {
   it("has copy for each of the four offered pipelines", () => {
@@ -17,6 +18,17 @@ describe("landing copy", () => {
     for (const id of JOURNEY_ORDER) {
       expect(copy.SEARCH[id as copy.LandingPipeline].samples.length).toBeGreaterThan(0);
     }
+  });
+
+  it("shows the design student only to someone looking for a job", () => {
+    for (const id of JOURNEY_ORDER) {
+      const example = JSON.stringify(STEP_EXAMPLES[id as copy.LandingPipeline]);
+      expect(/student|intern/i.test(example)).toBe(id === "job_seeker");
+    }
+  });
+
+  it("names no AI suppliers or keys", () => {
+    expect(all).not.toMatch(/api key|model key|openai|gemini|groq|modelscope/i);
   });
 
   it("uses no em dash", () => {

@@ -67,6 +67,7 @@ export function RecognitionEditor({
             onChange={(event) => setText(item, "year", event.target.value)}
           />
           <Button
+            className="max-sm:h-11"
             type="button"
             variant="ghost"
             size="xs"
@@ -77,6 +78,7 @@ export function RecognitionEditor({
         </div>
       ))}
       <Button
+        className="max-sm:h-11"
         type="button"
         variant="ghost"
         size="sm"

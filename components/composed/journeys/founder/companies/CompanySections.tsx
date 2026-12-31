@@ -14,8 +14,12 @@ import {
   webLink,
   whatsAppLink,
 } from "@/lib/founder/customers";
+import { headlineOf, peopleOf, placeOf } from "@/lib/founder/facts";
+import { sizeText } from "@/lib/founder/size";
 
 import { OutLink } from "../live/OutLink";
+import { FundingNote } from "../shared/FundingNote";
+import { SocialLinks } from "../shared/SocialLinks";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -56,7 +60,7 @@ export function Quotes({ customer }: { customer: FounderCustomer }) {
                     Open the page
                   </TextLink>
                 ) : null}
-                {item.date ? <span>{item.date}</span> : null}
+                {item.date ? <span>{listDate(item.date) ?? item.date}</span> : null}
               </p>
             </div>
           </li>
@@ -66,14 +70,26 @@ export function Quotes({ customer }: { customer: FounderCustomer }) {
   );
 }
 
-export function Facts({ customer }: { customer: FounderCustomer }) {
+export function Facts({ customer, campaign }: { customer: FounderCustomer; campaign: string }) {
   const phone = waysToReach(customer).find((way) => way.href.startsWith("tel:"));
   const link = webLink(customer.contact.link);
+  const { facts } = customer;
+  const place = placeOf(customer);
   const found = foundThrough(customer);
   const whatsApp = phone ? whatsAppLink(phone.text) : null;
   return (
     <dl className="divide-y divide-line">
-      {customer.address ? <Line label="Based in">{customer.address}</Line> : null}
+      <Line label="Campaign">{campaign}</Line>
+      {place ? <Line label="Location">{place}</Line> : null}
+      {facts?.industry ? <Line label="Industry">{facts.industry}</Line> : null}
+      <Line label="Size">{sizeText(customer.staff)}</Line>
+      {facts?.founded ? <Line label="Founded">{facts.founded}</Line> : null}
+      {customer.funding ? (
+        <Line label="Funding">
+          <FundingNote customer={customer} />
+        </Line>
+      ) : null}
+      {customer.tags?.length ? <Line label="Tags">{customer.tags.join(", ")}</Line> : null}
       {phone ? (
         <Line label="Phone">
           <a href={phone.href} className="underline underline-offset-4">
@@ -102,42 +118,67 @@ export function Facts({ customer }: { customer: FounderCustomer }) {
   );
 }
 
-export function People({ customer }: { customer: FounderCustomer }) {
-  const { person } = customer.contact;
+function Email({ customer }: { customer: FounderCustomer }) {
   const never = useNeverContact();
   const email = waysToReach(customer).find((way) => way.href.startsWith("mailto:"));
-  if (!person && !email) return <p className="text-sm text-ink-muted">Nobody found yet</p>;
+  if (!email) return null;
   return (
-    <div className="flex items-start gap-3 text-sm">
-      {person ? <Avatar name={person.name} size="sm" /> : null}
-      <div className="min-w-0 flex-1">
-        {person ? (
-          <p className="font-sans-semibold text-ink">
-            <OutLink href={person.source_url}>{person.name}</OutLink>
-          </p>
-        ) : null}
-        {person?.title ? <p className="text-ink-muted">{person.title}</p> : null}
-        {email ? (
-          never.blocked(customer.contact.email?.value) ? (
-            <p className="break-all">{email.text} (never contact)</p>
-          ) : (
-            <a href={email.href} className="break-all underline underline-offset-4">
-              {email.text}
-            </a>
-          )
-        ) : null}
-      </div>
-      {email?.note ? (
+    <p className="flex flex-wrap items-center gap-2">
+      {never.blocked(customer.contact.email?.value) ? (
+        <span className="break-all">{email.text} (never contact)</span>
+      ) : (
+        <a href={email.href} className="break-all underline underline-offset-4">
+          {email.text}
+        </a>
+      )}
+      {email.note ? (
         <Badge tone={email.note === "Verified" ? "success" : "warning"}>{email.note}</Badge>
       ) : null}
-    </div>
+    </p>
+  );
+}
+
+/** Everyone found at the company. The first is the one to write to. */
+export function People({ customer }: { customer: FounderCustomer }) {
+  const people = peopleOf(customer);
+  if (!people.length) {
+    return (
+      <div className="text-sm text-ink-muted">
+        <Email customer={customer} />
+        <p>Nobody named on the pages we read.</p>
+      </div>
+    );
+  }
+  return (
+    <ul className="grid gap-4">
+      {people.map((person, index) => (
+        <li key={person.name} className="flex items-start gap-3 text-sm">
+          <Avatar name={person.name} src={person.photo_url} size={index === 0 ? "md" : "sm"} />
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-x-2 font-sans-semibold text-ink">
+              <OutLink href={person.source_url}>{person.name}</OutLink>
+              {index === 0 && people.length > 1 ? <Badge tone="teal">Write to first</Badge> : null}
+            </p>
+            {person.title ? <p className="text-ink-muted">{person.title}</p> : null}
+            {headlineOf(person) ? (
+              <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{headlineOf(person)}</p>
+            ) : null}
+            {index === 0 && customer.contact.person ? (
+              <Email customer={customer} />
+            ) : person.email ? (
+              <a href={`mailto:${person.email}`} className="break-all underline underline-offset-4">
+                {person.email}
+              </a>
+            ) : null}
+            <SocialLinks links={person.links} name={person.name} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export function Competitors({ uses }: { uses: CompetitorUse[] }) {
-  if (uses.length === 0) {
-    return <p className="text-sm text-ink-muted">Not on the customer pages we read.</p>;
-  }
   return (
     <ul className="grid gap-3">
       {uses.map((use) => (

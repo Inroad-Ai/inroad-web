@@ -10,8 +10,8 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
     >
       {steps.map((step) => (
         <div key={step.name} className="min-w-0">
-          <p className="text-sm text-ink-muted">
-            <b className="mr-1.5 text-xl text-ink">{step.count}</b>
+          <p className="text-sm text-ink-muted tiny:text-xs">
+            <b className="mr-1.5 text-xl text-ink tiny:mr-1">{step.count}</b>
             {step.name}
           </p>
           <span

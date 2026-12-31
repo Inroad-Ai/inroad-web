@@ -8,6 +8,8 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useMounted } from "@/hooks/useMounted";
 import { useRestoreFocus } from "@/hooks/useRestoreFocus";
 
+const SIZES = { read: "max-w-4xl", work: "max-w-6xl" } as const;
+
 /**
  * Backdrop + panel pinned to one edge. Same close behaviour as Modal
  * (Escape, backdrop click), and it renders nothing while closed so a closed
@@ -21,6 +23,7 @@ export function Drawer({
   label,
   side = "left",
   wide = false,
+  size,
   children,
 }: {
   open: boolean;
@@ -29,6 +32,8 @@ export function Drawer({
   side?: "left" | "right";
   /** A right drawer that holds a workspace of its own, such as a conversation with a history rail. */
   wide?: boolean;
+  /** Two sides next to each other: `read` for one record, `work` for work followed as it runs. */
+  size?: "read" | "work";
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -60,8 +65,8 @@ export function Drawer({
         onClick={(event) => event.stopPropagation()}
         className={
           right
-            ? `h-full w-full ${wide ? "max-w-2xl" : "max-w-panel"} animate-slide-in-right border-l border-line bg-surface shadow-pop outline-none`
-            : "h-full w-72 max-w-drawer animate-slide-in-left rounded-r-card bg-surface shadow-pop outline-none"
+            ? `h-full w-full ${size ? SIZES[size] : wide ? "max-w-2xl" : "max-w-panel"} animate-slide-in-right border-l border-line bg-surface pb-safe shadow-pop outline-none`
+            : "h-full w-72 max-w-drawer animate-slide-in-left rounded-r-card bg-surface pb-safe shadow-pop outline-none"
         }
       >
         {children}

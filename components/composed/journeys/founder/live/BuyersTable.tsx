@@ -3,123 +3,122 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
-import { TextLink } from "@/components/ui/TextLink";
-import type { FounderCustomer } from "@/lib/api-client/client";
-import type { ProductRef } from "@/lib/data/founder";
 import { useNeverContact } from "@/lib/data/do-not-contact";
-import { useFounderContacts } from "@/lib/data/founder-outreach";
-import { customerHref, domainOf, waysToReach } from "@/lib/founder/customers";
-import { leadsFrom } from "@/lib/founder/leads";
+import type { ProductRef } from "@/lib/data/founder";
+import { customerHref, domainOf } from "@/lib/founder/customers";
+import { headlineOf, logoOf } from "@/lib/founder/facts";
+import { placeOfRow, type PersonRow } from "@/lib/founder/people";
 
+import { NextStepButton } from "../shared/NextStepButton";
+import { SocialLinks } from "../shared/SocialLinks";
 import { OutLink } from "./OutLink";
-import { WriteMessage } from "./WriteMessage";
 
-const COLUMNS = [
-  { key: "person", label: "Person" },
-  { key: "company", label: "Company" },
-  { key: "way", label: "Best way" },
-  { key: "where", label: "Where it is" },
-];
+const PERSON = { key: "person", label: "Person" };
+const COMPANY = { key: "company", label: "Company", plain: true };
+const PLACE = { key: "place", label: "Location", plain: true };
+const EMAIL = { key: "email", label: "Email", plain: true };
+const NEXT = { key: "next", label: "Next step", plain: true };
 
-/** Every named buyer from the latest search: who, at which company, how to reach them, and
- * Write. People with a way to reach them come first. */
+function Who({ row }: { row: PersonRow }) {
+  const { person, first, others } = row;
+  const headline = headlineOf(person);
+  return (
+    <div className="flex items-start gap-3">
+      <Avatar name={person.name} src={person.photo_url} size="md" />
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-x-2 font-sans-semibold text-ink">
+          <OutLink href={person.source_url}>{person.name}</OutLink>
+          <SocialLinks links={person.links} name={person.name} />
+          {first && others > 0 ? <Badge tone="teal">Write to first</Badge> : null}
+        </p>
+        {person.title ? <p className="text-sm text-ink">{person.title}</p> : null}
+        {headline ? (
+          <p className="line-clamp-2 max-w-md text-xs text-ink-muted">{headline}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Address({ email }: { email: string | null }) {
+  const never = useNeverContact();
+  if (!email) return <span className="whitespace-nowrap text-ink-muted">Not found yet</span>;
+  if (never.blocked(email)) {
+    return <span className="break-all text-ink">{email} (never contact)</span>;
+  }
+  return (
+    <a href={`mailto:${email}`} className="break-all text-ink underline underline-offset-4">
+      {email}
+    </a>
+  );
+}
+
+/** Everyone found: who, at which company, where, how to reach them and the next step. The
+ * people of one company follow each other, the one to write to first at the top. */
 export function BuyersTable({
   target,
   runId,
   listRunId = runId,
-  customers,
+  rows,
 }: {
   target: ProductRef;
   /** The run the links name. */
   runId: string;
-  /** The run whose read made `customers`, for writing to one. */
+  /** The run whose read made the list, for writing to one. */
   listRunId?: string;
-  customers: FounderCustomer[];
+  rows: PersonRow[];
 }) {
   const router = useRouter();
-  const never = useNeverContact();
-  const contacts = useFounderContacts(target.goalId);
-  const named = customers.filter((customer) => customer.contact.person);
-  const people = leadsFrom(
-    named,
-    contacts.status === "ready" ? contacts.data : [],
-    target.productId,
-  );
-
-  if (people.length === 0) {
-    return (
-      <EmptyBlock title="No buyers named yet">
-        The latest search did not name a person at any lead.{" "}
-        <TextLink href="/companies">See your leads</TextLink>
-      </EmptyBlock>
-    );
-  }
-
-  const rows = people.flatMap(({ customer, contact }) => {
-    const person = customer.contact.person;
-    if (!person) return [];
-    const typed = contact?.email?.trim();
-    const best = typed ? null : waysToReach(customer)[0];
-    return [
-      {
-        id: String(customer.rank),
-        onOpen: () =>
-          router.push(
-            contact ? `/contacts/${contact.person_id}` : customerHref(runId, customer.rank),
-            { scroll: false },
-          ),
-        cells: {
-          person: (
-            <div className="flex items-center gap-3">
-              <Avatar name={person.name} size="sm" />
-              <div className="min-w-0">
-                <p className="font-sans-semibold text-ink">
-                  <OutLink href={person.source_url}>{person.name}</OutLink>
-                </p>
-                {person.title ? <p className="text-xs text-ink-muted">{person.title}</p> : null}
+  // An address to write to is what makes this column worth its place.
+  const anyEmail = rows.some((row) => row.email);
+  const columns = [PERSON, COMPANY, PLACE, ...(anyEmail ? [EMAIL] : []), NEXT];
+  return (
+    <DataTable
+      columns={columns}
+      rows={rows.map((row) => {
+        const { customer, contact } = row.lead;
+        return {
+          id: row.id,
+          onOpen: () =>
+            router.push(
+              contact && row.first
+                ? `/contacts/${contact.person_id}`
+                : customerHref(runId, customer.rank),
+              { scroll: false },
+            ),
+          cells: {
+            person: <Who row={row} />,
+            company: (
+              <div className="flex items-center gap-2">
+                <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="xs" />
+                <Link
+                  href={customerHref(runId, customer.rank)}
+                  scroll={false}
+                  className="text-ink underline underline-offset-4"
+                >
+                  {customer.name}
+                </Link>
               </div>
-            </div>
-          ),
-          company: (
-            <div className="flex items-center gap-2">
-              <CompanyLogo logoUrl={null} seed={domainOf(customer)} size="xs" />
-              <Link
-                href={customerHref(runId, customer.rank)}
-                className="text-ink underline underline-offset-4"
-              >
-                {customer.name}
-              </Link>
-            </div>
-          ),
-          way: typed ? (
-            <span className="break-all text-ink">{typed}</span>
-          ) : best?.href.startsWith("mailto:") && never.blocked(best.text) ? (
-            <span className="break-all text-ink">{best.text} (never contact)</span>
-          ) : best ? (
-            <>
-              <a
-                href={best.href}
-                className={`text-ink underline underline-offset-4 ${best.href.startsWith("mailto:") ? "break-all" : "whitespace-nowrap"}`}
-                {...(best.href.startsWith("http")
-                  ? { target: "_blank", rel: "noopener noreferrer" }
-                  : {})}
-              >
-                {best.text}
-              </a>
-              {best.note ? <span className="block text-xs text-ink-muted">{best.note}</span> : null}
-            </>
-          ) : (
-            <span className="whitespace-nowrap text-ink-muted">No contact yet</span>
-          ),
-          where: <WriteMessage target={target} runId={listRunId} customer={customer} compact />,
-        },
-      },
-    ];
-  });
-
-  return <DataTable columns={COLUMNS} rows={rows} />;
+            ),
+            place: placeOfRow(row) ?? <span className="text-ink-muted">Not found</span>,
+            email: <Address email={row.email} />,
+            next: row.first ? (
+              <NextStepButton
+                target={target}
+                runId={listRunId}
+                customer={customer}
+                contact={contact}
+              />
+            ) : (
+              <span className="text-xs text-ink-muted">Second choice here</span>
+            ),
+          },
+        };
+      })}
+    />
+  );
 }

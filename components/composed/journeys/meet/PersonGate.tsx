@@ -22,8 +22,11 @@ export function PersonGate({
   loading?: ReactNode;
   children: (person: MeetPerson, people: MeetPerson[]) => ReactNode;
 }) {
-  const state = useMeetGoalPeople(goalId);
-  if (state.status === "loading") return <>{loading ?? <Skeleton className="h-64" />}</>;
+  // The forms on these pages start from what is read here, so an older answer would be
+  // saved back over newer words.
+  const state = useMeetGoalPeople(goalId, { kept: false });
+  if (state.status === "loading")
+    return <>{loading ?? <Skeleton className="h-64 rounded-card" />}</>;
   if (state.status === "error") {
     return (
       <ErrorBlock

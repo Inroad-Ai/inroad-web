@@ -82,6 +82,9 @@ describe("foundSoFar", () => {
   it("counts in plain words", () => {
     expect(foundSoFar(1)).toBe("Still searching. 1 company found so far.");
     expect(foundSoFar(6)).toBe("Still searching. 6 companies found so far.");
+    expect(foundSoFar(2, "investor", "investors")).toBe(
+      "Still searching. 2 investors found so far.",
+    );
   });
 });
 

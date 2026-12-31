@@ -1,5 +1,7 @@
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 
+import { fundingLine } from "./facts";
+
 const FOUND_BY: Record<string, string> = {
   job_posts: "Job posts",
   hn_posts: "Hacker News",
@@ -192,6 +194,10 @@ const COLUMNS = [
   "Contact link",
   "Address",
   "Size (estimate)",
+  "Location",
+  "Industry",
+  "Founded",
+  "Funding",
 ];
 
 /** A cell that starts like a formula is run by spreadsheet apps, and this text comes from the web. */
@@ -223,6 +229,10 @@ export function customersCsv(
       contact.link,
       customer.address,
       customer.staff ? String(customer.staff) : "",
+      customer.facts?.place,
+      customer.facts?.industry,
+      customer.facts?.founded ? String(customer.facts.founded) : "",
+      fundingLine(customer),
     ];
   });
   return [COLUMNS, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");

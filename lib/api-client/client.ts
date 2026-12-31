@@ -1092,7 +1092,14 @@ export interface FounderBrief {
     }[];
     read: string;
   };
-  partners: { name: string; domain: string; why: string }[];
+  /** `url` is the page on the founder's own site that says so; null when they typed it in. */
+  partners: {
+    name: string;
+    domain: string;
+    why: string;
+    quote?: string | null;
+    url?: string | null;
+  }[];
   gtm: { channels: { name: string; count: number }[]; topics: string[]; first_test: string };
   people: {
     buyers: { name: string; title: string | null; company: string; domain: string | null }[];
@@ -1232,6 +1239,41 @@ export async function fetchGoalWork(
 ): Promise<GoalWork> {
   const result = await client.GET("/api/goals/{goal_id}/work", {
     params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+export type WorkHistory = components["schemas"]["WorkHistoryOut"];
+export type WorkHistoryItem = components["schemas"]["WorkHistoryItem"];
+export type WorkStats = components["schemas"]["WorkStats"];
+
+export interface WorkHistoryQuery {
+  days: number;
+  /** Minutes ahead of UTC, so a day is the person's own. */
+  utcOffset: number;
+  q?: string;
+  kind?: WorkItem["kind"];
+  outcome?: "completed" | "failed";
+  fromDay?: string;
+  toDay?: string;
+  limit: number;
+  offset: number;
+}
+
+/** What a goal's searches did over a period: each run that ended, and the totals. */
+export async function fetchWorkHistory(
+  goalId: string,
+  { utcOffset, fromDay, toDay, ...query }: WorkHistoryQuery,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WorkHistory> {
+  const result = await client.GET("/api/goals/{goal_id}/work/history", {
+    params: {
+      path: { goal_id: goalId },
+      query: { ...query, utc_offset: utcOffset, from_day: fromDay, to_day: toDay },
+    },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -2321,7 +2363,22 @@ export async function fetchLatestProductRead(
   return unwrap(result, READ_UNREACHABLE);
 }
 
+export type SiteLook = components["schemas"]["SiteLook"];
 export type ProductFileRead = components["schemas"]["ProductFileRead"];
+
+/** The name, line and logo on a site's home page, in one quick request. */
+export async function fetchSiteLook(
+  website: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SiteLook> {
+  const result = await client.POST("/api/founder/site-look", {
+    body: { website },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, "Could not open that website.");
+}
 
 /** What a file says about the product. Nothing is saved and the file is never stored. */
 export async function readProductFile(file: File, accessToken: string): Promise<ProductFileRead> {

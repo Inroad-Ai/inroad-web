@@ -1,15 +1,18 @@
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import type { FounderRun } from "@/lib/api-client/client";
-import type { FirstSearch, ProductRef } from "@/lib/data/founder";
+import type { ProductRef } from "@/lib/data/founder";
+import type { FirstSearch } from "@/lib/founder/first-search";
 import type { HomeCard } from "@/lib/founder/home";
 import { homeStep } from "@/lib/founder/home-step";
 
 import { SearchAgain } from "../live/SearchAgain";
 import { useStartSearch } from "../live/SearchGate";
+import { SiteUnread } from "../live/SiteUnread";
 
 function Card({
   title,
@@ -65,6 +68,7 @@ export function NothingYet({
   run: FounderRun | null;
   first: FirstSearch;
 }) {
+  const router = useRouter();
   if (card === "empty") {
     return (
       <Card
@@ -73,7 +77,7 @@ export function NothingYet({
         action={
           <>
             <SearchAgain target={target} label="Search again" />
-            <Button href="/product" variant="quiet" size="sm">
+            <Button href="/product?tab=details" variant="quiet" size="sm">
               Change my request
             </Button>
           </>
@@ -82,6 +86,16 @@ export function NothingYet({
     );
   }
   if (card === "failed" || card === "ready") return <StartCard target={target} run={run} />;
+  if (card === "site-step" && first.phase === "unread") {
+    return (
+      <SiteUnread
+        target={target}
+        website={first.website}
+        onPage={() => router.push("/product?start=page")}
+        onWords={() => router.push("/product?start=words")}
+      />
+    );
+  }
   const step = homeStep(card === "site-step" ? first : null);
   return (
     <Card

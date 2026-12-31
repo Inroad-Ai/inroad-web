@@ -38,7 +38,7 @@ export function ProductBasics({
   const buyersError = errors.customerTypes ?? typeError;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Field label="Product name" htmlFor="basics-name" error={errors.name}>
         <Input
           id="basics-name"
@@ -69,9 +69,7 @@ export function ProductBasics({
         <label htmlFor="basics-buyers" className="text-sm font-sans-semibold text-ink">
           Who buys it?
         </label>
-        <p className="mb-2 mt-1 text-xs text-ink-muted">
-          Up to 6. Each one becomes a tab in your results.
-        </p>
+        <p className="mb-2 mt-1 text-xs text-ink-muted">Up to 6. Each one becomes a campaign.</p>
         <BuyerChips
           id="basics-buyers"
           types={form.customerTypes}

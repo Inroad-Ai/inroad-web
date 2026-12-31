@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { StepProduct } from "@/components/composed/onboarding/StepProduct";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs } from "@/components/ui/Tabs";
 import type { ProductSuggestion } from "@/lib/api-client/client";
 import {
   productName,
@@ -29,11 +30,13 @@ import {
   intentFromAnswers,
   type FirstProduct,
 } from "@/lib/founder/first-product";
+import { firstSearch } from "@/lib/founder/first-search";
 import {
   checkRequired,
   formFrom,
   intentFrom,
   isComplete,
+  siteName,
   websiteFrom,
   withDefaults,
   type FounderIntent,
@@ -42,15 +45,15 @@ import {
 import { fillFromSite, sourceRows, type SiteRow } from "@/lib/founder/site-read";
 import { useGoals } from "@/lib/workspace/goals";
 
-import { ReportFailed, ReportNoSite, ReportReading } from "../report/ReportStates";
+import { ReportFailed, ReportNoSite, ReportReading, ReportUnread } from "../report/ReportStates";
 import { SiteReport } from "../report/SiteReport";
 import { LoadingRows, ProductGate } from "./GoalGate";
 import { ProductCards } from "./ProductCards";
 import { ProductSaveBar, scrollToInvalid } from "./ProductSaveBar";
+import { SiteUnread } from "./SiteUnread";
 
 type Busy = "save" | "search" | null;
-
-const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+type ProductTab = "report" | "details";
 
 /** How many of the form's single-value rows have something in them. */
 function filledCount(form: ProductForm): number {
@@ -82,6 +85,7 @@ function ProductEditor({
   found,
   lastRead,
   start,
+  startProblem,
 }: {
   target: ProductRef;
   saved: FounderIntent;
@@ -91,13 +95,19 @@ function ProductEditor({
   lastRead: { failed: boolean; website: string } | null;
   /** A form already filled from the site, opened with what is still missing marked. */
   start?: ProductForm;
+  /** Why the search this form was filled for did not start. */
+  startProblem?: string | null;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<ProductForm>(() => start ?? formFrom(saved));
   // A form opened from the site shows its gaps at once, not after a Save.
   const [checking, setChecking] = useState(Boolean(start));
   const [busy, setBusy] = useState<Busy>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<ProductTab>(
+    start || asked === "details" || (!found && !lastRead) ? "details" : "report",
+  );
+  const [problem, setProblem] = useState<string | null>(startProblem ?? null);
   const [isSaved, setIsSaved] = useState(false);
   const [current, setCurrent] = useState<FounderIntent>(saved);
   const [note, setNote] = useState<ReadNote | null>(null);
@@ -134,8 +144,8 @@ function ProductEditor({
       tone: "success",
       text:
         filled > 0
-          ? `Read ${bare(latest.website)}: ${filled} empty ${filled === 1 ? "row" : "rows"} filled. Check them below.`
-          : `Read ${bare(latest.website)}: nothing new to fill. Your rows did not change.`,
+          ? `Read ${siteName(latest.website)}: ${filled} empty ${filled === 1 ? "row" : "rows"} filled. Check them below.`
+          : `Read ${siteName(latest.website)}: nothing new to fill. Your rows did not change.`,
     });
   }, [latest, form]);
 
@@ -165,6 +175,7 @@ function ProductEditor({
     setChecking(true);
     setProblem(null);
     if (Object.keys(checkRequired(form)).length > 0) {
+      setTab("details");
       setProblem("Some required rows are empty. They are marked in red.");
       scrollToInvalid();
       return;
@@ -187,60 +198,27 @@ function ProductEditor({
     }
   }
 
-  const address = bare(lastRead?.website || current.product?.website || "");
+  function addSite() {
+    setTab("details");
+    // The form is drawn first; then the cursor goes to it.
+    setTimeout(() => document.getElementById("extra-site")?.focus());
+  }
+
+  const address = siteName(lastRead?.website || current.product?.website || "");
 
   function report() {
-    if (reading) return <ReportReading address={bare(form.website)} />;
+    if (reading) return <ReportReading address={siteName(form.website)} />;
     if (found)
       return <SiteReport target={target} address={address} name={form.name} found={found} />;
     if (lastRead?.failed) return <ReportFailed onRetry={() => void readAgain()} />;
     if (!form.website.trim()) {
-      return <ReportNoSite onAdd={() => document.getElementById("extra-site")?.focus()} />;
+      return <ReportNoSite onAdd={addSite} />;
     }
-    return null;
+    return <ReportUnread onRead={() => void readAgain()} />;
   }
 
-  return (
-    <div className="max-w-5xl">
-      <PageHeader
-        title="Website report"
-        icon="globe"
-        info={
-          start
-            ? "We filled this from your site. Add what is marked, then we start the search."
-            : "What a buyer can tell from your site, and the product every search uses."
-        }
-        actions={
-          <>
-            {form.website.trim() ? (
-              <Button size="sm" variant="quiet" loading={reading} onClick={() => void readAgain()}>
-                Read my website again
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              loading={busy === "search"}
-              disabled={busy !== null}
-              onClick={() => void submit("search")}
-            >
-              Find customers
-            </Button>
-            <RemoveProduct target={target} />
-          </>
-        }
-      />
-      {note ? (
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Notice tone={note.tone} boxed className="flex-1">
-            {note.text}
-          </Notice>
-          <Button type="button" size="xs" variant="ghost" onClick={() => setNote(null)}>
-            Dismiss
-          </Button>
-        </div>
-      ) : null}
-      {report()}
-      <h2 className="mb-4 text-lg font-sans-semibold text-ink">Your product</h2>
+  const details = (
+    <>
       <ProductCards
         form={form}
         found={found}
@@ -253,7 +231,12 @@ function ProductEditor({
           Saved.
         </Notice>
       ) : null}
-      <ProductSaveBar visible={dirty} message="You have unsaved changes." problem={problem}>
+      <ProductSaveBar
+        aboveTabs
+        visible={dirty}
+        message="You have unsaved changes."
+        problem={problem}
+      >
         <Button
           type="button"
           variant="quiet"
@@ -272,19 +255,72 @@ function ProductEditor({
           Save and search again
         </Button>
       </ProductSaveBar>
+    </>
+  );
+
+  return (
+    <div>
+      <PageHeader
+        title="Website report"
+        icon="globe"
+        info={
+          start
+            ? "We filled this from your site. Add what is marked, then we start the search."
+            : "How a buyer, Google and an AI assistant see your site, and the product we search for."
+        }
+        actions={
+          <>
+            {form.website.trim() ? (
+              <Button size="sm" variant="quiet" loading={reading} onClick={() => void readAgain()}>
+                Check my website again
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              loading={busy === "search"}
+              disabled={busy !== null}
+              onClick={() => void submit("search")}
+            >
+              Find customers
+            </Button>
+            <RemoveProduct target={target} />
+          </>
+        }
+      />
+      <div className="mb-5">
+        <Tabs
+          items={[
+            { id: "report", label: "Report" },
+            { id: "details", label: "Your product" },
+          ]}
+          activeId={tab}
+          onChange={(id) => setTab(id as ProductTab)}
+        />
+      </div>
+      {note ? (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <Notice tone={note.tone} boxed className="flex-1">
+            {note.text}
+          </Notice>
+          <Button type="button" size="xs" variant="ghost" onClick={() => setNote(null)}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
+      {tab === "report" ? report() : details}
     </div>
   );
 }
 
 function ReadingSite({ website }: { website: string }) {
   return (
-    <div className="max-w-5xl">
+    <div>
       <PageHeader
         title="Website report"
         icon="globe"
         info="About a minute; you can leave this page."
       />
-      <ReportReading address={bare(website)} />
+      <ReportReading address={siteName(website)} />
     </div>
   );
 }
@@ -293,26 +329,32 @@ function ReadingSite({ website }: { website: string }) {
 function ShortProduct({
   target,
   goalText,
-  hadSite,
-  error,
+  unread,
 }: {
   target: ProductRef;
   goalText: string;
-  hadSite: boolean;
-  error: string | null;
+  /** The site that did not open, when there was one. */
+  unread: string | null;
 }) {
   const router = useRouter();
+  const start = useSearchParams().get("start");
   const [answers, setAnswers] = useState<FirstProduct>(() => ({
     ...firstProduct(goalText, null),
-    hasSite: !hadSite,
+    hasSite: !unread || start === "page",
+    ...(unread ? { website: unread } : {}),
   }));
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(
-    hadSite ? `We could not read your site${error ? `: ${error}` : "."}` : null,
-  );
+  const [problem, setProblem] = useState<string | null>(null);
 
-  async function start() {
+  function switchTo(hasSite: boolean) {
+    setAnswers((now) => ({ ...now, hasSite }));
+    setChecking(false);
+    // The box is swapped first; then the cursor goes to it.
+    setTimeout(() => document.getElementById(hasSite ? "product-site" : "product-name")?.focus());
+  }
+
+  async function begin() {
     setChecking(true);
     if (Object.keys(checkAnswers(answers)).length > 0) return;
     setBusy(true);
@@ -329,6 +371,16 @@ function ShortProduct({
 
   return (
     <div className="max-w-2xl">
+      {unread ? (
+        <div className="mb-8">
+          <SiteUnread
+            target={target}
+            website={unread}
+            onPage={() => switchTo(true)}
+            onWords={() => switchTo(false)}
+          />
+        </div>
+      ) : null}
       {goalText ? (
         <p className="mb-4 text-sm text-ink-muted">
           You told us: <span className="text-ink">{goalText}</span>
@@ -341,7 +393,7 @@ function ShortProduct({
         error={problem}
         onChange={(next) => setAnswers((now) => ({ ...now, ...next }))}
       />
-      <Button className="mt-8" loading={busy} onClick={() => void start()}>
+      <Button className="mt-8" loading={busy} onClick={() => void begin()}>
         Find customers
       </Button>
     </div>
@@ -402,7 +454,7 @@ function RemoveProduct({ target }: { target: ProductRef }) {
 function ProductBody({ target, goalText }: { target: ProductRef; goalText: string }) {
   const product = useFounderProduct(target);
   const read = useProductRead(target);
-  const first = useFirstSearch(target);
+  const search = useFirstSearch(target);
   if (product.status === "loading" || read.status === "loading") {
     return <LoadingRows label="Loading your website report" />;
   }
@@ -412,6 +464,9 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
     );
   }
   const latest = read.status === "ready" ? read.data : null;
+  // The search hook loads on its own; what this page already knows decides the first draw, so
+  // the short form never opens before a site that did not open is known.
+  const first = search.phase === "none" ? firstSearch(product.data, latest, null) : search;
   const site =
     latest?.status === "completed" && latest.product
       ? sourceRows(latest.product, latest.website)
@@ -422,7 +477,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
   if (!isComplete(product.data)) {
     if (first.phase === "reading") return <ReadingSite website={first.website} />;
     if (first.phase === "starting") return <ReadingSite website={latest?.website ?? ""} />;
-    if (first.phase === "missing") {
+    if (first.phase === "missing" || first.phase === "stopped") {
       return (
         <ProductEditor
           target={target}
@@ -431,6 +486,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
           found={found}
           lastRead={lastRead}
           start={first.form}
+          startProblem={first.phase === "stopped" ? first.error : null}
         />
       );
     }
@@ -438,8 +494,7 @@ function ProductBody({ target, goalText }: { target: ProductRef; goalText: strin
       <ShortProduct
         target={target}
         goalText={goalText}
-        hadSite={first.phase === "unread"}
-        error={first.phase === "unread" ? first.error : null}
+        unread={first.phase === "unread" ? first.website : null}
       />
     );
   }

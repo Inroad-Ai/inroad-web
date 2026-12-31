@@ -1,5 +1,6 @@
 "use client";
 
+import { useLaunch } from "@/components/composed/journeys/founder/launch/LaunchProvider";
 import { countryName } from "@/components/composed/journeys/founder/live/CountryPicker";
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +13,7 @@ import { FounderChecks } from "./FounderChecks";
 
 function change() {
   return (
-    <Button href="/product" variant="quiet" size="xs">
+    <Button href="/product?tab=details" variant="quiet" size="xs">
       Change
     </Button>
   );
@@ -59,14 +60,15 @@ function Product({ target }: { target: ProductRef }) {
 
 export function FounderRules({ goalId }: { goalId: string }) {
   const { list, current } = useProductChoice(goalId);
+  const launch = useLaunch();
   if (list.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   if (!current) {
     return (
       <EmptyBlock
         title="No product yet"
         action={
-          <Button href="/product/new" size="sm">
-            Add a product
+          <Button size="sm" onClick={launch}>
+            Add your website
           </Button>
         }
       >

@@ -120,17 +120,22 @@ Choose fonts for the product and its personality. Do not use one font for everyt
 
 ### Loading states — use `PipelineLoader`
 
-Any screen that runs backend work people can feel the length of (research, people search, outreach send, batch jobs) uses `components/ui/PipelineLoader`. One component, two variants:
+Any screen that runs backend work people can feel the length of (research, people search, outreach send, batch jobs) uses `components/ui/PipelineLoader`. One component, three variants:
 
-- `variant="list"` fills a section with the live steps.
+- `variant="list"` fills a section with the live steps, open.
+- `variant="strip"` is a band above results that are already on screen, with its steps folded.
 - `variant="inline"` is a one-line status under a card header.
+
+`LiveSteps`, `WhatWeDo` and `SearchStrip` (a running customer search) are thin wrappers around it. Use `PipelineSteps` alone where the page already has its own heading and progress.
 
 Rules:
 
 - Every step label is a short sentence in the product's own voice, written for the person, not the service. "Looking for people who care about soil." is right; "Running vector search on candidates table" is wrong.
 - Never ship a bare "Working on it." If the backend returns `plan.steps`, pass them through `toLoaderSteps` from `lib/data/pipeline-loader.ts`; otherwise write one step by hand.
 - Each row shows one of four states: pending (empty circle), running (spinner), done (blue tick), failed (red cross). The map from server strings lives in `loaderState`; new server states go in the `STATE_MAP` there, nowhere else.
-- Show a short tagline above the list only when it adds something ("Step 2 of 4. We are telling you each step as it happens.") — never when the list already reads clearly on its own.
+- Pass `startedAt` when the server gives it, for a running clock, and `working` when the job can be between two steps. The count, the clock and Show steps come with the component.
+- Put the way to stop the job in `action`.
+- Show a short tagline above the list only when it adds something ("New jobs appear in the list as they are found.") — never when the list already reads clearly on its own.
 - No bespoke new loader component. If `PipelineLoader` cannot express a screen's need, add a variant to it instead.
 
 ## 4. Stack and libraries (reference)

@@ -337,6 +337,7 @@ svg.i.l {
 .dash .shell {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .dash .side {
   position: sticky;
@@ -344,6 +345,7 @@ svg.i.l {
   align-self: flex-start;
   width: var(--size-rail);
   height: 100vh;
+  height: 100dvh;
   flex: none;
   overflow-y: auto;
   background: linear-gradient(
@@ -376,12 +378,22 @@ svg.i.l {
     left: 0;
     top: 0;
     z-index: 50;
+    width: min(20rem, var(--size-drawer));
+    padding-bottom: calc(12px + var(--space-safe));
+    overscroll-behavior: contain;
+    /* Hidden, not only moved away, so a closed menu is not in the tab order. */
+    visibility: hidden;
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    transition:
+      transform 0.2s,
+      visibility 0.2s;
     background-color: rgb(var(--color-side));
   }
   .dash .side.open {
+    visibility: visible;
     transform: none;
+    /* Seen at once, so it can take the focus. */
+    transition: transform 0.2s;
   }
   .dash .scrim {
     display: block;
@@ -391,10 +403,49 @@ svg.i.l {
     background: rgb(var(--color-scrim) / 0.5);
   }
   .dash .content {
-    padding: 20px 20px 64px;
+    padding: 20px var(--space-gutter) 64px;
+  }
+  .dash .shell {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
   .dash .top {
     padding: 0 16px;
+  }
+}
+/* A founder's phone opens the menu from the bottom right, so it comes from that side. */
+@media (max-width: 767px) {
+  .dash [data-tabbed] .side {
+    left: auto;
+    right: 0;
+    border-right: 0;
+    border-left: 1px solid rgb(var(--color-line));
+  }
+  .dash [data-tabbed] .side:not(.open) {
+    transform: translateX(100%);
+  }
+  .dash [data-tabbed] .iconb.menu {
+    display: none;
+  }
+  .dash [data-tabbed] .content {
+    --space-gutter: 1rem;
+    padding: 16px var(--space-gutter) 24px;
+  }
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .dash .iconb {
+    width: 44px;
+    height: 44px;
+  }
+  .dash .ni,
+  .dash .quick {
+    height: 44px;
+  }
+  .dash .quick .kbd {
+    display: none;
+  }
+  .dash .me > a:not(.iconb) {
+    line-height: 44px;
   }
 }
 /* The product menu takes the room a page's buttons need, so on a small laptop the
@@ -421,6 +472,11 @@ svg.i.l {
   cursor: pointer;
   text-align: left;
 }
+/* `border: 0` also clears the line style, so buttons that ask for a line lose it. Founder pages
+   keep theirs. */
+:where(.dash [data-tabbed]) button {
+  border: 0 solid;
+}
 .dash button.ni {
   width: 100%;
 }
@@ -434,8 +490,8 @@ svg.i.l {
   .dash .iconb.menu {
     display: grid;
     flex: none;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: 1px solid rgb(var(--color-line-strong));
     color: rgb(var(--color-ink));
   }

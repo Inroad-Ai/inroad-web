@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/hooks/useProfile";
+import { useStripScroll } from "@/hooks/useStripScroll";
 
 import { PageNotice, SetupNotice } from "../PageNotice";
 import { DeleteAccount } from "./DeleteAccount";
@@ -24,6 +25,7 @@ export function SettingsPanel() {
   const router = useRouter();
   const { profile, loading, error } = useProfile();
   const [tab, setTab] = useState<SettingsTabId>("you");
+  const strip = useStripScroll<HTMLDivElement>(`${tab}:${loading}`);
 
   // Read the hash after mount so the server and first client render agree.
   useEffect(() => {
@@ -65,9 +67,10 @@ export function SettingsPanel() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
       <div
+        ref={strip}
         role="tablist"
         aria-label="Settings"
-        className="flex flex-wrap gap-1 md:grid md:content-start"
+        className="flex flex-wrap gap-1 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:scrollbar-none md:grid md:content-start"
       >
         {[...SETTINGS_TABS, ADVANCED_TAB].map((item) => (
           <button
@@ -75,8 +78,9 @@ export function SettingsPanel() {
             type="button"
             role="tab"
             aria-selected={tab === item.id}
+            data-on={tab === item.id}
             onClick={() => choose(item.id)}
-            className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-left text-sm ${
+            className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-left text-sm touch:min-h-11 ${
               tab === item.id
                 ? "bg-accent-subtle font-sans-semibold text-accent"
                 : item.id === ADVANCED_TAB.id

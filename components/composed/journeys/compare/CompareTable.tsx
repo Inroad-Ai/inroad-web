@@ -83,13 +83,22 @@ export function CompareTable({
               {people.map((person, i) => {
                 const answer = row.answers[i];
                 return (
-                  <div key={person.id} className="grid grid-cols-label-value-wide gap-3 py-2.5">
+                  <div
+                    key={person.id}
+                    className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-label-value-wide sm:gap-3"
+                  >
                     <dt className="min-w-0 break-words text-ink-muted">
-                      <Link href={`/contacts/${person.id}`} className="hover:underline">
-                        {person.name}
+                      <Link
+                        href={`/contacts/${person.id}`}
+                        className="inline-flex min-h-8 items-center gap-2 font-sans-medium text-ink hover:underline"
+                      >
+                        <Avatar name={person.name} size="xs" />
+                        <span className="min-w-0 break-words">{person.name}</span>
                       </Link>
                     </dt>
-                    <dd className="min-w-0">{answer ? <CompareCell answer={answer} /> : null}</dd>
+                    <dd className="min-w-0 max-sm:pl-8">
+                      {answer ? <CompareCell answer={answer} /> : null}
+                    </dd>
                   </div>
                 );
               })}

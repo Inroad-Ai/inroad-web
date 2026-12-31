@@ -71,7 +71,7 @@ export function HomeAside({ noWebsite, target }: { noWebsite: boolean; target: P
             <Step
               title="Add your website"
               why="Buyers look for one to check what you sell"
-              href="/product"
+              href="/product?tab=details"
             />
           ) : null}
           <li>

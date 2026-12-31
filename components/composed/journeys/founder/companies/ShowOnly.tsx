@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Drawer } from "@/components/ui/Drawer";
@@ -23,7 +25,7 @@ function Tick({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-9 items-center gap-3 text-sm text-ink max-sm:min-h-11">
+    <label className="flex min-h-9 items-center gap-3 text-sm text-ink touch:min-h-11">
       <Checkbox checked={checked} onChange={(event) => onChange(event.target.checked)} />
       <span className="flex-1">{label}</span>
       <svg
@@ -50,6 +52,8 @@ export function ShowOnly({
   shown,
   onChange,
   onClose,
+  onClear,
+  children,
 }: {
   leads: CompanyLead[];
   filters: CompanyFilters;
@@ -57,23 +61,30 @@ export function ShowOnly({
   shown: number;
   onChange: (next: CompanyFilters) => void;
   onClose: () => void;
+  onClear: () => void;
+  /** The other filters, which only a phone has in here. */
+  children: ReactNode;
 }) {
   const { hidden, hiddenFit, hiddenSize, noFails } = filters;
   const bands = leads.map((lead) => sizeBand(lead.customer.staff));
   const sized = bands.some((band) => band !== "unknown");
   const clean = leads.filter((lead) => !failsACheck(lead.customer)).length;
   return (
-    <Drawer open onClose={onClose} label="Show only" side="right">
+    <Drawer open onClose={onClose} label="Filters" side="right">
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="text-base font-sans-semibold text-ink">Show only</h2>
+          <h2 className="text-base font-sans-semibold text-ink">
+            <span className="max-lg:hidden">Show only</span>
+            <span className="lg:hidden">Filters</span>
+          </h2>
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
           </Button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          <div className="mb-6 grid gap-4 lg:hidden">{children}</div>
           <fieldset className="mb-4 grid gap-1">
-            <legend className="mb-2 text-sm font-sans-semibold text-ink">Fit</legend>
+            <legend className="mb-2 text-sm font-sans-semibold text-ink">Match</legend>
             {FIT_RATINGS.map((rating) => (
               <Tick
                 key={rating}
@@ -88,9 +99,9 @@ export function ShowOnly({
             ))}
           </fieldset>
           <fieldset className="mb-4 grid gap-1">
-            <legend className="mb-2 text-sm font-sans-semibold text-ink">Your checks</legend>
+            <legend className="mb-2 text-sm font-sans-semibold text-ink">Your rules</legend>
             <Tick
-              label="Only ones that fail none"
+              label="Only ones that break none"
               checked={noFails}
               count={clean}
               total={leads.length}
@@ -137,16 +148,10 @@ export function ShowOnly({
           </p>
         </div>
         <div className="flex gap-2 border-t border-line px-5 py-4">
-          <Button size="sm" onClick={onClose}>
+          <Button size="sm" className="max-sm:flex-1" onClick={onClose}>
             Show {shown} {shown === 1 ? "company" : "companies"}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              onChange({ ...filters, hidden: [], hiddenFit: [], hiddenSize: [], noFails: false })
-            }
-          >
+          <Button variant="ghost" size="sm" onClick={onClear}>
             Show all
           </Button>
         </div>
