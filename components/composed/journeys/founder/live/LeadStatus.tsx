@@ -1,11 +1,12 @@
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import type { ContactState, Lead } from "@/lib/founder/leads";
+import { companyContactLabel, type ContactState, type Lead } from "@/lib/founder/leads";
 import type { Reached } from "@/lib/founder/outcomes";
 import { statusLabel, type ContactStatus } from "@/lib/founder/outreach";
 
 const STATE: Record<ContactState, { label: string; tone: BadgeTone }> = {
   ready: { label: "Ready", tone: "success" },
   unsure: { label: "Email unsure", tone: "warning" },
+  company: { label: "Contact page only", tone: "neutral" },
   none: { label: "No contact yet", tone: "neutral" },
 };
 
@@ -39,15 +40,10 @@ export function LeadStatus({ lead }: { lead: Lead & { reached?: Reached | null }
       </Badge>
     );
   }
-  // With nobody named, "Ready" would read as if a person were: it is the company
-  // that can be reached, by its page or phone.
-  const state =
-    lead.state === "ready" && !lead.customer.contact.person && !lead.contact
-      ? { label: "Company contact", tone: STATE.ready.tone }
-      : STATE[lead.state];
+  const { tone, label } = STATE[lead.state];
   return (
-    <Badge tone={state.tone} dot>
-      {state.label}
+    <Badge tone={tone} dot>
+      {lead.state === "company" ? companyContactLabel(lead.customer) : label}
     </Badge>
   );
 }

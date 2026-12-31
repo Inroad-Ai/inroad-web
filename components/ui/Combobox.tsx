@@ -109,7 +109,7 @@ export function Combobox({
               id={`${listId}-${index}`}
               role="option"
               aria-selected={index === active}
-              className={`cursor-pointer rounded-sm px-3 py-2 text-sm text-ink ${index === active ? "bg-ink/10" : "hover:bg-ink/5"}`}
+              className={`cursor-pointer rounded-sm px-3 py-2 text-sm text-ink touch:py-3 ${index === active ? "bg-ink/10" : "hover:bg-ink/5"}`}
               // mousedown, not click: the input's blur would close the list before a click lands.
               onMouseDown={(event) => {
                 event.preventDefault();

@@ -4,7 +4,9 @@ import { AnimatePresence, motion, useInView } from "framer-motion";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Ic } from "@/components/ui/kit";
-import { STATS, STEPS } from "@/lib/landing/landing-copy";
+import { JOURNEYS } from "@/lib/journeys/suggest";
+import { STATS, STEPS, type LandingPipeline } from "@/lib/landing/landing-copy";
+import { STEP_EXAMPLES } from "@/lib/landing/step-examples";
 
 import { useStill } from "./useStill";
 
@@ -12,8 +14,9 @@ import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 import { STEP_SCREENS } from "./StepScreens";
 
-/** The five steps as tabs that advance on their own until someone picks one. */
-export function Workflow() {
+/** The five steps as tabs that advance on their own until someone picks one. The example
+ * follows the goal picked at the top. */
+export function Workflow({ pipeline }: { pipeline: LandingPipeline }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
   const still = useStill();
@@ -100,18 +103,18 @@ export function Workflow() {
                 <span className="lp-dot" />
                 <span className="lp-dot" />
                 <span className="ml-3 text-xs font-sans-semibold">{step.title}</span>
-                <span className="lp-pill ml-auto">Example</span>
+                <span className="lp-pill ml-auto">Example: {JOURNEYS[pipeline].name}</span>
               </div>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={step.id}
+                  key={`${pipeline}-${step.id}`}
                   className="p-5"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
                 >
-                  <Screen />
+                  <Screen example={STEP_EXAMPLES[pipeline]} />
                 </motion.div>
               </AnimatePresence>
             </div>

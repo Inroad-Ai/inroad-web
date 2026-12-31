@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { teamText } from "@/lib/founder/calls";
 import type { FounderCall } from "@/lib/founder/calls-api";
 
-import { BackToDeals, CustomerGate } from "./CustomerGate";
+import { CustomerGate } from "./CustomerGate";
 import { HowItWent } from "./HowItWent";
 import { MessageDialog } from "./MessageDialog";
 import { WonView } from "./WonView";
@@ -22,7 +22,8 @@ function Done({ goalId, call }: { goalId: string; call: FounderCall }) {
     <>
       <PageHeader
         title={call.company}
-        icon={<BackToDeals />}
+        back="/deals"
+        compact
         actions={
           won ? (
             <Button

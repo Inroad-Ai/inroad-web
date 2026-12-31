@@ -65,7 +65,7 @@ export function EducationEditor({
                 placeholder="Computer Science"
               />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Start date" htmlFor={startDateId}>
                 <Input
                   id={startDateId}
@@ -79,7 +79,7 @@ export function EducationEditor({
                   id={endDateId}
                   value={entry.end_date ?? ""}
                   onChange={(event) => update({ end_date: event.target.value })}
-                  placeholder="Jun 2024 or Present"
+                  placeholder="Present"
                 />
               </Field>
             </div>

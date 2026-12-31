@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { useStripScroll } from "@/hooks/useStripScroll";
 import { entryKey, type QueueEntry } from "@/lib/founder/emails";
 
 const SHOWN = 4;
@@ -18,7 +19,7 @@ function detail(entry: QueueEntry): string {
   return entry.createdAt ? dayOf(entry.createdAt) : "Not written yet";
 }
 
-/** The companies whose emails wait, as cards. */
+/** The companies whose emails wait, as cards. One line that slides sideways on a phone. */
 export function EmailQueue({
   entries,
   currentKey,
@@ -29,6 +30,7 @@ export function EmailQueue({
   onPick: (entry: QueueEntry) => void;
 }) {
   const [all, setAll] = useState(false);
+  const strip = useStripScroll<HTMLDivElement>(currentKey);
   if (entries.length === 0) return null;
   // The chosen one is always on show, so the row never hides who is open.
   const shown = all
@@ -37,7 +39,10 @@ export function EmailQueue({
   const rest = entries.length - shown.length;
 
   return (
-    <div className="flex flex-wrap gap-2.5">
+    <div
+      ref={strip}
+      className="flex gap-2.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:scrollbar-none sm:flex-wrap"
+    >
       {shown.map((entry) => {
         const key = entryKey(entry);
         const on = key === currentKey;
@@ -46,8 +51,9 @@ export function EmailQueue({
             key={key}
             type="button"
             aria-pressed={on}
+            data-on={on}
             onClick={() => onPick(entry)}
-            className={`flex min-h-14 items-center gap-2.5 rounded-md border-2 border-solid py-2 pl-3 pr-4 text-left transition-colors duration-fast ${
+            className={`flex min-h-14 shrink-0 items-center gap-2.5 rounded-md border-2 border-solid py-2 pl-3 pr-4 text-left transition-colors duration-fast ${
               on
                 ? "border-accent bg-accent-subtle"
                 : "border-line bg-surface hover:bg-surface-raised"
@@ -64,7 +70,7 @@ export function EmailQueue({
       {rest > 0 ? (
         <button
           type="button"
-          className="min-h-14 rounded-md border border-dashed border-line bg-surface px-4 text-sm text-ink-muted"
+          className="min-h-14 shrink-0 rounded-md border border-dashed border-line bg-surface px-4 text-sm text-ink-muted"
           onClick={() => setAll(true)}
         >
           {rest} more

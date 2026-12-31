@@ -96,7 +96,13 @@ export function RoleRow({
           <Badge tone="teal">{plural(stories.length, "story", "stories")}</Badge>
           <ChevronDownIcon open={open} />
         </button>
-        <Button type="button" variant="ghost" size="xs" onClick={() => setConfirmingRemove(true)}>
+        <Button
+          className="max-sm:h-11"
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={() => setConfirmingRemove(true)}
+        >
           Remove
         </Button>
       </div>
@@ -108,10 +114,11 @@ export function RoleRow({
             {stories.length > 0 ? ` and its ${plural(stories.length, "story", "stories")}` : ""}?
           </Notice>
           <div className="flex gap-3">
-            <Button type="button" size="sm" onClick={onRemove}>
+            <Button className="max-sm:h-11" type="button" size="sm" onClick={onRemove}>
               Remove
             </Button>
             <Button
+              className="max-sm:h-11"
               type="button"
               size="sm"
               variant="ghost"
@@ -155,6 +162,7 @@ export function RoleRow({
           </div>
 
           <Button
+            className="max-sm:h-11"
             type="button"
             variant="ghost"
             size="sm"

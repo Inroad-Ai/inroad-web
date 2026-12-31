@@ -34,7 +34,7 @@ export function WhatWeDo({ steps, running }: { steps: SearchStep[]; running: boo
   if (!running && steps.length) {
     return (
       <details className={card}>
-        <summary className="cursor-pointer rounded-sm text-sm">
+        <summary className="cursor-pointer rounded-sm text-sm touch:py-3">
           <span className="font-sans-semibold text-ink">
             {`All ${steps.length} ${steps.length === 1 ? "step" : "steps"} done`}
           </span>

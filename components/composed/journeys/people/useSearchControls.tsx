@@ -61,7 +61,7 @@ export function useSearchControls(
         <Button
           size="sm"
           variant="quiet"
-          className="border-solid max-sm:h-11"
+          className="border-solid max-sm:hidden"
           icon={<Ic n="sliders" size="s" />}
           onClick={change}
         >
@@ -103,13 +103,28 @@ export function useSearchControls(
   };
 }
 
-/** Who the search looks for, in one quiet line. */
-export function LookingFor({ goal }: { goal: Goal }) {
+/** Who the search looks for, in one quiet line. On a phone the way to change it sits beside
+ * it, which leaves the page header to one button. */
+export function LookingFor({ goal, onChange }: { goal: Goal; onChange: () => void }) {
   const intent = intentFrom(goal.intent);
   const line = [intent.who, intent.where?.join(", ")].filter(Boolean).join(" · ");
   return (
-    <p className="truncate text-sm text-ink-muted" title={line}>
-      Looking for <span className="text-ink">{line}</span>
-    </p>
+    <div className="flex items-center gap-3">
+      <p
+        className="min-w-0 flex-1 text-sm text-ink-muted max-sm:line-clamp-2 sm:truncate"
+        title={line}
+      >
+        Looking for <span className="text-ink">{line}</span>
+      </p>
+      <Button
+        variant="quiet"
+        className="border-solid sm:hidden"
+        icon={<Ic n="sliders" />}
+        aria-label="Change who you look for"
+        onClick={onChange}
+      >
+        Change
+      </Button>
+    </div>
   );
 }

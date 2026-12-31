@@ -86,12 +86,7 @@ export function ConversationsPage() {
         info="Everyone you write to, from first message to meeting."
         actions={
           waiting ? (
-            <Button
-              href="/messages"
-              size="sm"
-              className="max-sm:h-11 max-sm:w-11"
-              icon={<Ic n="mail" />}
-            >
+            <Button href="/messages" size="sm" icon={<Ic n="mail" />}>
               {label}
             </Button>
           ) : null

@@ -417,7 +417,7 @@ function Chips({ items, onPick }: { items: string[]; onPick: (q: string) => void
           key={q}
           type="button"
           onClick={() => onPick(q)}
-          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-sm text-ink transition-colors duration-fast hover:bg-surface-raised"
+          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-sm max-sm:min-h-11 text-ink transition-colors duration-fast hover:bg-surface-raised"
         >
           {q}
         </button>
@@ -741,7 +741,7 @@ export function AskPanel({
             <button
               type="button"
               aria-label="Show recent questions"
-              className="rounded-sm p-1 text-ink-muted hover:text-ink md:hidden"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-sm text-ink-muted hover:text-ink md:hidden"
               onClick={() => setRailOpen((v) => !v)}
             >
               <Ic n="history" />
@@ -764,7 +764,7 @@ export function AskPanel({
             <button
               type="button"
               aria-label="Close"
-              className={`${speech ? "" : "ml-auto "}rounded-sm p-1 text-ink-muted hover:text-ink`}
+              className={`${speech ? "" : "ml-auto "}grid shrink-0 place-items-center rounded-sm p-1 text-ink-muted hover:text-ink max-sm:h-11 max-sm:w-11`}
               onClick={onClose}
             >
               <Ic n="x" />
@@ -853,7 +853,7 @@ export function AskPanel({
                 <button
                   type="button"
                   aria-label="Attach a file"
-                  className="rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink"
+                  className="grid shrink-0 place-items-center rounded-sm p-1.5 text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink touch:h-11 touch:w-11"
                   onClick={() => fileInput.current?.click()}
                 >
                   <Ic n="link" />
@@ -877,13 +877,13 @@ export function AskPanel({
                       ask(draft);
                     }
                   }}
-                  className="max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
+                  className="max-h-32 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm text-ink outline-none touch:min-h-11 touch:py-2.5 touch:text-base placeholder:text-ink-faint"
                 />
                 {speech ? (
                   <Button
                     size="xs"
                     variant="quiet"
-                    className="max-sm:h-11"
+                    className="max-sm:hidden"
                     icon={<Ic n="mic" size="s" />}
                     onClick={() => onTalk(true)}
                   >

@@ -76,8 +76,8 @@ export function HeroWindow({ pipeline }: { pipeline: LandingPipeline }) {
                       <motion.li
                         key={row.name}
                         className="lp-row"
-                        initial={{ opacity: 0, x: -14 }}
-                        animate={{ opacity: 1, x: 0 }}
+                        initial={{ x: -14 }}
+                        animate={{ x: 0 }}
                         transition={{ delay: 0.15 + index * 0.12 }}
                       >
                         <CompanyLogo logoUrl={null} seed={row.name} size="sm" />

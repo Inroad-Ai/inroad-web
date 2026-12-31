@@ -20,7 +20,7 @@ export function SiteAsBuyer({
   if (!notes && !buyers.length) return null;
   return (
     <section
-      className={`grid gap-6 rounded-card border border-line bg-surface p-5 shadow-sm ${notes && buyers.length ? "md:grid-cols-2" : ""}`}
+      className={`grid grid-cols-1 gap-6 rounded-card border border-line bg-surface p-5 shadow-sm ${notes && buyers.length ? "md:grid-cols-2" : ""}`}
     >
       {notes ? (
         <div>

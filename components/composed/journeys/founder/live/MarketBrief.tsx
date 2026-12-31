@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Provenance } from "@/components/ui/Provenance";
 import { Tabs } from "@/components/ui/Tabs";
+import { TextLink } from "@/components/ui/TextLink";
 import type { FounderBrief } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { useFounderBrief, type BriefState } from "@/lib/founder/brief";
@@ -90,8 +91,8 @@ function Market({ brief }: { brief: FounderBrief }) {
         <ul className="mt-3 divide-y divide-line rounded-card border border-line bg-surface">
           {m.segments.map((s) => (
             <li key={s.name} className="flex items-center justify-between gap-3 p-4 text-sm">
-              <span className="font-sans-semibold text-ink">{s.name}</span>
-              <span className="text-ink-muted">{s.count} found</span>
+              <span className="min-w-0 break-words font-sans-semibold text-ink">{s.name}</span>
+              <span className="shrink-0 text-ink-muted">{s.count} found</span>
             </li>
           ))}
         </ul>
@@ -104,7 +105,7 @@ function Market({ brief }: { brief: FounderBrief }) {
               <li key={p.problem} className="rounded-card border border-line bg-surface p-4">
                 <p className="font-sans-semibold text-ink">{p.problem}</p>
                 <p className="mt-1 text-sm text-ink-muted">&ldquo;{p.quote}&rdquo;</p>
-                <p className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <Provenance kind="public" />
                   <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline">
                     Where it says so
@@ -173,27 +174,33 @@ function Partners({ brief }: { brief: FounderBrief }) {
   if (!brief.partners.length) {
     return (
       <Empty>
-        No companies in our data work with the tools your product lists. Add what it works with on{" "}
-        <RowLink href="/product">Your product</RowLink>.
+        No partners yet. We list the company behind a tool only when its whole name matches. Add
+        what your product works with on <RowLink href="/product">Your product</RowLink>.
       </Empty>
     );
   }
   return (
     <ul className="divide-y divide-line rounded-card border border-line bg-surface">
       {brief.partners.map((p) => (
-        <li key={p.domain} className="flex items-center justify-between gap-3 p-4 text-sm">
-          <div>
+        <li
+          key={p.domain}
+          className="flex flex-col gap-1 p-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+        >
+          <div className="min-w-0">
             <p className="font-sans-semibold text-ink">{p.name}</p>
             <p className="text-ink-muted">{p.why}</p>
+            {p.url ? (
+              <p className="mt-1 break-words text-ink-muted">
+                {p.quote ? <>&quot;{p.quote}&quot; </> : null}
+                <TextLink href={p.url} external>
+                  See the page
+                </TextLink>
+              </p>
+            ) : null}
           </div>
-          <a
-            href={`https://${p.domain}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-ink underline underline-offset-4"
-          >
+          <TextLink href={`https://${p.domain}`} external className="break-all sm:shrink-0">
             {p.domain}
-          </a>
+          </TextLink>
         </li>
       ))}
     </ul>
@@ -209,8 +216,8 @@ function Gtm({ brief }: { brief: FounderBrief }) {
         <p className="mt-1 text-sm text-ink-muted">The channels that turned up the most of them.</p>
         <ul className="mt-3 divide-y divide-line rounded-card border border-line bg-surface">
           {g.channels.map((c) => (
-            <li key={c.name} className="flex items-center justify-between p-4 text-sm">
-              <span className="text-ink">{c.name}</span>
+            <li key={c.name} className="flex items-center justify-between gap-3 p-4 text-sm">
+              <span className="min-w-0 break-words text-ink">{c.name}</span>
               <span className="text-ink-muted">{c.count}</span>
             </li>
           ))}
@@ -218,7 +225,7 @@ function Gtm({ brief }: { brief: FounderBrief }) {
       </section>
       {g.topics.length ? (
         <section>
-          <h2 className="flex items-center gap-2 text-base font-sans-semibold text-ink">
+          <h2 className="flex flex-wrap items-center gap-2 text-base font-sans-semibold text-ink">
             Topics to write about <Provenance kind="inferred" />
           </h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">

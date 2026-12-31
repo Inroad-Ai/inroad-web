@@ -15,11 +15,11 @@ export interface MenuItem {
 }
 
 const TRIGGER_SIZES = {
-  sm: "h-8 rounded-sm px-3 text-xs",
-  md: "h-10 rounded-sm px-4 text-sm",
-  icon: "h-10 w-10 justify-center rounded-sm text-sm",
+  sm: "h-8 rounded-sm px-3 text-xs touch:h-11 touch:text-sm",
+  md: "h-10 rounded-sm px-4 text-sm touch:h-11",
+  icon: "h-10 w-10 justify-center rounded-sm text-sm touch:h-11 touch:w-11",
   /** A square that matches Button's `xs`, for the menu beside one. */
-  compact: "h-7 w-7 justify-center rounded-sm text-sm",
+  compact: "h-7 w-7 justify-center rounded-sm text-sm touch:h-11 touch:w-11",
 } as const;
 
 interface MenuProps {
@@ -180,7 +180,7 @@ export function Menu({
               onKeyDown={onMenuKeyDown}
               // Hidden until placed, so it never flashes at the page corner.
               style={style ?? { top: 0, left: 0, visibility: "hidden" }}
-              className="fixed z-50 min-w-56 max-w-80 animate-pop-in rounded-card bg-surface p-2 shadow-pop"
+              className="fixed z-50 min-w-56 max-w-popover animate-pop-in sm:max-w-80 rounded-card bg-surface p-2 shadow-pop"
             >
               {items.map((item) => (
                 <button
@@ -192,7 +192,7 @@ export function Menu({
                     close(true);
                     item.onSelect();
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-sm font-sans-semibold text-ink transition-colors duration-fast hover:bg-surface-raised focus-visible:bg-surface-raised disabled:pointer-events-none disabled:opacity-40"
+                  className="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-sm font-sans-semibold touch:min-h-11 text-ink transition-colors duration-fast hover:bg-surface-raised focus-visible:bg-surface-raised disabled:pointer-events-none disabled:opacity-40"
                 >
                   {item.label}
                 </button>

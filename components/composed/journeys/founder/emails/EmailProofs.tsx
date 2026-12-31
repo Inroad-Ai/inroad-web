@@ -72,7 +72,7 @@ export function EmailProofs({
   onAdd?: (fact: EmailProof) => void;
 }) {
   return (
-    <div className="grid content-start gap-6">
+    <div className="grid grid-cols-1 content-start gap-6">
       <section className="grid content-start gap-3">
         <h2 className="text-base font-sans-semibold text-ink">What {company} says</h2>
         {theirs.length === 0 ? (

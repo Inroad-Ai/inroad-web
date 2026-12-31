@@ -72,7 +72,7 @@ export function StrengthsTab({
             type="button"
             disabled={strengths.length >= CAREER_ARC_LIMITS.strengths}
             onClick={() => add(name)}
-            className="rounded-full bg-ink/5 px-3 py-1.5 text-xs text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink disabled:opacity-50"
+            className="rounded-full bg-ink/5 px-3 py-1.5 max-sm:min-h-11 text-xs text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink disabled:opacity-50"
           >
             + {name}
           </button>
@@ -80,6 +80,7 @@ export function StrengthsTab({
       </div>
 
       <Button
+        className="max-sm:h-11"
         type="button"
         variant="ghost"
         size="sm"

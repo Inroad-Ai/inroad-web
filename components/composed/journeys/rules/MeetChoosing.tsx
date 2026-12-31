@@ -7,16 +7,21 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { usePhone } from "@/hooks/useNarrow";
 import type { Choosing, Weights } from "@/lib/api-client/meet-people";
 import { sameWeights } from "@/lib/data/choosing";
+import { movesSummary } from "@/lib/data/choosing-reasons";
 import { saveMyChoosing, useChoosing } from "@/lib/data/meet-people";
 import { useChoosingPreview, useJustMissed } from "@/lib/data/use-meet-choosing";
 
 import { useAction } from "../people/useAction";
+import { ChoosingBar } from "./ChoosingBar";
 import { JustMissed } from "./JustMissed";
 import { LeaveOutTitles } from "./LeaveOutTitles";
 import { WhatChanges } from "./WhatChanges";
 import { WhoWePick } from "./WhoWePick";
+
+const PREVIEW_ID = "what-changes";
 
 const HEADER = {
   title: "How we choose",
@@ -29,6 +34,7 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
   const [titles, setTitles] = useState(saved.leave_out_titles);
   const [done, setDone] = useState(false);
   const action = useAction();
+  const phone = usePhone();
   const {
     preview,
     tried,
@@ -58,7 +64,7 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
       <PageHeader
         {...HEADER}
         actions={
-          changed ? (
+          changed && !phone ? (
             <>
               <Button
                 size="sm"
@@ -104,6 +110,7 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
         <div className="grid grid-cols-1 min-w-0 gap-4">
           {preview && tried ? (
             <WhatChanges
+              id={PREVIEW_ID}
               preview={preview}
               saved={saved.weights}
               tried={tried.weights}
@@ -123,6 +130,17 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
           {missed.length ? <JustMissed goalId={goalId} people={missed} /> : null}
         </div>
       </div>
+      {changed && phone ? (
+        <ChoosingBar
+          summary={
+            preview && !waiting ? movesSummary(preview.people ?? []) : "Working out the new order."
+          }
+          busy={action.busy}
+          previewId={PREVIEW_ID}
+          onSave={save}
+          onBack={goBack}
+        />
+      ) : null}
     </>
   );
 }
