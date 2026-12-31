@@ -19,7 +19,7 @@ export function Pagination({
     (n) => n === 1 || n === pageCount || Math.abs(n - page) <= 1,
   );
   const btn =
-    "h-8 min-w-8 rounded-sm px-2 text-sm transition-colors duration-fast disabled:opacity-40 hover:bg-surface-raised";
+    "h-8 min-w-8 touch:h-11 touch:min-w-11 rounded-sm px-2 text-sm transition-colors duration-fast disabled:opacity-40 hover:bg-surface-raised";
 
   return (
     <nav aria-label="Pages" className="mt-4 flex flex-wrap items-center justify-between gap-3">

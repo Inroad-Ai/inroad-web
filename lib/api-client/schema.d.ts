@@ -1544,6 +1544,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Data
+         * @description Everything the account holds, for the person to keep a copy of.
+         */
+        get: operations["export_data_api_auth_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/password": {
         parameters: {
             query?: never;
@@ -1688,6 +1708,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Answers
+         * @description Up to 4 answers to offer under a question. Never an error: an empty list instead.
+         */
+        post: operations["suggest_answers_api_onboarding_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding/lookup/link": {
         parameters: {
             query?: never;
@@ -1806,6 +1846,41 @@ export interface paths {
         put?: never;
         /** Decide Found */
         post: operations["decide_found_api_profile_found_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/name-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Name Search */
+        get: operations["get_name_search_api_profile_name_search_get"];
+        put?: never;
+        /** Run Name Search */
+        post: operations["run_name_search_api_profile_name_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/name-search/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Name Search */
+        post: operations["decide_name_search_api_profile_name_search_decide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2682,6 +2757,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/work/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Goal Work History
+         * @description What this goal's searches did over a period: each run that ended, and the totals.
+         */
+        get: operations["goal_work_history_api_goals__goal_id__work_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/runs/latest": {
         parameters: {
             query?: never;
@@ -3417,6 +3512,413 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Checks */
+        get: operations["get_checks_api_goals__goal_id__founder_products__product_id__checks_get"];
+        /** Save Checks */
+        put: operations["save_checks_api_goals__goal_id__founder_products__product_id__checks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Reply */
+        post: operations["post_reply_api_goals__goal_id__founder_outreach__person_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Calls
+         * @description Customers with a call or a decision, for the deals board.
+         */
+        get: operations["list_calls_api_goals__goal_id__founder_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Call */
+        get: operations["get_call_api_goals__goal_id__founder_customers__person_id__call_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Meeting */
+        put: operations["put_meeting_api_goals__goal_id__founder_customers__person_id__meeting_put"];
+        post?: never;
+        /** Delete Meeting */
+        delete: operations["delete_meeting_api_goals__goal_id__founder_customers__person_id__meeting_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Prep */
+        put: operations["put_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_put"];
+        /** Post Prep */
+        post: operations["post_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Summary */
+        post: operations["post_summary_api_goals__goal_id__founder_customers__person_id__meeting_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/meeting/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Outcome */
+        put: operations["put_outcome_api_goals__goal_id__founder_customers__person_id__meeting_outcome_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/customers/{person_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Result
+         * @description "won" moves the customer to closed and takes back emails still waiting.
+         */
+        put: operations["put_result_api_goals__goal_id__founder_customers__person_id__result_put"];
+        post?: never;
+        /** Delete Result */
+        delete: operations["delete_result_api_goals__goal_id__founder_customers__person_id__result_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description What happened in this pipeline, newest first.
+         */
+        get: operations["get_history_api_goals__goal_id__founder_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_goals__goal_id__founder_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/products/{product_id}/site-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Site Check
+         * @description Fetches the founder's own website and checks it. Kept for an hour.
+         */
+        get: operations["get_site_check_api_goals__goal_id__founder_products__product_id__site_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/writing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Writing */
+        get: operations["get_writing_api_goals__goal_id__founder_writing_get"];
+        /** Put Writing */
+        put: operations["put_writing_api_goals__goal_id__founder_writing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/writing/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sample */
+        post: operations["post_sample_api_goals__goal_id__founder_writing_sample_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sound */
+        post: operations["post_sound_api_goals__goal_id__founder_outreach__person_id__sound_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}/reply/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Reply Send
+         * @description Irreversible: called only when the founder confirms Send.
+         */
+        post: operations["post_reply_send_api_goals__goal_id__founder_outreach__person_id__reply_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/outreach/{person_id}/reply/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scheduled Reply */
+        get: operations["get_scheduled_reply_api_goals__goal_id__founder_outreach__person_id__reply_scheduled_get"];
+        /**
+         * Put Scheduled Reply
+         * @description Called only when the founder confirms. Replaces a reply already waiting.
+         */
+        put: operations["put_scheduled_reply_api_goals__goal_id__founder_outreach__person_id__reply_scheduled_put"];
+        post?: never;
+        /** Delete Scheduled Reply */
+        delete: operations["delete_scheduled_reply_api_goals__goal_id__founder_outreach__person_id__reply_scheduled_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reminders
+         * @description Open reminders and the ones done in the last two weeks, soonest first.
+         */
+        get: operations["list_reminders_api_goals__goal_id__founder_reminders_get"];
+        put?: never;
+        /** Add Reminder */
+        post: operations["add_reminder_api_goals__goal_id__founder_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/reminders/{reminder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Reminder */
+        delete: operations["remove_reminder_api_goals__goal_id__founder_reminders__reminder_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Reminder
+         * @description Marks it done or not done, or changes its date or note.
+         */
+        patch: operations["change_reminder_api_goals__goal_id__founder_reminders__reminder_id__patch"];
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notices */
+        get: operations["list_notices_api_goals__goal_id__founder_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Notices Read */
+        post: operations["mark_notices_read_api_goals__goal_id__founder_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Notice Settings */
+        put: operations["put_notice_settings_api_goals__goal_id__founder_notifications_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/goals/{goal_id}/founder/products/{product_id}/outreach": {
         parameters: {
             query?: never;
@@ -3480,6 +3982,101 @@ export interface paths {
         patch: operations["set_contact_email_api_goals__goal_id__founder_outreach__person_id__patch"];
         trace?: never;
     };
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Search
+         * @description Ends the search and keeps what it has found so far.
+         */
+        post: operations["stop_search_api_goals__goal_id__founder_products__product_id__customers__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Like
+         * @description A search for companies like the one named.
+         */
+        post: operations["search_like_api_goals__goal_id__founder_products__product_id__customers_like_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/products/{product_id}/search-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Search Settings */
+        get: operations["get_search_settings_api_goals__goal_id__founder_products__product_id__search_settings_get"];
+        /** Save Search Settings */
+        put: operations["save_search_settings_api_goals__goal_id__founder_products__product_id__search_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/founder/search-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Search Alerts
+         * @description New companies found for watched products, the newest first.
+         */
+        get: operations["list_search_alerts_api_goals__goal_id__founder_search_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/founder/product-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Product File */
+        post: operations["read_product_file_api_founder_product_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore": {
         parameters: {
             query?: never;
@@ -3528,6 +4125,26 @@ export interface paths {
          * @description Any industry the person typed: ours now, or defined and built for them.
          */
         post: operations["ask_for_industry_api_explore_industries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/read-sentence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Sentence
+         * @description Read the opening sentence into editable parts, each our guess.
+         */
+        post: operations["read_sentence_api_explore_read_sentence_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3674,6 +4291,26 @@ export interface paths {
         };
         /** Get Moving */
         get: operations["get_moving_api_explore__industry__moving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/{industry}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description How this industry's headline counts moved across the versions we hold.
+         */
+        get: operations["get_changes_api_explore__industry__changes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4217,6 +4854,13 @@ export interface components {
             /** Draft */
             draft?: string | null;
         };
+        /** AnswerTime */
+        AnswerTime: {
+            /** Name */
+            name: string;
+            /** Days */
+            days: number;
+        };
         /**
          * ApplyUrlState
          * @description How far a posting's apply link has been shown to work.
@@ -4353,6 +4997,11 @@ export interface components {
         };
         /** Body_parse_resume_api_resume_parse_post */
         Body_parse_resume_api_resume_parse_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_read_product_file_api_founder_product_file_post */
+        Body_read_product_file_api_founder_product_file_post: {
             /** File */
             file: string;
         };
@@ -4595,6 +5244,29 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** CheckResult */
+        CheckResult: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "pass" | "fail" | "unknown";
+            /** Reason */
+            reason: string;
+        };
+        /** CheckedPage */
+        CheckedPage: {
+            /** Url */
+            url: string;
+            /** Readable */
+            readable: boolean;
+            /** Problem */
+            problem?: string | null;
+        };
         /** ChecklistItem */
         ChecklistItem: {
             /** Text */
@@ -4726,6 +5398,17 @@ export interface components {
             funding_rounds_12m: number;
             /** Hiring Posts 90D */
             hiring_posts_90d: number;
+            /** Founded Year */
+            founded_year?: number | null;
+            /** Team Size */
+            team_size?: number | null;
+            /** Country */
+            country?: string | null;
+            /** Charge */
+            charge?: string | null;
+            /** Charge Url */
+            charge_url?: string | null;
+            latest_funding?: components["schemas"]["PublishedLatestFunding"] | null;
         };
         /** CompanyDetail */
         CompanyDetail: {
@@ -5214,6 +5897,31 @@ export interface components {
             /** Own Site */
             own_site: boolean;
         };
+        /** CountPoint */
+        CountPoint: {
+            /** Version */
+            version: number;
+            /**
+             * Read On
+             * Format: date
+             */
+            read_on: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Companies */
+            companies: number;
+            /** Funding Rounds 12M */
+            funding_rounds_12m: number | null;
+            /** Hiring Posts 90D */
+            hiring_posts_90d: number | null;
+            /** Known Year */
+            known_year: number;
+            /** Started Recent */
+            started_recent: number;
+        };
         /** CredentialAnswer */
         CredentialAnswer: {
             /** Name */
@@ -5257,6 +5965,11 @@ export interface components {
             rank: number;
             /** Proof */
             proof: components["schemas"]["app__pipelines__founder_customers__schemas__founder__Proof"][];
+            /**
+             * Checking
+             * @default false
+             */
+            checking: boolean;
             /** Found By */
             found_by?: string[];
             /** Found With */
@@ -5265,11 +5978,19 @@ export interface components {
             address?: string | null;
             /** Phone */
             phone?: string | null;
+            /**
+             * Staff
+             * @default 0
+             */
+            staff: number;
             contact: components["schemas"]["Contact"];
             /** Found In */
             found_in?: string[];
             /** Found At */
             found_at?: string | null;
+            fit?: components["schemas"]["Fit"] | null;
+            /** Checks */
+            checks?: components["schemas"]["CheckResult"][];
         };
         /**
          * CustomerSite
@@ -5699,6 +6420,25 @@ export interface components {
             title?: string | null;
             /** Org */
             org?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /**
+             * Has Email
+             * @default false
+             */
+            has_email: boolean;
+        };
+        /** Fit */
+        Fit: {
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "strong" | "good" | "partial";
+            /** Score */
+            score: number;
+            /** Reasons */
+            reasons?: string[];
         };
         /**
          * FitCheck
@@ -5799,6 +6539,140 @@ export interface components {
             /** Query */
             query: string;
         };
+        /** FounderAlertList */
+        FounderAlertList: {
+            /** Items */
+            items: components["schemas"]["FounderAlertOut"][];
+        };
+        /** FounderAlertOut */
+        FounderAlertOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Found */
+            found: number;
+            /** Names */
+            names: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** FounderCallOut */
+        FounderCallOut: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Company */
+            company: string;
+            /** Website */
+            website?: string | null;
+            /** Why */
+            why: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Named Buyer */
+            named_buyer: boolean;
+            /** Proofs */
+            proofs?: components["schemas"]["app__pipelines__founder_customers__schemas__founder__Proof"][];
+            meeting?: components["schemas"]["Meeting"] | null;
+            deal?: components["schemas"]["FounderDealOut"] | null;
+            /** Timeline */
+            timeline?: components["schemas"]["TimelineStep"][];
+            /**
+             * Messages Sent
+             * @default 0
+             */
+            messages_sent: number;
+            /** Days To Yes */
+            days_to_yes?: number | null;
+            /** Customer Number */
+            customer_number?: number | null;
+            /**
+             * Similar Count
+             * @default 0
+             */
+            similar_count: number;
+            learnt?: components["schemas"]["FounderLearnt"] | null;
+        };
+        /** FounderCallSummary */
+        FounderCallSummary: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Meeting Status */
+            meeting_status?: string | null;
+            /** Result */
+            result?: ("won" | "not_yet" | "no") | null;
+            /** Lost Reason */
+            lost_reason?: string | null;
+        };
+        /**
+         * FounderCheck
+         * @description One must-have. importance: 1 a little, 2 some, 3 important, 4 very important.
+         */
+        FounderCheck: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "signals" | "recent" | "tools" | "person" | "reachable" | "mentions" | "avoid";
+            /** Words */
+            words?: string[];
+            /**
+             * Importance
+             * @default 3
+             */
+            importance: number;
+        };
+        /** FounderChecksIn */
+        FounderChecksIn: {
+            /** Checks */
+            checks: components["schemas"]["FounderCheck"][];
+        };
+        /** FounderChecksOut */
+        FounderChecksOut: {
+            /** Checks */
+            checks: components["schemas"]["FounderCheck"][];
+            /** Saved */
+            saved: boolean;
+        };
         /** FounderContactEmailIn */
         FounderContactEmailIn: {
             /**
@@ -5869,6 +6743,43 @@ export interface components {
             /** Gmail Thread Id */
             gmail_thread_id?: string | null;
         };
+        /** FounderDealIn */
+        FounderDealIn: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "won" | "not_yet" | "no";
+            /** Agreed */
+            agreed?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** FounderDealOut */
+        FounderDealOut: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "won" | "not_yet" | "no";
+            /** Agreed */
+            agreed?: string | null;
+            /** Lost Reason */
+            lost_reason?: string | null;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+        };
+        /**
+         * FounderHistory
+         * @description Newest first.
+         */
+        FounderHistory: {
+            /** Events */
+            events: components["schemas"]["HistoryEvent"][];
+        };
         /**
          * FounderIntent
          * @description What a founder goal searches for. The goal is created before the product
@@ -5882,6 +6793,102 @@ export interface components {
             exclude?: components["schemas"]["Exclude"];
             /** Not A Fit */
             not_a_fit?: components["schemas"]["NotAFit"][];
+        };
+        /** FounderLearned */
+        FounderLearned: {
+            /** Before */
+            before: string;
+            /** After */
+            after?: string | null;
+            /** Times */
+            times: number;
+        };
+        /**
+         * FounderLearnt
+         * @description What a yes taught: the reason they were chosen, what the founder noted
+         *     from the call, and how each kind of customer answers.
+         */
+        FounderLearnt: {
+            /** Why Chosen */
+            why_chosen?: string | null;
+            /** Mattered */
+            mattered?: components["schemas"]["LearntPoint"][];
+            /** Kinds */
+            kinds?: components["schemas"]["KindResult"][];
+            /**
+             * Has Notes
+             * @default false
+             */
+            has_notes: boolean;
+        };
+        /** FounderNotice */
+        FounderNotice: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "reply" | "search" | "call" | "reminder" | "send";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Href */
+            href: string;
+            /**
+             * Unread
+             * @default false
+             */
+            unread: boolean;
+        };
+        /**
+         * FounderNoticeSettingsIn
+         * @description Only what is given changes.
+         */
+        FounderNoticeSettingsIn: {
+            /** Muted */
+            muted?: ("answers" | "companies" | "everything")[] | null;
+            /** Weekends */
+            weekends?: boolean | null;
+            /** Weekly Report */
+            weekly_report?: boolean | null;
+        };
+        /** FounderNotices */
+        FounderNotices: {
+            /** Items */
+            items: components["schemas"]["FounderNotice"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["FounderNotice"][];
+            /** Unread Count */
+            unread_count: number;
+            /** Muted */
+            muted: ("answers" | "companies" | "everything")[];
+            /**
+             * Email Available
+             * @default false
+             */
+            email_available: boolean;
+            /**
+             * Weekends
+             * @default false
+             */
+            weekends: boolean;
+            /**
+             * Weekly Report
+             * @default false
+             */
+            weekly_report: boolean;
+            /**
+             * Emails Last Week
+             * @default 0
+             */
+            emails_last_week: number;
         };
         /** FounderProduct */
         FounderProduct: {
@@ -5947,6 +6954,138 @@ export interface components {
              */
             updated_at: string;
         };
+        /** FounderReminderChange */
+        FounderReminderChange: {
+            /** Note */
+            note?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Done */
+            done?: boolean | null;
+        };
+        /**
+         * FounderReminderIn
+         * @description About a saved person, or a company by name, or neither.
+         */
+        FounderReminderIn: {
+            /** Person Id */
+            person_id?: string | null;
+            /** Customer Key */
+            customer_key?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Note */
+            note: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+        };
+        /** FounderReminderOut */
+        FounderReminderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Person Id */
+            person_id: string | null;
+            /** Customer Key */
+            customer_key: string | null;
+            /** Company */
+            company: string | null;
+            /** Note */
+            note: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Done At */
+            done_at: string | null;
+        };
+        /** FounderReply */
+        FounderReply: {
+            /** Text */
+            text: string;
+            /** Headline */
+            headline?: string | null;
+            /** Wants */
+            wants?: components["schemas"]["ReplyWant"][];
+            /** Greeting */
+            greeting?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["ReplyLine"][];
+            /** Basis */
+            basis?: components["schemas"]["ReplyBasis"][];
+        };
+        /** FounderReplyIn */
+        FounderReplyIn: {
+            /** Their Message */
+            their_message: string;
+            /** Wish */
+            wish?: string | null;
+            /** Current Reply */
+            current_reply?: string | null;
+        };
+        /** FounderReplyScheduleIn */
+        FounderReplyScheduleIn: {
+            /** Text */
+            text: string;
+            /**
+             * Allow Risky
+             * @default false
+             */
+            allow_risky: boolean;
+            /**
+             * Send At
+             * Format: date-time
+             */
+            send_at: string;
+        };
+        /** FounderReplySendIn */
+        FounderReplySendIn: {
+            /** Text */
+            text: string;
+            /**
+             * Allow Risky
+             * @default false
+             */
+            allow_risky: boolean;
+        };
+        /** FounderReplySentOut */
+        FounderReplySentOut: {
+            /** To */
+            to: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** FounderReport */
+        FounderReport: {
+            totals: components["schemas"]["Numbers"];
+            /** Reply Rate */
+            reply_rate: number | null;
+            /** Weeks */
+            weeks: components["schemas"]["WeekNumbers"][];
+            /** By Kind */
+            by_kind: components["schemas"]["KindAnswers"][];
+            /** By Reason */
+            by_reason?: components["schemas"]["KindAnswers"][];
+            /** Answer Times */
+            answer_times: components["schemas"]["AnswerTime"][];
+            /** Left Out */
+            left_out: components["schemas"]["LeftOutCount"][];
+            /** Drafts Waiting */
+            drafts_waiting: number;
+            /** Next To Send */
+            next_to_send: string | null;
+        };
         /**
          * FounderRun
          * @description The one response: the run's status, and once it is done, competitors
@@ -5993,6 +7132,80 @@ export interface components {
         FounderRunProduct: {
             /** Name */
             name: string;
+        };
+        /** FounderSample */
+        FounderSample: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /**
+         * FounderSampleIn
+         * @description Rules not saved yet, to try on an email.
+         */
+        FounderSampleIn: {
+            /** Rules */
+            rules?: string[] | null;
+            tone?: components["schemas"]["WritingTone"] | null;
+        };
+        /** FounderScheduledReplyOut */
+        FounderScheduledReplyOut: {
+            /** Text */
+            text: string;
+            /** Send At */
+            send_at: string | null;
+            /** Error */
+            error?: string | null;
+            /** Watched */
+            watched: boolean;
+        };
+        /** FounderSoundIn */
+        FounderSoundIn: {
+            /** Body */
+            body: string;
+            /** Sound */
+            sound?: ("shorter" | "warmer") | null;
+            /** Instruction */
+            instruction?: string | null;
+        };
+        /** FounderSoundOut */
+        FounderSoundOut: {
+            /** Body */
+            body: string;
+        };
+        /**
+         * FounderWritingIn
+         * @description Only the fields sent are changed.
+         */
+        FounderWritingIn: {
+            /** Rules */
+            rules?: string[] | null;
+            tone?: components["schemas"]["WritingTone"] | null;
+            /** Never Friday */
+            never_friday?: boolean | null;
+        };
+        /** FounderWritingOut */
+        FounderWritingOut: {
+            /** Rules */
+            rules: string[];
+            tone: components["schemas"]["WritingTone"];
+            /** Never Friday */
+            never_friday: boolean;
+            /** Learned */
+            learned: components["schemas"]["FounderLearned"][];
+            /** Learned From */
+            learned_from: number;
+            letter?: components["schemas"]["FounderSample"] | null;
         };
         /** FundedCompanyOut */
         FundedCompanyOut: {
@@ -6230,6 +7443,41 @@ export interface components {
             /** Sample Role Descriptions */
             sample_role_descriptions?: string[];
         };
+        /** HistoryEvent */
+        HistoryEvent: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "search" | "search_failed" | "site_read" | "contact_added" | "email_written" | "email_sent" | "answered" | "call_booked" | "call_done" | "won" | "not_yet" | "said_no";
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "you" | "inroad";
+            /** By */
+            by: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Steps */
+            steps?: components["schemas"]["HistoryStep"][];
+        };
+        /** HistoryStep */
+        HistoryStep: {
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+        };
         /** HomepageResult */
         HomepageResult: {
             /**
@@ -6316,6 +7564,17 @@ export interface components {
             read_on: string;
             /** Version */
             version: number;
+        };
+        /** IndustryChangesOut */
+        IndustryChangesOut: {
+            /** Industry Slug */
+            industry_slug: string;
+            /** Name */
+            name: string;
+            current: components["schemas"]["CountPoint"];
+            previous: components["schemas"]["CountPoint"] | null;
+            /** History */
+            history: components["schemas"]["CountPoint"][];
         };
         /** IndustryList */
         IndustryList: {
@@ -6709,6 +7968,31 @@ export interface components {
             /** Source Url */
             source_url?: string | null;
         };
+        /** KindAnswers */
+        KindAnswers: {
+            /** Label */
+            label: string;
+            /** Written */
+            written: number;
+            /** Answered */
+            answered: number;
+        };
+        /**
+         * KindResult
+         * @description How one kind of customer has answered so far, counted from saved records.
+         */
+        KindResult: {
+            /** Kind */
+            kind: string;
+            /** Written */
+            written: number;
+            /** Answered */
+            answered: number;
+            /** Said Yes */
+            said_yes: number;
+            /** Days To Answer */
+            days_to_answer?: number | null;
+        };
         /** KnownItem */
         KnownItem: {
             /** Id */
@@ -6833,6 +8117,13 @@ export interface components {
              */
             updating: boolean;
         };
+        /** LearntPoint */
+        LearntPoint: {
+            /** Title */
+            title: string;
+            /** Detail */
+            detail?: string | null;
+        };
         /**
          * LeftOut
          * @description Openings a scan checked and did not keep, by why, in plain words.
@@ -6843,11 +8134,26 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** LeftOutCount */
+        LeftOutCount: {
+            /** Reason */
+            reason: string;
+            /** Count */
+            count: number;
+        };
         /**
          * Level
          * @enum {string}
          */
         Level: "not_ready" | "basic" | "good" | "strong";
+        /**
+         * LikeCompanyIn
+         * @description A company the founder would love to have: its name or website.
+         */
+        LikeCompanyIn: {
+            /** Company */
+            company: string;
+        };
         /** LinkReadIn */
         LinkReadIn: {
             /** Url */
@@ -6906,6 +8212,24 @@ export interface components {
         LogoutRequest: {
             /** Refresh Token */
             refresh_token: string;
+        };
+        /**
+         * LookupSource
+         * @description One place the signup lookup reads, and how far it got.
+         */
+        LookupSource: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "google" | "company_site" | "github" | "gravatar" | "personal_site";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "reading" | "found" | "nothing";
+            /** Keys */
+            keys?: string[];
         };
         /** MailboxOut */
         MailboxOut: {
@@ -7453,6 +8777,53 @@ export interface components {
             /** Older Before */
             older_before: string | null;
         };
+        /** NameMatch */
+        NameMatch: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "linkedin" | "github" | "x" | "page";
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Reason */
+            reason: string;
+        };
+        /** NameSearchDecisionIn */
+        NameSearchDecisionIn: {
+            /** Yes */
+            yes?: string[];
+            /** No */
+            no?: string[];
+        };
+        /** NameSearchDecisionOut */
+        NameSearchDecisionOut: {
+            profile: components["schemas"]["ProfileOut"];
+            search: components["schemas"]["NameSearchOut"];
+        };
+        /** NameSearchOut */
+        NameSearchOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "off" | "needs_details" | "ready";
+            /** Sends */
+            sends?: string[];
+            /** Maybe */
+            maybe?: components["schemas"]["NameMatch"][];
+            /** Confirmed */
+            confirmed?: components["schemas"]["NameMatch"][];
+        };
         /** NewsItem */
         NewsItem: {
             /** Title */
@@ -7678,6 +9049,39 @@ export interface components {
              */
             action: "add_where" | "add_remote" | "open_relocation" | "pick_regions" | "add_role" | "check_history" | "add_skills" | "add_history" | "add_projects";
         };
+        /** Numbers */
+        Numbers: {
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+            /**
+             * Written
+             * @default 0
+             */
+            written: number;
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Answered
+             * @default 0
+             */
+            answered: number;
+            /**
+             * Calls
+             * @default 0
+             */
+            calls: number;
+            /**
+             * Won
+             * @default 0
+             */
+            won: number;
+        };
         /** OAuthStartOut */
         OAuthStartOut: {
             /** Authorize Url */
@@ -7764,6 +9168,8 @@ export interface components {
             intake_questions: number;
             /** Intake Answers */
             intake_answers?: string[];
+            /** Sources */
+            sources?: components["schemas"]["LookupSource"][];
         };
         /**
          * OpenToTalk
@@ -8444,6 +9850,36 @@ export interface components {
             after: number;
             /** Rank */
             rank?: number | null;
+            /** Rank Before */
+            rank_before?: number | null;
+            /**
+             * New Here
+             * @default false
+             */
+            new_here: boolean;
+            /** Signals */
+            signals?: components["schemas"]["PreviewSignal"][];
+        };
+        /**
+         * PreviewSignal
+         * @description What was found about someone on one question, and what a new weight for it does.
+         */
+        PreviewSignal: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "role" | "field" | "place" | "subject" | "open_to_talk" | "can_help";
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "match" | "partial" | "unknown" | "no";
+            /**
+             * Effect
+             * @default 0
+             */
+            effect: number;
         };
         /** PrimaryContactUpdate */
         PrimaryContactUpdate: {
@@ -8517,6 +9953,18 @@ export interface components {
             approaches: components["schemas"]["ApproachOut"][];
             /** Other Companies */
             other_companies: components["schemas"]["CompanyCard"][];
+        };
+        /**
+         * ProductFileRead
+         * @description What a file about the product says. Nothing of the file is kept.
+         */
+        ProductFileRead: {
+            product: components["schemas"]["ProductSuggestion"];
+            /**
+             * Cut
+             * @default false
+             */
+            cut: boolean;
         };
         /** ProductReadRun */
         ProductReadRun: {
@@ -8852,6 +10300,23 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PublishedLatestFunding */
+        PublishedLatestFunding: {
+            /** Amount Usd */
+            amount_usd?: number | null;
+            /**
+             * Announced On
+             * Format: date
+             */
+            announced_on: string;
+            /** Stage */
+            stage?: string | null;
+            /**
+             * Is First
+             * @default false
+             */
+            is_first: boolean;
+        };
         /** PublishedPerson */
         PublishedPerson: {
             /** Key */
@@ -8922,6 +10387,16 @@ export interface components {
             funding_rounds_12m: number | null;
             /** Hiring Posts 90D */
             hiring_posts_90d: number | null;
+            /**
+             * Known Year
+             * @default 0
+             */
+            known_year: number;
+            /**
+             * Started Recent
+             * @default 0
+             */
+            started_recent: number;
         };
         /**
          * QuestionAnswers
@@ -9020,6 +10495,27 @@ export interface components {
             title?: string | null;
             /** Page Type */
             page_type: string;
+        };
+        /** ReadSentenceIn */
+        ReadSentenceIn: {
+            /** Sentence */
+            sentence: string;
+        };
+        /**
+         * ReadSentenceOut
+         * @description The opening sentence read into editable parts, each our guess.
+         */
+        ReadSentenceOut: {
+            /** Industry */
+            industry: string | null;
+            /** Question */
+            question: string | null;
+            /** You Are */
+            you_are: string | null;
+            /** Where */
+            where: string | null;
+            /** Growing */
+            growing: string | null;
         };
         /** ReadinessOut */
         ReadinessOut: {
@@ -9200,6 +10696,22 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ReplyBasis */
+        ReplyBasis: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "product" | "company" | "sent";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Url */
+            url?: string | null;
+        };
         /** ReplyIn */
         ReplyIn: {
             /** Their Message */
@@ -9207,19 +10719,41 @@ export interface components {
             /** Wish */
             wish?: string | null;
         };
+        /** ReplyLine */
+        ReplyLine: {
+            /** Text */
+            text: string;
+            /** Basis */
+            basis?: string | null;
+        };
+        /** ReplyWant */
+        ReplyWant: {
+            /** Ask */
+            ask: string;
+            /** Answer */
+            answer?: string | null;
+        };
         /**
          * ReportAction
          * @description One of the `What to do with this` cards. The frontend owns the button.
          */
         ReportAction: {
-            /** Kind */
-            kind: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "offer_help" | "send_day" | "review_dismissed";
             /** Title */
             title: string;
             /** Detail */
             detail: string;
             /** Button Text */
             button_text: string;
+            /**
+             * Day
+             * @description Set for send_day: the day to send on.
+             */
+            day?: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday") | null;
         };
         /**
          * ReportLeftOut
@@ -9418,6 +10952,10 @@ export interface components {
              * @default false
              */
             has_email: boolean;
+            /** Email Status */
+            email_status?: string | null;
+            /** Email Subject */
+            email_subject?: string | null;
         };
         /** ResumeParseResult */
         ResumeParseResult: {
@@ -9601,12 +11139,21 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** SafetyCheck */
+        SafetyCheck: {
+            /** Label */
+            label: string;
+            /** Passed */
+            passed: boolean;
+        };
         /** SaveIn */
         SaveIn: {
             /** Title */
             title: string;
             /** Href */
             href: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Relation
              * @default saved
@@ -9620,7 +11167,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+            kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
             /** Key */
             key: string;
             /**
@@ -9632,6 +11179,8 @@ export interface components {
             title: string;
             /** Href */
             href: string;
+            /** Source Url */
+            source_url?: string | null;
             /**
              * Saved At
              * Format: date-time
@@ -9692,6 +11241,65 @@ export interface components {
         ScheduledEmailList: {
             /** Items */
             items: components["schemas"]["ScheduledEmail"][];
+        };
+        /**
+         * SearchSettingsIn
+         * @description Only the fields sent are changed.
+         */
+        SearchSettingsIn: {
+            /** Frequency */
+            frequency?: ("off" | "daily" | "weekly") | null;
+            /** Watching */
+            watching?: boolean | null;
+            /** Hour */
+            hour?: number | null;
+            /** Days */
+            days?: number[] | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /** Pause When Idle */
+            pause_when_idle?: boolean | null;
+            /** Monday Twice */
+            monday_twice?: boolean | null;
+        };
+        /** SearchSettingsOut */
+        SearchSettingsOut: {
+            /**
+             * Frequency
+             * @default off
+             * @enum {string}
+             */
+            frequency: "off" | "daily" | "weekly";
+            /** Next Run At */
+            next_run_at?: string | null;
+            /**
+             * Watching
+             * @default false
+             */
+            watching: boolean;
+            /** Hour */
+            hour?: number | null;
+            /**
+             * Days
+             * @default []
+             */
+            days: number[];
+            /** Timezone */
+            timezone?: string | null;
+            /** Daily Limit */
+            daily_limit?: number | null;
+            /**
+             * Pause When Idle
+             * @default true
+             */
+            pause_when_idle: boolean;
+            /**
+             * Monday Twice
+             * @default false
+             */
+            monday_twice: boolean;
         };
         /**
          * SearchSummary
@@ -9768,6 +11376,24 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** SiteCheck */
+        SiteCheck: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "no_site" | "unreachable";
+            /** Website */
+            website?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /** Seconds */
+            seconds?: number | null;
+            /** Safety */
+            safety?: components["schemas"]["SafetyCheck"][];
+            /** Pages */
+            pages?: components["schemas"]["CheckedPage"][];
         };
         /** SkillDemand */
         SkillDemand: {
@@ -9935,6 +11561,45 @@ export interface components {
          * @enum {integer}
          */
         Strength: 1 | 2 | 3;
+        /**
+         * SuggestIn
+         * @description The question being answered and what the person has typed so far.
+         */
+        SuggestIn: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers";
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Goal
+             * @default
+             */
+            goal: string;
+            /**
+             * Who
+             * @default
+             */
+            who: string;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+        };
+        /**
+         * SuggestOut
+         * @description At most 4. Empty when the model is off, slow or failing: the screen has its own.
+         */
+        SuggestOut: {
+            /** Items */
+            items: components["schemas"]["Suggestion"][];
+        };
         /** SuggestedSegment */
         SuggestedSegment: {
             /** Name */
@@ -9951,6 +11616,13 @@ export interface components {
              * @default
              */
             url: string;
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Text */
+            text: string;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * SuggestionOut
@@ -10010,6 +11682,21 @@ export interface components {
          * @enum {string}
          */
         Tier: "required" | "sharpens" | "strengthens";
+        /** TimelineStep */
+        TimelineStep: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "found" | "sent" | "answered" | "call" | "won";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Detail */
+            detail?: string | null;
+        };
         /**
          * TodayDraft
          * @description The next message to send to the contact, as already drafted.
@@ -10312,6 +11999,44 @@ export interface components {
          * @enum {string}
          */
         WayInKind: "careers" | "linkedin" | "email";
+        /** WeekNumbers */
+        WeekNumbers: {
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+            /**
+             * Written
+             * @default 0
+             */
+            written: number;
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Answered
+             * @default 0
+             */
+            answered: number;
+            /**
+             * Calls
+             * @default 0
+             */
+            calls: number;
+            /**
+             * Won
+             * @default 0
+             */
+            won: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** WeeklyCompanyCount */
         WeeklyCompanyCount: {
             /**
@@ -10408,6 +12133,41 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** WorkDay */
+        WorkDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Found
+             * @default 0
+             */
+            found: number;
+        };
+        /**
+         * WorkFound
+         * @description One person, company or customer a run found.
+         */
+        WorkFound: {
+            /** Name */
+            name: string;
+            /** Person Id */
+            person_id?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+        };
         /** WorkHistoryEntry */
         WorkHistoryEntry: {
             /** Company */
@@ -10420,6 +12180,50 @@ export interface components {
             end_date?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** WorkHistoryItem */
+        WorkHistoryItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed";
+            /** About */
+            about?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Found */
+            found?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Looked For */
+            looked_for?: string | null;
+            /** First Found */
+            first_found?: components["schemas"]["WorkFound"][];
+        };
+        /** WorkHistoryOut */
+        WorkHistoryOut: {
+            /** Items */
+            items: components["schemas"]["WorkHistoryItem"][];
+            /** Total */
+            total: number;
+            stats: components["schemas"]["WorkStats"];
         };
         /** WorkItem */
         WorkItem: {
@@ -10453,6 +12257,18 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
         };
+        /** WorkKindTotal */
+        WorkKindTotal: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search";
+            /** Runs */
+            runs: number;
+            /** Found */
+            found: number;
+        };
         /** WorkOut */
         WorkOut: {
             /** Running */
@@ -10465,6 +12281,22 @@ export interface components {
          * @enum {string}
          */
         WorkPreferenceOption: "remote" | "hybrid" | "onsite" | "relocation";
+        /**
+         * WorkStats
+         * @description The whole period, whatever is searched or filtered in the list.
+         */
+        WorkStats: {
+            /** Completed */
+            completed: number;
+            /** Failed */
+            failed: number;
+            /** Typical Seconds */
+            typical_seconds: number | null;
+            /** Days */
+            days: components["schemas"]["WorkDay"][];
+            /** Kinds */
+            kinds: components["schemas"]["WorkKindTotal"][];
+        };
         /** WorkingStyle */
         WorkingStyle: {
             /** Feedback */
@@ -13571,6 +15403,39 @@ export interface operations {
             };
         };
     };
+    export_data_api_auth_export_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_password_api_auth_password_post: {
         parameters: {
             query?: never;
@@ -13903,6 +15768,41 @@ export interface operations {
             };
         };
     };
+    suggest_answers_api_onboarding_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_link_api_onboarding_lookup_link_post: {
         parameters: {
             query?: never;
@@ -14158,6 +16058,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoundDecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_name_search_api_profile_name_search_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_name_search_api_profile_name_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_name_search_api_profile_name_search_decide_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameSearchDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSearchDecisionOut"];
                 };
             };
             /** @description Validation Error */
@@ -16075,6 +18072,49 @@ export interface operations {
             };
         };
     };
+    goal_work_history_api_goals__goal_id__work_history_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                utc_offset?: number;
+                q?: string;
+                kind?: ("job_search" | "company_research" | "contact_search" | "draft" | "customer_search" | "product_read" | "people_search") | null;
+                from_day?: string | null;
+                to_day?: string | null;
+                outcome?: ("completed" | "failed") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     latest_run_api_goals__goal_id__runs_latest_get: {
         parameters: {
             query: {
@@ -17028,7 +19068,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
                 key: string;
             };
             cookie?: never;
@@ -17068,7 +19108,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community";
+                kind: "industry" | "problem" | "company" | "product" | "person" | "opening" | "primer" | "community" | "finding";
                 key: string;
             };
             cookie?: never;
@@ -17822,6 +19862,1101 @@ export interface operations {
             };
         };
     };
+    get_checks_api_goals__goal_id__founder_products__product_id__checks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderChecksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_checks_api_goals__goal_id__founder_products__product_id__checks_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderChecksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderChecksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reply_api_goals__goal_id__founder_outreach__person_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calls_api_goals__goal_id__founder_calls_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderCallSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_call_api_goals__goal_id__founder_customers__person_id__call_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderCallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_meeting_api_goals__goal_id__founder_customers__person_id__meeting_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_meeting_api_goals__goal_id__founder_customers__person_id__meeting_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_prep_api_goals__goal_id__founder_customers__person_id__meeting_prep_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_summary_api_goals__goal_id__founder_customers__person_id__meeting_summary_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_outcome_api_goals__goal_id__founder_customers__person_id__meeting_outcome_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_result_api_goals__goal_id__founder_customers__person_id__result_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderDealIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderCallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_result_api_goals__goal_id__founder_customers__person_id__result_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_api_goals__goal_id__founder_history_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_goals__goal_id__founder_report_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_site_check_api_goals__goal_id__founder_products__product_id__site_check_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_writing_api_goals__goal_id__founder_writing_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderWritingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_writing_api_goals__goal_id__founder_writing_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderWritingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderWritingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sample_api_goals__goal_id__founder_writing_sample_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderSampleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderSample"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sound_api_goals__goal_id__founder_outreach__person_id__sound_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderSoundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderSoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reply_send_api_goals__goal_id__founder_outreach__person_id__reply_send_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderReplySendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReplySentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scheduled_reply_api_goals__goal_id__founder_outreach__person_id__reply_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderScheduledReplyOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_scheduled_reply_api_goals__goal_id__founder_outreach__person_id__reply_scheduled_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderReplyScheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderScheduledReplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_scheduled_reply_api_goals__goal_id__founder_outreach__person_id__reply_scheduled_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reminders_api_goals__goal_id__founder_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReminderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_reminder_api_goals__goal_id__founder_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderReminderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReminderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_reminder_api_goals__goal_id__founder_reminders__reminder_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_reminder_api_goals__goal_id__founder_reminders__reminder_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderReminderChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderReminderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notices_api_goals__goal_id__founder_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderNotices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_notices_read_api_goals__goal_id__founder_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderNotices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_notice_settings_api_goals__goal_id__founder_notifications_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FounderNoticeSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderNotices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_contact_api_goals__goal_id__founder_products__product_id__outreach_post: {
         parameters: {
             query?: never;
@@ -17931,6 +21066,219 @@ export interface operations {
             };
         };
     };
+    stop_search_api_goals__goal_id__founder_products__product_id__customers__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_like_api_goals__goal_id__founder_products__product_id__customers_like_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LikeCompanyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_search_settings_api_goals__goal_id__founder_products__product_id__search_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_search_settings_api_goals__goal_id__founder_products__product_id__search_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_search_alerts_api_goals__goal_id__founder_search_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FounderAlertList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_product_file_api_founder_product_file_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_product_file_api_founder_product_file_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductFileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_industries_api_explore_get: {
         parameters: {
             query?: {
@@ -18022,6 +21370,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndustryAskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_sentence_api_explore_read_sentence_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadSentenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadSentenceOut"];
                 };
             };
             /** @description Validation Error */
@@ -18286,6 +21669,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_changes_api_explore__industry__changes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                industry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryChangesOut"];
                 };
             };
             /** @description Validation Error */

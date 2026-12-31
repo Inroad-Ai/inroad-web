@@ -2,10 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import type { FounderContact, FounderCustomer } from "@/lib/api-client/client";
 
-import { contactState, filterLeads, leadBucket, leadsFrom, messageStage } from "./leads";
+import {
+  companyContactLabel,
+  contactState,
+  filterLeads,
+  leadBucket,
+  leadsFrom,
+  messageStage,
+} from "./leads";
 
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
+  checking: false,
+  staff: 0,
   name: "Acme",
   url: "https://acme.test",
   customer_type: "bootcamps",
@@ -29,6 +38,7 @@ const started = (change: Partial<FounderContact> = {}) =>
 
 const email = (status: "verified" | "risky" | "not_checked") => ({
   route: "email" as const,
+  person: { name: "Sam Lee", source_url: "https://acme.test/team", own_site: true },
   email: { value: "sam@acme.test", status, shared_inbox: false },
   people_found: true,
 });
@@ -40,12 +50,24 @@ describe("contactState", () => {
     expect(contactState(customer({ contact: email("not_checked") }), null)).toBe("unsure");
   });
 
-  it("is ready with a contact form, a join page or a phone number", () => {
+  it("is not ready when no person is named, or the address is shared", () => {
+    const unnamed = customer({ contact: { ...email("verified"), person: null } });
+    expect(contactState(unnamed, null)).toBe("company");
+    expect(companyContactLabel(unnamed)).toBe("Shared email only");
+    const shared = email("verified");
+    shared.email.shared_inbox = true;
+    expect(contactState(customer({ contact: shared }), null)).toBe("company");
+  });
+
+  it("is a company contact with only a contact form, a join page or a phone number", () => {
     const form = customer({
       contact: { route: "contact_form", link: "https://acme.test/contact", people_found: false },
     });
-    expect(contactState(form, null)).toBe("ready");
-    expect(contactState(customer({ phone: "+46 8 123 45" }), null)).toBe("ready");
+    expect(contactState(form, null)).toBe("company");
+    expect(companyContactLabel(form)).toBe("Contact page only");
+    const phone = customer({ phone: "+46 8 123 45" });
+    expect(contactState(phone, null)).toBe("company");
+    expect(companyContactLabel(phone)).toBe("Phone only");
   });
 
   it("is none when a page route has no usable link", () => {

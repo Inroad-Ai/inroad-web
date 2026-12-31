@@ -22,6 +22,7 @@ export function useLiveGoals(): { goals: Goal[]; loaded: boolean; failed: boolea
       })),
     "goals",
     true,
+    { shared: true, kept: true },
   );
   return state.status === "ready"
     ? { goals: state.data, loaded: true, failed: false }
@@ -59,6 +60,7 @@ export function useLiveUser(): LiveUser | null {
     },
     "user",
     true,
+    { shared: true, kept: true },
   );
   return state.status === "ready" ? state.data : null;
 }

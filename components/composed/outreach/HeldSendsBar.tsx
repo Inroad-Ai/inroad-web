@@ -6,8 +6,9 @@ import { sendErrorText } from "@/lib/data/outreach";
 import { useHeldSends } from "@/lib/data/held-sends";
 import { dropSend, type HeldSend } from "@/lib/outreach/held-sends";
 
-/** Every send still waiting to leave, with Undo, on whichever screen you are. */
-export function HeldSendsBar() {
+/** Every send still waiting to leave, with Undo, on whichever screen you are. `aboveTabs`:
+ * a phone has a bar at the bottom, and this must not cover it. */
+export function HeldSendsBar({ aboveTabs = false }: { aboveTabs?: boolean }) {
   const sends = useHeldSends();
   const unsent = sends.some((s) => s.status === "holding" || s.status === "sending");
   const [now, setNow] = useState(() => Date.now());
@@ -27,7 +28,9 @@ export function HeldSendsBar() {
 
   if (!sends.length) return null;
   return (
-    <div className="fixed inset-x-3 bottom-3 z-[60] mx-auto grid max-w-md gap-2">
+    <div
+      className={`fixed inset-x-3 bottom-3 z-[60] mx-auto grid max-w-md gap-2 ${aboveTabs ? "max-md:bottom-tabbar" : ""}`}
+    >
       {sends.map((send) => (
         <Row key={send.key} send={send} now={now} />
       ))}
@@ -55,7 +58,7 @@ function Row({ send, now }: { send: HeldSend; now: number }) {
       {send.status === "sending" ? null : (
         <button
           type="button"
-          className="shrink-0 font-sans-semibold underline underline-offset-4"
+          className="shrink-0 font-sans-semibold touch:min-h-11 touch:px-2 underline underline-offset-4"
           onClick={() => dropSend(send.key)}
         >
           {send.status === "holding" ? "Undo" : "Close"}

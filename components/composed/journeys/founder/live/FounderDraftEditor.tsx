@@ -2,9 +2,15 @@
 
 import {
   LiveDraftEditor,
-  type EditorContext,
+  type LetterContext,
   type Recipient,
 } from "@/components/composed/journeys/messages/LiveDraftEditor";
+import {
+  FounderLetter,
+  type LetterMarks,
+} from "@/components/composed/journeys/founder/emails/FounderLetter";
+import { SoundChange } from "@/components/composed/journeys/founder/emails/SoundChange";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useConnections } from "@/hooks/useConnections";
 import type { FounderContact } from "@/lib/api-client/client";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -42,56 +48,97 @@ function useGmail(): GmailState {
     : "missing";
 }
 
-/** The write drawer and thread for a customer the founder chose: who it goes to and how, the
- * message, one main button, then follow-ups. Anyone else on a founder goal, such as a person an
- * older search found, is written to as before. */
+/** What the Emails page adds around the letter: the proofs beside it and the next email. */
+export interface EmailDesk {
+  marks: LetterMarks;
+  onNext?: () => void;
+}
+
+/** The email for a customer the founder chose: who it goes to, the letter, what to do with it,
+ * then follow-ups. Anyone else on a founder goal, such as a person an older search found, is
+ * written to as before. */
 export function FounderDraftEditor({
   personId,
   compact = false,
   sequence = 0,
+  desk,
 }: {
   personId: string;
   compact?: boolean;
   sequence?: number;
+  desk?: EmailDesk;
 }) {
   const { active } = useGoals();
   const goalId = active?.id ?? null;
   const contacts = useFounderContacts(goalId);
   const gmail = useGmail();
 
-  if (contacts.status === "loading") return <p className="text-sm text-ink-muted">Loading.</p>;
+  if (contacts.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   const contact =
     contacts.status === "ready" ? contacts.data.find((c) => c.person_id === personId) : undefined;
   if (!contact || !goalId) {
     return <LiveDraftEditor personId={personId} compact={compact} sequence={sequence} />;
   }
   const recipient = recipientOf(contact);
-  const actions = (context: EditorContext) => (
-    <ReachActions contact={contact} context={context} gmail={gmail} />
+  const letter = (context: LetterContext) => (
+    <div className="grid grid-cols-1 gap-6">
+      <FounderLetter
+        context={context}
+        head={<ReachTo contact={contact} goalId={goalId} gmail={gmail} bare />}
+        marks={desk?.marks}
+        footer={({ editing, toggle }) => (
+          <ReachActions
+            contact={contact}
+            context={context}
+            gmail={gmail}
+            editing={editing}
+            onEdit={toggle}
+            onNext={desk?.onNext}
+          />
+        )}
+      />
+      {context.blocked || context.draft.sentAt ? null : (
+        <SoundChange
+          key={`${personId}:${sequence}`}
+          goalId={goalId}
+          personId={personId}
+          body={context.body}
+          disabled={context.holding || context.busy}
+          onChange={(body) => {
+            context.setNote(null);
+            context.setBody(body);
+          }}
+          onKeep={context.saveText}
+        />
+      )}
+    </div>
   );
   return (
     <LiveDraftEditor
       personId={personId}
+      sequence={sequence}
       compact={compact}
       recipient={recipient}
-      autoWrite
+      autoWrite={sequence === 0}
       to={<ReachTo contact={contact} goalId={goalId} gmail={gmail} />}
+      renderLetter={letter}
       below={
         <>
-          {contact.email && contact.status !== "replied" ? (
-            <FollowUps personId={personId} recipient={recipient} actions={actions} />
+          {sequence === 0 && contact.email && contact.status !== "replied" ? (
+            <FollowUps contact={contact} recipient={recipient} gmail={gmail} />
           ) : null}
-          <details className="group">
-            <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
-              What this message uses
-            </summary>
-            <div className="mt-3">
-              <MessageUses contact={contact} />
-            </div>
-          </details>
+          {desk ? null : (
+            <details className="group">
+              <summary className="cursor-pointer touch:py-3 text-sm text-ink-muted hover:text-ink">
+                What this email uses
+              </summary>
+              <div className="mt-3">
+                <MessageUses contact={contact} />
+              </div>
+            </details>
+          )}
         </>
       }
-      actions={actions}
     />
   );
 }

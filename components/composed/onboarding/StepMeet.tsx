@@ -4,9 +4,16 @@ import { useState, type ReactNode } from "react";
 
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
+import { useSuggestions } from "@/hooks/useSuggestions";
 import { intentText as text, meetIntent, startingPlaces } from "@/lib/onboarding/meet";
 import { addMeetPlace, type Place, type PlaceOffer } from "@/lib/onboarding/places";
-import { addToText, fallbackSuggestions, unused } from "@/lib/onboarding/suggest";
+import {
+  addToText,
+  fallbackSuggestions,
+  shownSuggestions,
+  suggestBody,
+  type SuggestContext,
+} from "@/lib/onboarding/suggest";
 import { meetSummary } from "@/lib/onboarding/summary";
 
 import { EffectsPanel } from "./EffectsPanel";
@@ -25,6 +32,7 @@ const WHERE_HINT = "People in these places rank higher.";
 export function StepMeet({
   intent,
   offers,
+  ask,
   hasResume,
   resumeCard,
   busy,
@@ -35,6 +43,7 @@ export function StepMeet({
 }: {
   intent: Record<string, unknown>;
   offers: PlaceOffer[];
+  ask: SuggestContext;
   hasResume: boolean;
   resumeCard: ReactNode;
   busy: boolean;
@@ -60,8 +69,21 @@ export function StepMeet({
     places: places.map((p) => p.name),
     hasResume,
   });
-  const whoIdeas = who.trim() ? [] : fallbackSuggestions("who");
-  const whyIdeas = unused(fallbackSuggestions("why", { who }), why);
+  const context = { about: ask.about, goal: ask.goal, who };
+  const whoRemote = useSuggestions(ask.token, "who", suggestBody("who", context));
+  const whyRemote = useSuggestions(ask.token, "why", suggestBody("why", context));
+  const whoIdeas = shownSuggestions({
+    remote: whoRemote,
+    fallback: fallbackSuggestions("who", { who }),
+    taken: who,
+  });
+  const whyIdeas = who.trim()
+    ? shownSuggestions({
+        remote: whyRemote,
+        fallback: fallbackSuggestions("why", { who }),
+        taken: why,
+      })
+    : [];
 
   return (
     <OnboardingFrame

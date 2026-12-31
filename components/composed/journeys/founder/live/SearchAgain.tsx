@@ -10,13 +10,25 @@ import { Notice } from "@/components/ui/Notice";
 import { useStartSearch } from "./SearchGate";
 
 /** Asks first: a new search costs a few minutes, and adds to the list instead of replacing it. */
-export function SearchAgain({ target }: { target: ProductRef }) {
+export function SearchAgain({
+  target,
+  label = "Find more companies",
+  variant = "primary",
+}: {
+  target: ProductRef;
+  /** The words on the button that asks. */
+  label?: string;
+  variant?: "primary" | "quiet";
+}) {
   const [asking, setAsking] = useState(false);
   const { start, busy, error } = useStartSearch(target);
+  async function startAndClose() {
+    if (await start()) setAsking(false);
+  }
   return (
     <>
-      <Button size="sm" onClick={() => setAsking(true)}>
-        Find more companies
+      <Button size="sm" variant={variant} onClick={() => setAsking(true)}>
+        {label}
       </Button>
       <Modal open={asking} onClose={() => setAsking(false)} title="Find more companies?">
         <p className="text-sm text-ink-muted">
@@ -30,7 +42,7 @@ export function SearchAgain({ target }: { target: ProductRef }) {
           </Notice>
         ) : null}
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button loading={busy} onClick={() => void start()}>
+          <Button loading={busy} onClick={() => void startAndClose()}>
             Start the search
           </Button>
           <Button href="/product" variant="ghost">

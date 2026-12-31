@@ -6,7 +6,8 @@ import { DashboardPanel } from "@/components/composed/dashboard/DashboardPanel";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
+import { usePhone } from "@/hooks/useNarrow";
 import type { Profile } from "@/lib/api-client/client";
 import { addable, foundSources, groupFound } from "@/lib/profile-found";
 import { plural } from "@/lib/format";
@@ -16,6 +17,8 @@ import { FoundRow } from "./FoundRow";
 import { useProfileFound } from "./useProfileFound";
 
 const FIRST_SHOWN = 6;
+// On a phone the profile itself starts below this list, so it stays short.
+const FIRST_SHOWN_PHONE = 2;
 
 /** Public details about the person, offered for them to add. Nothing is written
  * to the profile until they say so. */
@@ -23,7 +26,11 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
   const found = useProfileFound(onSaved);
   const [all, setAll] = useState(false);
   const { rows, skills } = groupFound(found.items);
-  const shown = all ? rows : rows.slice(0, FIRST_SHOWN);
+  const phone = usePhone();
+  const first = phone ? FIRST_SHOWN_PHONE : FIRST_SHOWN;
+  const shown = all ? rows : rows.slice(0, first);
+  const holdSkills = phone && rows.length > first;
+  const more = Math.max(rows.length - first, 0) + (holdSkills ? skills.length : 0);
   const bulk = addable(found.items);
   const looking = found.status === "pending";
 
@@ -34,7 +41,12 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
       description="Public details about you. Nothing is added to your profile until you add it."
       meta={
         bulk.length > 1 ? (
-          <Button size="sm" disabled={found.busy} onClick={() => found.decide({ accept: bulk })}>
+          <Button
+            size="sm"
+            className="max-sm:h-11"
+            disabled={found.busy}
+            onClick={() => found.decide({ accept: bulk })}
+          >
             Add all {bulk.length} new
           </Button>
         ) : undefined
@@ -45,16 +57,18 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
       ) : found.loadError ? (
         <Notice>
           {found.loadError}{" "}
-          <Button size="xs" variant="ghost" onClick={found.reload}>
+          <Button size="xs" variant="ghost" className="max-sm:h-11" onClick={found.reload}>
             Try again
           </Button>
         </Notice>
       ) : (
         <div className="space-y-4">
           {looking ? (
-            <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
-              <Spinner /> Looking for public details about you. You can keep editing below.
-            </p>
+            <PipelineLoader
+              variant="inline"
+              heading="Looking for public details about you"
+              tagline="You can keep editing below."
+            />
           ) : null}
           {found.status === "failed" ? (
             <Notice tone="neutral">The last search did not finish. Look again.</Notice>
@@ -84,13 +98,19 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
               ))}
             </ul>
           ) : null}
-          {rows.length > FIRST_SHOWN ? (
-            <Button size="sm" variant="ghost" onClick={() => setAll((open) => !open)}>
-              {all ? "Show fewer" : `Show ${rows.length - FIRST_SHOWN} more`}
+          {more > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="max-sm:h-11"
+              aria-expanded={all}
+              onClick={() => setAll((open) => !open)}
+            >
+              {all ? "Show fewer" : `Show ${more} more`}
             </Button>
           ) : null}
 
-          {skills.length > 0 ? (
+          {skills.length > 0 && (all || !holdSkills) ? (
             <div>
               <p className="text-xs text-ink-muted">Skills</p>
               <ul className="mt-2 flex flex-wrap gap-2">
@@ -107,6 +127,7 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
                 <Button
                   size="sm"
                   variant="quiet"
+                  className="border-solid max-sm:h-11"
                   disabled={found.busy}
                   onClick={() => found.decide({ accept: skills.map((skill) => skill.id) })}
                 >
@@ -115,6 +136,7 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="max-sm:h-11"
                   disabled={found.busy}
                   onClick={() => found.decide({ dismiss: skills.map((skill) => skill.id) })}
                 >
@@ -127,7 +149,13 @@ export function FoundForYou({ onSaved }: { onSaved: (profile: Profile) => void }
           {found.error ? <Notice>{found.error}</Notice> : null}
           <FoundLinkForm busy={found.busy} onAdd={found.addLink} />
           {found.status === "ready" || found.status === "failed" ? (
-            <Button size="sm" variant="ghost" disabled={found.busy} onClick={found.look}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="max-sm:h-11"
+              disabled={found.busy}
+              onClick={found.look}
+            >
               Look again
             </Button>
           ) : null}

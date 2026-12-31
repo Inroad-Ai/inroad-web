@@ -50,7 +50,7 @@ export function MeetSoundChange({
   }
 
   return (
-    <section aria-labelledby="message-sound" className="grid gap-2.5">
+    <section aria-labelledby="message-sound" className="grid grid-cols-1 min-w-0 gap-2.5">
       <h2 id="message-sound" className="text-base font-sans-semibold text-ink">
         Change how it sounds
       </h2>
@@ -94,7 +94,7 @@ export function MeetSoundChange({
           value={own}
           onChange={(event) => setOwn(event.target.value)}
           placeholder="Or say what to change"
-          className="h-9 min-w-0 flex-1 bg-transparent outline-none"
+          className="h-9 w-full min-w-0 flex-1 bg-transparent outline-none"
         />
         <Button
           type="submit"

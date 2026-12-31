@@ -45,7 +45,7 @@ export function WorkHistoryEditor({
               />
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-4">
             {/* Free text, not a date picker: these come off a resume reading
                 "Mar 2021" or "present", and the column stores them as-is. */}
             <Field label="Start">

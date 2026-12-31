@@ -191,6 +191,7 @@ const COLUMNS = [
   "Phone",
   "Contact link",
   "Address",
+  "Size (estimate)",
 ];
 
 /** A cell that starts like a formula is run by spreadsheet apps, and this text comes from the web. */
@@ -221,6 +222,7 @@ export function customersCsv(
       customer.phone,
       contact.link,
       customer.address,
+      customer.staff ? String(customer.staff) : "",
     ];
   });
   return [COLUMNS, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");

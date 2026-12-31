@@ -342,6 +342,7 @@ export function ProfilePreview({
         ]}
         activeId={lens}
         onChange={(id) => setLens(id as Lens)}
+        phoneColumns={3}
       />
 
       {unsaved ? (
@@ -363,7 +364,12 @@ export function ProfilePreview({
           {gaps.map((gap) => (
             <div key={gap.text} className="row" style={{ padding: "3px 0" }}>
               <span style={{ flex: 1 }}>{gap.text}</span>
-              <button type="button" className="amber m sm" onClick={() => onEdit(gap.target)}>
+              <button
+                type="button"
+                className="amber m sm max-sm:-mr-3 max-sm:min-h-11 max-sm:px-3"
+                aria-label={`Add: ${gap.text}`}
+                onClick={() => onEdit(gap.target)}
+              >
                 Add
               </button>
             </div>

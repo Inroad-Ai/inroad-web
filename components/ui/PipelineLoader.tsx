@@ -1,140 +1,161 @@
-import type { ReactNode } from "react";
+"use client";
 
+import { useId, useState, type ReactNode } from "react";
+
+import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
+import { clockText, loaderProgress } from "@/lib/data/pipeline-loader";
+
+import { PipelineSteps, type LoaderStep } from "./PipelineSteps";
 import { Skeleton } from "./Skeleton";
 import { Spinner } from "./Spinner";
+import { StepMark, type LoaderStepState } from "./StepMark";
 
-export type LoaderStepState = "pending" | "running" | "done" | "failed";
+export type { LoaderStep, LoaderStepState };
 
-/** One step of work shown to the person in their own words, not technical terms. */
-export interface LoaderStep {
-  /** Stable id for React keys. Falls back to the label when omitted. */
-  key?: string;
-  /** Short sentence in product voice: "Looking for people who care about this". */
-  label: string;
-  /** Optional one-line clarifier shown under the label when the step is running. */
-  detail?: string;
-  state: LoaderStepState;
-}
+const FRAME = {
+  list: "rounded-card border border-line bg-surface p-4 shadow-sm sm:p-5",
+  strip: "rounded-card border border-accent-line bg-accent-subtle px-4 py-3",
+} as const;
+
+const SEGMENT: Record<LoaderStepState, string> = {
+  done: "bg-accent",
+  running: "bg-accent animate-shimmer",
+  failed: "bg-danger",
+  pending: "bg-ink/10",
+};
 
 export interface PipelineLoaderProps {
   /** The steps to show, in order. */
-  steps: LoaderStep[];
-  /** Short line above the steps that names what the whole pipeline is doing right now. */
+  steps?: LoaderStep[];
+  /** Names what the whole job is doing right now. */
   heading?: string;
-  /** Shown under the heading when no step is running yet, to set expectations. */
-  tagline?: string;
-  /** "list" fills a section, "inline" is a one-line status under a card header. */
-  variant?: "list" | "inline";
+  /** Sets expectations: how long it takes, where results show. */
+  tagline?: ReactNode;
+  /** "list" fills a section with its steps open, "strip" is a band above results with its
+   * steps folded, "inline" is one line of text. */
+  variant?: "list" | "strip" | "inline";
   /** How many shimmer placeholder rows to render while nothing is on screen yet. */
   skeletonRows?: number;
-  /** A final line beneath the steps for anything extra the caller wants to say. */
+  /** The job is not finished, even between two steps. Read from the steps when omitted. */
+  working?: boolean;
+  /** When the job began, in milliseconds since the epoch, for a running clock. */
+  startedAt?: number | null;
+  /** What the person can do about it, such as Stop. */
+  action?: ReactNode;
+  /** Anything extra beneath the steps. */
   children?: ReactNode;
 }
 
-/** Live progress for any pipeline (research, people search, outreach send) in one place.
- * Replaces a flat "Working on it" with meaningful steps the person actually reads. */
+/** Live progress for any job (research, people search, writing) in one place: each step as it
+ * is reported, what it found, and how far along it is. Steps fold and open. */
 export function PipelineLoader({
-  steps,
+  steps = [],
   heading,
   tagline,
   variant = "list",
   skeletonRows = 3,
+  working,
+  startedAt = null,
+  action,
   children,
 }: PipelineLoaderProps) {
-  const noSteps = steps.length === 0;
-  const running = steps.find((step) => step.state === "running") ?? null;
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const stepsId = useId();
+  const progress = loaderProgress(steps, working);
+  const { current } = progress;
+  const seconds = useElapsedSeconds(progress.working ? startedAt : null);
+  const now = current?.label ?? heading ?? "Starting";
 
   if (variant === "inline") {
-    const label = running?.label ?? heading ?? "Working";
     return (
-      <p
-        className="flex items-center gap-2 text-sm text-ink-muted"
-        role="status"
-        aria-live="polite"
-      >
-        <Spinner label={label} />
-        <span>
-          <span className="text-ink">{label}</span>
-          {running?.detail ? <span className="ml-1 text-ink-muted">· {running.detail}</span> : null}
+      <p role="status" className="flex items-start gap-2 text-sm text-ink-muted">
+        <span className="mt-0.5 flex">
+          <Spinner />
+        </span>
+        <span className="min-w-0 break-words">
+          <span className="text-ink">{now}</span>
+          {current?.detail ? <span> · {current.detail}</span> : null}
+          {tagline ? <span className="block">{tagline}</span> : null}
         </span>
       </p>
     );
   }
 
+  // A step that failed stays in sight: what went wrong is written beside it.
+  const open = choice ?? (variant === "list" && (progress.working || progress.state === "failed"));
+  const facts = [
+    progress.text,
+    progress.working && startedAt !== null ? clockText(seconds) : "",
+  ].filter(Boolean);
+
   return (
-    <section
-      className="rounded-card border border-line bg-surface p-4 sm:p-5"
-      role="status"
-      aria-live="polite"
-    >
-      {heading ? <p className="font-sans-semibold text-ink">{heading}</p> : null}
-      {tagline ? <p className="mt-1 text-sm text-ink-muted">{tagline}</p> : null}
-      <ol className={`${heading || tagline ? "mt-3" : ""} space-y-2`}>
-        {noSteps
-          ? Array.from({ length: skeletonRows }).map((_, i) => (
-              <li key={`skeleton-${i}`} className="flex items-center gap-3">
-                <Skeleton className="h-4 w-4 !rounded-full" />
-                <Skeleton className="h-3 w-full max-w-xs !rounded-md" />
-              </li>
-            ))
-          : steps.map((step) => <StepRow key={step.key ?? step.label} step={step} />)}
-      </ol>
-      {children ? <div className="mt-3 text-sm text-ink-muted">{children}</div> : null}
+    <section className={`${FRAME[variant]} text-sm`} aria-label={heading}>
+      {/* Only the step in hand is announced: a clock or a whole list would be read out again
+       * at every change. */}
+      <p role="status" className="sr-only">
+        {progress.working ? now : ""}
+      </p>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-52 items-start gap-2.5">
+          <StepMark key={progress.state} state={progress.state} />
+          <div className="min-w-0">
+            {heading ? <p className="break-words font-sans-semibold text-ink">{heading}</p> : null}
+            {!open && current && current.label !== heading ? (
+              <p key={current.label} className="animate-fade-in break-words text-ink">
+                {current.label}
+                {current.detail ? (
+                  <span className="text-ink-muted"> · {current.detail}</span>
+                ) : null}
+              </p>
+            ) : null}
+            {tagline ? <div className="mt-0.5 text-ink-muted">{tagline}</div> : null}
+          </div>
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+
+      {steps.length > 1 ? (
+        <div aria-hidden className="mt-3 flex gap-1">
+          {steps.map((step) => (
+            <span
+              key={step.key ?? step.label}
+              className={`h-1 flex-1 rounded-full transition-colors duration-slow ${SEGMENT[step.state]}`}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {steps.length ? (
+        <>
+          <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-ink-muted">
+            <span aria-hidden className="tabular-nums">
+              {facts.join(" · ")}
+            </span>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={stepsId}
+              onClick={() => setChoice(!open)}
+              className="inline-flex min-h-6 items-center rounded-sm underline underline-offset-4 hover:text-ink max-sm:min-h-11"
+            >
+              {open ? "Hide steps" : progress.working ? "Show steps" : "See what we did"}
+            </button>
+          </div>
+          <div id={stepsId} hidden={!open} className="mt-1">
+            <PipelineSteps steps={steps} />
+          </div>
+        </>
+      ) : variant === "list" && progress.working ? (
+        <div aria-hidden className="mt-4 grid gap-3">
+          {Array.from({ length: skeletonRows }, (_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-4 w-4 !rounded-full" />
+              <Skeleton className="h-3 w-full max-w-xs !rounded-md" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {children ? <div className="mt-3 text-ink-muted">{children}</div> : null}
     </section>
-  );
-}
-
-function StepRow({ step }: { step: LoaderStep }) {
-  return (
-    <li className="flex items-start gap-3 text-sm">
-      <StepMark state={step.state} />
-      <span className="flex min-w-0 flex-col">
-        <span className={step.state === "pending" ? "text-ink-muted" : "text-ink"}>
-          {step.label}
-        </span>
-        {step.detail && step.state === "running" ? (
-          <span className="text-ink-muted">{step.detail}</span>
-        ) : null}
-        {step.state === "failed" ? (
-          <span className="text-danger">Could not finish this step.</span>
-        ) : null}
-      </span>
-    </li>
-  );
-}
-
-function StepMark({ state }: { state: LoaderStepState }) {
-  if (state === "running") {
-    return (
-      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
-        <Spinner />
-      </span>
-    );
-  }
-  if (state === "done") {
-    return (
-      <span
-        aria-label="done"
-        className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] leading-none text-on-ink"
-      >
-        {"\u2713"}
-      </span>
-    );
-  }
-  if (state === "failed") {
-    return (
-      <span
-        aria-label="failed"
-        className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-danger text-[10px] leading-none text-danger"
-      >
-        {"\u00d7"}
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-label="pending"
-      className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-line"
-    />
   );
 }

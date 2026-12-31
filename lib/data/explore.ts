@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import {
   askExplore,
+  fetchChanges,
   fetchIndustries,
   fetchIndustry,
   fetchIndustryPeople,
@@ -15,6 +16,7 @@ import {
   fetchRelated,
   fetchSearches,
   hideSearch,
+  type ApiChanges,
   type ApiCompanyCard,
   type ApiExploreSearch,
   type ApiRelatedIndustry,
@@ -85,6 +87,73 @@ export interface ExploreApproach {
   how?: string;
   tradeoff?: string;
   companies: ExploreCompanyLink[];
+}
+
+/** One company in the market table, with the facts sourcing found. A fact it
+ * did not find is null here and shows as a dash, never 0 (see
+ * lib/explore/company-facts). The counts (roles, rounds, hiring) are real
+ * observations, so 0 there means zero seen. */
+export interface ExploreCompany {
+  key: string;
+  name: string;
+  /** The company's own site, or undefined when the domain is not a safe link. */
+  site?: string;
+  oneLine: string;
+  quote: string;
+  quoteUrl?: string;
+  /** The part of the market it is in, by name. */
+  subIndustry: string | null;
+  problem: string | null;
+  problemSlug: string | null;
+  foundedYear: number | null;
+  teamSize: number | null;
+  country: string | null;
+  charge: string | null;
+  chargeUrl?: string;
+  latestFunding: ApiCompanyCard["latest_funding"];
+  softwareRoles90d: number;
+  fundingRounds12m: number;
+  hiringPosts90d: number;
+  roleWords: string[];
+  sources: { name: string; url?: string }[];
+}
+
+/** One part of a market, with the counts the map sizes it by. */
+export interface ExplorePart {
+  slug: string;
+  name: string;
+  companies: number;
+  /** How many of them have a start year we know. */
+  knownYear: number;
+  /** Started this year or last year; null when we know no start year at all. */
+  newCompanies: number | null;
+  rounds12m: number | null;
+  hiring90d: number | null;
+}
+
+/** An industry's companies for the market table, with the day they were read. */
+export interface ExploreMarket {
+  slug: string;
+  name: string;
+  readOn: string;
+  companiesTotal: number;
+  parts: ExplorePart[];
+  companies: ExploreCompany[];
+}
+
+/** The whole market's counts on one day. */
+export interface ExploreCount {
+  readOn: string;
+  companies: number;
+  newCompanies: number | null;
+  rounds12m: number | null;
+  hiring90d: number | null;
+}
+
+/** The newest count and the one before it, or null when there is only one. */
+export interface ExploreCounts {
+  current: ExploreCount;
+  previous: ExploreCount | null;
 }
 
 /** One software posting behind "Where software people fit". */
@@ -182,6 +251,67 @@ function siteLink(c: ApiCompanyCard): ExploreCompanyLink {
     external: true,
     line: c.one_line ?? c.quote,
   };
+}
+
+const safeOf = (url: string | null | undefined) => (url ? (safeHref(url) ?? undefined) : undefined);
+
+function liveCompany(c: ApiCompanyCard, partNames: Map<string, string>): ExploreCompany {
+  const part = c.sub_industry ?? null;
+  return {
+    key: c.domain,
+    name: c.name,
+    site: siteOf(c.domain),
+    oneLine: c.one_line ?? c.quote,
+    quote: c.quote,
+    quoteUrl: safeOf(c.quote_url),
+    subIndustry: part && (partNames.get(part) ?? part),
+    problem: c.problem ?? null,
+    problemSlug: c.problem_slug ?? null,
+    foundedYear: c.founded_year ?? null,
+    teamSize: c.team_size ?? null,
+    country: c.country ?? null,
+    charge: c.charge ?? null,
+    chargeUrl: safeOf(c.charge_url),
+    latestFunding: c.latest_funding ?? null,
+    softwareRoles90d: c.software_roles_90d,
+    fundingRounds12m: c.funding_rounds_12m,
+    hiringPosts90d: c.hiring_posts_90d,
+    roleWords: c.role_words,
+    sources: c.sources.map((s) => ({ name: s.source, url: safeOf(s.url) })),
+  };
+}
+
+export function liveMarket(a: ApiIndustry): ExploreMarket {
+  // A company card carries only the part's slug; the name is on the industry.
+  const partNames = new Map(a.sub_industries.map((s) => [s.slug, s.name]));
+  return {
+    slug: a.slug,
+    name: a.name,
+    readOn: a.read_on,
+    companiesTotal: a.companies_total,
+    parts: a.sub_industries.map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      companies: s.companies,
+      knownYear: s.known_year,
+      newCompanies: s.known_year > 0 ? s.started_recent : null,
+      rounds12m: s.funding_rounds_12m ?? null,
+      hiring90d: s.hiring_posts_90d ?? null,
+    })),
+    companies: a.companies.map((c) => liveCompany(c, partNames)),
+  };
+}
+
+const liveCount = (p: ApiChanges["current"]): ExploreCount => ({
+  readOn: p.read_on,
+  companies: p.companies,
+  newCompanies: p.known_year > 0 ? p.started_recent : null,
+  rounds12m: p.funding_rounds_12m ?? null,
+  hiring90d: p.hiring_posts_90d ?? null,
+});
+
+export function liveCounts(c: ApiChanges): ExploreCounts {
+  return { current: liveCount(c.current), previous: c.previous ? liveCount(c.previous) : null };
 }
 
 export function liveIndustry(a: ApiIndustry): ExploreIndustry {
@@ -348,6 +478,21 @@ export function useExploreIndustry(slug: string): Reloadable<ExploreIndustry | n
     const a = await fetchIndustry(slug, token, signal);
     return a ? liveIndustry(a) : null;
   }, `explore:industry:${slug}`);
+}
+
+/** Null data: we do not cover that industry (yet). */
+export function useExploreCompanies(slug: string): Reloadable<ExploreMarket | null> {
+  return useLive(async (token, signal) => {
+    const a = await fetchIndustry(slug, token, signal);
+    return a ? liveMarket(a) : null;
+  }, `explore:companies:${slug}`);
+}
+
+export function useExploreCounts(slug: string): Reloadable<ExploreCounts | null> {
+  return useLive(async (token, signal) => {
+    const c = await fetchChanges(slug, token, signal);
+    return c ? liveCounts(c) : null;
+  }, `explore:counts:${slug}`);
 }
 
 export function useExploreProblem(

@@ -10,7 +10,7 @@ export function MessageUses({ contact }: { contact: FounderContact }) {
   const quotes = contact.customer.proof.slice(0, MAX_QUOTES);
   const site = contact.site;
   return (
-    <section aria-label="What this message uses" className="space-y-3">
+    <section aria-label="What this email uses" className="space-y-3">
       {site ? (
         <Card variant="nested" padding="sm">
           <p className="text-xs text-ink-muted">From their website</p>

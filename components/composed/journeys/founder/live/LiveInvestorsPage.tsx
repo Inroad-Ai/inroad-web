@@ -23,7 +23,7 @@ import { SearchGate } from "./SearchGate";
 const COLUMNS = [
   { key: "investor", label: "Investor" },
   { key: "backs", label: "Backs", className: "hidden md:table-cell" },
-  { key: "proof", label: "Proof" },
+  { key: "proof", label: "Proof", plain: true },
 ];
 
 function Backing({ investor }: { investor: FounderInvestor }) {
@@ -70,6 +70,7 @@ export function InvestorsList({
     <div>
       <PageHeader
         title="Investors"
+        icon="dollar"
         info={`Who funded your competitors, from funding news and investors' own portfolio pages${readOn ? `, ${readOn}` : ""}.`}
       />
       {searchPicker ? <div className="mb-5">{searchPicker}</div> : null}

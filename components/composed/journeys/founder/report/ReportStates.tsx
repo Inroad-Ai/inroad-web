@@ -1,0 +1,52 @@
+import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+export function ReportReading({ address }: { address: string }) {
+  return (
+    <div className="mb-8 grid gap-3">
+      <PipelineLoader
+        variant="strip"
+        heading={`Reading ${address || "your website"}`}
+        tagline="You can already use the menu."
+      />
+      <div aria-hidden className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Skeleton className="h-64 w-full rounded-card" />
+        <Skeleton className="h-64 w-full rounded-card" />
+      </div>
+    </div>
+  );
+}
+
+export function ReportNoSite({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="mb-8">
+      <span className="grid h-16 w-16 place-items-center rounded-card bg-accent-subtle text-accent">
+        <Ic n="globe" size="l" />
+      </span>
+      <h2 className="mt-4 text-2xl font-sans-semibold text-ink">No website yet</h2>
+      <p className="mb-5 mt-2 text-base text-ink-muted">
+        Paste your address. We read it the way a buyer does.
+      </p>
+      <Button type="button" className="max-sm:h-11" onClick={onAdd}>
+        Add my website
+      </Button>
+    </div>
+  );
+}
+
+export function ReportFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="mb-8 grid justify-items-center py-10 text-center">
+      <span className="grid h-16 w-16 place-items-center rounded-card bg-warning-subtle text-warning">
+        <Ic n="plug" size="l" />
+      </span>
+      <h2 className="mt-5 text-2xl font-sans-semibold text-ink">Your website did not answer</h2>
+      <p className="mb-6 mt-2 text-base text-ink-muted">Nothing is lost.</p>
+      <Button type="button" onClick={onRetry} className="max-sm:h-11">
+        Open it again
+      </Button>
+    </div>
+  );
+}

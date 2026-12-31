@@ -20,9 +20,9 @@ import { WriteMessage } from "./WriteMessage";
 
 const COLUMNS = [
   { key: "person", label: "Person" },
-  { key: "company", label: "Company" },
-  { key: "way", label: "Best way" },
-  { key: "where", label: "Where it is" },
+  { key: "company", label: "Company", plain: true },
+  { key: "way", label: "Best way", plain: true },
+  { key: "where", label: "Where it is", plain: true },
 ];
 
 /** Every named buyer from the latest search: who, at which company, how to reach them, and

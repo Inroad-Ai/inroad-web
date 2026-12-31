@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { FounderEmailsPage } from "@/components/composed/journeys/founder/emails/FounderEmailsPage";
 import { FounderMessagesList } from "@/components/composed/journeys/founder/live/FounderMessagesList";
 import { MeetMessagesPage } from "@/components/composed/journeys/meet/MeetMessagesPage";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { usePagination } from "@/hooks/usePagination";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -97,7 +99,7 @@ function MessagesBody() {
           {stats.scheduled > 0 ? `${stats.scheduled} waiting for their send time.` : null}
         </p>
       ) : null}
-      <div className="mb-3 max-w-xs">
+      <div className="mb-3 sm:max-w-xs">
         <Input
           type="search"
           aria-label="Search messages"
@@ -200,10 +202,12 @@ function MessagesBody() {
 export function MessagesPage() {
   const router = useRouter();
   const view = useSearchParams().get("view") === "all" ? "all" : "write";
-  const { journey } = useGoals();
+  const { journey, goalsLoaded, goalsFailed } = useGoals();
   const { items } = useLiveReview();
+  if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64 rounded-card" />;
   // Meet people reads one message at a time in its own look; "All messages" stays as it is.
   if (journey === "meet_people" && view === "write") return <MeetMessagesPage />;
+  if (journey === "founder" && view === "write") return <FounderEmailsPage />;
   return (
     <Screen>
       <PageHeader

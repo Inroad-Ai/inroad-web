@@ -7,6 +7,8 @@ import {
   type FirstProductErrors,
 } from "@/lib/founder/first-product";
 
+import { addCustomerPlace, customerWhere, type PlaceOffer } from "./places";
+
 export const LOCAL_NEEDS_CITY = "Local places are found city by city. Add a city to find them.";
 
 /** True when a buyer is a local place, which is found on a map, city by city. */
@@ -20,3 +22,17 @@ export function customerErrors(answers: FirstProduct): FirstProductErrors {
   if (hasLocalBuyers(answers) && answers.scope !== "cities") errors.cities = LOCAL_NEEDS_CITY;
   return errors;
 }
+
+/** A place as the answer to "Where are your customers?", or null when the search cannot take
+ * it, as for a city with no known country. */
+export function whereFromPlace(place: PlaceOffer["place"]) {
+  const added = addCustomerPlace([], place);
+  return "places" in added ? customerWhere(added.places) : null;
+}
+
+/** Places to offer while the founder still has "Anywhere" picked. */
+export const customerOffers = (
+  answers: Pick<FirstProduct, "scope">,
+  offers: readonly PlaceOffer[],
+): PlaceOffer[] =>
+  answers.scope === "worldwide" ? offers.filter((offer) => whereFromPlace(offer.place)) : [];

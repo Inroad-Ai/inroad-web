@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import {
   SendLater,
@@ -13,12 +13,14 @@ import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
 import { Menu } from "@/components/ui/Menu";
 import { Textarea } from "@/components/ui/Textarea";
+import { useSuggestedSendTime } from "@/hooks/useSuggestedSendTime";
 import { useFromAccount, useMailbox } from "@/lib/data/sending";
 import { linesOf, marksFor, isNothing, type Proof } from "@/lib/data/meet-message";
 import { describeEmailStatus } from "@/lib/email-trust";
 
-import { TAG } from "./MeetProofs";
+import { TAG, type ProofCard } from "./MeetProofs";
 import { MeetSoundChange } from "./MeetSoundChange";
+import { ProofUnder } from "./ProofUnder";
 
 export type TaggedProof = Proof & { tag: string };
 
@@ -27,6 +29,7 @@ export function MeetLetter({
   context,
   goalId,
   proofs,
+  cards,
   selected,
   onSelect,
   onUsed,
@@ -34,6 +37,8 @@ export function MeetLetter({
   context: LetterContext;
   goalId: string;
   proofs: TaggedProof[];
+  /** The same proofs as they are shown, with where each one comes from. */
+  cards: ProofCard[];
   selected: string | null;
   onSelect: (id: string) => void;
   /** Tells which proofs the text on screen uses. */
@@ -42,7 +47,8 @@ export function MeetLetter({
   const { person, draft, subject, body, address, holding, busy, blocked, note, setNote } = context;
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [later, setLater] = useState(false);
+  const suggested = useSuggestedSendTime();
+  const [later, setLater] = useState(suggested !== "");
   const from = useFromAccount();
   const mailbox = useMailbox();
   const sent = Boolean(draft.sentAt);
@@ -68,16 +74,16 @@ export function MeetLetter({
   }
 
   return (
-    <div className="grid gap-5">
-      <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
+    <div className="grid grid-cols-1 min-w-0 gap-5">
+      <div className="min-w-0 overflow-hidden rounded-card border border-line bg-surface shadow-sm">
         <div className="border-b border-line px-5 py-4 text-sm">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="w-16 text-ink-muted">To</span>
+            <span className="w-16 text-ink-muted max-sm:w-auto">To</span>
             <b className="text-ink">{person.name}</b>
             {isNothing(person.headline) ? null : (
               <span className="text-ink-muted">{person.headline}</span>
             )}
-            <span className="flex-1" />
+            <span className="flex-1 max-sm:hidden" />
             {address ? (
               <Badge tone="teal">{describeEmailStatus(context.emailStatus).label}</Badge>
             ) : null}
@@ -114,7 +120,7 @@ export function MeetLetter({
         ) : (
           <>
             <div className="flex gap-3 border-b border-line px-5 py-3 text-sm">
-              <span className="w-16 shrink-0 text-ink-muted">Subject</span>
+              <span className="w-16 shrink-0 text-ink-muted max-sm:w-auto">Subject</span>
               <b className="min-w-0 break-words text-ink">{subject}</b>
             </div>
             <div className="grid gap-2 px-3 py-4 text-sm text-ink">
@@ -128,24 +134,27 @@ export function MeetLetter({
                   );
                 }
                 const on = ids.includes(selected ?? "");
+                const proof = on ? cards.find((card) => card.id === selected) : undefined;
                 return (
-                  <button
-                    key={index}
-                    type="button"
-                    aria-pressed={on}
-                    data-uses={ids.join(" ")}
-                    onClick={() => onSelect(ids[0]!)}
-                    className={`w-full break-words rounded-sm px-2 py-1.5 ${
-                      on ? "bg-accent-subtle" : "hover:bg-surface-raised"
-                    }`}
-                  >
-                    {line}{" "}
-                    {ids.map((id) => (
-                      <span key={id} className={`ml-1 ${TAG}`}>
-                        {tagOf(id)}
-                      </span>
-                    ))}
-                  </button>
+                  <Fragment key={index}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      data-uses={ids.join(" ")}
+                      onClick={() => onSelect(ids[0]!)}
+                      className={`w-full break-words rounded-sm px-2 py-1.5 max-sm:min-h-11 ${
+                        on ? "bg-accent-subtle" : "hover:bg-surface-raised"
+                      }`}
+                    >
+                      {line}{" "}
+                      {ids.map((id) => (
+                        <span key={id} className={`ml-1 ${TAG}`}>
+                          {tagOf(id)}
+                        </span>
+                      ))}
+                    </button>
+                    {proof ? <ProofUnder card={proof} /> : null}
+                  </Fragment>
                 );
               })}
             </div>
@@ -154,10 +163,12 @@ export function MeetLetter({
 
         {sent || blocked || holding ? null : (
           <div className="grid gap-3 border-t border-line px-5 py-4">
-            <div className="flex flex-wrap items-center gap-2">
+            {/* On a phone the send button has its own line and the rest share the next. */}
+            <div className="flex flex-wrap items-center gap-2 max-sm:[&>a]:w-full max-sm:[&>button]:grow max-sm:[&>button[data-main]]:w-full">
               {confirming ? (
                 <>
                   <Button
+                    data-main=""
                     disabled={busy || !address || empty}
                     onClick={async () => {
                       setConfirming(false);
@@ -181,6 +192,7 @@ export function MeetLetter({
                 </Button>
               ) : (
                 <Button
+                  data-main=""
                   icon={<Ic n="send" />}
                   disabled={busy || !address || !mailbox.connected}
                   onClick={() => setConfirming(true)}
@@ -208,7 +220,7 @@ export function MeetLetter({
               >
                 Copy
               </Button>
-              <span className="flex-1" />
+              <span className="flex-1 max-sm:hidden" />
               <Button variant="ghost" icon={<Ic n="pen" />} onClick={() => setEditing((on) => !on)}>
                 {editing ? "Done" : "Edit"}
               </Button>
@@ -216,7 +228,7 @@ export function MeetLetter({
                 label="More for this message"
                 trigger="More"
                 disabled={busy}
-                triggerClassName="inline-flex h-10 items-center rounded-sm border border-solid border-line-strong bg-surface px-3 text-sm text-ink disabled:opacity-50"
+                triggerClassName="inline-flex h-10 items-center rounded-sm border border-solid border-line-strong bg-surface px-3 text-sm text-ink disabled:opacity-50 max-sm:h-11"
                 items={[
                   {
                     key: "gmail",
@@ -254,6 +266,7 @@ export function MeetLetter({
             {later || draft.scheduledFor ? (
               <SendLater
                 scheduledFor={draft.scheduledFor}
+                suggested={suggested}
                 disabled={busy || empty}
                 onSchedule={async (when) => {
                   if (!(await context.saveText())) return;

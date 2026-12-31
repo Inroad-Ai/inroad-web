@@ -1,54 +1,84 @@
-import { Avatar } from "@/components/ui/Avatar";
-import type { ChoosingPreview } from "@/lib/api-client/meet-people";
-import { moveWords } from "@/lib/data/choosing";
+"use client";
 
-const SHOWN = 5;
+import { useState } from "react";
 
-/** The top of her list, in the order the new rules would give it. Nothing is saved yet. */
-export function WhatChanges({ preview, changed }: { preview: ChoosingPreview; changed: boolean }) {
-  const people = [...(preview.people ?? [])].sort((a, b) => a.after - b.after).slice(0, SHOWN);
+import { ListTools } from "@/components/ui/ListTools";
+import { Pagination } from "@/components/ui/Pagination";
+import { usePagination } from "@/hooks/usePagination";
+import type { ChoosingPreview, Weights } from "@/lib/api-client/meet-people";
+import { movesSummary, whyHere, whyMoved } from "@/lib/data/choosing-reasons";
+import { matchesWords } from "@/lib/data/list-search";
+
+import { MoveRow } from "./MoveRow";
+
+const PAGE_SIZE = 8;
+
+/** The list in the order the new rules would give it, with why each person moved. Nothing
+ * is saved yet. `tried` is the weights this preview was worked out with. */
+export function WhatChanges({
+  id,
+  preview,
+  saved,
+  tried,
+  changed,
+  waiting,
+}: {
+  id: string;
+  preview: ChoosingPreview;
+  saved: Weights;
+  tried: Weights;
+  changed: boolean;
+  waiting: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const people = [...(preview.people ?? [])].sort((a, b) => a.after - b.after);
+  const found = people.filter((person) => matchesWords(query, [person.name]));
+  const pages = usePagination(found, PAGE_SIZE);
   const out = preview.left_out ?? [];
+  const summary = changed
+    ? `${movesSummary(people)} Nothing is saved yet.`
+    : "Your list as it is now. Move a slider to see who goes up, who goes down and why.";
   return (
-    <section className="rounded-card border border-accent-line p-4">
+    <section id={id} className="rounded-card border border-accent-line p-4">
       <h2 className="font-sans-semibold text-ink">What changes</h2>
       <p className="mt-1 text-sm text-ink-muted" role="status">
-        {changed
-          ? "With your new settings. Nothing is saved yet."
-          : "Move a slider. The order changes right here."}
+        {waiting ? "Working out the new order." : summary}
       </p>
-      {people.length ? (
-        <ol className="mt-3 grid grid-cols-1 gap-1">
-          {people.map((person) => (
-            <li key={person.person_id} className="flex min-h-11 items-center gap-3 text-sm">
-              <span className="w-4 shrink-0 text-ink-muted">{person.after}</span>
-              <Avatar name={person.name} size="sm" />
-              <span className="min-w-0 flex-1 truncate font-sans-semibold text-ink">
-                {person.name}
-              </span>
-              {person.rank != null ? (
-                <span
-                  aria-hidden
-                  // Hidden where the two columns are narrow, so the name can be read.
-                  className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-surface-raised max-sm:hidden lg:max-xl:hidden"
-                >
-                  <span
-                    className="block h-full rounded-full bg-accent"
-                    style={{ width: `${Math.min(100, Math.max(0, person.rank))}%` }}
-                  />
-                </span>
-              ) : null}
-              <span className="w-16 shrink-0 text-right text-ink-muted">
-                {moveWords(person.before, person.after)}
-              </span>
-            </li>
+      {people.length > PAGE_SIZE || query ? (
+        <div className="mt-3">
+          <ListTools find={{ label: "Find someone", value: query, onChange: setQuery }} />
+        </div>
+      ) : null}
+      {found.length ? (
+        <ol className="mt-2 divide-y divide-line" aria-busy={waiting}>
+          {pages.pageItems.map((person) => (
+            <MoveRow
+              key={person.person_id}
+              person={person}
+              reason={changed ? whyMoved(person, people, saved, tried) : whyHere(person, tried)}
+              weights={tried}
+              changed={changed}
+              open={openId === person.person_id}
+              onToggle={() => setOpenId(openId === person.person_id ? null : person.person_id)}
+            />
           ))}
         </ol>
       ) : (
-        <p className="mt-3 text-sm text-ink-muted">Nobody would be on your list.</p>
+        <p className="mt-3 text-sm text-ink-muted">
+          {query ? "Nobody on your list has that name." : "Nobody would be on your list."}
+        </p>
       )}
+      <Pagination
+        page={pages.page}
+        pageCount={pages.pageCount}
+        total={pages.total}
+        pageSize={pages.pageSize}
+        onChange={pages.setPage}
+      />
       {out.length ? (
         <p className="mt-3 border-t border-line pt-3 text-sm text-ink-muted">
-          Left out: {out.map((person) => person.name).join(", ")}
+          Left out because of their job title: {out.map((person) => person.name).join(", ")}
         </p>
       ) : null}
     </section>

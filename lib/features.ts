@@ -12,6 +12,11 @@ export const FEATURES = {
   intake: true,
   /** The optional helper step after the path. It has no backend yet. */
   helperStep: false,
+  /** The new design's Explore screens: market map, companies table, what
+   * changed, questions and the brief. Off until those pages exist. The current
+   * Explore screens stay until the new ones reach parity, and turning this flag
+   * off brings them back. */
+  exploreRedesign: false,
 } as const;
 
 /** Journeys the API can create a goal for. */

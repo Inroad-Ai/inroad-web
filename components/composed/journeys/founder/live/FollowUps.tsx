@@ -1,29 +1,32 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import {
   LiveDraftEditor,
-  type EditorContext,
   type Recipient,
 } from "@/components/composed/journeys/messages/LiveDraftEditor";
+import { FounderLetter } from "@/components/composed/journeys/founder/emails/FounderLetter";
 import { Button } from "@/components/ui/Button";
-import { fetchOutreachDrafts } from "@/lib/api-client/client";
+import { fetchOutreachDrafts, type FounderContact } from "@/lib/api-client/client";
 import { CONTACTS_KEY } from "@/lib/data/founder-outreach";
 import { useLive } from "@/lib/data/use-live";
-import { nextFollowUp } from "@/lib/founder/outreach";
+import { nextFollowUp, type GmailState } from "@/lib/founder/outreach";
+
+import { ReachActions } from "./ReachActions";
 
 /** After the first email went out: the next follow-up, written on request and sent in the same
  * Gmail conversation. Nothing is written until the founder asks. */
 export function FollowUps({
-  personId,
+  contact,
   recipient,
-  actions,
+  gmail,
 }: {
-  personId: string;
+  contact: FounderContact;
   recipient: Recipient;
-  actions: (context: EditorContext) => ReactNode;
+  gmail: GmailState;
 }) {
+  const personId = contact.person_id;
   // Keyed under the contacts list, so a send or a save reloads this too.
   const drafts = useLive(
     (token, signal) => fetchOutreachDrafts(personId, token, signal),
@@ -51,7 +54,21 @@ export function FollowUps({
           autoWrite={open}
           to={<p className="text-sm text-ink-muted">Goes in the same Gmail conversation.</p>}
           writeHint="It follows up on what you sent."
-          actions={actions}
+          renderLetter={(context) => (
+            <FounderLetter
+              context={context}
+              head={<p className="text-sm text-ink-muted">Goes in the same Gmail conversation.</p>}
+              footer={({ editing, toggle }) => (
+                <ReachActions
+                  contact={contact}
+                  context={context}
+                  gmail={gmail}
+                  editing={editing}
+                  onEdit={toggle}
+                />
+              )}
+            />
+          )}
         />
       ) : (
         <div className="space-y-2">

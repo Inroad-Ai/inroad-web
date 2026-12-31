@@ -22,6 +22,8 @@ const COUNTRY_NAMES = new Map<string, string>(countryTuples.map(([name, code]) =
 
 export const countryNameOf = (code: string): string => COUNTRY_NAMES.get(code) ?? code;
 
+export const isCountryCode = (code: string): boolean => COUNTRY_NAMES.has(code);
+
 /** Every country, by name, for asking which country a typed city is in. */
 export const COUNTRY_CHOICES: { code: string; name: string }[] = countryTuples
   .map(([name, code]) => ({ code, name }))

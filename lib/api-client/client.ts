@@ -1092,7 +1092,14 @@ export interface FounderBrief {
     }[];
     read: string;
   };
-  partners: { name: string; domain: string; why: string }[];
+  /** `url` is the page on the founder's own site that says so; null when they typed it in. */
+  partners: {
+    name: string;
+    domain: string;
+    why: string;
+    quote?: string | null;
+    url?: string | null;
+  }[];
   gtm: { channels: { name: string; count: number }[]; topics: string[]; first_test: string };
   people: {
     buyers: { name: string; title: string | null; company: string; domain: string | null }[];
@@ -1232,6 +1239,41 @@ export async function fetchGoalWork(
 ): Promise<GoalWork> {
   const result = await client.GET("/api/goals/{goal_id}/work", {
     params: { path: { goal_id: goalId } },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  return unwrap(result, OUTREACH_UNREACHABLE);
+}
+
+export type WorkHistory = components["schemas"]["WorkHistoryOut"];
+export type WorkHistoryItem = components["schemas"]["WorkHistoryItem"];
+export type WorkStats = components["schemas"]["WorkStats"];
+
+export interface WorkHistoryQuery {
+  days: number;
+  /** Minutes ahead of UTC, so a day is the person's own. */
+  utcOffset: number;
+  q?: string;
+  kind?: WorkItem["kind"];
+  outcome?: "completed" | "failed";
+  fromDay?: string;
+  toDay?: string;
+  limit: number;
+  offset: number;
+}
+
+/** What a goal's searches did over a period: each run that ended, and the totals. */
+export async function fetchWorkHistory(
+  goalId: string,
+  { utcOffset, fromDay, toDay, ...query }: WorkHistoryQuery,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WorkHistory> {
+  const result = await client.GET("/api/goals/{goal_id}/work/history", {
+    params: {
+      path: { goal_id: goalId },
+      query: { ...query, utc_offset: utcOffset, from_day: fromDay, to_day: toDay },
+    },
     headers: authHeaders(accessToken),
     signal,
   });
@@ -1641,6 +1683,25 @@ export async function retryOnboardingLookup(accessToken: string): Promise<Onboar
 }
 
 export type LinkRead = components["schemas"]["LinkReadOut"];
+
+export type SuggestRequest = components["schemas"]["SuggestIn"];
+export type SuggestedAnswer = components["schemas"]["Suggestion"];
+
+/** Up to 4 answers to offer under a setup question. Empty when the model is off or slow;
+ * a 429 or any other failure is an ApiError, and the screen shows its fixed ones. */
+export async function suggestOnboarding(
+  body: SuggestRequest,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<SuggestedAnswer[]> {
+  const result = await client.POST("/api/onboarding/suggest", {
+    body,
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, ONBOARDING_UNREACHABLE).items;
+}
 
 /** Facts from a link the person pasted. LinkedIn and other social links come
  * back empty on purpose: they are kept as links and never read. */
@@ -2300,6 +2361,23 @@ export async function fetchLatestProductRead(
     },
   );
   return unwrap(result, READ_UNREACHABLE);
+}
+
+export type ProductFileRead = components["schemas"]["ProductFileRead"];
+
+/** What a file says about the product. Nothing is saved and the file is never stored. */
+export async function readProductFile(file: File, accessToken: string): Promise<ProductFileRead> {
+  const result = await client.POST("/api/founder/product-file", {
+    // Same multipart workaround as parseResume.
+    body: { file: file as unknown as string },
+    bodySerializer(body: { file: unknown }) {
+      const form = new FormData();
+      form.append("file", body.file as Blob);
+      return form;
+    },
+    headers: authHeaders(accessToken),
+  });
+  return unwrap(result, "Could not reach the file reader.");
 }
 
 /** Ask Inroad: one turn's live events (answer text, tool calls, approval cards),

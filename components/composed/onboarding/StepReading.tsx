@@ -2,14 +2,17 @@
 
 import { useEffect, useRef } from "react";
 
-import { LiveSteps, type LiveStep } from "@/components/composed/progress/LiveSteps";
+import { CompaniesSoFar } from "@/components/composed/journeys/founder/results/CompaniesSoFar";
+import { WhatWeDo } from "@/components/composed/journeys/founder/results/WhatWeDo";
+import { WhatWeKnow } from "@/components/composed/journeys/founder/results/WhatWeKnow";
 import { useProductRead, type ProductRef } from "@/lib/data/founder";
 import type { ProductReadRun } from "@/lib/api-client/client";
+import { knownRows } from "@/lib/founder/results";
 
 const bare = (site: string) => site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-/** Onboarding's site read for a founder with a website. It stops when the read ends and
- * hands the result on, so the founder checks the product before any search starts. */
+/** The first seconds after a website is given. It stops when the read ends and hands the
+ * result on, so the founder checks the product before any search starts. */
 export function StepReading({
   target,
   website,
@@ -31,27 +34,31 @@ export function StepReading({
     onRead(done ? latest : null);
   }, [done, failed, latest, onRead]);
 
-  const pages = latest?.pages?.length ?? 0;
-  const steps: LiveStep[] = [
-    {
-      label: `Reading ${bare(latest?.website ?? website)}`,
-      state: done ? "done" : failed ? "failed" : "running",
-      detail: done
-        ? `${pages} ${pages === 1 ? "page" : "pages"} read`
-        : "Home, pricing and customer pages. About a minute.",
-    },
-  ];
-
+  const site = bare(latest?.website ?? website);
   return (
-    <div>
-      <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
-        Reading your website
-      </h1>
-      <p className="mt-2 text-sm text-ink-muted">
-        Next you check what we found, then we start looking for customers.
-      </p>
-      <div className="mt-8 rounded-card border border-line bg-surface p-5 shadow-sm">
-        <LiveSteps title="Reading your site" steps={steps} working={!done && !failed} />
+    <div className="grid gap-5">
+      <div>
+        <h1 className="text-balance text-2xl font-sans-semibold text-ink">Reading your website</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Next you check what we found, then we start looking for customers.
+        </p>
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-4">
+          <WhatWeDo
+            running
+            steps={[
+              {
+                stage: "read",
+                label: `Reading ${site}`,
+                state: "running",
+                detail: "Home, pricing and customer pages. About a minute.",
+              },
+            ]}
+          />
+          <WhatWeKnow name="your product" rows={knownRows(null, String)} reading editable={false} />
+        </div>
+        <CompaniesSoFar customers={[]} searching hrefOf={() => ""} />
       </div>
     </div>
   );

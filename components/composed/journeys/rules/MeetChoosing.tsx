@@ -7,16 +7,21 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { Choosing } from "@/lib/api-client/meet-people";
+import { usePhone } from "@/hooks/useNarrow";
+import type { Choosing, Weights } from "@/lib/api-client/meet-people";
 import { sameWeights } from "@/lib/data/choosing";
+import { movesSummary } from "@/lib/data/choosing-reasons";
 import { saveMyChoosing, useChoosing } from "@/lib/data/meet-people";
 import { useChoosingPreview, useJustMissed } from "@/lib/data/use-meet-choosing";
 
 import { useAction } from "../people/useAction";
+import { ChoosingBar } from "./ChoosingBar";
 import { JustMissed } from "./JustMissed";
 import { LeaveOutTitles } from "./LeaveOutTitles";
 import { WhatChanges } from "./WhatChanges";
 import { WhoWePick } from "./WhoWePick";
+
+const PREVIEW_ID = "what-changes";
 
 const HEADER = {
   title: "How we choose",
@@ -29,11 +34,19 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
   const [titles, setTitles] = useState(saved.leave_out_titles);
   const [done, setDone] = useState(false);
   const action = useAction();
-  const { preview, error: previewError } = useChoosingPreview(goalId, weights, titles);
+  const phone = usePhone();
+  const {
+    preview,
+    tried,
+    waiting,
+    error: previewError,
+  } = useChoosingPreview(goalId, weights, titles);
   const justMissed = useJustMissed(goalId);
   const missed = justMissed.status === "ready" ? justMissed.data : [];
-  const changed =
-    !sameWeights(weights, saved.weights) || titles.join("\n") !== saved.leave_out_titles.join("\n");
+  const differs = (from: { weights: Weights; leave_out_titles: string[] }) =>
+    !sameWeights(from.weights, saved.weights) ||
+    from.leave_out_titles.join("\n") !== saved.leave_out_titles.join("\n");
+  const changed = differs({ weights, leave_out_titles: titles });
 
   const save = () =>
     void action.run(async () => {
@@ -51,7 +64,7 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
       <PageHeader
         {...HEADER}
         actions={
-          changed ? (
+          changed && !phone ? (
             <>
               <Button
                 size="sm"
@@ -95,7 +108,16 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
           </LeaveOutTitles>
         </div>
         <div className="grid grid-cols-1 min-w-0 gap-4">
-          {preview ? <WhatChanges preview={preview} changed={changed} /> : null}
+          {preview && tried ? (
+            <WhatChanges
+              id={PREVIEW_ID}
+              preview={preview}
+              saved={saved.weights}
+              tried={tried.weights}
+              changed={differs(tried)}
+              waiting={waiting}
+            />
+          ) : null}
           {previewError ? <Notice boxed>{previewError}</Notice> : null}
           {!preview && !previewError ? <Skeleton className="h-64 rounded-card" /> : null}
           {justMissed.status === "error" ? (
@@ -108,6 +130,17 @@ function Form({ goalId, saved, never }: { goalId: string; saved: Choosing; never
           {missed.length ? <JustMissed goalId={goalId} people={missed} /> : null}
         </div>
       </div>
+      {changed && phone ? (
+        <ChoosingBar
+          summary={
+            preview && !waiting ? movesSummary(preview.people ?? []) : "Working out the new order."
+          }
+          busy={action.busy}
+          previewId={PREVIEW_ID}
+          onSave={save}
+          onBack={goBack}
+        />
+      ) : null}
     </>
   );
 }
