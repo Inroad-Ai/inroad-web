@@ -84,7 +84,7 @@ export function ProductLauncher({
       errors={checking ? checkAnswers(answers) : {}}
       suggestedSite={null}
       error={problem}
-      aside={<LaunchPreview website={site} />}
+      aside={<LaunchPreview website={site} hasSite={answers.hasSite} />}
       submit={
         <>
           <Button variant="quiet" onClick={onCancel} disabled={busy}>

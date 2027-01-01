@@ -46,6 +46,16 @@ describe("wordsSummary", () => {
     const done = wordsSummary({ about: "I build apps", goal: "a job" });
     expect(done.effects.map((e) => e.on)).toEqual([true, true]);
   });
+
+  it("names the pipeline picked on the home page instead of asking for a goal", () => {
+    const known = wordsSummary({ about: "", goal: "", known: "Find customers" });
+    expect(known.line).toBe("Find customers comes next");
+    expect(known.effects.map((e) => e.label)).toEqual(["About you", "Your pipeline"]);
+    expect(known.effects[1]).toMatchObject({
+      text: "Find customers, picked on the home page",
+      on: true,
+    });
+  });
 });
 
 describe("jobSummary", () => {

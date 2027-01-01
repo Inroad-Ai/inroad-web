@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { parseResume, type ResumeParseResult } from "@/lib/api-client/client";
 import { hasResume, resumeReadLine, type DraftResume } from "@/lib/onboarding/resume";
 
@@ -26,8 +27,8 @@ const VALUE: Partial<Record<ResumePlace, { tag: string; text: string }>> = {
 };
 
 const NOT_NEEDED: Partial<Record<ResumePlace, string>> = {
-  customers: "Your customers come from your product, not your resume. You can skip it.",
-  explore: "Exploring an industry does not read your resume. You can skip it.",
+  customers: "Your customers come from your product, not your resume, so we do not ask for one.",
+  explore: "Exploring an industry does not read your resume, so we do not ask for one.",
 };
 
 /** The resume on each setup screen: what it changes there, an upload, or what was read. */
@@ -124,15 +125,19 @@ export function ResumeCard({
             <Button
               variant="quiet"
               size="lg"
-              loading={busy}
-              disabled={!token}
+              disabled={busy || !token}
               onClick={() => input.current?.click()}
             >
-              {busy ? "Reading" : "Choose file"}
+              Choose file
             </Button>
           </>
         )}
       </div>
+      {busy ? (
+        <div className="mt-2">
+          <PipelineLoader variant="inline" heading="Reading your resume" />
+        </div>
+      ) : null}
       {error ? (
         <Notice size="xs" className="mt-2">
           {error}

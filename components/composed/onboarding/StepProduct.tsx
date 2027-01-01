@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { BuyerKinds } from "@/components/composed/journeys/founder/live/BuyerKinds";
 import { PickList } from "@/components/composed/journeys/founder/live/PickList";
 import { WherePicker } from "@/components/composed/journeys/founder/live/WherePicker";
-import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
@@ -18,8 +17,10 @@ import { MAX_CUSTOMER_TYPES } from "@/lib/founder/product";
 import { Choices, PRODUCT_KINDS } from "@/components/composed/journeys/founder/live/Choices";
 import { ProductInputs } from "@/components/composed/onboarding/ProductInputs";
 import { SuggestionRow } from "@/components/composed/onboarding/SuggestionRow";
+import { useSuggestions } from "@/hooks/useSuggestions";
 import { whereFromPlace } from "@/lib/onboarding/customers";
 import type { PlaceOffer } from "@/lib/onboarding/places";
+import { shownSuggestions, suggestBody, type SuggestContext } from "@/lib/onboarding/suggest";
 
 const SITE_EXAMPLES = ["olostep.com", "ledgerly.app", "yourproduct.com"] as const;
 const LINE_EXAMPLES = [
@@ -38,10 +39,13 @@ export function StepProduct({
   error,
   aside,
   submit,
+  ask,
   onChange,
 }: {
   /** Replaces the question at the top. */
   title?: string;
+  /** In setup: the person's own words, for suggested answers. Without it none are asked for. */
+  ask?: SuggestContext;
   answers: FirstProduct;
   errors: FirstProductErrors;
   /** The website found earlier. Often a personal page, so it is only offered. */
@@ -57,6 +61,35 @@ export function StepProduct({
 }) {
   const hasPlaces =
     !answers.hasSite && answers.buyers.some((buyer) => buyerKind(answers, buyer) === "place");
+  // Suggested answers for the short form, from what the person already told us. Asked
+  // only in setup and only while the short form shows.
+  const typing = Boolean(ask) && !answers.hasSite;
+  const told = { about: ask?.about ?? "", goal: ask?.goal ?? "" };
+  const lineRemote = useSuggestions(
+    ask?.token ?? null,
+    "product",
+    typing && !answers.oneLiner.trim() ? suggestBody("product", told) : null,
+  );
+  const buyersRemote = useSuggestions(
+    ask?.token ?? null,
+    "buyers",
+    typing
+      ? suggestBody("buyers", {
+          ...told,
+          product: [answers.name, answers.oneLiner].filter((part) => part.trim()).join(": "),
+        })
+      : null,
+  );
+  const lineIdeas = answers.oneLiner.trim()
+    ? []
+    : shownSuggestions({ remote: lineRemote, fallback: [], taken: "" });
+  const buyerIdeas =
+    answers.buyers.length >= MAX_CUSTOMER_TYPES
+      ? []
+      : // The buyer alone: a reason beside each makes the row too long to scan.
+        shownSuggestions({ remote: buyersRemote, fallback: [], taken: answers.buyers }).map(
+          ({ text }) => ({ text }),
+        );
   const where = (
     <div>
       <p className="text-base font-sans-semibold text-ink">Where are your customers?</p>
@@ -89,8 +122,8 @@ export function StepProduct({
         </h1>
         <p className="mt-2 text-base text-ink-muted">
           {answers.hasSite
-            ? "One line is enough: paste your website. You can also talk or add a file."
-            : "No website yet? A few answers are enough."}
+            ? "Paste your website and we read it. No website yet? Type it, say it or add a file."
+            : "A few short answers are enough. You can switch back to a website at any time."}
         </p>
 
         <div className="mt-6 grid gap-6">
@@ -103,6 +136,7 @@ export function StepProduct({
                 : "rounded-card border border-line bg-surface p-5 shadow-sm"
             }
           >
+            <ProductInputs answers={answers} onChange={onChange} />
             {answers.hasSite ? (
               <div>
                 <TypingInput
@@ -127,8 +161,8 @@ export function StepProduct({
                 </p>
                 {suggestedSite && suggestedSite !== answers.website ? (
                   <p className="mt-2 text-sm text-ink-muted">
-                    Not this one? You told us <span className="text-ink">{suggestedSite}</span> in
-                    step 1.{" "}
+                    {answers.website.trim() ? "Not this one? " : ""}Step 1 has{" "}
+                    <span className="break-all text-ink">{suggestedSite}</span>.{" "}
                     <button
                       type="button"
                       className="font-sans-semibold text-ink underline underline-offset-4"
@@ -140,7 +174,7 @@ export function StepProduct({
                 ) : null}
               </div>
             ) : (
-              <div className="grid gap-5">
+              <div className="grid gap-5 motion-safe:animate-fade-in">
                 <Field label="Product name" htmlFor="product-name" error={errors.name}>
                   <Input
                     id="product-name"
@@ -168,6 +202,7 @@ export function StepProduct({
                       <Provenance kind="told" label="From what you told us" />
                     </div>
                   ) : null}
+                  <SuggestionRow items={lineIdeas} onPick={(oneLiner) => onChange({ oneLiner })} />
                 </div>
                 <div>
                   <p className="text-sm font-sans-semibold text-ink">What kind of product is it?</p>
@@ -178,21 +213,27 @@ export function StepProduct({
                     onChange={(kind) => onChange({ kind })}
                   />
                 </div>
-                <Field
-                  label="Who buys it?"
-                  htmlFor="product-buyers"
-                  hint="Pick as many as fit, up to 6. Type your own and press Enter."
-                  error={errors.buyers}
-                >
-                  <PickList
-                    id="product-buyers"
-                    values={answers.buyers}
-                    options={buyerSuggestions(answers.kind)}
-                    max={MAX_CUSTOMER_TYPES}
-                    invalid={Boolean(errors.buyers)}
-                    onChange={(buyers) => onChange({ buyers })}
+                <div>
+                  <Field
+                    label="Who buys it?"
+                    htmlFor="product-buyers"
+                    hint="Pick as many as fit, up to 6. Type your own and press Enter."
+                    error={errors.buyers}
+                  >
+                    <PickList
+                      id="product-buyers"
+                      values={answers.buyers}
+                      options={buyerSuggestions(answers.kind)}
+                      max={MAX_CUSTOMER_TYPES}
+                      invalid={Boolean(errors.buyers)}
+                      onChange={(buyers) => onChange({ buyers })}
+                    />
+                  </Field>
+                  <SuggestionRow
+                    items={buyerIdeas}
+                    onPick={(buyer) => onChange({ buyers: [...answers.buyers, buyer] })}
                   />
-                </Field>
+                </div>
                 <BuyerKinds
                   id="product-buyer-kind"
                   buyers={answers.buyers}
@@ -205,24 +246,12 @@ export function StepProduct({
                 />
               </div>
             )}
-            <ProductInputs answers={answers} onChange={onChange}>
-              {answers.hasSite && submit ? (
-                <div className="ml-auto flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-                  {submit}
-                </div>
-              ) : null}
-            </ProductInputs>
+            {answers.hasSite && submit ? (
+              <div className="mt-5 flex flex-wrap justify-end gap-2 max-sm:[&>*]:flex-1">
+                {submit}
+              </div>
+            ) : null}
           </div>
-
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="justify-self-start"
-            onClick={() => onChange({ hasSite: !answers.hasSite })}
-          >
-            {answers.hasSite ? "No website yet? Tell us instead" : "I have a website"}
-          </Button>
 
           {where}
 
