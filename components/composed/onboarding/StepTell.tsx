@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
 import { Textarea } from "@/components/ui/Textarea";
 import { useSuggestions } from "@/hooks/useSuggestions";
@@ -134,23 +135,7 @@ export function StepTell({
           />
         </Question>
         {known ? (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-card border border-line bg-surface px-3 py-2 text-sm text-ink">
-            <span>
-              You picked <span className="font-sans-semibold">{known}</span> on the home page, so we
-              do not ask for your goal again.
-            </span>
-            {onForget ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-9 text-accent-hover"
-                disabled={busy}
-                onClick={onForget}
-              >
-                Change
-              </Button>
-            ) : null}
-          </p>
+          <PickedGoal name={known} disabled={busy} onChange={onForget} />
         ) : (
           <Question
             id="goal"
@@ -177,5 +162,46 @@ export function StepTell({
         {error ? <Notice boxed>{error}</Notice> : null}
       </div>
     </OnboardingFrame>
+  );
+}
+
+/** The goal picked on the home page, in place of the goal question. */
+function PickedGoal({
+  name,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  disabled: boolean;
+  onChange?: () => void;
+}) {
+  return (
+    <div>
+      <p className="text-sm font-sans-semibold text-ink">Your goal</p>
+      <div className="mt-2 flex items-center gap-3 rounded-card border border-line bg-surface p-3 sm:px-4">
+        <span
+          aria-hidden
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-subtle text-accent-hover max-sm:hidden"
+        >
+          <Ic n="check" size="s" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-sans-semibold text-ink sm:text-base">
+            You picked {name}
+          </span>
+          <span className="block text-sm text-ink-muted">Feel free to change it here.</span>
+        </span>
+        {onChange ? (
+          <Button
+            variant="quiet"
+            aria-label="Change your goal"
+            disabled={disabled}
+            onClick={onChange}
+          >
+            Change
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
