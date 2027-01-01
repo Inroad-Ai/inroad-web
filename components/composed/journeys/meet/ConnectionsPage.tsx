@@ -117,9 +117,15 @@ function Drawing({
             onChoose={setPicked}
           />
         ) : (
-          <p className="px-6 py-16 text-center text-sm text-ink-muted">
-            We have not found anything you share with these people yet.
-          </p>
+          <div className="grid justify-items-center gap-3 px-6 py-16 text-center">
+            <p className="font-sans-semibold text-ink">Tell us more to draw your links</p>
+            <p className="max-w-md text-sm text-ink-muted">
+              Schools, past jobs, places and interests are what we compare with each person here.
+            </p>
+            <Button href="/profile" size="sm">
+              Add to your profile
+            </Button>
+          </div>
         )}
       </section>
       {chosen ? (

@@ -2,13 +2,14 @@
 
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { MessageUses } from "@/components/composed/journeys/founder/live/MessageUses";
-import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 
 import { DrawerFrame } from "./DrawerFrame";
+import { PersonGone } from "./PersonGone";
 
 export function FounderPersonDrawer({
   id,
@@ -34,20 +35,11 @@ export function FounderPersonDrawer({
       }
     >
       {state.status === "loading" ? (
-        <Skeleton className="h-64 rounded-card" />
+        <RecordSkeleton label="Loading this person" />
       ) : state.status === "error" ? (
         <ErrorBlock what="this person" message={state.message} onRetry={state.reload} />
       ) : !contact ? (
-        <EmptyBlock
-          title="We could not find that person"
-          action={
-            <Button href="/contacts" variant="quiet" size="sm">
-              Open people
-            </Button>
-          }
-        >
-          They may have been removed from your list.
-        </EmptyBlock>
+        <PersonGone href="/contacts" label="Open people" />
       ) : (
         <>
           <p className="text-sm text-ink-muted">

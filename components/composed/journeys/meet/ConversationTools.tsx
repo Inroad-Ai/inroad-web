@@ -13,6 +13,7 @@ export function ConversationTools({
   onText,
   onSet,
   onClear,
+  found,
   children,
 }: {
   filters: ConversationFilters;
@@ -20,6 +21,8 @@ export function ConversationTools({
   onText: (text: string) => void;
   onSet: (patch: Record<string, string>) => void;
   onClear: () => void;
+  /** Conversations left once the filters are on. */
+  found: number;
   children?: ReactNode;
 }) {
   return (
@@ -47,6 +50,11 @@ export function ConversationTools({
           onChange: (id) => onSet({ turn: id }),
         },
       ]}
+      panel={{
+        result: found
+          ? `Show ${found} ${found === 1 ? "conversation" : "conversations"}`
+          : "No conversation matches",
+      }}
       onClear={text || filters.stage || filters.mine ? onClear : undefined}
     >
       {children}

@@ -15,7 +15,7 @@ export function HomeFunnel({ stages }: { stages: Stage[] }) {
   return (
     <section
       aria-label="From search to meeting"
-      className="rounded-card border border-accent-line bg-surface p-4 max-sm:order-last"
+      className="rounded-card border border-accent-line bg-surface p-4"
     >
       <ul
         className={`grid grid-cols-3 gap-x-3 gap-y-3 ${COLUMNS[stages.length] ?? "sm:grid-cols-6"}`}
