@@ -214,7 +214,7 @@ export const NAV_LINKS = [
   { href: "/#faq", label: "FAQ" },
 ] as const;
 
-export const REPO_URL = "https://github.com/IntroLee-Ai";
+export const REPO_URL = "https://github.com/Introlee";
 
 export const HERO = {
   badge: "Open source",
