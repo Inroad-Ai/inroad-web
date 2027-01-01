@@ -38,7 +38,8 @@ export function publicPage(path: string) {
   return { alternates: { canonical: path }, openGraph: { ...OPEN_GRAPH, url: path } };
 }
 
-export const PUBLIC_PATHS = ["/", "/signup", "/login", "/privacy", "/terms"] as const;
+// "/login" is left out because it asks search engines not to list it.
+export const PUBLIC_PATHS = ["/", "/signup", "/privacy", "/terms"] as const;
 
 export function sitemapEntries() {
   return PUBLIC_PATHS.map((path) => ({ url: absolute(path) }));
@@ -65,6 +66,20 @@ export function organizationJsonLd() {
       name: LEGAL.operator,
     },
     sameAs: [...SOCIAL_LINKS.map((link) => link.href), REPO_URL],
+  };
+}
+
+export function softwareJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: SITE_NAME,
+    url: absolute("/"),
+    description: SITE_DESCRIPTION,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@id": `${SITE_URL}/#organization` },
   };
 }
 

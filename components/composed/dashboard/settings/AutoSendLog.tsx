@@ -16,6 +16,7 @@ const REASONS: Record<string, string> = {
   draft_needs_a_look: "The draft has a warning for you to check.",
   new_account_approves_first: "You have not yet approved five messages by hand.",
   you_stopped_it: "You stopped it before it went out.",
+  goal_not_active: "Its pipeline is paused or done.",
 };
 
 const EMPTY: SendLogList = { items: [], total: 0 };
