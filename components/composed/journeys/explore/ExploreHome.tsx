@@ -1,155 +1,118 @@
 "use client";
 
-import Link from "next/link";
-
 import { useState } from "react";
 
-import { Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Badge } from "@/components/ui/Badge";
-import { Eyebrow } from "@/components/ui/Eyebrow";
-import { IconButton } from "@/components/ui/IconButton";
-import { CloseIcon } from "@/components/ui/Icons";
-import { Notice } from "@/components/ui/Notice";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { Ic } from "@/components/ui/kit";
+import { ListPage } from "@/components/composed/screen/ListPage";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { CardsSkeleton } from "@/components/composed/screen/Skeletons";
+import { CardGrid } from "@/components/ui/CardGrid";
+import { ListTools } from "@/components/ui/ListTools";
+import { usePagination } from "@/hooks/usePagination";
 import { useExploreIndustries, useExploreSearches } from "@/lib/data/explore";
+import { counted, matches } from "@/lib/explore/lists";
+import { CARDS_PAGE, needsTools } from "@/lib/list-page";
 
+import { ContinueRow, WhereFrom } from "./ContinueRow";
 import { HomeBody } from "./HomeBody";
-import { useLastVisited } from "./hooks";
 import { useGoalIndustry } from "./industry";
+import { IndustryCard } from "./IndustryCard";
 import { IndustrySearch, type SearchAsk } from "./IndustrySearch";
 import { Recommended } from "./Recommended";
 import { SearchHistory } from "./SearchHistory";
 import { SearchResult } from "./SearchResult";
-import { Trail } from "./Trail";
+
+const PLACES = 4;
+
+/** The search box is replaced when a search starts, so the keyboard moves to the answer. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 function ExploreHomeBody() {
-  const { last, forget } = useLastVisited();
   const industries = useExploreIndustries();
   const searches = useExploreSearches();
   const goal = useGoalIndustry();
   const [ask, setAsk] = useState<SearchAsk | null>(null);
+  const [query, setQuery] = useState("");
   const goalIndustry = goal.status === "ready" ? goal.industry : undefined;
-  const places =
-    searches.status === "ready"
-      ? [...new Set(searches.data.map((s) => s.location).filter((p): p is string => !!p))].slice(
-          0,
-          4,
-        )
-      : [];
+  const all = industries.status === "ready" ? industries.data : [];
+  const shown = all.filter((i) => matches(query, i.name, i.blurb));
+  const pages = usePagination(shown, CARDS_PAGE, query);
+  const asked = searches.status === "ready" ? searches.data : [];
+  const places = [...new Set(asked.flatMap((s) => (s.location ? [s.location] : [])))];
 
   return (
-    <div>
-      <PageTitle
-        title="Explore an industry"
-        sub="Search any industry and IntroLee finds its companies, news and people. Your searches are kept, so you can come back to them."
-      />
-
-      <div className="grid gap-10 lg:grid-cols-3">
-        <div className="grid min-w-0 content-start gap-8 lg:col-span-2">
+    <ListPage
+      title="Explore an industry"
+      icon="compass"
+      info="Search any industry and IntroLee finds its companies, news and people. Your searches are kept, so you can come back to them."
+      above={
+        <>
           <IndustrySearch
-            places={places}
+            places={places.slice(0, PLACES)}
             onSearch={(next) => {
               setAsk(next);
               searches.reload();
             }}
           />
           {ask ? (
-            <SearchResult
+            <div
               key={`${ask.words}:${ask.location ?? ""}`}
-              ask={ask}
-              onClose={() => setAsk(null)}
-            />
+              ref={focusOnMount}
+              tabIndex={-1}
+              className="outline-none"
+            >
+              <SearchResult ask={ask} onClose={() => setAsk(null)} />
+            </div>
           ) : null}
-
-          {goalIndustry ? <Recommended goal={goalIndustry} /> : null}
-
-          <section aria-labelledby="all-industries">
-            <h2 id="all-industries" className="font-serif text-xl text-ink">
-              All industries
-            </h2>
-            {industries.status === "loading" ? (
-              <Skeleton className="mt-4 h-48 rounded-md" />
-            ) : industries.status === "error" ? (
-              <Notice className="mt-4">{industries.message}</Notice>
-            ) : industries.data.length === 0 ? (
-              <p className="mt-4 text-sm text-ink-muted">
-                No industry is ready yet. Search for one above and IntroLee prepares it.
-              </p>
-            ) : (
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                {industries.data.map((i) => (
-                  <li key={i.slug}>
-                    <Link
-                      href={`/explore/${i.slug}`}
-                      className="group flex h-full flex-col rounded-lg border border-line bg-surface p-4 transition-colors duration-fast hover:border-line-strong"
-                    >
-                      <span className="flex items-center justify-between gap-2 font-sans-semibold text-ink">
-                        {i.name}
-                        {i.slug === goalIndustry?.slug ? (
-                          <Badge tone="teal">Your goal</Badge>
-                        ) : (
-                          <span className="text-ink-muted group-hover:text-ink">
-                            <Ic n="arrow" size="s" />
-                          </span>
-                        )}
-                      </span>
-                      <span className="mt-1 line-clamp-2 text-sm text-ink-muted">
-                        {i.subAreas.length
-                          ? i.subAreas
-                              .slice(0, 3)
-                              .map((a) => a.name)
-                              .join(", ")
-                          : i.blurb}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <aside className="grid content-start gap-8">
+        </>
+      }
+      summary={all.length ? counted(all.length, "industry", "industries") : undefined}
+      detail="ready to open"
+      tools={
+        needsTools(all.length) ? (
+          <ListTools
+            find={{ label: "Find a ready industry", value: query, onChange: setQuery }}
+            onClear={query ? () => setQuery("") : undefined}
+          />
+        ) : null
+      }
+      pages={pages}
+      aside={
+        <>
           <SearchHistory
             searches={searches}
             onReopen={(s) => setAsk({ words: s.words, location: s.location ?? undefined })}
           />
-          {last ? (
-            <section>
-              <Eyebrow as="h2" className="mb-2">
-                Continue
-              </Eyebrow>
-              <div className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm">
-                <Link
-                  href={last.href}
-                  className="min-w-0 truncate text-ink hover:underline hover:underline-offset-4"
-                >
-                  {last.label}
-                </Link>
-                <IconButton label="Remove this suggestion" onClick={forget} className="h-6 w-6">
-                  <CloseIcon className="h-3 w-3" />
-                </IconButton>
-              </div>
-            </section>
-          ) : null}
-          <p className="text-xs text-ink-muted">
-            Everything here comes from public sources IntroLee reads: company websites, job boards,
-            news and investor pages.
-          </p>
-        </aside>
-      </div>
-    </div>
+          {goalIndustry ? <Recommended goal={goalIndustry} /> : null}
+          <ContinueRow />
+          <WhereFrom />
+        </>
+      }
+    >
+      {industries.status === "loading" ? (
+        <CardsSkeleton label="Loading the industries" />
+      ) : industries.status === "error" ? (
+        <ErrorBlock
+          what="the industries"
+          message={industries.message}
+          onRetry={industries.reload}
+        />
+      ) : shown.length ? (
+        <CardGrid items={pages.pageItems} keyOf={(i) => i.slug}>
+          {(i) => <IndustryCard industry={i} mine={i.slug === goalIndustry?.slug} />}
+        </CardGrid>
+      ) : all.length ? (
+        <NoMatch total={all.length} many="industries" onClear={() => setQuery("")} />
+      ) : (
+        <EmptyBlock title="Search for your first industry">
+          Type one in the box above and IntroLee prepares it. It shows here once it is ready.
+        </EmptyBlock>
+      )}
+    </ListPage>
   );
 }
 
 /** With `withFeed` it is Home: the goal, the news and a side column instead of the industry grid. */
 export function ExploreHome({ withFeed = false }: { withFeed?: boolean }) {
-  return (
-    <Screen>
-      <Trail crumbs={[]} />
-      {withFeed ? <HomeBody /> : <ExploreHomeBody />}
-    </Screen>
-  );
+  return <Screen>{withFeed ? <HomeBody /> : <ExploreHomeBody />}</Screen>;
 }

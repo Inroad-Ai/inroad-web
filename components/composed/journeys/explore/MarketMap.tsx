@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Chip } from "@/components/ui/Chip";
-import { Drawer } from "@/components/ui/Drawer";
 import { Tabs } from "@/components/ui/Tabs";
 import type { ExploreMarket, ExplorePart } from "@/lib/data/explore";
 import { countedLabel } from "@/lib/explore/company-facts";
@@ -16,6 +16,7 @@ import {
   type MapMetric,
 } from "@/lib/explore/market-map";
 
+import type { PageName } from "./industry";
 import { MarketChanges } from "./MarketChanges";
 import { MarketCompanyPanel } from "./MarketCompanyPanel";
 import { MarketMapBlocks } from "./MarketMapBlocks";
@@ -50,7 +51,13 @@ function OtherParts({
   );
 }
 
-export function MarketMap({ market }: { market: ExploreMarket }) {
+export function MarketMap({
+  market,
+  page,
+}: {
+  market: ExploreMarket;
+  page: PageName & { info: string };
+}) {
   const { parts, companies, slug } = market;
   const [metric, setMetric] = useState<MapMetric>("new");
   const [pickedSlug, setPickedSlug] = useState<string | null>(null);
@@ -71,19 +78,28 @@ export function MarketMap({ market }: { market: ExploreMarket }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-sans-semibold text-ink">{mapHeadline(split, metric)}</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-ink-muted">Size by</span>
-          <Tabs
-            items={MAP_METRICS}
-            activeId={metric}
-            onChange={(id) => setMetric(id as MapMetric)}
-          />
-        </div>
-      </div>
-
-      <div className="grid items-start gap-4 xl:grid-cols-main-side">
+      <RecordPage
+        {...page}
+        headline={mapHeadline(split, metric)}
+        next={
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <span className="text-sm text-ink-muted">Size by</span>
+            <Tabs
+              items={MAP_METRICS}
+              activeId={metric}
+              onChange={(id) => setMetric(id as MapMetric)}
+            />
+          </div>
+        }
+        aside={
+          <>
+            <div ref={cardRef} className="scroll-mb-4">
+              <MarketPartCard part={picked} marketSlug={slug} since={since} />
+            </div>
+            <MarketChanges slug={slug} />
+          </>
+        }
+      >
         <div className="min-w-0 space-y-3">
           {split.sized.length > 0 ? (
             <MarketMapBlocks
@@ -123,24 +139,10 @@ export function MarketMap({ market }: { market: ExploreMarket }) {
             <span>{countedLabel(market.readOn)}</span>
           </p>
         </div>
-        <aside className="space-y-4">
-          <div ref={cardRef} className="scroll-mb-4">
-            <MarketPartCard part={picked} marketSlug={slug} since={since} />
-          </div>
-          <MarketChanges slug={slug} />
-        </aside>
-      </div>
-
-      <Drawer
-        open={open !== null}
-        onClose={() => setOpenKey(null)}
-        label={open?.name ?? "Company"}
-        side="right"
-      >
-        {open ? (
-          <MarketCompanyPanel company={open} slug={slug} onClose={() => setOpenKey(null)} />
-        ) : null}
-      </Drawer>
+      </RecordPage>
+      {open ? (
+        <MarketCompanyPanel company={open} slug={slug} onClose={() => setOpenKey(null)} />
+      ) : null}
     </>
   );
 }
