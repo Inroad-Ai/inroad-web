@@ -17,25 +17,18 @@ const ANSWERED = ["answered", "call_booked", "met"];
 
 /** The steps from search to meeting. The first number is what the latest search read, named for what
  * it counted, and is left out when the search did not say. */
-export function funnelOf(
-  people: MeetPerson[],
-  run: MeetPeopleRun | null,
-  /** While a search runs: how many it shows now. They are not all checked yet. */
-  found: number | null = null,
-): Stage[] {
+export function funnelOf(people: MeetPerson[], run: MeetPeopleRun | null): Stage[] {
   const kept = people.filter((p) => !isNotRelevant(p));
   const at = (states: string[]) => kept.filter((p) => states.includes(p.conversation)).length;
   const pages = run?.counts?.pages_read ?? 0;
   const searched = run?.counts?.searched ?? 0;
-  const read: Stage[] =
-    pages || found !== null
-      ? [{ label: "Pages read", value: pages }]
-      : searched
-        ? [{ label: "Searched", value: searched }]
-        : [];
+  const read: Stage[] = pages
+    ? [{ label: "Pages read", value: pages }]
+    : searched
+      ? [{ label: "Searched", value: searched }]
+      : [];
   return [
     ...read,
-    ...(found !== null ? [{ label: "Found now", value: found }] : []),
     { label: "Worth meeting", value: kept.length },
     {
       label: "Written",

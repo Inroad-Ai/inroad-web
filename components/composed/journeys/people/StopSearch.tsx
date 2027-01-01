@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { Ic } from "@/components/ui/kit";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
@@ -32,7 +33,13 @@ export function StopSearch({ goalId, run }: { goalId: string; run: MeetPeopleRun
 
   return (
     <>
-      <Button size="xs" className="border-solid" variant="quiet" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        className="border-solid max-sm:h-11"
+        variant="quiet"
+        icon={<Ic n="stop" />}
+        onClick={() => setOpen(true)}
+      >
         Stop search
       </Button>
       {open ? (
