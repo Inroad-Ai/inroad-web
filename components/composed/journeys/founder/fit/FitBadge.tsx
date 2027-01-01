@@ -5,6 +5,7 @@ const TONE: Record<FitRating, BadgeTone> = {
   strong: "success",
   good: "teal",
   partial: "neutral",
+  unclear: "neutral",
 };
 
 export function FitBadge({ rating }: { rating: FitRating }) {

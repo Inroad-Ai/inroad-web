@@ -117,13 +117,15 @@ export function useGoals() {
   );
 
   /** Adds a goal after checking it. A close match is only added when `force` is set. The new goal
-   * becomes the active one once the API has it, so the pages switch to its journey. */
+   * becomes the active one once the API has it, so the pages switch to its journey. `open: false`
+   * leaves that to the caller, who has more to set up before anyone sees it. */
   const addGoal = useCallback(
     async (
       text: string,
       journey: JourneyKey,
       force = false,
       details: StarterDetails = {},
+      open = true,
     ): Promise<GoalCheck> => {
       const check = checkGoal(text, goals);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
@@ -139,8 +141,8 @@ export function useGoals() {
         ),
       );
       if (!("value" in made)) return made;
-      setActiveId(made.value.id);
-      return { ok: true };
+      if (open) setActiveId(made.value.id);
+      return { ok: true, goalId: made.value.id };
     },
     [goals, setActiveId, apply],
   );

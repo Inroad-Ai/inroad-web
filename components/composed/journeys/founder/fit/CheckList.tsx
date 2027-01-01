@@ -1,12 +1,16 @@
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import type { FounderCustomer } from "@/lib/api-client/client";
-import { ANSWER_LABEL, type CheckAnswer } from "@/lib/founder/fit";
+import { TextLink } from "@/components/ui/TextLink";
+import { domainOf, webLink } from "@/lib/founder/customers";
+import { ANSWER_LABEL, askInstead, type CheckAnswer } from "@/lib/founder/fit";
 
-const TONE: Record<CheckAnswer, BadgeTone> = { pass: "success", fail: "rose", unknown: "neutral" };
+const TONE: Record<CheckAnswer, BadgeTone> = { pass: "success", fail: "rose", unknown: "teal" };
 
-/** Each of the founder's rules as a question with its answer in a word, and why. */
+/** Each of the founder's rules with its answer in a word, and why. A rule their website does not
+ * answer says what to ask or where to look. */
 export function CheckList({ customer }: { customer: FounderCustomer }) {
   const checks = customer.checks ?? [];
+  const site = webLink(customer.url);
   if (!checks.length) {
     return <p className="text-sm text-ink-muted">You have no rules. Add some in How we choose.</p>;
   }
@@ -19,7 +23,28 @@ export function CheckList({ customer }: { customer: FounderCustomer }) {
         >
           <div className="min-w-0">
             <p className="text-ink">{check.label}</p>
-            <p className="break-words text-xs text-ink-muted">{check.reason}</p>
+            {check.result === "unknown" ? (
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                {askInstead(check)}
+                {site ? (
+                  <TextLink href={site} external>
+                    {`Open ${domainOf(customer)}`}
+                  </TextLink>
+                ) : null}
+              </p>
+            ) : (
+              <p className="break-words text-xs text-ink-muted">
+                {check.reason}
+                {webLink(check.url) ? (
+                  <>
+                    {" "}
+                    <TextLink href={webLink(check.url) ?? ""} external>
+                      See the page
+                    </TextLink>
+                  </>
+                ) : null}
+              </p>
+            )}
           </div>
           <Badge tone={TONE[check.result]}>{ANSWER_LABEL[check.result]}</Badge>
         </li>

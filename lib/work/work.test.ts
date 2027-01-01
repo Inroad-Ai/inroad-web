@@ -35,6 +35,19 @@ describe("work lines", () => {
     expect(workResult(item({ status: "failed" }))).toBe("It did not finish.");
   });
 
+  it("says what a customer search for one thing was for", () => {
+    const search = (task: WorkItem["task"], found: number) =>
+      item({ kind: "customer_search", task, found });
+    expect(
+      workTitle(item({ kind: "customer_search", task: "competitors", status: "running" })),
+    ).toBe("Looking for more competitors");
+    expect(workTitle(search("investors", 1))).toBe("Search for more investors");
+    expect(workResult(search("investors", 1))).toBe("1 investor found");
+    expect(workResult(search("check", 0))).toBe("None of them fits");
+    expect(workResult(search("check", 2))).toBe("2 companies joined your list");
+    expect(workResult(search(null, 2))).toBe("2 customers found");
+  });
+
   it("opens the result, and nothing when it is gone", () => {
     expect(workHref(item({ kind: "company_research", company_id: "c" }))).toBe("/companies/c");
     expect(workHref(item({ kind: "company_research" }))).toBeNull();

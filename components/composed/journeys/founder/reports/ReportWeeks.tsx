@@ -56,7 +56,7 @@ export function WeekChart({ report }: { report: FounderReport }) {
 
 export function WeekTable({ report }: { report: FounderReport }) {
   return (
-    <div className="mt-4">
+    <div>
       <ReportCard
         title="Week by week"
         action={<p className="text-sm text-ink-muted">{rateText(report.reply_rate ?? null)}</p>}

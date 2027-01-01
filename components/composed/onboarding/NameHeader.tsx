@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +24,11 @@ export function NameHeader({
   const [first, setFirst] = useState(() => splitFullName(name)[0]);
   const [last, setLast] = useState(() => splitFullName(name)[1]);
   const [editing, setEditing] = useState(false);
+  // The last name is asked for once they have left its box empty, not while they are still
+  // typing the first name. A first name that was already there (from Google, say) asks for
+  // it at once, or nothing would say why Continue is off.
+  const [leftLast, setLeftLast] = useState(false);
+  const [typedFirst, setTypedFirst] = useState(false);
 
   // Pick up a name that arrives later, such as from the lookup or a pasted link.
   useEffect(() => {
@@ -36,13 +41,23 @@ export function NameHeader({
   }, [name]);
 
   function set(nextFirst: string, nextLast: string) {
+    // Typing keeps the boxes open. Without this they closed on the first letter of the
+    // last name, because both names were then filled.
+    setEditing(true);
     setFirst(nextFirst);
     setLast(nextLast);
     onName(joinName(nextFirst, nextLast) || null);
   }
 
   const full = joinName(first, last);
-  const open = editing || !first.trim() || !last.trim();
+  const complete = Boolean(first.trim() && last.trim());
+  const open = editing || !complete;
+  const closeOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && complete) {
+      event.preventDefault();
+      setEditing(false);
+    }
+  };
 
   return (
     <div>
@@ -76,13 +91,21 @@ export function NameHeader({
               autoComplete="given-name"
               className="max-sm:text-base"
               value={first}
-              onChange={(event) => set(event.target.value, last)}
+              onChange={(event) => {
+                setTypedFirst(true);
+                set(event.target.value, last);
+              }}
+              onKeyDown={closeOnEnter}
             />
           </Field>
           <Field
             label="Last name"
             htmlFor="last-name"
-            error={first.trim() && !last.trim() ? "Add your last name to continue." : null}
+            error={
+              (leftLast || !typedFirst) && first.trim() && !last.trim()
+                ? "Add your last name to continue."
+                : null
+            }
           >
             <Input
               id="last-name"
@@ -90,9 +113,11 @@ export function NameHeader({
               className="max-sm:text-base"
               value={last}
               onChange={(event) => set(first, event.target.value)}
+              onBlur={() => setLeftLast(true)}
+              onKeyDown={closeOnEnter}
             />
           </Field>
-          {editing && first.trim() && last.trim() ? (
+          {editing && complete ? (
             <Button
               variant="quiet"
               size="md"

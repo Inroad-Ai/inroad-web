@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { readOnboardingLink, type LinkRead } from "@/lib/api-client/client";
 import type { PrefillRow } from "@/lib/api-client/pending-paths";
 import { detectLink } from "@/lib/onboarding-links";
@@ -92,13 +93,19 @@ export function OwnLink({
             value={link}
             onChange={(event) => setLink(event.target.value)}
           />
-          <Button type="submit" variant="quiet" size="lg" disabled={!link.trim()} loading={busy}>
+          <Button type="submit" variant="quiet" size="lg" disabled={busy || !link.trim()}>
             Add link
           </Button>
         </div>
-        <p role="status" aria-live="polite" className="mt-2 text-xs text-ink-muted">
-          {busy ? "Reading the page, its links and any resume on it. This can take a minute." : ""}
-        </p>
+        {busy ? (
+          <div className="mt-2">
+            <PipelineLoader
+              variant="inline"
+              heading="Reading the page, its links and any resume on it"
+              tagline="This can take a minute."
+            />
+          </div>
+        ) : null}
       </Question>
     </form>
   );

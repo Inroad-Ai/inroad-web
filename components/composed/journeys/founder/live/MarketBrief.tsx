@@ -266,6 +266,7 @@ export function MarketBrief({ target }: { target: ProductRef }) {
           variant="underline"
           items={PARTS}
           activeId={part}
+          phoneColumns={2}
           onChange={(id) => setPart(id as Part)}
         />
         {state.phase === "done" ? (

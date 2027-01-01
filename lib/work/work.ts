@@ -11,6 +11,29 @@ const of = (item: WorkItem, before: string, alone: string) =>
     ? `${before} ${item.kind === "product_read" ? siteName(item.about) : item.about}`
     : alone;
 
+/** Customer searches that look for one thing only. */
+const SMALL_SEARCH: Record<
+  NonNullable<WorkItem["task"]>,
+  { running: string; ended: string; found: (found: number) => string }
+> = {
+  competitors: {
+    running: "Looking for more competitors",
+    ended: "Search for more competitors",
+    found: (n) => (n ? `${count(n, "competitor")} found` : "No new competitor"),
+  },
+  investors: {
+    running: "Looking for more investors",
+    ended: "Search for more investors",
+    found: (n) => (n ? `${count(n, "investor")} found` : "No new investor"),
+  },
+  check: {
+    running: "Reading companies that could fit",
+    ended: "Check of companies that could fit",
+    found: (n) =>
+      n ? `${count(n, "company", "companies")} joined your list` : "None of them fits",
+  },
+};
+
 /** What a running or finished job is, in one line. */
 export function workTitle(item: WorkItem): string {
   const running = item.status === "running";
@@ -36,6 +59,7 @@ export function workTitle(item: WorkItem): string {
         running ? "Writing a message" : "Message",
       );
     case "customer_search":
+      if (item.task) return SMALL_SEARCH[item.task][running ? "running" : "ended"];
       return of(
         item,
         running ? "Finding customers for" : "Customer search for",
@@ -64,6 +88,7 @@ export function workResult(item: WorkItem): string {
       return found ? `${count(found, "person", "people")} found` : "Nobody is listed publicly";
     case "customer_search":
       if (found === null) return "Finished";
+      if (item.task) return SMALL_SEARCH[item.task].found(found);
       return found > 0 ? `${count(found, "customer")} found` : "No customers found";
     case "people_search":
       if (found === null) return "Finished";

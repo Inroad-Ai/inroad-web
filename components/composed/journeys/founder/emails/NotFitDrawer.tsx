@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Drawer } from "@/components/ui/Drawer";
 import { Notice } from "@/components/ui/Notice";
+import { PanelFrame, SidePanel } from "@/components/ui/SidePanel";
 import { postPersonOutcome, type FounderContact } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { CONTACTS_KEY } from "@/lib/data/founder-outreach";
@@ -58,15 +58,17 @@ export function NotFitDrawer({
     );
 
   return (
-    <Drawer open onClose={onClose} label="Why is it not a fit?" side="right">
-      <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="text-base font-sans-semibold text-ink">Why is it not a fit?</h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Close
+    <SidePanel onClose={onClose} label="Why is it not a fit?">
+      <PanelFrame
+        title="Why is it not a fit?"
+        onClose={onClose}
+        footer={
+          <Button variant="quiet" disabled={busy} onClick={() => void leaveOut("other")}>
+            Skip without a reason
           </Button>
-        </div>
-        <div className="grid flex-1 content-start gap-2 overflow-y-auto px-5 py-4">
+        }
+      >
+        <div className="grid content-start gap-2">
           <p className="text-sm text-ink-muted">
             {name} leaves your list, later searches skip it, and nothing waiting to go to it is
             sent. If only the person is wrong, the company stays.
@@ -117,18 +119,7 @@ export function NotFitDrawer({
           ) : null}
           {failed ? <Notice tone="error">Could not save that. Try again.</Notice> : null}
         </div>
-        <div className="border-t border-line px-5 py-4">
-          <Button
-            variant="quiet"
-            size="sm"
-            className="border-solid"
-            disabled={busy}
-            onClick={() => void leaveOut("other")}
-          >
-            Skip without a reason
-          </Button>
-        </div>
-      </div>
-    </Drawer>
+      </PanelFrame>
+    </SidePanel>
   );
 }

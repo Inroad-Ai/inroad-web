@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { FounderCustomer, ProductSuggestion } from "@/lib/api-client/client";
+import type { FounderCustomer, FounderRun, ProductSuggestion } from "@/lib/api-client/client";
 
-import { intentOf } from "./product";
+import { intentOf, type FounderIntent } from "./product";
 import {
   companiesHeading,
   emailLabel,
+  emptyResult,
   fewText,
   knownRows,
-  noneTitle,
   pageName,
   resultsTitle,
   siteNotes,
@@ -98,10 +98,43 @@ describe("sources", () => {
 
 describe("missing results", () => {
   it("names the place only when the search had one", () => {
-    expect(noneTitle("Pakistan")).toBe("No company in Pakistan fits all of this yet");
-    expect(noneTitle(null)).toBe("No company fits all of this yet");
     expect(fewText("Pakistan", true)).toContain("Pakistan only");
     expect(fewText("Pakistan", false)).not.toContain("anywhere");
+  });
+});
+
+describe("emptyResult", () => {
+  const code = (each: string) => each;
+  const wants = (names: string[], where: unknown, kind = "company") =>
+    ({
+      customer_types: names.map((name) => ({ id: name, name, kind })),
+      where,
+    }) as unknown as FounderIntent;
+  const leeds = { scope: "cities", countries: [], cities: ["Leeds"] };
+
+  it("says the search is over, and what it looked for and where", () => {
+    const { title, why } = emptyResult(wants(["Dental clinics"], leeds, "place"), null, code);
+    expect(title).toBe("The search finished and found no dental clinics in Leeds");
+    expect(why).toBe("Change who you want or where they are, then search again.");
+  });
+
+  it("says what else it found", () => {
+    const run = { competitors: [{}, {}], investors: [{}] } as unknown as FounderRun;
+    expect(emptyResult(wants(["IT agencies"], null), run, code)).toEqual({
+      title: "The search finished and found no IT agencies",
+      why: "It did find 2 competitors and 1 investor. Change who you want or where they are, then search again.",
+    });
+  });
+
+  it("asks for a city when local places have none", () => {
+    const { why } = emptyResult(wants(["Cafes"], { scope: "worldwide" }, "place"), null, code);
+    expect(why).toContain("Add a city");
+  });
+
+  it("names no kind when there are several", () => {
+    expect(emptyResult(wants(["A", "B"], null), null, code).title).toBe(
+      "The search finished and found no company that fits",
+    );
   });
 });
 

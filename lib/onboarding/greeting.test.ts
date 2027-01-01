@@ -13,7 +13,31 @@ describe("greeting", () => {
     });
     expect(greeting({ ...base, lookup: "thin" }).title).toBe("There you are, Sam.");
     expect(greeting({ ...base, lookup: "nothing" }).title).toBe("A fresh page, Sam.");
-    expect(greeting({ ...base, lookup: "down" }).title).toContain("slower than usual");
+    expect(greeting({ ...base, lookup: "down" })).toEqual({
+      title: "Nice to meet you, Sam.",
+      subtitle:
+        "The lookup is slower than usual and did not finish. Tell us about yourself and carry on.",
+    });
+    expect(greeting({ ...base, lookup: "thin", facts: 0 }).subtitle).toBe(
+      "We found your name and nothing else public. Add anything you want us to know.",
+    );
+    expect(greeting({ ...base, lookup: "thin", facts: 2 }).subtitle).toContain("what is public");
+  });
+
+  it("says what the lookup reads, before and after", () => {
+    const loading = greeting({ ...base, lookup: "loading" }).subtitle;
+    expect(loading).toContain("a company website, GitHub and Gravatar");
+    expect(loading).toContain("you can skip it");
+    const nothing = greeting({ ...base, lookup: "nothing" }).subtitle;
+    expect(nothing).toContain("a company website, GitHub and Gravatar");
+    expect(nothing).toContain("found none");
+  });
+
+  it("does not say what a skipped lookup found", () => {
+    const skipped = greeting({ ...base, lookup: "nothing", skipped: true }).subtitle;
+    expect(skipped).toBe(
+      "You skipped the lookup. Add your name, and a line or a link if you like.",
+    );
   });
 
   it("drops the name when there is no first name", () => {

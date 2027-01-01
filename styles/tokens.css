@@ -216,6 +216,12 @@
   --size-reading: 42.5rem; /* reading column: dossiers and primers */
   --size-rail: 16rem; /* app navigation rail */
   --size-topbar: 3.75rem; /* app top bar */
+  /* Where something that stays put comes to rest. The page and a side panel each set their own,
+     so it is never under a header. */
+  --sticky-top: 0px;
+  /* Room above a part of the page that a link scrolls to. The page itself already leaves room
+     for its top bar (scroll-padding in globals.css); a side panel sets its own. */
+  --scroll-gap: 0px;
   --space-gutter: 1.25rem; /* side margin of a page on a phone or tablet */
   --space-safe: env(safe-area-inset-bottom, 0px); /* room a phone's home bar needs */
   --size-tabbar: calc(4rem + var(--space-safe)); /* bottom bar on a phone */

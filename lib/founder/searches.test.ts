@@ -11,6 +11,7 @@ function run(): FounderRun {
   return {
     run_id: NEW,
     status: "completed",
+    task: "all",
     created_at: "2026-12-23T10:00:00Z",
     product: { name: "Resend" },
     stats: { candidates: 0, olostep_credits: 0, llm_calls: 0 },
@@ -19,6 +20,7 @@ function run(): FounderRun {
     searches: [
       {
         run_id: NEW,
+        task: "all",
         finished_at: "2026-12-23T10:35:00Z",
         customers: 1,
         competitors: 1,
@@ -26,6 +28,7 @@ function run(): FounderRun {
       },
       {
         run_id: OLD,
+        task: "all",
         finished_at: "2026-12-21T09:05:00Z",
         customers: 2,
         competitors: 2,
@@ -96,6 +99,28 @@ describe("searchOptions", () => {
       "Search of 21 Dec, 09:05 (2 leads found)",
     ]);
   });
+});
+
+it("counts what the page lists", () => {
+  expect(searchOptions(run(), "UTC", "competitors").map((o) => o.label)).toEqual([
+    "All searches (2 competitors)",
+    "Latest search of 23 Dec, 10:35 (1 competitor found)",
+    "Search of 21 Dec, 09:05 (2 competitors found)",
+  ]);
+});
+
+it("says what a search for one thing found", () => {
+  const some = run();
+  const [first, second] = some.searches ?? [];
+  const searches = [
+    { ...first, task: "competitors" as const, customers: 0, competitors: 3 },
+    { ...second, task: "check" as const, customers: 1 },
+  ];
+  expect(searchOptions({ ...some, searches }, "UTC").map((o) => o.label)).toEqual([
+    "All searches (3 leads)",
+    "Latest search of 23 Dec, 10:35 (3 competitors found)",
+    "Search of 21 Dec, 09:05 (1 company checked and kept)",
+  ]);
 });
 
 describe("shownRun", () => {

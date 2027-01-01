@@ -17,6 +17,7 @@ const person = (name: string, title: string | null = null) => ({
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
   checking: false,
+  checked: true,
   staff: 0,
   name: "Acme",
   url: "https://acme.test",
@@ -132,7 +133,10 @@ describe("nextStep", () => {
 });
 
 describe("who to start with", () => {
-  const rated = (rating: "strong" | "good" | "partial", change: Partial<FounderCustomer> = {}) => ({
+  const rated = (
+    rating: "strong" | "good" | "partial" | "unclear",
+    change: Partial<FounderCustomer> = {},
+  ) => ({
     customer: customer({ fit: { rating, score: 1, reasons: [] }, ...change }),
     state: "none" as const,
   });
@@ -141,7 +145,8 @@ describe("who to start with", () => {
     const strong = rated("strong", { rank: 3 });
     const partial = rated("partial", { rank: 1 });
     const ready = { ...rated("strong", { rank: 4 }), state: "ready" as const };
-    expect(bestFirst([partial, strong, ready])).toEqual([ready, strong, partial]);
+    const unclear = { ...rated("unclear", { rank: 0 }), state: "ready" as const };
+    expect(bestFirst([unclear, partial, strong, ready])).toEqual([ready, strong, partial, unclear]);
   });
 
   it("needs a close match and somebody to write to", () => {

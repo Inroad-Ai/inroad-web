@@ -9,12 +9,16 @@ export interface Suggestion {
   reason?: string;
 }
 
-export type SuggestField = "about" | "goal" | "who" | "why" | "job_titles" | "industry";
+export type SuggestField =
+  "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers" | "product";
 
 export type SuggestBody = components["schemas"]["SuggestIn"];
 type RemoteSuggestion = components["schemas"]["Suggestion"];
 
 export const MAX_SUGGESTIONS = 4;
+
+/** A reason sits beside its suggestion on one line, so a long one is left out. */
+export const MAX_REASON = 32;
 
 /** How long typing must pause before the API is asked. */
 export const SUGGEST_DELAY_MS = 600;
@@ -90,19 +94,31 @@ export interface SuggestContext {
   goal: string;
 }
 
-/** The fields asked for once when their screen opens; the rest only after typing pauses. */
-export const ASKED_ON_OPEN: readonly SuggestField[] = ["job_titles", "industry"];
+/** The fields asked for once when their screen opens; the rest only after typing pauses.
+ * "who" is one of them so that someone who already said who they want to meet in "In your
+ * own words" is offered it, instead of the fixed starts. */
+export const ASKED_ON_OPEN: readonly SuggestField[] = [
+  "job_titles",
+  "industry",
+  "buyers",
+  "product",
+  "who",
+];
 
 const LIMITS = { about: 500, goal: 500, who: 200, product: 300 } as const;
 
 /** What to send for a field, cut to the API's limits. Null when there is nothing to ask yet:
- * reasons to meet someone need to know who. */
+ * reasons to meet someone need to know who, and a product or its buyers need some words
+ * to go on. */
 export function suggestBody(
   field: SuggestField,
   context: { about?: string; goal?: string; who?: string; product?: string },
 ): SuggestBody | null {
   const cut = (key: keyof typeof LIMITS) => (context[key] ?? "").trim().slice(0, LIMITS[key]);
   if (field === "why" && !cut("who")) return null;
+  const said = Boolean(cut("about") || cut("goal"));
+  if (field === "product" && !said) return null;
+  if (field === "buyers" && !said && !cut("product")) return null;
   return {
     field,
     about: cut("about"),
@@ -118,8 +134,8 @@ export function cleanSuggestions(items: readonly RemoteSuggestion[]): Suggestion
   for (const item of items) {
     const text = item.text.replace(/\s+/g, " ").trim();
     if (!text || out.some((each) => folded(each.text) === folded(text))) continue;
-    const reason = item.reason?.trim();
-    out.push(reason ? { text, reason } : { text });
+    const reason = item.reason?.replace(/\s+/g, " ").trim();
+    out.push(reason && reason.length <= MAX_REASON ? { text, reason } : { text });
     if (out.length === MAX_SUGGESTIONS) break;
   }
   return out;

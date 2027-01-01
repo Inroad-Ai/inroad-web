@@ -6,7 +6,7 @@ import { ratingOf, type FitRating } from "./fit";
 import type { ContactState } from "./leads";
 import { isChecking } from "./live";
 
-const FIT: Record<FitRating, number> = { strong: 3, good: 2, partial: 1 };
+const FIT: Record<FitRating, number> = { strong: 4, good: 3, partial: 2, unclear: 1 };
 const REACH: Record<ContactState, number> = { ready: 3, unsure: 2, company: 1, none: 0 };
 
 interface Matched {
@@ -14,15 +14,19 @@ interface Matched {
   state: ContactState;
 }
 
+/** 4 for a best match down to 1; 0 when it is not rated yet. */
+export function fitLevel(customer: FounderCustomer): number {
+  const rating = ratingOf(customer);
+  return rating ? FIT[rating] : 0;
+}
+
 /** Best match first, then the ones that can be written to, then the search's own order. */
 export function bestFirst<T extends Matched>(leads: T[]): T[] {
-  const fit = ({ customer }: T) => {
-    const rating = ratingOf(customer);
-    return rating ? FIT[rating] : 0;
-  };
   return [...leads].sort(
     (a, b) =>
-      fit(b) - fit(a) || REACH[b.state] - REACH[a.state] || a.customer.rank - b.customer.rank,
+      fitLevel(b.customer) - fitLevel(a.customer) ||
+      REACH[b.state] - REACH[a.state] ||
+      a.customer.rank - b.customer.rank,
   );
 }
 

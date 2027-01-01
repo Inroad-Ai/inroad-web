@@ -340,7 +340,7 @@ function ShortProduct({
   const start = useSearchParams().get("start");
   const [answers, setAnswers] = useState<FirstProduct>(() => ({
     ...firstProduct(goalText, null),
-    hasSite: !unread || start === "page",
+    hasSite: start !== "words" && (!unread || start === "page"),
     ...(unread ? { website: unread } : {}),
   }));
   const [checking, setChecking] = useState(false);

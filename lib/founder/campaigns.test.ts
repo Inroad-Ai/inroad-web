@@ -18,6 +18,7 @@ const type = (id: string, name: string) => ({
 const customer = (rank: number, customerType: string, address?: string): FounderCustomer => ({
   kind: "company",
   checking: false,
+  checked: true,
   staff: 0,
   name: `Company ${rank}`,
   url: `https://c${rank}.test`,
