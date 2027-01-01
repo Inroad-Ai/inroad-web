@@ -20,12 +20,16 @@ export interface SearchOutcome {
 
 /** What a finished search did, in the words shown under the button that started it. */
 export function searchOutcome(
-  match: Pick<MatchSummary, "state" | "checked" | "saved" | "leftOut">,
+  match: Pick<MatchSummary, "state" | "checked" | "saved" | "leftOut" | "stopped">,
 ): SearchOutcome | null {
   if (match.state !== "done") return null;
   const { checked, saved = 0 } = match;
   const added = saved > 0 ? `added ${jobs(saved)}` : "found nothing new that fits you";
   const lines = [...match.leftOut].sort((a, b) => (b.count ?? 0) - (a.count ?? 0)).map(leftOutLine);
+  if (match.stopped) {
+    const kept = saved > 0 ? `It ${added}.` : "It had found nothing yet.";
+    return { headline: `You stopped the last search. ${kept}`, reasons: [], rest: lines };
+  }
   return {
     headline: checked ? `We checked ${openings(checked)} and ${added}.` : `The search ${added}.`,
     reasons: lines.slice(0, TOP_REASONS),

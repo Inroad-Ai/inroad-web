@@ -2,13 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 
-import { sectionId } from "@/components/composed/journeys/founder/launch/BuildRail";
 import {
   all,
   Arriving,
-  BuildSection,
+  ResultSection,
+  sectionId,
   Waiting,
-} from "@/components/composed/journeys/founder/launch/BuildSection";
+} from "@/components/composed/live-search/ResultSection";
 import { Button } from "@/components/ui/Button";
 import { ItemCard } from "@/components/ui/ItemCard";
 import { StepRail } from "@/components/ui/StepRail";
@@ -78,7 +78,7 @@ export function MeetBuild({
           steps={searchParts(run).map((part) => ({ ...part, icon: ICON[part.id] }))}
         />
         <div className="grid min-w-0 grid-cols-1 gap-8 pt-3 split:pt-0">
-          <BuildSection
+          <ResultSection
             id="people"
             title={
               count
@@ -102,8 +102,8 @@ export function MeetBuild({
             ) : (
               <Waiting />
             )}
-          </BuildSection>
-          <BuildSection id={GOAL} title="Who you look for">
+          </ResultSection>
+          <ResultSection id={GOAL} title="Who you look for">
             {/* The card fills its parent, which here is taller than the card by the title. */}
             <div>
               <ItemCard
@@ -119,7 +119,7 @@ export function MeetBuild({
                 {leaveOut ? <p className="mt-2 text-ink-muted">Left out: {leaveOut}</p> : null}
               </ItemCard>
             </div>
-          </BuildSection>
+          </ResultSection>
           {footer}
         </div>
       </div>

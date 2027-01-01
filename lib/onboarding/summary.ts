@@ -81,7 +81,7 @@ export interface JobAnswers {
 const nearHome = (work: readonly WorkPreferenceOption[]) =>
   work.includes("hybrid") || work.includes("onsite");
 
-function jobWhere(answers: JobAnswers): string {
+export function jobWhere(answers: Pick<JobAnswers, "work" | "home" | "regions">): string {
   const home = answers.home.trim() || "your city";
   const near = [
     ...(answers.work.includes("remote") ? ["remote"] : []),

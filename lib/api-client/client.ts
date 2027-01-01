@@ -222,6 +222,8 @@ export interface FetchCompaniesParams {
   sort?: CompanySort;
   workplace?: Workplace;
   postedWithinDays?: number;
+  /** Only jobs saved before this moment, such as before a search began. */
+  savedBefore?: string;
   page?: number;
   pageSize?: number;
 }
@@ -239,6 +241,7 @@ export async function fetchCompanies(
         sort: params.sort,
         workplace: params.workplace,
         posted_within_days: params.postedWithinDays,
+        saved_before: params.savedBefore,
         page: params.page,
         page_size: params.pageSize,
       },
@@ -548,6 +551,16 @@ export async function getMatchRun(
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as MatchRunResult;
+}
+
+/** Ends a running search; the jobs it has saved stay. */
+export async function stopMatchRun(runId: string, accessToken: string): Promise<void> {
+  const result = await client.POST("/api/companies/match/{run_id}/stop", {
+    params: { path: { run_id: runId } },
+    headers: authHeaders(accessToken),
+  });
+
+  unwrap(result, COMPANIES_UNREACHABLE);
 }
 
 /** Notes only. Stage goes through updateCompanyStage, which the backend

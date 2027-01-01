@@ -2,6 +2,12 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 
+import {
+  all,
+  Arriving,
+  ResultSection,
+  Waiting,
+} from "@/components/composed/live-search/ResultSection";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
@@ -20,7 +26,6 @@ import type { FounderIntent } from "@/lib/founder/product";
 import { CampaignCard } from "../shared/CampaignCard";
 import { CompetitorCard } from "../shared/CompetitorCard";
 import { SocialLinks } from "../shared/SocialLinks";
-import { all, Arriving, BuildSection, Waiting } from "./BuildSection";
 import { CompaniesFound } from "./CompaniesFound";
 
 const FEW = 4;
@@ -77,7 +82,7 @@ export function BuildResults({
 
   const campaignsPart =
     campaigns.length || reading ? (
-      <BuildSection
+      <ResultSection
         id="campaigns"
         title="Campaigns"
         sub={
@@ -97,11 +102,11 @@ export function BuildResults({
         ) : (
           <Waiting />
         )}
-      </BuildSection>
+      </ResultSection>
     ) : null;
   const competitorsPart =
     competitors.length || searching ? (
-      <BuildSection
+      <ResultSection
         id="competitors"
         title={competitors.length ? `${competitors.length} competitors` : "Competitors"}
         sub={competitors.length ? undefined : "Looking for others who sell the same thing."}
@@ -119,14 +124,14 @@ export function BuildResults({
         ) : (
           <Waiting />
         )}
-      </BuildSection>
+      </ResultSection>
     ) : null;
   const companiesPart =
     listed.length || searching || reading ? (
       <CompaniesFound target={target} run={run} leads={listed} searching={searching} />
     ) : null;
   const peoplePart = named.length ? (
-    <BuildSection
+    <ResultSection
       id="people"
       title={`${people} ${people === 1 ? "person" : "people"} to write to`}
       href="/contacts"
@@ -137,10 +142,10 @@ export function BuildResults({
           <PersonTile key={companyKey(lead.customer)} customer={lead.customer} />
         ))}
       </Arriving>
-    </BuildSection>
+    </ResultSection>
   ) : null;
   const investorsPart = investors.length ? (
-    <BuildSection
+    <ResultSection
       id="investors"
       title={`${investors.length} ${investors.length === 1 ? "investor backs" : "investors back"} your competitors`}
       href="/companies/investors"
@@ -160,7 +165,7 @@ export function BuildResults({
           </div>
         ))}
       </Arriving>
-    </BuildSection>
+    </ResultSection>
   ) : null;
 
   const parts: { id: BuildStepId; part: ReactNode }[] = [
