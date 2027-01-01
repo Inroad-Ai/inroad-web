@@ -228,6 +228,17 @@ export async function stopSearch(goalId: string, runId: string, keep: boolean): 
   invalidate(key(goalId));
 }
 
+/** The search that runs for this goal now, or null. */
+export async function runningMeetSearch(goalId: string): Promise<MeetPeopleRun | null> {
+  try {
+    const run = await fetchLatestMeetPeopleSearch(goalId, await requireAccessToken());
+    return isRunning(run) ? run : null;
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.status === 404) return null;
+    throw caught;
+  }
+}
+
 const STOP_CHECK_MS = 1500;
 const STOP_GIVE_UP_MS = 90_000;
 

@@ -2109,14 +2109,20 @@ export async function createGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** With `intent`, what the goal looks for changes too, and the API searches again. Parts left
+ * out of it keep what is saved. */
 export async function renameGoalRow(
   goalId: string,
   title: string,
   accessToken: string,
+  intent?: Record<string, unknown>,
 ): Promise<GoalRow> {
   const result = await client.PATCH("/api/goals/{goal_id}", {
     params: { path: { goal_id: goalId } },
-    body: { title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    body: {
+      title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE,
+      ...(intent ? { intent } : {}),
+    },
     headers: authHeaders(accessToken),
   });
   return unwrap(result, ONBOARDING_UNREACHABLE);

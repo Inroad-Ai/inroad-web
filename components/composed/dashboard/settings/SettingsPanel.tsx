@@ -36,7 +36,21 @@ export function SettingsPanel() {
     };
     read();
     window.addEventListener("hashchange", read);
-    return () => window.removeEventListener("hashchange", read);
+    // A link inside the app changes the address without a hashchange. Browsers without the
+    // Navigation API keep the tab they are on.
+    const { navigation } = window as { navigation?: EventTarget };
+    let gone = false;
+    // The address changes while React is still drawing, so this waits for it to finish.
+    const readHere = () =>
+      queueMicrotask(() => {
+        if (!gone && window.location.pathname === "/settings") read();
+      });
+    navigation?.addEventListener("currententrychange", readHere);
+    return () => {
+      gone = true;
+      window.removeEventListener("hashchange", read);
+      navigation?.removeEventListener("currententrychange", readHere);
+    };
   }, [router]);
 
   function choose(id: SettingsTabId) {

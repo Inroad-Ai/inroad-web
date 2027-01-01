@@ -17,9 +17,11 @@ import {
   type GoalCheck,
 } from "@/lib/journeys/goals";
 import { chooseJourney, useJourneyRecommendation } from "@/lib/journeys/recommend";
-import { JOURNEY_ORDER, JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
+import { suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { JourneyKey } from "@/lib/workspace/types";
+
+import { JourneyPick } from "./JourneyPick";
 
 const ConfirmProducts = dynamic(
   () => import("./founder/launch/ConfirmProducts").then((step) => step.ConfirmProducts),
@@ -162,47 +164,12 @@ export function GoalForm({
             </Field>
           </div>
 
-          {!picked && recommendation.status === "thinking" ? (
-            <p role="status" className="mt-4 text-sm text-ink-muted">
-              Reading what you wrote.
-            </p>
-          ) : null}
-          {!picked && recommendation.status === "unclear" ? (
-            <div className="mt-4">
-              <p role="status" className="text-sm text-ink-muted">
-                {recommendation.reason} Or pick the pipeline yourself:
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {JOURNEY_ORDER.map((j) => (
-                  <Button key={j} size="xs" variant="quiet" onClick={() => setPicked(j)}>
-                    {JOURNEYS[j].name}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {suggestion ? (
-            <div className="mt-4">
-              <p className="text-sm text-ink">
-                This looks like <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
-              </p>
-              {!picked && recommendation.status === "ready" ? (
-                <p className="mt-1 text-sm text-ink-muted">{recommendation.reason}</p>
-              ) : null}
-              <div className="mt-2 flex flex-wrap gap-3">
-                {JOURNEY_ORDER.filter((j) => j !== suggestion).map((j) => (
-                  <button
-                    key={j}
-                    type="button"
-                    className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
-                    onClick={() => setPicked(j)}
-                  >
-                    Use {JOURNEYS[j].name} instead
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <JourneyPick
+            suggestion={suggestion}
+            recommendation={recommendation}
+            picked={picked}
+            onPick={setPicked}
+          />
 
           {full ? (
             <Notice tone="neutral" boxed className="mt-4">

@@ -10,22 +10,25 @@ import { MeetProgress } from "@/components/composed/journeys/people/MeetMenu";
 import { Ic } from "@/components/ui/kit";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { Modal } from "@/components/ui/Modal";
+import { Notice } from "@/components/ui/Notice";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
-import { activeGoals, pathName, statusOf } from "@/lib/journeys/goals";
+import { activeGoals, moveActive, pathName, statusOf } from "@/lib/journeys/goals";
 import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
 /**
  * One row at the top of the rail that shows the current goal. It opens a short list: your other
- * goals, then add or manage. With no goal it simply asks for one. Pausing, finishing and deleting
- * live in Settings, so the menu stays about switching.
+ * goals, then add one, or edit, pause and reorder the one that is open. With no goal it simply
+ * asks for one. Settings lists every goal, finished ones too.
  */
 export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const { id: userId } = useCurrentUser();
-  const { goals, active, setActive, resume } = useGoals();
+  const { goals, active, setActive, pause, resume, reorder } = useGoals();
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState(false);
+  // The goal as it was when its dialog opened: replacing it makes another one the open goal.
+  const [editing, setEditing] = useState<Goal | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   // Until the signed-in user is read, hold the space rather than flash an empty state.
   const goHome = () => {
@@ -39,6 +42,29 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const meet = active?.journey === "meet_people" ? active : null;
   const founder = active?.journey === "founder";
   const paused = goals.filter((g) => statusOf(g) === "paused");
+
+  async function pauseActive(id: string) {
+    setProblem(null);
+    const result = await pause(id);
+    if (result.ok) goHome();
+    else setProblem(result.message);
+  }
+  async function move(ids: string[]) {
+    setProblem(null);
+    const result = await reorder(ids);
+    if (!result.ok) setProblem(result.message);
+  }
+  const moveItem = (goal: Goal, by: -1 | 1): MenuItem => {
+    const ids = moveActive(goals, goal.id, by);
+    return {
+      key: by < 0 ? "up" : "down",
+      label: by < 0 ? <>Move this pipeline up</> : <>Move this pipeline down</>,
+      disabled: ids === null,
+      onSelect: () => {
+        if (ids) void move(ids);
+      },
+    };
+  };
 
   const row = (goal: Goal, name: string, on: boolean) => (
     <>
@@ -79,9 +105,15 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
       ? [
           {
             key: "edit",
-            label: <>Rename or remove this pipeline</>,
-            onSelect: () => setEditing(true),
+            label: <>Edit or remove this pipeline</>,
+            onSelect: () => setEditing(active),
           },
+          {
+            key: "pause",
+            label: <>Pause this pipeline</>,
+            onSelect: () => void pauseActive(active.id),
+          },
+          ...(activeGoals(goals).length > 1 ? [moveItem(active, -1), moveItem(active, 1)] : []),
         ]
       : []),
     ...(goals.length > 0
@@ -89,7 +121,7 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           {
             key: "manage",
             label: <>Manage pipelines</>,
-            onSelect: () => router.push("/settings#goals"),
+            onSelect: () => router.push("/settings#pipelines"),
           },
         ]
       : []),
@@ -134,6 +166,11 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           }
         />
       )}
+      {problem ? (
+        <Notice boxed size="xs" className="mt-2">
+          {problem}
+        </Notice>
+      ) : null}
       <Modal open={creating} onClose={() => setCreating(false)} title="Add a pipeline">
         <GoalForm
           plain
@@ -147,12 +184,12 @@ export function GoalSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           onCancel={() => setCreating(false)}
         />
       </Modal>
-      {editing && active ? (
+      {editing ? (
         <GoalDialog
-          goal={active}
-          onClose={() => setEditing(false)}
+          goal={editing}
+          onClose={() => setEditing(null)}
           onChanged={() => {
-            setEditing(false);
+            setEditing(null);
             goHome();
           }}
         />

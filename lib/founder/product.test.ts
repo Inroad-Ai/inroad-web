@@ -14,6 +14,7 @@ import {
   withDefaults,
   websiteFrom,
   websiteIn,
+  productNamedIn,
   websitesIn,
   type CustomerTypeForm,
   type ProductForm,
@@ -314,5 +315,23 @@ describe("local places", () => {
     expect(again.customerTypes[0].kind).toBe("place");
     expect(again.cities).toEqual(["Leeds"]);
     expect(checkForm(again)).toEqual({});
+  });
+});
+
+describe("productNamedIn", () => {
+  const product = (website: string | null) => {
+    const empty = intentOf({});
+    const filled = intentFrom({ ...formFrom(empty), name: "P", website: website ?? "" });
+    return { intent: filled };
+  };
+  const products = [product("https://adorox.com"), product(null), product("https://ledgerly.app/")];
+
+  it("finds the product whose website the text names", () => {
+    expect(productNamedIn("Find dental clinics for www.ledgerly.app", products)).toBe(products[2]);
+  });
+
+  it("finds none when the text names no known website", () => {
+    expect(productNamedIn("Find dental clinics", products)).toBeNull();
+    expect(productNamedIn("Find dental clinics for other.app", products)).toBeNull();
   });
 });
