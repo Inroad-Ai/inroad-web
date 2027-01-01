@@ -5,8 +5,12 @@ import { AuthEntry } from "@/components/composed/auth/AuthEntry";
 import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { LandingPathSync } from "@/components/composed/auth/LandingPathSync";
 import { parseLandingPath } from "@/lib/journeys/landing-path";
+import { publicPage } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Create your account - Inroad" };
+export const metadata: Metadata = {
+  title: "Create your account - IntroLee",
+  ...publicPage("/signup"),
+};
 
 export default async function SignupPage({
   searchParams,

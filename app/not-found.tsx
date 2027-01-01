@@ -5,7 +5,7 @@ import { AuthHeading } from "@/components/composed/auth/AuthHeading";
 import { Button } from "@/components/ui/Button";
 import { PAGE_MISSING } from "@/lib/page-errors";
 
-export const metadata: Metadata = { title: "Page not found - Inroad" };
+export const metadata: Metadata = { title: "Page not found - IntroLee" };
 
 export default function NotFound() {
   return (

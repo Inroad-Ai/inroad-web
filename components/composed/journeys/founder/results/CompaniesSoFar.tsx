@@ -52,7 +52,7 @@ function row(customer: FounderCustomer, href: string, open: () => void) {
         </div>
       ),
       why: customer.why ? (
-        <p className="line-clamp-2 max-w-sm text-ink">{customer.why}</p>
+        <p className="max-w-sm text-ink sm:line-clamp-2">{customer.why}</p>
       ) : customer.checking ? (
         <Checking />
       ) : (

@@ -5,12 +5,14 @@ import type { MeetPerson } from "@/lib/api-client/meet-people";
 import {
   blockingFilters,
   filtersFromQuery,
+  industriesIn,
   listSummary,
   mainAction,
   queryWithFilters,
   quotesOf,
   reasonOf,
   reasonsIn,
+  rowAction,
   withReasonFirst,
 } from "./meet-list";
 import { NO_FILTERS, filterPeople, statusCounts } from "./meet-people-view";
@@ -137,5 +139,36 @@ describe("mainAction", () => {
     expect(mainAction(person({ ...emailed, not_now: { since: "x" } }))?.label).toBe(
       "Open conversation",
     );
+  });
+});
+
+describe("industries", () => {
+  const people = [
+    person({ id: "a", industry: "Finance" }),
+    person({ id: "b", industry: "Climate and energy" }),
+    person({ id: "c", industry: "Finance", outcome: "wrong_person" }),
+    person({ id: "d", industry: null }),
+  ];
+  it("lists each once, by name, and filters by it", () => {
+    expect(industriesIn(people)).toEqual(["Climate and energy", "Finance"]);
+    const filters = { ...NO_FILTERS, industry: "Finance" };
+    expect(filterPeople(people, filters).map((p) => p.id)).toEqual(["a"]);
+    expect(blockingFilters(people, filters)).toEqual([
+      { key: "industry", label: "Only: Finance", back: 3 },
+    ]);
+    expect(filtersFromQuery(new URLSearchParams(queryWithFilters("", filters)))).toEqual(filters);
+  });
+});
+
+describe("rowAction", () => {
+  it("goes to the email look-up when there is no address to write to", () => {
+    expect(rowAction(person())).toMatchObject({
+      label: "Find their email",
+      href: "/messages/new?person=p1",
+    });
+    expect(rowAction(person(emailed))?.short).toBe("Write");
+  });
+  it("offers nothing for someone who is not relevant", () => {
+    expect(rowAction(person({ ...emailed, outcome: "wrong_person" }))).toBeNull();
   });
 });

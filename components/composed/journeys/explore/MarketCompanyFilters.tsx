@@ -1,71 +1,102 @@
 "use client";
 
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { ListTools } from "@/components/ui/ListTools";
+import type { ExploreCompany } from "@/lib/data/explore";
 import {
   ANY_PART,
   COMPANY_SORTS,
+  filterCompanies,
+  NO_FILTERS,
+  partsOf,
   TEAM_FILTERS,
+  viewCounts,
   type CompanyFilters,
   type CompanySort,
+  type CompanyView,
+  type IsWatched,
   type TeamFilter,
 } from "@/lib/explore/company-list";
+import { ANY, counted, shownFilters, valueFilter } from "@/lib/explore/lists";
 
+/** Search, the filters this market has values for, and the order. */
 export function MarketCompanyFilters({
-  parts,
+  companies,
+  known,
+  shown,
   filters,
   sort,
   onFilter,
   onSort,
+  onClear,
 }: {
-  parts: readonly string[];
+  companies: readonly ExploreCompany[];
+  known: { year: number; isWatched: IsWatched };
+  /** How many pass, for the button that closes the filters on a phone. */
+  shown: number;
   filters: CompanyFilters;
   sort: CompanySort;
   onFilter: (next: Partial<CompanyFilters>) => void;
   onSort: (next: CompanySort) => void;
+  /** Given only while something narrows the list. */
+  onClear?: () => void;
 }) {
+  const views = viewCounts(companies, known);
+  const passing = (some: Partial<CompanyFilters>) =>
+    filterCompanies(companies, { ...NO_FILTERS, ...some }, known).length;
+  const teams = TEAM_FILTERS.filter((t) => t.id !== NO_FILTERS.team);
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <Input
-        type="search"
-        className="max-w-xs max-sm:max-w-full"
-        value={filters.query}
-        onChange={(event) => onFilter({ query: event.target.value })}
-        placeholder="Search by name or country"
-        aria-label="Search companies"
-      />
-      <Select
-        aria-label="Part of the market"
-        value={filters.part}
-        onChange={(event) => onFilter({ part: event.target.value })}
-      >
-        <option value={ANY_PART}>All parts</option>
-        {parts.map((part) => (
-          <option key={part}>{part}</option>
-        ))}
-      </Select>
-      <Select
-        aria-label="Team size"
-        value={filters.team}
-        onChange={(event) => onFilter({ team: event.target.value as TeamFilter })}
-      >
-        {TEAM_FILTERS.map(({ id, label }) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        aria-label="Order"
-        value={sort}
-        onChange={(event) => onSort(event.target.value as CompanySort)}
-      >
-        {COMPANY_SORTS.map(({ id, label }) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
-      </Select>
-    </div>
+    <ListTools
+      find={{
+        label: "Search by name or country",
+        value: filters.query,
+        onChange: (query) => onFilter({ query }),
+      }}
+      filters={[
+        ...shownFilters([
+          valueFilter({
+            id: "view",
+            label: "Which ones",
+            all: "All companies",
+            value: filters.view,
+            choices: [
+              { id: "watch", label: "You watch", count: views.watch ?? 0 },
+              { id: "new", label: "New this year", count: views.new ?? 0 },
+              { id: "raised", label: "Raised money", count: views.raised ?? 0 },
+            ],
+            onChange: (id) => onFilter({ view: id as CompanyView }),
+          }),
+          valueFilter({
+            id: "part",
+            label: "Part of the market",
+            all: "All parts",
+            value: filters.part === ANY_PART ? ANY : filters.part,
+            choices: partsOf(companies).map((part) => ({
+              id: part,
+              label: part,
+              count: passing({ part }),
+            })),
+            onChange: (id) => onFilter({ part: id === ANY ? ANY_PART : id }),
+          }),
+          valueFilter({
+            id: "team",
+            label: "Team size",
+            all: "Any size",
+            value: filters.team === NO_FILTERS.team ? ANY : filters.team,
+            choices: teams.map((t) => ({ ...t, count: passing({ team: t.id }) })),
+            onChange: (id) => onFilter({ team: id === ANY ? NO_FILTERS.team : (id as TeamFilter) }),
+          }),
+        ]),
+        {
+          id: "order",
+          label: "Order",
+          value: sort,
+          options: COMPANY_SORTS,
+          onChange: (id: string) => onSort(id as CompanySort),
+          isOrder: true,
+        },
+      ]}
+      panel={{ result: `Show ${counted(shown, "company", "companies")}` }}
+      onClear={onClear}
+    />
   );
 }

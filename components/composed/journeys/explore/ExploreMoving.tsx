@@ -3,14 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { ListPage } from "@/components/composed/screen/ListPage";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { FilterChip } from "@/components/composed/journeys/company/parts";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { ListSkeleton, PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import { Provenance } from "@/components/ui/Provenance";
-import { safeHref } from "@/lib/safe-href";
-import { ago } from "@/lib/workspace/dates";
+import { ListTools } from "@/components/ui/ListTools";
+import { usePagination } from "@/hooks/usePagination";
 import {
   MOVING_FILTERS,
   movingFilterOf,
@@ -21,27 +20,19 @@ import {
   type ExploreMove,
   type MovingFilter,
 } from "@/lib/data/explore";
+import { ANY, counted, matches, shownFilters, valueFilter } from "@/lib/explore/lists";
+import { needsTools, ROWS_PAGE } from "@/lib/list-page";
 
 import { useFollows, useRememberVisit } from "./hooks";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { IndustryRoute, Loaded, type PageName } from "./industry";
+import { IndustryTop } from "./IndustryTop";
+import { MoveRow } from "./MoveRow";
 
-import { IndustryNav, IndustryRoute, Loaded } from "./industry";
-import { Trail } from "./Trail";
-
-const KIND_TONE: Partial<Record<string, BadgeTone>> = {
-  Funding: "amber",
-  Hiring: "teal",
-};
-
-const dayOf = (daysAgo: number) =>
-  new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  });
-
-/** Provider names stored on events, said the way a reader would. */
-const sourceLabel = (name: string) =>
-  ({ first_party: "Company site", gdelt: "News", "funding index": "Funding report" })[name] ?? name;
+const PAGE: PageName = { title: "What is moving", icon: "trend" };
+const WHAT = "what is moving in this industry";
+const FOLLOWED: MovingFilter = "People you follow";
+/** Kinds the feed can also send that have no name in the shared filters. */
+const KINDS = [...MOVING_FILTERS.filter((f) => f !== "All"), "People", "News"];
 
 function MovingBody({ slug }: { slug: string }) {
   const kind = useSearchParams()?.get("kind");
@@ -53,7 +44,7 @@ function MovingBody({ slug }: { slug: string }) {
       : null,
   );
   return (
-    <Loaded state={state}>
+    <Loaded state={state} page={PAGE} what={WHAT}>
       {(i) => (
         <MovingView key={kind ?? ""} slug={slug} industry={i} initial={movingFilterOf(kind)} />
       )}
@@ -70,7 +61,8 @@ function MovingView({
   industry: ExploreIndustry;
   initial: MovingFilter;
 }) {
-  const [filter, setFilter] = useState<MovingFilter>(initial);
+  const [filter, setFilter] = useState<string>(initial === "All" ? ANY : initial);
+  const [query, setQuery] = useState("");
   const state = useExploreMoves(slug);
   const { follows } = useFollows();
   const peopleState = useExplorePeople(slug);
@@ -83,97 +75,75 @@ function MovingView({
 
   const read: ExploreMove[] = state.status === "ready" ? (state.data ?? []) : [];
   const all = [...read].sort((a, b) => a.daysAgo - b.daysAgo);
-  const shown = all.filter((m) =>
-    filter === "All"
+  const passes = (m: ExploreMove, kind: string) =>
+    kind === ANY
       ? true
-      : filter === "People you follow"
+      : kind === FOLLOWED
         ? (m.personId !== undefined && follows.includes(m.personId)) ||
           (m.domain !== undefined && followedDomains.has(m.domain))
-        : m.kind === filter,
-  );
+        : m.kind === kind;
+  const shown = all.filter((m) => passes(m, filter) && matches(query, m.text, m.note, m.domain));
+  const pages = usePagination(shown, ROWS_PAGE, `${filter}:${query}`);
+  const narrowed = filter !== ANY || query.trim() !== "";
+  const clear = () => {
+    setFilter(ANY);
+    setQuery("");
+  };
 
   return (
-    <div>
-      <Trail
-        crumbs={[{ label: industry.name, href: `/explore/${slug}` }, { label: "What is moving" }]}
-      />
-      <PageTitle
-        title="What is moving"
-        sub="Funding, hiring, launches and people in this industry, over the last 30 days."
-      />
-      <IndustryNav slug={slug} current="moving" />
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by kind">
-          {MOVING_FILTERS.map((f) => (
-            <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)}>
-              {f}
-            </FilterChip>
-          ))}
-        </div>
-        <span className="text-sm text-ink-muted">{industry.name}, last 30 days</span>
-      </div>
-
-      <div>
+    <>
+      <IndustryTop slug={slug} name={industry.name} current="moving" label={PAGE.title} />
+      <ListPage
+        {...PAGE}
+        info="Funding, hiring, launches and people in this industry, over the last 30 days."
+        summary={all.length ? counted(all.length, "story", "stories") : undefined}
+        detail={`${industry.name}, last 30 days`}
+        tools={
+          needsTools(all.length) || (all.length > 0 && narrowed) ? (
+            <ListTools
+              find={{ label: "Search the news", value: query, onChange: setQuery }}
+              filters={shownFilters([
+                valueFilter({
+                  id: "kind",
+                  label: "Kind of news",
+                  all: "All news",
+                  value: filter,
+                  choices: KINDS.map((k) => ({
+                    id: k,
+                    label: k,
+                    count: all.filter((m) => passes(m, k)).length,
+                  })),
+                  onChange: setFilter,
+                }),
+              ])}
+              onClear={narrowed ? clear : undefined}
+            />
+          ) : null
+        }
+        pages={pages}
+        below={
+          <p className="text-xs text-ink-muted">
+            A portfolio listing is a funding signal, not a confirmed round amount. Who backs a
+            company never changes how companies are ranked.
+          </p>
+        }
+      >
         {state.status === "loading" ? (
-          <Skeleton className="h-64 rounded-md" />
+          <ListSkeleton label="Loading the news" />
         ) : state.status === "error" ? (
-          <ErrorBlock
-            what="what is moving in this industry"
-            message={state.message}
-            onRetry={state.reload}
-          />
+          <ErrorBlock what={WHAT} message={state.message} onRetry={state.reload} />
         ) : shown.length ? (
-          <ul className="divide-y divide-line border-b border-line">
-            {shown.map((m) => {
-              const companyLink = safeHref(m.companyHref);
-              const sourceLink = safeHref(m.sourceUrl);
-              return (
-                <li key={m.id} className="flex items-start gap-4 py-4">
-                  <span className="w-16 shrink-0 text-xs text-ink-muted" title={ago(m.daysAgo)}>
-                    {dayOf(m.daysAgo)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    {companyLink ? (
-                      <a
-                        href={companyLink}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="font-sans-semibold text-ink hover:underline hover:underline-offset-4"
-                      >
-                        {m.text}
-                      </a>
-                    ) : (
-                      <p className="font-sans-semibold text-ink">{m.text}</p>
-                    )}
-                    {m.note ? <p className="mt-0.5 text-sm text-ink-muted">{m.note}</p> : null}
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                      <Provenance kind={m.source} />
-                      {sourceLink ? (
-                        <a
-                          href={sourceLink}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="underline underline-offset-2"
-                        >
-                          {sourceLabel(m.sourceName)}
-                        </a>
-                      ) : (
-                        <span>{sourceLabel(m.sourceName)}</span>
-                      )}
-                    </p>
-                  </div>
-                  <Badge tone={KIND_TONE[m.kind] ?? "neutral"}>{m.kind}</Badge>
-                </li>
-              );
-            })}
+          <ul className="rounded-card border border-line bg-surface">
+            {pages.pageItems.map((m) => (
+              <MoveRow key={m.id} move={m} />
+            ))}
           </ul>
-        ) : filter === "People you follow" ? (
+        ) : filter === FOLLOWED && !query ? (
           <EmptyBlock
             title={
               followedHere.length
                 ? `You follow ${followedHere.map((p) => p.name).join(", ")}`
-                : "No news from people you follow"
+                : "Follow people to see their news here"
             }
             action={
               <Button href={`/explore/${slug}/people`} variant="quiet" size="sm">
@@ -185,35 +155,32 @@ function MovingView({
               ? "Their companies have no news in the last 30 days. It shows here when they do."
               : "Follow a researcher, founder or investor and their company's news shows here."}
           </EmptyBlock>
+        ) : all.length ? (
+          <NoMatch total={all.length} many="stories" onClear={clear} />
         ) : (
           <EmptyBlock
-            title={all.length ? `No ${filter.toLowerCase()} news` : "No movement read yet"}
+            title="No movement read yet"
             action={
               <Button href={`/explore/${slug}`} variant="quiet" size="sm">
                 Back to {industry.name}
               </Button>
             }
           >
-            {all.length
-              ? "Try another filter."
-              : "Nothing with a source we could check in the last 30 days."}
+            Nothing with a source we could check in the last 30 days. New stories show here as they
+            come in.
           </EmptyBlock>
         )}
-      </div>
-      <p className="mt-4 text-xs text-ink-muted">
-        A portfolio listing is a funding signal, not a confirmed round amount. Who backs a company
-        never changes how companies are ranked.
-      </p>
-    </div>
+      </ListPage>
+    </>
   );
 }
 
 export function ExploreMoving({ industry }: { industry?: string }) {
   return (
     <Screen>
-      <IndustryRoute industry={industry} what="what is moving in this industry">
+      <IndustryRoute industry={industry} page={PAGE} what={WHAT}>
         {(slug) => (
-          <Suspense fallback={<Skeleton className="h-64 rounded-md" />}>
+          <Suspense fallback={<PageSkeleton label={`Loading ${WHAT}`} />}>
             <MovingBody slug={slug} />
           </Suspense>
         )}

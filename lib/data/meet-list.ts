@@ -45,6 +45,12 @@ export function reasonsIn(people: MeetPerson[]): { id: ReasonKind; label: string
     .map((id) => ({ id, label: REASONS[id].label }));
 }
 
+/** The industries in this list, for the industry filter. */
+export function industriesIn(people: MeetPerson[]): string[] {
+  const names = people.filter((p) => !isNotRelevant(p)).flatMap((p) => p.industry ?? []);
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
 /** With a reason filter on, the row shows that reason, not another one they also share. */
 export function withReasonFirst(person: MeetPerson, kind: string): MeetPerson {
   const ground = person.common_ground ?? [];
@@ -78,7 +84,7 @@ export function listSummary(people: MeetPerson[]) {
 }
 
 export interface BlockingFilter {
-  key: "place" | "reason" | "query";
+  key: "place" | "industry" | "reason" | "query";
   label: string;
   /** How many people come back without this one filter. */
   back: number;
@@ -88,6 +94,7 @@ export interface BlockingFilter {
 export function blockingFilters(people: MeetPerson[], filters: MeetFilters): BlockingFilter[] {
   const on: { key: BlockingFilter["key"]; label: string }[] = [];
   if (filters.place) on.push({ key: "place", label: `Only in ${filters.place}` });
+  if (filters.industry) on.push({ key: "industry", label: `Only: ${filters.industry}` });
   const reason = REASONS[filters.reason as ReasonKind];
   if (reason) on.push({ key: "reason", label: `Only: ${reason.label.toLowerCase()}` });
   if (filters.query.trim()) on.push({ key: "query", label: `Matching "${filters.query.trim()}"` });
@@ -99,7 +106,7 @@ export function blockingFilters(people: MeetPerson[], filters: MeetFilters): Blo
 
 const TABS: MeetStatus[] = ["to_contact", "waiting", "talking", "not_relevant"];
 
-/** The tab, place, reason and order kept in the address. */
+/** The tab, place, industry, reason and order kept in the address. */
 export function filtersFromQuery(query: { get: (key: string) => string | null }): MeetFilters {
   const status = query.get("status") as MeetStatus;
   const sort = query.get("sort") as MeetSort;
@@ -107,6 +114,7 @@ export function filtersFromQuery(query: { get: (key: string) => string | null })
     ...NO_FILTERS,
     status: TABS.includes(status) ? status : "all",
     place: query.get("place") ?? "",
+    industry: query.get("industry") ?? "",
     reason: query.get("reason") ?? "",
     sort: SORTS.some((s) => s.id === sort) ? sort : "fit",
   };
@@ -117,6 +125,7 @@ export function queryWithFilters(current: string, filters: MeetFilters): string 
   const values: [string, string][] = [
     ["status", filters.status === "all" ? "" : filters.status],
     ["place", filters.place],
+    ["industry", filters.industry],
     ["reason", filters.reason],
     ["sort", filters.sort === "fit" ? "" : filters.sort],
   ];
@@ -162,8 +171,10 @@ export const otherPages = (person: MeetPerson): { url: string; host: string }[] 
 
 export interface MainAction {
   label: string;
+  /** The same in a word or two, for a button in a row. */
+  short: string;
   href: string;
-  icon: "mail" | "cal" | "pen" | "arrow";
+  icon: "mail" | "cal" | "pen" | "arrow" | "search";
 }
 
 /** The one thing to do next with a person. Null when there is nothing to open: with no
@@ -171,26 +182,52 @@ export interface MainAction {
 export function mainAction(person: MeetPerson, now = Date.now()): MainAction | null {
   if (isNotRelevant(person)) return null;
   const talk = `/conversations/${person.id}`;
-  if (notNowOf(person)) return { label: "Open conversation", href: talk, icon: "arrow" };
+  if (notNowOf(person)) {
+    return { label: "Open conversation", short: "Open", href: talk, icon: "arrow" };
+  }
   if (person.conversation === "met") {
-    return { label: "See what is next", href: `${talk}/after`, icon: "arrow" };
+    return {
+      label: "See what is next",
+      short: "What is next",
+      href: `${talk}/after`,
+      icon: "arrow",
+    };
   }
   if (person.conversation === "call_booked" && person.meeting) {
     return callIsOver(person.meeting, now)
-      ? { label: "Say how it went", href: `${talk}/after`, icon: "pen" }
-      : { label: "Prepare the call", href: `${talk}/before`, icon: "cal" };
+      ? { label: "Say how it went", short: "How it went", href: `${talk}/after`, icon: "pen" }
+      : { label: "Prepare the call", short: "Prepare", href: `${talk}/before`, icon: "cal" };
   }
   if (person.conversation === "answered") {
-    return { label: `Answer ${firstName(person.name)}`, href: talk, icon: "pen" };
+    return {
+      label: `Answer ${firstName(person.name)}`,
+      short: "Answer",
+      href: talk,
+      icon: "pen",
+    };
   }
   if (isInTouch(person) || person.conversation === "sent") {
-    return { label: "Open conversation", href: talk, icon: "arrow" };
+    return { label: "Open conversation", short: "Open", href: talk, icon: "arrow" };
   }
   if (!usableEmail(person)) return null;
   const written = person.has_draft || person.conversation === "written";
   return {
     label: written ? "Read the message" : "Write the first message",
+    short: written ? "Read draft" : "Write",
     href: `/messages/new?person=${person.id}`,
     icon: written ? "mail" : "pen",
   };
+}
+
+/** The button in a person's row. With no usable email it goes where one is looked up. */
+export function rowAction(person: MeetPerson, now = Date.now()): MainAction | null {
+  if (isNotRelevant(person)) return null;
+  return (
+    mainAction(person, now) ?? {
+      label: "Find their email",
+      short: "Find email",
+      href: `/messages/new?person=${person.id}`,
+      icon: "search",
+    }
+  );
 }

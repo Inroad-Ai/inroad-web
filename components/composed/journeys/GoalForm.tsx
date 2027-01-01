@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
@@ -20,8 +21,9 @@ import { JOURNEY_ORDER, JOURNEYS, suggestJourney } from "@/lib/journeys/suggest"
 import { useGoals } from "@/lib/workspace/goals";
 import type { JourneyKey } from "@/lib/workspace/types";
 
-const ConfirmProducts = dynamic(() =>
-  import("./founder/launch/ConfirmProducts").then((step) => step.ConfirmProducts),
+const ConfirmProducts = dynamic(
+  () => import("./founder/launch/ConfirmProducts").then((step) => step.ConfirmProducts),
+  { loading: () => <ListSkeleton label="Opening the next question" rows={2} /> },
 );
 
 /**

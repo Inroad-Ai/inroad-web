@@ -30,7 +30,7 @@ import { HistoryRows } from "./HistoryRows";
 const PAGE = {
   title: "History",
   icon: "history",
-  info: "What you and InRoad did in this pipeline.",
+  info: "What you and IntroLee did in this pipeline.",
 };
 
 function download(events: HistoryEvent[]) {

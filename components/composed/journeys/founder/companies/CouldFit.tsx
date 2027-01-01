@@ -80,7 +80,7 @@ export function CouldFit({
               <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-sans-semibold text-ink">{customer.name}</p>
-                <p className="line-clamp-2 break-words text-ink">{why}</p>
+                <p className="break-words text-ink sm:line-clamp-2">{why}</p>
                 {through && through !== why ? (
                   <p className="text-xs text-ink-muted">{through}</p>
                 ) : null}

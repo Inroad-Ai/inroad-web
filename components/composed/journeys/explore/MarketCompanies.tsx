@@ -1,14 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
+import { ListPage } from "@/components/composed/screen/ListPage";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
 import { Notice } from "@/components/ui/Notice";
-import { Pagination } from "@/components/ui/Pagination";
-import { Tabs } from "@/components/ui/Tabs";
 import { usePagination } from "@/hooks/usePagination";
 import { downloadCsv } from "@/lib/csv";
 import type { ExploreCompany, ExploreMarket } from "@/lib/data/explore";
@@ -22,45 +21,24 @@ import {
   viewCounts,
   type CompanyFilters,
   type CompanySort,
-  type CompanyView,
 } from "@/lib/explore/company-list";
+import { counted } from "@/lib/explore/lists";
+import { needsTools, ROWS_PAGE } from "@/lib/list-page";
 
 import { useSaved } from "./hooks";
+import type { PageName } from "./industry";
 import { MarketCompanyFilters } from "./MarketCompanyFilters";
 import { MarketCompanyPanel } from "./MarketCompanyPanel";
 import { MarketCompanyTable } from "./MarketCompanyTable";
 import { watchItem } from "./WatchSwitch";
 
-const PAGE_SIZE = 50;
-
-function emptyText(watchView: boolean, watched: number | undefined) {
-  if (watchView && watched === undefined)
-    return {
-      title: "The companies you watch are not here yet",
-      body: "They show here once your saved list loads.",
-      action: "See all companies",
-    };
-  if (watchView && watched === 0)
-    return {
-      title: "You do not watch a company yet",
-      body: "Turn on Watch beside a company and its news shows on your Home.",
-      action: "See all companies",
-    };
-  return {
-    title: "Nothing passes these filters",
-    body: "Take one away to see more companies.",
-    action: "Take all filters away",
-  };
-}
-
-export function MarketCompanies({ market }: { market: ExploreMarket }) {
-  const { companies, slug } = market;
+export function MarketCompanies({ market, page }: { market: ExploreMarket; page: PageName }) {
+  const { companies, slug, name } = market;
   const saved = useSaved();
-  const parts = useMemo(() => partsOf(companies), [companies]);
   const asked = useSearchParams().get("part");
   const [filters, setFilters] = useState<CompanyFilters>({
     ...NO_FILTERS,
-    part: parts.find((part) => part === asked) ?? NO_FILTERS.part,
+    part: partsOf(companies).find((part) => part === asked) ?? NO_FILTERS.part,
   });
   const [sort, setSort] = useState<CompanySort>("newest");
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -71,104 +49,103 @@ export function MarketCompanies({ market }: { market: ExploreMarket }) {
   const known = { year, isWatched };
   const counts = viewCounts(companies, known);
   const shown = sortCompanies(filterCompanies(companies, filters, known), sort);
-  const paging = usePagination(shown, PAGE_SIZE);
+  const pages = usePagination(shown, ROWS_PAGE, JSON.stringify([filters, sort]));
   const open = companies.find((c) => c.key === openKey) ?? null;
-
-  const change = (next: Partial<CompanyFilters>) => {
-    setFilters((now) => ({ ...now, ...next }));
-    paging.setPage(1);
-  };
-
-  const tabs: { id: CompanyView; label: string }[] = [
-    { id: "watch", label: "You watch" },
-    { id: "new", label: "New this year" },
-    { id: "raised", label: "Raised money" },
-    { id: "all", label: "All" },
-  ];
-  const nothing = emptyText(filters.view === "watch", counts.watch);
+  const narrowed = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
+  const clear = () => setFilters(NO_FILTERS);
+  const facts = [
+    counts.new ? `${counts.new} started in ${year}` : "",
+    counts.watch ? `${counts.watch} you watch` : "",
+  ].filter(Boolean);
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Tabs
-          items={tabs.map((t) => ({ ...t, count: counts[t.id] }))}
-          activeId={filters.view}
-          onChange={(id) => change({ view: id as CompanyView })}
-        />
-        <Button
-          variant="quiet"
-          size="md"
-          className="sm:ml-auto"
-          disabled={shown.length === 0}
-          onClick={() => downloadCsv(`${slug}-companies.csv`, companiesCsv(shown, isWatched))}
-        >
-          Download this list
-        </Button>
-      </div>
-
-      <MarketCompanyFilters
-        parts={parts}
-        filters={filters}
-        sort={sort}
-        onFilter={change}
-        onSort={setSort}
-      />
-
-      {saved.status === "error" ? (
-        <Notice boxed className="mb-4">
-          We could not load the companies you watch.{" "}
-          <button type="button" className="underline underline-offset-4" onClick={saved.reload}>
-            Try again
-          </button>
-        </Notice>
-      ) : null}
-
-      <MarketCompanyTable
-        companies={paging.pageItems}
-        slug={slug}
-        year={year}
-        onOpen={(company) => setOpenKey(company.key)}
-        empty={
+      <ListPage
+        {...page}
+        info="Companies that show where the market goes. A dash means we did not find that fact."
+        actions={
+          companies.length ? (
+            <Button
+              variant="quiet"
+              size="sm"
+              disabled={shown.length === 0}
+              onClick={() => downloadCsv(`${slug}-companies.csv`, companiesCsv(shown, isWatched))}
+            >
+              Download this list
+            </Button>
+          ) : null
+        }
+        above={
+          saved.status === "error" ? (
+            <Notice boxed>
+              We could not load the companies you watch.{" "}
+              <button type="button" className="underline underline-offset-4" onClick={saved.reload}>
+                Try again
+              </button>
+            </Notice>
+          ) : null
+        }
+        summary={
+          companies.length ? counted(market.companiesTotal, "company", "companies") : undefined
+        }
+        detail={facts.join(", ") || undefined}
+        tools={
+          needsTools(companies.length) ? (
+            <MarketCompanyFilters
+              companies={companies}
+              known={known}
+              shown={shown.length}
+              filters={filters}
+              sort={sort}
+              onFilter={(next) => setFilters((now) => ({ ...now, ...next }))}
+              onSort={setSort}
+              onClear={narrowed ? clear : undefined}
+            />
+          ) : null
+        }
+        pages={pages}
+        below={
+          companies.length ? (
+            <p className="text-sm text-ink-muted">{countedLabel(market.readOn)}</p>
+          ) : null
+        }
+      >
+        {shown.length ? (
+          <MarketCompanyTable
+            companies={pages.pageItems}
+            slug={slug}
+            year={year}
+            onOpen={(company) => setOpenKey(company.key)}
+          />
+        ) : filters.view === "watch" && counts.watch === 0 ? (
           <EmptyBlock
-            title={nothing.title}
+            title="You do not watch a company yet"
             action={
-              <Button variant="quiet" size="sm" onClick={() => change(NO_FILTERS)}>
-                {nothing.action}
+              <Button variant="quiet" size="sm" onClick={clear}>
+                See all companies
               </Button>
             }
           >
-            {nothing.body}
+            Turn on Watch beside a company and its news shows on your Home.
           </EmptyBlock>
-        }
-      />
-      <Pagination {...paging} onChange={paging.setPage} />
-
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted">
-        <span>
-          <b className="text-ink">{market.companiesTotal.toLocaleString("en-US")}</b>{" "}
-          {market.companiesTotal === 1 ? "company" : "companies"}
-        </span>
-        <span>
-          <b className="text-ink">{counts.new}</b> started in {year}
-        </span>
-        {counts.watch !== undefined ? (
-          <span>
-            <b className="text-ink">{counts.watch}</b> you watch
-          </span>
-        ) : null}
-        <span className="sm:ml-auto">{countedLabel(market.readOn)}</span>
-      </div>
-
-      <Drawer
-        open={open !== null}
-        onClose={() => setOpenKey(null)}
-        label={open?.name ?? "Company"}
-        side="right"
-      >
-        {open ? (
-          <MarketCompanyPanel company={open} slug={slug} onClose={() => setOpenKey(null)} />
-        ) : null}
-      </Drawer>
+        ) : companies.length ? (
+          <NoMatch total={companies.length} many="companies" onClear={clear} />
+        ) : (
+          <EmptyBlock
+            title="No company read yet"
+            action={
+              <Button href={`/explore/${slug}`} variant="quiet" size="sm">
+                Back to {name}
+              </Button>
+            }
+          >
+            The companies in {name} show here as soon as we read them.
+          </EmptyBlock>
+        )}
+      </ListPage>
+      {open ? (
+        <MarketCompanyPanel company={open} slug={slug} onClose={() => setOpenKey(null)} />
+      ) : null}
     </>
   );
 }

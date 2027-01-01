@@ -116,7 +116,7 @@ export function FactTiles({
             ) : (
               <span
                 key={arrived ? shown : "value"}
-                className={`min-w-0 break-words text-sm ${
+                className={`min-w-0 max-w-full break-words text-sm ${
                   shown ? "font-sans-semibold text-ink" : "text-ink-faint"
                 } ${arrived ? "motion-safe:animate-arrive" : ""}`}
               >

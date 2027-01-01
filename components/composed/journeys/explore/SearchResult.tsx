@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Ic } from "@/components/ui/kit";
 import { useIndustryAsk } from "@/lib/data/explore";
+import { askText } from "@/lib/explore/ask-words";
 
 import { BuildProgress } from "./BuildProgress";
-import { askText } from "./GoalBand";
 import { GoalFrame } from "./GoalFrame";
 import type { SearchAsk } from "./IndustrySearch";
 
-/** What a search turned into: opens at once when Inroad has it, otherwise
+/** What a search turned into: opens at once when IntroLee has it, otherwise
  * shows the build until it is ready. */
 export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => void }) {
   const router = useRouter();
@@ -35,15 +35,12 @@ export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => 
   );
 
   if (!state || state.status === "loading" || firstAnswer.current === "ready")
-    return <Skeleton className="h-40 rounded-lg" />;
+    return <Skeleton className="h-40 rounded-card" />;
   if (answer?.state === "building")
-    return (
-      <BuildProgress name={answer.name ?? where} progress={answer.progress} eyebrow="Your search" />
-    );
+    return <BuildProgress name={answer.name ?? where} progress={answer.progress} />;
   if (answer?.state === "ready" && answer.slug)
     return (
       <GoalFrame
-        tone="teal"
         eyebrow="Ready"
         title={answer.name ?? where}
         sub="Its companies, news and people are in. It is saved in your searches."
@@ -63,8 +60,8 @@ export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => 
       />
     );
   return (
-    <GoalFrame tone="neutral" eyebrow="Your search" title={where} aside={close}>
-      <p className="mt-3 text-sm text-ink-muted" role="status">
+    <GoalFrame eyebrow="Your search" title={where} aside={close}>
+      <p className="mt-2 text-sm text-ink-muted" role="status">
         {askText(where, state)}
       </p>
     </GoalFrame>

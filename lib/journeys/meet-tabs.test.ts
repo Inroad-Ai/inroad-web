@@ -10,6 +10,10 @@ describe("meetTab", () => {
     expect(meetTab("/conversations/123/before")).toBe("/conversations");
   });
 
+  it("keeps research results under Home", () => {
+    expect(meetTab("/findings")).toBe("/overview");
+  });
+
   it("keeps Side by side under People", () => {
     expect(meetTab("/compare")).toBe("/contacts");
   });

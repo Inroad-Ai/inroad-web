@@ -1,8 +1,6 @@
-import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { isSessionEnded } from "@/lib/load-failure";
 
 export function BoardLoading() {
   return (
@@ -56,24 +54,6 @@ export function BoardEmpty() {
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-export function BoardFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
-  if (isSessionEnded(message)) {
-    return <ErrorBlock what="your conversations" message={message} onRetry={onRetry} />;
-  }
-  return (
-    <div role="alert" className="grid justify-items-center py-20 text-center">
-      <span className="grid h-16 w-16 place-items-center rounded-card bg-warning-subtle text-warning">
-        <Ic n="plug" size="l" />
-      </span>
-      <h2 className="mt-5 text-2xl font-sans-semibold text-ink">Your cards did not open</h2>
-      <p className="mb-6 mt-2 text-base text-ink-muted">Nothing is lost.</p>
-      <Button onClick={onRetry} className="max-sm:h-11">
-        Open it again
-      </Button>
     </div>
   );
 }

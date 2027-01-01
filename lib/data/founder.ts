@@ -6,6 +6,7 @@ import {
   ApiError,
   createFounderProductRow,
   deleteFounderProductRow,
+  fetchCustomerSearch,
   fetchFounderProductRow,
   fetchFounderProducts,
   fetchLatestCustomerSearch,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/founder/product";
 import type { FirstProduct } from "@/lib/founder/first-product";
 import { firstSearch, type FirstSearch } from "@/lib/founder/first-search";
+import { companyKey, findCustomer } from "@/lib/founder/customers";
 import { POLL_MS, searchPollMs } from "@/lib/founder/live";
 import { splitRun, type SearchTask, type SplitRun } from "@/lib/founder/more";
 import { sameProduct, type KnownProduct } from "@/lib/founder/same-product";
@@ -202,6 +204,38 @@ export async function startFounderSearch(
 export async function startFirstWork(target: ProductRef, website: string | null): Promise<void> {
   if (website) await startReadMySite(target, website);
   else await startFounderSearch(target);
+}
+
+/** Which company an older address meant, from the search it was made from. Null when that search
+ * is gone or holds no such number. */
+export function useOlderCompany(
+  target: ProductRef,
+  runId: string | null,
+  rank: string,
+): Reloadable<string | null> {
+  return useLive<string | null>(
+    async (token, signal) => {
+      if (!runId) return null;
+      try {
+        const run = await fetchCustomerSearch(
+          target.goalId,
+          target.productId,
+          runId,
+          token,
+          signal,
+        );
+        const customer = findCustomer(run, rank, runId);
+        return customer === "replaced" ? null : companyKey(customer);
+      } catch (caught) {
+        // Gone, or an address somebody mistyped: the page says so itself.
+        if (caught instanceof ApiError && (caught.status === 404 || caught.status === 422)) {
+          return null;
+        }
+        throw caught;
+      }
+    },
+    `founder-older-company:${target.productId}:${runId ?? ""}:${rank}`,
+  );
 }
 
 /** The product's newest search, followed until it ends. Null data means none was started yet.

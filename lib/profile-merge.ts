@@ -1,4 +1,4 @@
-/** A save made elsewhere (Ask Inroad, Found for you) has to show in the open form
+/** A save made elsewhere (Ask IntroLee, Found for you) has to show in the open form
  * without throwing away what the person is still typing. A three-way merge: what was
  * loaded, what is in the form now, and what the server says now. */
 

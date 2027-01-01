@@ -31,7 +31,7 @@ export function PickPerson() {
           </Button>
         }
       >
-        Drafts appear here when Inroad writes them for you.
+        Drafts appear here when IntroLee writes them for you.
       </EmptyBlock>
     );
   }

@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
+import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { FEATURES } from "@/lib/features";
+import { PageHeader } from "@/components/ui/PageHeader";
 import {
   industryNamed,
   namesIndustry,
@@ -57,37 +56,67 @@ export function useIndustrySlug(
   return { status: "ready", slug: goal.industry?.slug ?? goal.first?.slug ?? null };
 }
 
+/** The name of a page, shown while the page itself cannot be: loading, failed or not there. */
+export interface PageName {
+  title: string;
+  icon: string;
+}
+
+function Framed({ page, children }: { page: PageName; children: ReactNode }) {
+  return (
+    <>
+      <PageHeader title={page.title} icon={page.icon} />
+      {children}
+    </>
+  );
+}
+
 /** The pages of one industry, for a route that may name it or not. */
 export function IndustryRoute({
   industry,
+  page,
   what,
   children,
 }: {
   industry?: string;
+  page: PageName;
   /** Said in the error, for example "the people in this industry". */
   what: string;
   children: (slug: string) => ReactNode;
 }) {
   const slug = useIndustrySlug(industry);
-  if (slug.status === "loading") return <Skeleton className="h-64 rounded-md" />;
+  if (slug.status === "loading")
+    return (
+      <Framed page={page}>
+        <PageSkeleton label={`Loading ${what}`} />
+      </Framed>
+    );
   if (slug.status === "error")
-    return <ErrorBlock what={what} message={slug.message} onRetry={slug.reload} />;
-  if (slug.slug === null) return <NoIndustryYet />;
+    return (
+      <Framed page={page}>
+        <ErrorBlock what={what} message={slug.message} onRetry={slug.reload} />
+      </Framed>
+    );
+  if (slug.slug === null)
+    return (
+      <Framed page={page}>
+        <NoIndustryYet />
+      </Framed>
+    );
   return <>{children(slug.slug)}</>;
 }
 
 export function NoIndustryYet() {
   return (
     <EmptyBlock
-      title="No industry to show yet"
+      title="Search for your first industry"
       action={
-        <Button href="/explore" variant="quiet" size="sm">
+        <Button href="/explore" size="sm">
           Go to Explore
         </Button>
       }
     >
-      Search for an industry on the Explore page. Its people, news and primer show here once it is
-      ready.
+      Do it on the Explore page. Its people, news and primer show here once it is ready.
     </EmptyBlock>
   );
 }
@@ -95,14 +124,14 @@ export function NoIndustryYet() {
 export function UnknownIndustry() {
   return (
     <EmptyBlock
-      title="We do not have that industry"
+      title="This industry is not ready yet"
       action={
-        <Button href="/explore" variant="quiet" size="sm">
-          Back to Explore
+        <Button href="/explore" size="sm">
+          Search for it
         </Button>
       }
     >
-      We do not cover it yet. Pick one of the industries on the Explore page.
+      Search for it on the Explore page and IntroLee prepares it, or open one that is ready.
     </EmptyBlock>
   );
 }
@@ -110,65 +139,34 @@ export function UnknownIndustry() {
 /** Loading, error and "no such industry" for every Explore read. */
 export function Loaded<T>({
   state,
+  page,
   children,
   what = "this industry",
   missing = <UnknownIndustry />,
 }: {
   state: Reloadable<T | null>;
+  page: PageName;
   children: (data: T) => ReactNode;
   what?: string;
   missing?: ReactNode;
 }) {
-  if (state.status === "loading") return <Skeleton className="h-64 rounded-md" />;
+  if (state.status === "loading")
+    return (
+      <Framed page={page}>
+        <PageSkeleton label={`Loading ${what}`} />
+      </Framed>
+    );
   if (state.status === "error")
     return (
-      <ErrorBlock
-        what={what}
-        message={state.message}
-        onRetry={state.reload}
-        back={{ href: "/explore", label: "Back to Explore" }}
-      />
+      <Framed page={page}>
+        <ErrorBlock
+          what={what}
+          message={state.message}
+          onRetry={state.reload}
+          back={{ href: "/explore", label: "Back to Explore" }}
+        />
+      </Framed>
     );
-  if (state.data === null) return <>{missing}</>;
+  if (state.data === null) return <Framed page={page}>{missing}</Framed>;
   return <>{children(state.data)}</>;
-}
-
-/** Links between the pages of one industry. */
-export function IndustryNav({ slug, current }: { slug: string; current?: string }) {
-  const items = [
-    { id: "overview", label: "Overview", href: `/explore/${slug}` },
-    ...(FEATURES.exploreRedesign
-      ? [
-          { id: "map", label: "Market map", href: `/explore/${slug}/map` },
-          { id: "companies", label: "Companies", href: `/explore/${slug}/companies` },
-        ]
-      : []),
-    { id: "people", label: "People", href: `/explore/${slug}/people` },
-    { id: "moving", label: "What is moving", href: `/explore/${slug}/moving` },
-    { id: "primer", label: "Primer", href: `/explore/${slug}/primer` },
-  ];
-  const tab =
-    "relative inline-flex h-10 items-center px-3 font-sans-medium transition-colors duration-fast after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full";
-  return (
-    <nav
-      aria-label="This industry"
-      className="mb-5 flex flex-wrap gap-1 border-b border-line text-sm"
-    >
-      {items.map((i) =>
-        i.id === current ? (
-          <span key={i.id} aria-current="page" className={`${tab} text-ink after:bg-ink`}>
-            {i.label}
-          </span>
-        ) : (
-          <Link
-            key={i.id}
-            href={i.href}
-            className={`${tab} text-ink-muted after:bg-transparent hover:text-ink hover:after:bg-line-strong`}
-          >
-            {i.label}
-          </Link>
-        ),
-      )}
-    </nav>
-  );
 }

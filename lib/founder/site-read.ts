@@ -9,7 +9,7 @@ type Sourced = NonNullable<ProductSuggestion["price"]>;
 export interface SiteRow {
   label: string;
   value: string;
-  /** The page the words are on; null when it is Inroad's own judgement. */
+  /** The page the words are on; null when it is IntroLee's own judgement. */
   url: string | null;
   quote: string | null;
 }
@@ -158,7 +158,8 @@ export function fillFromSite(
     worksWith: form.worksWith.length
       ? form.worksWith
       : (found.works_with ?? []).map((item) => item.value),
-    customerTypes: typed.length ? typed : withSignals.length ? withSignals : [fallbackType],
+    // One to start with: the page offers the site's other kinds of buyer to add.
+    customerTypes: typed.length ? typed : [withSignals[0] ?? fallbackType],
     excludeCompanies: [...new Set([...form.excludeCompanies, ...named])],
   };
 }

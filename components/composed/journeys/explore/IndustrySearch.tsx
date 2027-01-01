@@ -37,7 +37,7 @@ export function IndustrySearch({
   if (asked === null) {
     return (
       <form
-        className="rounded-lg border border-line bg-surface p-5 sm:p-6"
+        className="rounded-card border border-line bg-surface p-5 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();
           const typed = words.trim();
@@ -55,6 +55,8 @@ export function IndustrySearch({
         <div className="mt-3 flex flex-wrap gap-2">
           <Input
             id="explore-industry"
+            // Only after Change: the box is empty when the page opens.
+            autoFocus={words !== ""}
             className="min-w-0 flex-1"
             value={words}
             maxLength={80}
@@ -80,7 +82,7 @@ export function IndustrySearch({
 
   return (
     <form
-      className="rounded-lg border border-line bg-surface p-5 sm:p-6"
+      className="rounded-card border border-line bg-surface p-5 shadow-sm"
       onSubmit={(e) => {
         e.preventDefault();
         finish(place);
@@ -100,7 +102,7 @@ export function IndustrySearch({
         </button>
       </p>
       <label htmlFor="explore-place" className="mt-2 block text-sm font-sans-semibold text-ink">
-        Where should Inroad look?
+        Where should IntroLee look?
       </label>
       <p className="mt-1 text-xs text-ink-muted">
         Pick a country or region to find companies based there, or search everywhere.
@@ -118,6 +120,7 @@ export function IndustrySearch({
       <div className="mt-3 flex flex-wrap gap-2">
         <Input
           id="explore-place"
+          autoFocus
           className="min-w-0 flex-1"
           value={place}
           maxLength={40}

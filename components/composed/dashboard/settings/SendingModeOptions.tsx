@@ -12,7 +12,7 @@ const OPTIONS: { value: SendingMode; label: string; description: string }[] = [
   {
     value: "manual",
     label: "I approve each message",
-    description: "Inroad writes the drafts. Nothing goes out until you approve it.",
+    description: "IntroLee writes the drafts. Nothing goes out until you approve it.",
   },
   {
     value: "automatic",

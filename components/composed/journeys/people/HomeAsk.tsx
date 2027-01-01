@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
 
-/** The ask box beside the greeting; it opens Ask Inroad with the question. */
+/** The ask box under Home; it opens Ask IntroLee with the question. */
 export function HomeAsk() {
   const { show } = useAsk();
   const [question, setQuestion] = useState("");
   return (
     <form
-      className="flex w-full items-center gap-2 rounded-card border border-accent-line p-2 shadow-card lg:max-w-md"
+      className="flex w-full items-center gap-2 rounded-card border border-accent-line bg-surface p-2 shadow-card"
       onSubmit={(event) => {
         event.preventDefault();
         if (!question.trim()) return;
@@ -22,7 +22,7 @@ export function HomeAsk() {
       }}
     >
       <Input
-        aria-label="Ask Inroad"
+        aria-label="Ask IntroLee"
         placeholder="Ask, or say who you want to meet"
         value={question}
         onChange={(event) => setQuestion(event.target.value)}

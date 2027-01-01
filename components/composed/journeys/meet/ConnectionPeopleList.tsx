@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 
-import { EmptyBlock } from "@/components/composed/screen/Screen";
-import { Button } from "@/components/ui/Button";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { ListTools } from "@/components/ui/ListTools";
 import { Pagination } from "@/components/ui/Pagination";
 import { PickList } from "@/components/ui/PickList";
 import { usePagination } from "@/hooks/usePagination";
 import { filterConnections, NOTHING_SHARED, type ConnectionRow } from "@/lib/data/connections-view";
-
-const PAGE_SIZE = 12;
+import { CARDS_PAGE, needsTools } from "@/lib/list-page";
 
 /** Everyone, drawn or not, to find by name or by what is shared. Pressing one shows them in
  * the drawing. */
@@ -28,7 +26,7 @@ export function ConnectionPeopleList({
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const shown = filterConnections(rows, { query, group });
-  const pages = usePagination(shown, PAGE_SIZE);
+  const pages = usePagination(shown, CARDS_PAGE, `${group}:${query}`);
   const clear = () => {
     setQuery("");
     setGroup("");
@@ -42,23 +40,25 @@ export function ConnectionPeopleList({
           {shown.length === rows.length ? rows.length : `${shown.length} of ${rows.length}`}
         </span>
       </h2>
-      <ListTools
-        find={{ label: "Search names or companies", value: query, onChange: setQuery }}
-        filters={[
-          {
-            id: "shared",
-            label: "What you share",
-            value: group,
-            options: [
-              { id: "", label: "Anything shared or not" },
-              ...groups,
-              { id: NOTHING_SHARED, label: "Nothing found yet" },
-            ],
-            onChange: setGroup,
-          },
-        ]}
-        onClear={narrowed ? clear : undefined}
-      />
+      {needsTools(rows.length) ? (
+        <ListTools
+          find={{ label: "Search names or companies", value: query, onChange: setQuery }}
+          filters={[
+            {
+              id: "shared",
+              label: "What you share",
+              value: group,
+              options: [
+                { id: "", label: "Anything shared or not" },
+                ...groups,
+                { id: NOTHING_SHARED, label: "Nothing found yet" },
+              ],
+              onChange: setGroup,
+            },
+          ]}
+          onClear={narrowed ? clear : undefined}
+        />
+      ) : null}
       {shown.length ? (
         <PickList
           label="People"
@@ -67,16 +67,7 @@ export function ConnectionPeopleList({
           onPick={onChoose}
         />
       ) : (
-        <EmptyBlock
-          title="Nobody matches"
-          action={
-            <Button size="sm" variant="quiet" onClick={clear}>
-              Clear filters
-            </Button>
-          }
-        >
-          Try another name, or show everyone.
-        </EmptyBlock>
+        <NoMatch total={rows.length} many="people" onClear={clear} />
       )}
       <Pagination
         page={pages.page}

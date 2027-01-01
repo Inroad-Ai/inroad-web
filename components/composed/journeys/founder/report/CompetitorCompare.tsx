@@ -83,7 +83,7 @@ export function CompetitorCompare({ run }: { run: FounderRun }) {
             {first.theirs.length} of your companies {first.theirs.length === 1 ? "uses" : "use"}{" "}
             {first.name}. Start with them.
           </p>
-          <Button href={customerHref(run.run_id, start.rank)} size="sm" className="max-sm:h-11">
+          <Button href={customerHref(run.run_id, start)} size="sm" className="max-sm:h-11">
             Open {start.name}
           </Button>
         </div>

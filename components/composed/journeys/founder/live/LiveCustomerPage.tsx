@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 
 import { useAsk } from "@/components/composed/ask/AskProvider";
-import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,7 @@ import { PanelFrame, SidePanel } from "@/components/ui/SidePanel";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import { showingRecord } from "@/lib/ask/open-record";
+import { useOlderCompany, type ProductRef } from "@/lib/data/founder";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { FEATURES } from "@/lib/features";
 import { usesCompetitors } from "@/lib/founder/competitors";
@@ -39,15 +40,47 @@ function Replaced({ onClose }: { onClose: () => void }) {
   return (
     <PanelFrame title="Company" onClose={onClose}>
       <EmptyBlock
-        title="Your list changed after a newer search."
+        title="This company is not in your list any more"
         action={
           <Button href="/companies" size="sm" variant="quiet">
             Back to companies
           </Button>
         }
       >
-        Open the company again from your Companies page.
+        You may have marked it as not a fit, or a newer search may have left it out.
       </EmptyBlock>
+    </PanelFrame>
+  );
+}
+
+/** An address from before links named the company: its own search says which one it meant. */
+function OlderLink({
+  target,
+  runId,
+  rank,
+  onClose,
+}: {
+  target: ProductRef;
+  runId: string | null;
+  rank: string;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const older = useOlderCompany(target, runId, rank);
+  const company = older.status === "ready" ? older.data : null;
+  useEffect(() => {
+    if (!company || !runId) return;
+    const named = new URLSearchParams({ run: runId, company });
+    router.replace(`/companies/customers/${rank}?${named}`, { scroll: false });
+  }, [company, rank, runId, router]);
+  if (older.status === "ready" && !company) return <Replaced onClose={onClose} />;
+  return (
+    <PanelFrame title="Company" onClose={onClose}>
+      {older.status === "error" ? (
+        <ErrorBlock what="this company" onRetry={older.reload} />
+      ) : (
+        <RecordSkeleton label="Loading this company" />
+      )}
     </PanelFrame>
   );
 }
@@ -56,7 +89,6 @@ export function CustomerView({
   target,
   run,
   product,
-  moving,
   listRunId,
   rank,
 }: FinishedSearch & { rank: string }) {
@@ -64,7 +96,9 @@ export function CustomerView({
   const params = useSearchParams();
   const ask = useAsk();
   const contacts = useFounderContacts(target.goalId);
-  const customer = findCustomer(run, rank, params.get("run"), params.get("company"));
+  const runId = params.get("run");
+  const named = params.get("company");
+  const customer = findCustomer(run, rank, runId, named);
   const contact =
     customer !== "replaced" && contacts.status === "ready"
       ? contactFor(contacts.data, target.productId, customer)
@@ -73,7 +107,13 @@ export function CustomerView({
   const personId = contact?.person_id ?? null;
   useEffect(() => showingRecord(personId), [personId]);
   const close = () => router.push("/companies", { scroll: false });
-  if (customer === "replaced") return <Replaced onClose={close} />;
+  if (customer === "replaced") {
+    return named || runId === run.run_id ? (
+      <Replaced onClose={close} />
+    ) : (
+      <OlderLink target={target} runId={runId} rank={rank} onClose={close} />
+    );
+  }
 
   const { place, total, previous, next } = positionOf(run, customer);
   const typeName = typeNamer(product.customer_types)(customer.customer_type);
@@ -81,8 +121,7 @@ export function CustomerView({
   const checking = isChecking(customer);
   const uses = checking ? [] : usesCompetitors(customer, run.competitors ?? []);
   const rating = ratingOf(customer);
-  const open = (to: FounderCustomer) =>
-    router.push(liveCustomerHref(run, to, moving), { scroll: false });
+  const open = (to: FounderCustomer) => router.push(liveCustomerHref(run, to), { scroll: false });
 
   const facts = factLine(customer);
   const rules = rulesLine(customer);
@@ -139,7 +178,7 @@ export function CustomerView({
               onClick={() => ask.show(`What should I know about ${customer.name}?`)}
             >
               <span>
-                Ask<span className="max-sm:sr-only"> Inroad</span>
+                Ask<span className="max-sm:sr-only"> IntroLee</span>
               </span>
             </Button>
           ) : null}
@@ -235,7 +274,7 @@ export function LiveCustomerPage({ rank }: { rank: string }) {
   return (
     <SidePanel size="read" label="Company" onClose={close}>
       <GateFrame.Provider value={frame}>
-        <SearchGate title="Companies" whileRunning>
+        <SearchGate title="Companies" whileRunning record>
           {(search) => <CustomerView key={search.run.run_id} {...search} rank={rank} />}
         </SearchGate>
       </GateFrame.Provider>

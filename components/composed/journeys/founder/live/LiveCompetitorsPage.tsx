@@ -137,7 +137,7 @@ function CompetitorsList({
             <CompetitorCard
               competitor={competitor}
               theirs={theirs}
-              hrefOf={(customer) => customerHref(run.run_id, customer.rank)}
+              hrefOf={(customer) => customerHref(run.run_id, customer)}
             />
           )}
         </CardGrid>

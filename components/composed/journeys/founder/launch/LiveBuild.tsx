@@ -30,7 +30,7 @@ import { BuildResults } from "./BuildResults";
 import { FewResults } from "./FewResults";
 import { ProductFound } from "./ProductFound";
 
-const LEAVE = "You can leave this page. We keep looking.";
+const LEAVE = "Still looking. You can leave this page and come back.";
 
 /** A product from its website to people to write to. The steps are on the left and what each
  * one found fills in on the right, best first, with a way to each full page. */
@@ -79,6 +79,16 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
         },
       ]
     : [];
+  const yours = (
+    <ProductFound
+      product={product.data}
+      read={latestRead?.product ?? null}
+      website={website}
+      facts={facts}
+      looking={look === "looking"}
+      reading={reading}
+    />
+  );
 
   return (
     <div className="measured grid min-w-0 grid-cols-1 gap-6">
@@ -114,15 +124,17 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
       <div className="min-w-0 split:grid split:grid-cols-[14.5rem_minmax(0,1fr)] split:gap-6">
         <BuildRail steps={steps} />
         <div className="grid min-w-0 grid-cols-1 gap-8 pt-3 split:pt-0">
-          <ProductFound
-            product={product.data}
-            read={latestRead?.product ?? null}
-            website={website}
-            facts={facts}
-            looking={look === "looking"}
-            reading={reading}
-          />
-          {stuck ? <NothingYet card={card} target={target} run={run} first={first} /> : null}
+          {/* Until a search runs, the product is all there is to show. */}
+          {run ? null : yours}
+          {stuck ? (
+            <NothingYet
+              card={card}
+              target={target}
+              run={run}
+              first={first}
+              product={product.data}
+            />
+          ) : null}
           <BuildResults
             target={target}
             product={product.data}
@@ -131,6 +143,7 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
             reading={reading}
           />
           {run ? <FewResults target={target} run={run} product={product.data} /> : null}
+          {run ? yours : null}
           {footer}
         </div>
       </div>

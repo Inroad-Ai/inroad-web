@@ -145,6 +145,28 @@ export function checkAnswers(answers: FirstProduct): FirstProductErrors {
   return errors;
 }
 
+/** What is wrong with who and where, when the website says the rest. Naming nobody is fine. */
+export function checkWanted(answers: FirstProduct): FirstProductErrors {
+  const form = checkForm(formFromAnswers(answers));
+  const errors: FirstProductErrors = {};
+  if ((answers.buyers[0] ?? "").trim().length > CATEGORY_MAX) {
+    errors.buyers = "Keep it under 200 characters.";
+  }
+  if (answers.scope !== "worldwide" && form.countries) errors.countries = form.countries;
+  if (form.cities) errors.cities = form.cities;
+  return errors;
+}
+
+/** Who and where, saved before the website is read. The read fills only what is still empty. */
+export function wantedIntent(answers: FirstProduct): FounderIntent {
+  const buyers = formFromAnswers(answers).customerTypes.map((type) => ({
+    ...type,
+    signals: type.signals || type.name,
+  }));
+  const { customer_types } = intentFrom({ ...formFromAnswers(answers), customerTypes: buyers });
+  return { ...intentOf({}), where: where(answers), customer_types };
+}
+
 /** What onboarding saves on the new goal. With a website the rest comes from the site read,
  * which fills only what an added file did not. */
 export function intentFromAnswers(answers: FirstProduct): FounderIntent {

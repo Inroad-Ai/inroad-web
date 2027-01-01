@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { UnderstandResult } from "@/lib/api-client/pending-paths";
 
-import { confirmAnswers, hasFullName, splitFullName } from "./confirm";
+import { confirmAnswers, hasFullName, skippedAnswers, splitFullName } from "./confirm";
 
 const result = (over: Partial<UnderstandResult> = {}): UnderstandResult => ({
   about: [],
@@ -78,6 +78,28 @@ describe("confirmAnswers", () => {
         skills: ["Python"],
       },
       intent: { who: "founders" },
+    });
+  });
+});
+
+describe("skippedAnswers", () => {
+  it("keeps only the role found in step 1", () => {
+    expect(skippedAnswers([{ key: "role", value: " Nurse " }]).fields.target_roles).toEqual([
+      "Nurse",
+    ]);
+  });
+
+  it("is empty when nothing was found", () => {
+    expect(skippedAnswers([])).toEqual({
+      fields: {
+        target_roles: [],
+        work_preference: [],
+        regions: [],
+        location: null,
+        years_experience: null,
+        skills: [],
+      },
+      intent: {},
     });
   });
 });

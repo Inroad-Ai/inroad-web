@@ -17,16 +17,16 @@ export interface BuildStep {
   count: number | null;
 }
 
-/** While a search runs, parts stay in the order they arrive. Once it ends, the companies and
- * who to write to come first, because that is what the founder came for. */
-export const FINISHED: BuildStepId[] = [
-  "product",
+/** From the start of a search, the companies and who to write to come first, because that is
+ * what the founder came for. Their own product, which they know, comes last. */
+export const BUYERS_FIRST: BuildStepId[] = [
   "companies",
   "people",
   "emails",
   "campaigns",
   "competitors",
   "investors",
+  "product",
 ];
 
 export const inOrderOf = <T extends { id: BuildStepId }>(parts: T[], order: BuildStepId[]): T[] =>
@@ -68,10 +68,10 @@ export function buildSteps(
     { id: "people", label: "People", ...found(people, searching && customers.length > 0) },
     {
       id: "emails",
-      label: "Emails",
+      label: "Email addresses",
       ...found(customers.filter(hasEmail).length, searching && people > 0),
     },
     { id: "investors", label: "Investors", ...market(run?.investors?.length ?? 0) },
   ];
-  return ended ? inOrderOf(steps, FINISHED) : steps;
+  return run ? inOrderOf(steps, BUYERS_FIRST) : steps;
 }

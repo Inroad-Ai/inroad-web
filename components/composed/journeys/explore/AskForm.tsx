@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
+import { Panel } from "@/components/ui/Panel";
+import { TextLink } from "@/components/ui/TextLink";
 import { askQuestion } from "@/lib/data/explore";
 
 export function AskForm() {
@@ -16,9 +18,9 @@ export function AskForm() {
   const [failed, setFailed] = useState<string | null>(null);
 
   return (
-    <>
+    <Panel>
       <form
-        className="mb-8 flex max-w-3xl flex-wrap gap-2"
+        className="flex flex-wrap items-end gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
           const asked = text.trim();
@@ -39,12 +41,12 @@ export function AskForm() {
           }
         }}
       >
-        <label htmlFor="explore-q" className="sr-only">
-          What do you want to understand
+        <label htmlFor="explore-q" className="basis-full text-sm font-sans-semibold text-ink">
+          What do you want to understand?
         </label>
         <Input
           id="explore-q"
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 basis-56"
           value={text}
           maxLength={300}
           onChange={(e) => {
@@ -53,22 +55,27 @@ export function AskForm() {
           }}
           placeholder="Who is working on cheaper energy storage, and is anyone hiring software people?"
         />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" loading={busy}>
           Ask
         </Button>
       </form>
       {miss ? (
-        <Notice tone="neutral" boxed className="mb-6 max-w-3xl">
-          {miss.asked === ""
-            ? "Type a few words first, or pick one of the industries below."
-            : `We do not cover "${miss.asked}" yet. Pick one of the industries below.`}
+        <Notice tone="neutral" boxed className="mt-3">
+          {miss.asked === "" ? (
+            "Type a few words first, or pick one of the industries on this page."
+          ) : (
+            <>
+              No ready industry answers &ldquo;{miss.asked}&rdquo; yet.{" "}
+              <TextLink href="/explore">Search for its industry</TextLink> and we prepare it.
+            </>
+          )}
         </Notice>
       ) : null}
       {failed ? (
-        <Notice boxed className="mb-6 max-w-3xl">
+        <Notice boxed className="mt-3">
           {failed}
         </Notice>
       ) : null}
-    </>
+    </Panel>
   );
 }

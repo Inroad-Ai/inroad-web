@@ -7,7 +7,7 @@ import { useState } from "react";
 import { FounderEmailsPage } from "@/components/composed/journeys/founder/emails/FounderEmailsPage";
 import { FounderMessagesList } from "@/components/composed/journeys/founder/live/FounderMessagesList";
 import { MeetMessagesPage } from "@/components/composed/journeys/meet/MeetMessagesPage";
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -41,7 +41,8 @@ function when(iso: string): string {
 function MessagesBody() {
   const { threads: allThreads, stats } = useMessages();
   const { active } = useGoals();
-  const contacts = useFounderContacts(active?.journey === "founder" ? active.id : null);
+  const isFounder = active?.journey === "founder";
+  const contacts = useFounderContacts(isFounder ? active.id : null);
   const founder = contacts.status === "ready" ? contacts.data : [];
   const threads = withoutFounderContacts(allThreads, founder);
   const [filter, setFilter] = useState<ThreadFilter>("All");
@@ -55,6 +56,13 @@ function MessagesBody() {
     ),
   );
   const paging = usePagination(shown, 10);
+
+  if (isFounder && threads.length === 0) {
+    if (contacts.status === "loading") return <Skeleton className="h-64 rounded-card" />;
+    if (contacts.status === "error") {
+      return <ErrorBlock what="your emails" message={contacts.message} onRetry={contacts.reload} />;
+    }
+  }
 
   if (threads.length === 0 && founder.length === 0) {
     return (
@@ -213,7 +221,7 @@ export function MessagesPage() {
       <PageHeader
         title={messageWords(journey).title}
         icon="mail"
-        info="Inroad checks your Gmail for replies every 30 minutes."
+        info="IntroLee checks your Gmail for replies every 30 minutes."
         actions={
           <Button
             href={journey === "meet_people" ? "/writing" : "/settings#sending"}

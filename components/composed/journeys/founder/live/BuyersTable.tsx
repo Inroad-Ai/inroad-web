@@ -125,7 +125,7 @@ export function BuyersTable({
             router.push(
               contact && row.first
                 ? `/contacts/${contact.person_id}`
-                : customerHref(runId, customer.rank),
+                : customerHref(runId, customer),
               { scroll: false },
             ),
           cells: {
@@ -134,7 +134,7 @@ export function BuyersTable({
               <div className="flex items-center gap-2">
                 <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="xs" />
                 <Link
-                  href={customerHref(runId, customer.rank)}
+                  href={customerHref(runId, customer)}
                   scroll={false}
                   className="text-ink underline underline-offset-4"
                 >

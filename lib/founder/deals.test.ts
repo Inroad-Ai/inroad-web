@@ -227,7 +227,7 @@ describe("card text", () => {
       customers: [{ rank: 3, name: "A", kind: "company", url: "https://a.example/" }],
     } as unknown as FounderRun;
     const [listed] = dealsFrom([company("a", "contacted")], [], [], run);
-    expect(listed.href).toBe("/companies/customers/3?run=r1");
+    expect(listed.href).toBe("/companies/customers/3?run=r1&company=a.example");
     const [written] = dealsFrom([company("b", "contacted")], [contact("p", "sent", "b.example")]);
     expect(written.href).toBe("/contacts/p");
     const [unknown] = dealsFrom([company("c", "contacted")], [], [], run);
