@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import { LegalPage, type LegalSection } from "@/components/composed/legal/LegalPage";
 import { TextLink } from "@/components/ui/TextLink";
 import { LEGAL } from "@/lib/legal";
+import { publicPage } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy - IntroLee",
   description: "What IntroLee collects, why, who it is shared with, and how to have it deleted.",
+  ...publicPage("/privacy"),
 };
 
 const mail = (
