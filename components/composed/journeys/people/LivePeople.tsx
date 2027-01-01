@@ -9,8 +9,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
 import { hostOf, livePeople, type LivePerson } from "@/lib/data/meet-people-view";
 
-import { PersonLink, type OpenPerson } from "./HomePerson";
-import { StopSearch } from "./StopSearch";
+import { PersonLink } from "./HomePerson";
 
 const WAITING_ROWS = 3;
 
@@ -25,7 +24,7 @@ function WaitingRow() {
   );
 }
 
-function Row({ person, onOpen }: { person: LivePerson; onOpen?: OpenPerson }) {
+function Row({ person }: { person: LivePerson }) {
   return (
     <>
       <Avatar name={person.name} size="sm" />
@@ -33,7 +32,6 @@ function Row({ person, onOpen }: { person: LivePerson; onOpen?: OpenPerson }) {
         {person.id ? (
           <PersonLink
             id={person.id}
-            onOpen={onOpen}
             className="block truncate text-sm font-sans-semibold text-ink hover:underline"
           >
             {person.name}
@@ -72,19 +70,7 @@ function Row({ person, onOpen }: { person: LivePerson; onOpen?: OpenPerson }) {
 
 /** The people of a running search, best first. Rows arrive, get their score and move
  * into order while the person watches. */
-export function LivePeople({
-  goalId,
-  run,
-  stoppable = true,
-  onOpen,
-}: {
-  goalId: string;
-  run: MeetPeopleRun | null;
-  /** False where the page has its own way to stop the search. */
-  stoppable?: boolean;
-  /** Opens a person over the page. Without it, their name goes to the People page. */
-  onOpen?: OpenPerson;
-}) {
+export function LivePeople({ run }: { run: MeetPeopleRun | null }) {
   const still = useReducedMotion();
   const people = livePeople(run);
   const count = people.length;
@@ -95,7 +81,6 @@ export function LivePeople({
         <h2 role="status" className="font-sans-semibold text-ink">
           {title}
         </h2>
-        {stoppable && run && !run.stop ? <StopSearch goalId={goalId} run={run} /> : null}
       </div>
       <ul className="divide-y divide-line border-t border-line">
         {people.map((person) => (
@@ -106,7 +91,7 @@ export function LivePeople({
             animate={{ opacity: 1 }}
             className="flex min-h-14 items-center gap-3 bg-surface px-4 py-3"
           >
-            <Row person={person} onOpen={onOpen} />
+            <Row person={person} />
           </motion.li>
         ))}
         {Array.from({ length: Math.max(count ? 1 : 0, WAITING_ROWS - count) }, (_, i) => (
