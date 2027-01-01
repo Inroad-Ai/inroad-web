@@ -19,7 +19,7 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ y: 16 }}
+      initial={{ y: 24 }}
       whileInView={{ y: 0 }}
       viewport={{ once: true, margin: "0px 0px -60px 0px" }}
       transition={{ duration: 0.6, delay, ease: LANDING_EASE }}
