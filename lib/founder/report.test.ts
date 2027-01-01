@@ -7,6 +7,7 @@ import {
   reasonLabel,
   reportAdvice,
   reportHeadline,
+  reportNumbers,
   share,
   usualDays,
 } from "./report";
@@ -27,6 +28,12 @@ describe("the founder report words", () => {
   it("says nothing was sent and suggests nothing before there is data", () => {
     expect(reportHeadline(empty)).toBe("You have not written to anyone yet");
     expect(nextSteps(empty)).toEqual([]);
+  });
+
+  it("has a row of numbers once a company is found", () => {
+    expect(reportNumbers(empty)).toEqual([]);
+    const totals = { ...empty.totals, found: 9, written: 4 };
+    expect(reportNumbers({ ...empty, totals }).map((each) => each.value)).toEqual([9, 4, 0, 0, 0]);
   });
 
   it("names the best kind only when there are two to compare", () => {

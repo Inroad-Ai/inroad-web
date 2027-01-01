@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 
+import { ListPage } from "@/components/composed/screen/ListPage";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { TextLink } from "@/components/ui/TextLink";
+import { usePagination } from "@/hooks/usePagination";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import { filterPeople, NO_PEOPLE_FILTERS, personRows, placesOf } from "@/lib/founder/people";
+import { needsTools, ROWS_PAGE } from "@/lib/list-page";
 
 import { PeopleTools } from "../people/PeopleTools";
 import { SearchNotes } from "../shared/SearchNotes";
@@ -27,55 +29,59 @@ function People({ run, target, product, searchPicker, listRunId }: FinishedSearc
   const shown = filterPeople(rows, filters);
   const companies = new Set(rows.map((row) => row.lead.customer.rank)).size;
   const reachable = rows.filter((row) => row.email).length;
+  const pages = usePagination(shown, ROWS_PAGE, JSON.stringify(filters));
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <PageHeader
-        title="People"
-        icon="users"
-        info={`The people to talk to about ${run.product.name}.`}
-      />
-      <SearchNotes runId={run.run_id} notes={run.notes} />
-      {rows.length === 0 ? (
-        <EmptyBlock title="Nobody named yet">
-          The pages we read did not name anyone.{" "}
-          <TextLink href="/companies">See the companies</TextLink>
-        </EmptyBlock>
-      ) : (
-        <>
-          <p className="text-lg font-sans-semibold text-ink">
-            {`${count(rows.length, "person", "people")} at ${count(companies, "company", "companies")}`}
-            {reachable ? (
-              <span className="font-sans text-base text-ink-muted">
-                {`, ${reachable} with an email`}
-              </span>
-            ) : null}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <PeopleTools
-              filters={filters}
-              onFilters={setFilters}
-              campaigns={product.customer_types}
-              places={placesOf(rows)}
-            />
+    <ListPage
+      title="People"
+      icon="users"
+      info={`The people to talk to about ${run.product.name}.`}
+      above={<SearchNotes run={run} />}
+      summary={
+        rows.length
+          ? `${count(rows.length, "person", "people")} at ${count(companies, "company", "companies")}`
+          : undefined
+      }
+      detail={reachable ? `${reachable} with an email` : undefined}
+      tools={
+        needsTools(rows.length) ? (
+          <PeopleTools
+            filters={filters}
+            onFilters={setFilters}
+            shown={shown.length}
+            campaigns={product.customer_types}
+            places={placesOf(rows)}
+          >
             {searchPicker}
-          </div>
-          {shown.length ? (
-            <BuyersTable target={target} runId={run.run_id} listRunId={listRunId} rows={shown} />
-          ) : (
-            <EmptyBlock
-              title="Nobody matches these filters"
-              action={
-                <Button size="sm" variant="quiet" onClick={() => setFilters(NO_PEOPLE_FILTERS)}>
-                  Show everyone
-                </Button>
-              }
-            >
-              {`All ${rows.length} people are still here.`}
-            </EmptyBlock>
-          )}
-        </>
+          </PeopleTools>
+        ) : (
+          searchPicker
+        )
+      }
+      pages={pages}
+    >
+      {rows.length === 0 ? (
+        <EmptyBlock
+          title="Nobody named yet"
+          action={
+            <Button href="/companies" size="sm" variant="quiet">
+              See the companies
+            </Button>
+          }
+        >
+          The websites we read name nobody. Each company page has another way in.
+        </EmptyBlock>
+      ) : shown.length ? (
+        <BuyersTable
+          target={target}
+          runId={run.run_id}
+          listRunId={listRunId}
+          rows={pages.pageItems}
+          all={rows}
+        />
+      ) : (
+        <NoMatch total={rows.length} many="people" onClear={() => setFilters(NO_PEOPLE_FILTERS)} />
       )}
-    </div>
+    </ListPage>
   );
 }
 

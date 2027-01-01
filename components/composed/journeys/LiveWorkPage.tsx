@@ -1,7 +1,7 @@
 "use client";
 
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { WorkItem } from "@/lib/api-client/client";
 import { productName, useProductChoice } from "@/lib/data/founder";
@@ -66,12 +66,13 @@ function Body() {
 export function LiveWorkPage() {
   return (
     <Screen>
-      <PageHeader
+      <RecordPage
         title="Live work"
         icon="clock"
         info="What is running for you now, and what everything that ran has found."
-      />
-      <Body />
+      >
+        <Body />
+      </RecordPage>
     </Screen>
   );
 }

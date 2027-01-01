@@ -1,18 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { BoardFailed, BoardLoading } from "@/components/composed/conversation/BoardStates";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
+import { ListTools } from "@/components/ui/ListTools";
 import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useFounderSearch, type ProductRef } from "@/lib/data/founder";
 import { moveDeal, useDealCalls } from "@/lib/data/founder-deals";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
+import { matchesWords } from "@/lib/data/list-search";
 import {
   boardOf,
   COLUMN_LABEL,
@@ -23,37 +25,14 @@ import {
   type Deal,
   type DealColumn,
 } from "@/lib/founder/deals";
+import { needsTools } from "@/lib/list-page";
 
 import { ProductGate } from "../live/GoalGate";
 import { DealColumns } from "./DealColumns";
 import { DealList } from "./DealList";
 import { DealsEmpty } from "./DealsEmpty";
 import { DealsSaidNo } from "./DealsSaidNo";
-
-function ViewSwitch({ list }: { list: boolean }) {
-  const views = [
-    { href: "/deals", label: "By stage", on: !list },
-    { href: "/deals?view=list", label: "As a list", on: list },
-  ];
-  return (
-    <nav aria-label="View" className="flex gap-0.5 rounded-md bg-surface-raised p-1 text-sm">
-      {views.map((view) => (
-        <Link
-          key={view.label}
-          href={view.href}
-          replace
-          scroll={false}
-          aria-current={view.on ? "page" : undefined}
-          className={`inline-flex h-8 items-center whitespace-nowrap rounded-sm px-3 max-sm:h-11 ${
-            view.on ? "bg-paper font-sans-semibold text-ink shadow-sm" : "text-ink-muted"
-          }`}
-        >
-          {view.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+import { ViewSwitch } from "./ViewSwitch";
 
 function Header({ waiting }: { waiting: number }) {
   const label = `Read ${waiting} ${waiting === 1 ? "email" : "emails"}`;
@@ -92,7 +71,10 @@ function Board({ goalId, deals }: { goalId: string; deals: Deal[] }) {
   const [said, setSaid] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
   const board = boardOf(deals);
+  const found = deals.filter((deal) => matchesWords(query, [deal.name, deal.why, deal.notes]));
+  const shown = query ? boardOf(found) : board;
 
   async function run(card: Deal, column: DealColumn) {
     const plan = movePlan(card, column);
@@ -123,6 +105,14 @@ function Board({ goalId, deals }: { goalId: string; deals: Deal[] }) {
         <h2 className="text-lg font-sans-semibold text-ink">{headline(board)}</h2>
         <ViewSwitch list={list} />
       </div>
+      {needsTools(deals.length) ? (
+        <div className="mb-4">
+          <ListTools
+            find={{ label: "Search deals", value: query, onChange: setQuery }}
+            onClear={query ? () => setQuery("") : undefined}
+          />
+        </div>
+      ) : null}
       {problem ? (
         <Notice boxed className="mb-4">
           {problem}
@@ -131,12 +121,14 @@ function Board({ goalId, deals }: { goalId: string; deals: Deal[] }) {
       <p role="status" className="sr-only">
         {said}
       </p>
-      {list ? (
-        <DealList board={board} now={now} onMove={move} />
+      {query && !found.length ? (
+        <NoMatch total={deals.length} many="deals" onClear={() => setQuery("")} />
+      ) : list ? (
+        <DealList key={query} board={shown} now={now} onMove={move} />
       ) : (
-        <DealColumns board={board} now={now} onMove={move} />
+        <DealColumns board={shown} now={now} onMove={move} />
       )}
-      <DealsSaidNo goalId={goalId} cards={board.lost} onMove={move} />
+      <DealsSaidNo goalId={goalId} cards={shown.lost} onMove={move} />
       <Modal open={asked !== null} onClose={() => setAsked(null)} title="Did you send it yourself?">
         <p className="text-sm text-ink-muted">
           The email to {asked?.card.name} has not been sent from here. Moving the card records it as

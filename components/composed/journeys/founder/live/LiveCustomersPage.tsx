@@ -3,9 +3,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { ListPage } from "@/components/composed/screen/ListPage";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { usePagination } from "@/hooks/usePagination";
 import { useDealCalls } from "@/lib/data/founder-deals";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
 import {
@@ -40,11 +42,11 @@ import {
 import { bestFirst, isPotential } from "@/lib/founder/match";
 import { reachedByCompany } from "@/lib/founder/outcomes";
 import { isNew } from "@/lib/founder/searches";
+import { ROWS_PAGE } from "@/lib/list-page";
 
 import { CompaniesEmpty } from "../companies/CompaniesEmpty";
 import { CompaniesTools } from "../companies/CompaniesTools";
-import { FilterSelects } from "../companies/FilterSelects";
-import { ShowOnly } from "../companies/ShowOnly";
+import { CouldFit } from "../companies/CouldFit";
 import { NothingPasses } from "../companies/NothingPasses";
 import { PickedBar } from "../companies/PickedBar";
 import { StartWithThese } from "../companies/StartWithThese";
@@ -68,6 +70,8 @@ function download(name: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
+const companies = (count: number) => `${count} ${count === 1 ? "company" : "companies"}`;
+
 function Customers({
   target,
   run,
@@ -78,6 +82,8 @@ function Customers({
   searching,
   moving,
   listRunId,
+  couldFit,
+  runningTask,
 }: FinishedSearch) {
   const contacts = useFounderContacts(target.goalId);
   const calls = useDealCalls(target.goalId);
@@ -88,11 +94,9 @@ function Customers({
     type: params.get("campaign") ?? NO_FILTERS.type,
   });
   const [sort, setSort] = useState<CompanySort>("best");
-  const [choosing, setChoosing] = useState(false);
   const [onScreen, setOnScreen] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const router = useRouter();
-  const view = params.get("tab") === "brief" ? "brief" : "list";
 
   const customers = useMemo(
     () => [...(run.customers ?? [])].sort((a, b) => a.rank - b.rank),
@@ -140,16 +144,8 @@ function Customers({
         typeName,
       ),
     );
-  const selects = {
-    filters,
-    onFilters: setFilters,
-    types,
-    typeName,
-    sort,
-    onSort: setSort,
-    sortLocked: searching,
-  };
-  const hrefOf = (lead: CompanyLead) => liveCustomerHref(run, lead.customer, moving);
+  const pages = usePagination(shown, ROWS_PAGE, JSON.stringify([filters, sort]));
+  const hrefOf = (lead: CompanyLead) => liveCustomerHref(run, lead.customer);
   const open = (lead: CompanyLead) => router.push(hrefOf(lead), { scroll: false });
   // Only over the whole list: with a filter on, the founder is looking for something else.
   const unfiltered = countFilters(filters).all === 0 && !filters.query && filters.view === "all";
@@ -162,167 +158,160 @@ function Customers({
       : [];
 
   return (
-    <div>
-      <PageHeader
-        title={view === "brief" ? "Market brief" : "Companies"}
-        icon="building"
-        back={view === "brief" ? "/companies" : undefined}
-        info={`Who could buy ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
-        actions={
-          <>
-            {view === "list" && decided.length > 0 ? (
-              <Button size="sm" variant="quiet" className="max-sm:hidden" onClick={() => csv(read)}>
-                Download list
-              </Button>
-            ) : null}
-            {view === "list" ? (
-              <Button size="sm" variant="quiet" href="/companies?tab=brief">
-                Market brief
-              </Button>
-            ) : null}
-            <SearchAgain target={target} />
-          </>
-        }
-      />
-
-      {view === "brief" ? (
-        <MarketBrief target={target} />
-      ) : (
+    <ListPage
+      title="Companies"
+      icon="building"
+      info={`Who could buy ${run.product.name}${madeOn ? `. List from ${madeOn}` : ""}.`}
+      actions={
         <>
-          {/* On a narrow screen it sits behind Filters, which needs a list to show. */}
-          {searchPicker ? (
-            <div className={`mb-4 ${customers.length > 0 ? "max-lg:hidden" : ""}`}>
-              {searchPicker}
-            </div>
-          ) : null}
-
-          <SearchNotes runId={run.run_id} notes={run.notes} />
-          <StartWithThese target={target} runId={listRunId} leads={potential} hrefOf={hrefOf} />
-
-          {customers.length > 0 ? (
-            <CompaniesTools leads={read} {...selects} onShowOnly={() => setChoosing(true)} />
-          ) : null}
-          {chosen ? (
-            <p className="mb-4 text-sm text-ink-muted">
-              {[
-                chosen.description,
-                chosen.signals.length ? `Signals: ${chosen.signals.join(", ")}` : "",
-                chosenChip
-                  ? `${chosenChip.buyers} of ${chosenChip.customers} with a named buyer`
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(". ")}
-            </p>
-          ) : null}
-
-          {searching ? (
-            <div className="mb-4">
-              <SearchStrip
-                run={run}
-                heading={foundSoFar(customers.length)}
-                tagline="New ones are added at the bottom, and the list is sorted when the search ends."
-              />
-            </div>
-          ) : null}
-
-          {shown.length > 0 ? (
-            <CustomersTable
-              target={target}
-              runId={listRunId}
-              hrefOf={hrefOf}
-              leads={shown}
-              fresh={fresh}
-              picked={picked}
-              onPick={setPicked}
-              onOpen={open}
-            />
-          ) : customers.length > 0 ? (
-            <NothingPasses
-              options={loosenOptions(leads, filters, typeName)}
-              filters={filters}
-              onFilters={setFilters}
-            />
-          ) : oneSearch ? (
-            <EmptyBlock
-              title="This search found none"
-              action={
-                <Button size="sm" variant="quiet" onClick={showAll}>
-                  Show all searches
-                </Button>
-              }
-            >
-              Pick All searches under Show to see every company.
-            </EmptyBlock>
-          ) : (
-            <CompaniesEmpty target={target} />
-          )}
-
-          {ticked.length > 0 ? (
-            <PickedBar
-              target={target}
-              names={ticked.map((lead) => lead.customer.name)}
-              compareHref={ticked.length > 1 ? compareHref(ticked) : null}
-              emailsHref={emailsHref(ticked)}
-              onDownload={() => csv(ticked)}
-              onClear={() => setPicked([])}
-            />
-          ) : null}
-
-          {choosing ? (
-            <ShowOnly
-              leads={read}
-              filters={filters}
-              shown={passing.filter((lead) => !isChecking(lead.customer)).length}
-              onChange={setFilters}
-              onClose={() => setChoosing(false)}
-              onClear={() =>
-                setFilters({ ...NO_FILTERS, view: filters.view, query: filters.query })
-              }
-            >
-              {searchPicker}
-              <FilterSelects {...selects} stacked />
-            </ShowOnly>
-          ) : null}
-
           {decided.length > 0 ? (
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
-              <span>
-                <b className="text-ink">{decided.length}</b> companies
-              </span>
-              <span>
-                <b className="text-ink">{named}</b> with a named person
-              </span>
-              <span>
-                <b className="text-ink">{unreachable}</b> we cannot reach yet
-              </span>
-              {madeOn ? <span className="ml-auto">Read on {madeOn}</span> : null}
-              <Button
-                size="sm"
-                variant="quiet"
-                className="mt-2 sm:hidden"
-                onClick={() => csv(read)}
-              >
-                Download list
-              </Button>
-            </div>
+            <Button size="sm" variant="quiet" onClick={() => csv(read)}>
+              Download list
+            </Button>
           ) : null}
+          <Button size="sm" variant="quiet" href="/companies?tab=brief">
+            Market brief
+          </Button>
+          <SearchAgain target={target} />
+        </>
+      }
+      above={
+        <>
+          {searching ? (
+            <SearchStrip
+              run={run}
+              heading={foundSoFar(customers.length)}
+              tagline="New ones are added at the bottom, and the list is sorted when the search ends."
+            />
+          ) : null}
+          <SearchNotes run={run} />
+          <StartWithThese target={target} runId={listRunId} leads={potential} hrefOf={hrefOf} />
+        </>
+      }
+      summary={decided.length ? companies(decided.length) : undefined}
+      detail={[
+        `${named} with a named person`,
+        unreachable ? `${unreachable} with no way in yet` : "",
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      tools={
+        customers.length > 0 ? (
+          <CompaniesTools
+            leads={read}
+            shown={passing.filter((lead) => !isChecking(lead.customer)).length}
+            filters={filters}
+            onFilters={setFilters}
+            types={types}
+            typeName={typeName}
+            sort={sort}
+            onSort={setSort}
+            sortLocked={searching}
+            searchPicker={searchPicker}
+          />
+        ) : (
+          searchPicker
+        )
+      }
+      pages={pages}
+      below={
+        <>
+          {oneSearch ? null : (
+            <CouldFit
+              target={target}
+              customers={couldFit}
+              running={runningTask === "check"}
+              busy={moving}
+            />
+          )}
           <LeftOutByYou target={target} companies={run.left_out ?? []} />
           {removed.length > 0 ? (
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted">
               {`We left out ${removed.map(({ reason, count }) => `${count} ${reason}`).join(", ")}.`}
             </p>
           ) : null}
         </>
+      }
+    >
+      {chosen ? (
+        <p className="mb-4 text-sm text-ink-muted">
+          {[
+            chosen.description,
+            chosen.signals.length ? `Signals: ${chosen.signals.join(", ")}` : "",
+            chosenChip ? `${chosenChip.buyers} of ${chosenChip.customers} with a named buyer` : "",
+          ]
+            .filter(Boolean)
+            .join(". ")}
+        </p>
+      ) : null}
+      {shown.length > 0 ? (
+        <CustomersTable
+          target={target}
+          runId={listRunId}
+          hrefOf={hrefOf}
+          leads={pages.pageItems}
+          all={shown}
+          fresh={fresh}
+          picked={picked}
+          onPick={setPicked}
+          onOpen={open}
+        />
+      ) : customers.length > 0 ? (
+        <NothingPasses
+          options={loosenOptions(leads, filters, typeName)}
+          filters={filters}
+          onFilters={setFilters}
+        />
+      ) : oneSearch ? (
+        <EmptyBlock
+          title="This search found none"
+          action={
+            <Button size="sm" variant="quiet" onClick={showAll}>
+              Show all searches
+            </Button>
+          }
+        >
+          Pick All searches under Show to see every company.
+        </EmptyBlock>
+      ) : couldFit.length ? null : (
+        <CompaniesEmpty target={target} searching={moving} />
       )}
+      {ticked.length > 0 ? (
+        <PickedBar
+          target={target}
+          names={ticked.map((lead) => lead.customer.name)}
+          compareHref={ticked.length > 1 ? compareHref(ticked) : null}
+          emailsHref={emailsHref(ticked)}
+          onDownload={() => csv(ticked)}
+          onClear={() => setPicked([])}
+        />
+      ) : null}
+    </ListPage>
+  );
+}
+
+function Brief({ target, run }: FinishedSearch) {
+  return (
+    <div>
+      <PageHeader
+        title="Market brief"
+        icon="building"
+        back="/companies"
+        info={`Who could buy ${run.product.name}.`}
+        actions={<SearchAgain target={target} />}
+      />
+      <MarketBrief target={target} />
     </div>
   );
 }
 
 export function LiveCustomersPage() {
+  const brief = useSearchParams().get("tab") === "brief";
   return (
     <SearchGate title="Companies" bySearch whileRunning>
-      {(search) => <Customers key={search.run.run_id} {...search} />}
+      {(search) =>
+        brief ? <Brief {...search} /> : <Customers key={search.run.run_id} {...search} />
+      }
     </SearchGate>
   );
 }

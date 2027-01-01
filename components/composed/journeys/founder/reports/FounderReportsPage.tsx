@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { Ic } from "@/components/ui/kit";
 import { saveNoticeSettings, useNotices } from "@/lib/data/founder-reminders";
 import { useFounderReport } from "@/lib/data/founder-reports";
-import { nextSteps, reportAdvice, reportHeadline } from "@/lib/founder/report";
+import { nextSteps, reportAdvice, reportHeadline, reportNumbers } from "@/lib/founder/report";
 import type { FounderReport } from "@/lib/founder/reports-api";
 
 import { GoalGate, LoadingRows } from "../live/GoalGate";
@@ -24,17 +24,6 @@ const PRINT = "@media print { aside, header.top { display: none !important; } }"
 function Report({ report }: { report: FounderReport }) {
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-sans-semibold text-ink">{reportHeadline(report)}</h2>
-          <p className="text-sm text-ink-muted">{reportAdvice(report)}</p>
-        </div>
-        {report.drafts_waiting ? (
-          <Button href="/messages" className="max-sm:h-11 print:hidden">
-            {report.drafts_waiting === 1 ? "Read 1 email" : `Read ${report.drafts_waiting} emails`}
-          </Button>
-        ) : null}
-      </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <WeekChart report={report} />
         <ByReason report={report} />
@@ -100,39 +89,46 @@ function ReportsBody({ goalId }: { goalId: string }) {
   const report = useFounderReport(goalId);
   const [emailFailed, setEmailFailed] = useState(false);
 
-  const body = () => {
-    if (report.status === "loading") return <LoadingRows label="Loading your report" />;
-    if (report.status === "error") {
-      return <ErrorBlock what="your report" message={report.message} onRetry={report.reload} />;
-    }
-    return <Report report={report.data} />;
-  };
-
+  const data = report.status === "ready" ? report.data : null;
+  if (report.status === "loading") return <LoadingRows label="Loading your report" />;
   return (
-    <div className="max-w-5xl">
+    <>
       <style>{PRINT}</style>
-      <PageHeader
+      <RecordPage
         title="Reports"
         icon="pie"
         info="Counted from the companies found, your emails, answers, calls and results."
         actions={
           <>
             <FridayEmail goalId={goalId} onFailed={setEmailFailed} />
-            <Button
-              size="sm"
-              variant="quiet"
-              className="max-sm:h-11"
-              disabled={report.status !== "ready"}
-              onClick={() => window.print()}
-            >
+            <Button size="sm" variant="quiet" disabled={!data} onClick={() => window.print()}>
               Download as PDF
             </Button>
           </>
         }
-      />
-      {emailFailed ? <Notice tone="error">Could not save. Try again.</Notice> : null}
-      {body()}
-    </div>
+        headline={data ? reportHeadline(data) : undefined}
+        advice={data ? reportAdvice(data) : undefined}
+        next={
+          data?.drafts_waiting ? (
+            <Button href="/messages" className="print:hidden">
+              {data.drafts_waiting === 1 ? "Read 1 email" : `Read ${data.drafts_waiting} emails`}
+            </Button>
+          ) : null
+        }
+        numbers={data ? reportNumbers(data) : []}
+      >
+        {emailFailed ? <Notice tone="error">Could not save. Try again.</Notice> : null}
+        {data ? (
+          <Report report={data} />
+        ) : (
+          <ErrorBlock
+            what="your report"
+            message={report.status === "error" ? report.message : undefined}
+            onRetry={report.reload}
+          />
+        )}
+      </RecordPage>
+    </>
   );
 }
 

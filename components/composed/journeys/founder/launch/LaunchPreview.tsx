@@ -1,10 +1,8 @@
 "use client";
 
 import { Ic } from "@/components/ui/kit";
-import { useSiteLook } from "@/lib/data/founder";
-import { siteName } from "@/lib/founder/product";
 
-import { SiteCard } from "./SiteCard";
+import { SeenSite } from "./SeenSite";
 
 const READ_SITE = {
   icon: "globe",
@@ -18,7 +16,11 @@ const USE_ANSWERS = {
   text: "The product, what it does and who buys it.",
 };
 const AFTER = [
-  { icon: "flag", title: "We plan your campaigns", text: "One for each kind of customer." },
+  {
+    icon: "flag",
+    title: "We start one campaign",
+    text: "For who you want to reach. Add more later.",
+  },
   { icon: "target", title: "We find competitors", text: "And which companies already use them." },
   { icon: "building", title: "We find companies", text: "Each with a reason to buy now." },
   { icon: "users", title: "We name the people", text: "The founder or the head of the team." },
@@ -33,22 +35,10 @@ export function LaunchPreview({
   /** False when the person is typing their answers, with no website to read. */
   hasSite?: boolean;
 }) {
-  const look = useSiteLook(website);
   const next = [hasSite ? READ_SITE : USE_ANSWERS, ...AFTER];
   return (
     <aside className="grid gap-4">
-      {website ? (
-        <SiteCard
-          website={website}
-          facts={look === null || look === "looking" ? null : (look.facts ?? null)}
-          looking={look === "looking"}
-          note={
-            look !== null && look !== "looking" && look.status === "unreachable"
-              ? `${siteName(website)} did not open just now. Check the spelling, or go on and we try again.`
-              : null
-          }
-        />
-      ) : null}
+      {website ? <SeenSite website={website} /> : null}
       <section className="rounded-card border border-line bg-side p-5">
         <h2 className="text-base font-sans-semibold text-ink">What happens next</h2>
         <p className="mt-1 text-sm text-ink-muted">

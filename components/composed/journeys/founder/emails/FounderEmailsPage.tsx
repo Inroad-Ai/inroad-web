@@ -7,7 +7,7 @@ import { ApproveMany } from "@/components/composed/journeys/messages/ApproveMany
 import { NeverContactButton } from "@/components/composed/journeys/messages/NeverContactButton";
 import { NotAFitButton } from "@/components/composed/journeys/messages/NotAFitButton";
 import { PickPerson } from "@/components/composed/journeys/messages/PickPerson";
-import { Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -42,7 +42,8 @@ function Emails({ goalId }: { goalId: string }) {
   const search = useSearchParams();
   const asked = search.get("person");
   const pickedParam = search.get("people");
-  const { items, loaded } = useLiveReview();
+  const review = useLiveReview();
+  const { items, loaded } = review;
   const contacts = useFounderContacts(goalId);
   const people = usePeople();
   const [current, setCurrent] = useState<Current | null>(null);
@@ -90,6 +91,19 @@ function Emails({ goalId }: { goalId: string }) {
   }, [held, current, queue, all, param]);
 
   if (!ready) return <Skeleton className="h-64 !rounded-card" />;
+  const problem = contacts.status === "error" ? contacts.message : review.problem;
+  if (!current && problem !== null) {
+    return (
+      <ErrorBlock
+        what="your emails"
+        message={problem}
+        onRetry={() => {
+          contacts.reload();
+          review.reload();
+        }}
+      />
+    );
+  }
   if (!current) return <PickPerson />;
 
   const key = entryKey(current);

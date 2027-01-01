@@ -20,7 +20,7 @@ import { CompareByQuestion } from "./CompareByQuestion";
 
 const CELL = "border-t border-line px-4 py-3 text-left align-top text-sm";
 
-function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
+function Compare({ target, run, product, listRunId }: FinishedSearch) {
   const router = useRouter();
   const asked = useSearchParams().getAll("company");
   const contacts = useFounderContacts(target.goalId);
@@ -81,7 +81,7 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
         rows={rows}
         winner={winner}
         typeName={typeName}
-        hrefOf={(lead) => liveCustomerHref(run, lead.customer, moving)}
+        hrefOf={(lead) => liveCustomerHref(run, lead.customer)}
       />
       <div className="rounded-card border border-line bg-surface max-md:hidden">
         <table className="w-full table-fixed">
@@ -102,7 +102,7 @@ function Compare({ target, run, product, moving, listRunId }: FinishedSearch) {
                     variant="ghost"
                     size="sm"
                     className="-ml-3 mt-2 max-w-full"
-                    href={liveCustomerHref(run, lead.customer, moving)}
+                    href={liveCustomerHref(run, lead.customer)}
                   >
                     <span className="truncate text-ink">{lead.customer.name}</span>
                   </Button>

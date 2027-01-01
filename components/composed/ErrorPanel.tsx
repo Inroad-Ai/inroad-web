@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
+import { errorReference, PAGE_BROKE } from "@/lib/page-errors";
 
 /**
  * A whole-page crash screen with its own logo and two exits. It reads nothing from the
@@ -17,11 +18,9 @@ export function ErrorPanel({ digest }: { digest?: string }) {
       </header>
       <main id="main-content" className="my-auto w-full max-w-md text-center">
         <h1 className="text-balance text-3xl font-sans-bold tracking-tight text-ink">
-          This page hit an error
+          {PAGE_BROKE.title}
         </h1>
-        <p className="mt-4 text-base text-ink-muted">
-          It could not finish loading. Reload to try again, or go back to the home page.
-        </p>
+        <p className="mt-4 text-base text-ink-muted">{PAGE_BROKE.body}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button size="lg" onClick={() => window.location.reload()}>
             Reload
@@ -30,7 +29,7 @@ export function ErrorPanel({ digest }: { digest?: string }) {
             Go to Home
           </Button>
         </div>
-        {digest ? <p className="mt-8 text-xs text-ink-muted">Reference: {digest}</p> : null}
+        {digest ? <p className="mt-8 text-xs text-ink-muted">{errorReference(digest)}</p> : null}
       </main>
     </div>
   );

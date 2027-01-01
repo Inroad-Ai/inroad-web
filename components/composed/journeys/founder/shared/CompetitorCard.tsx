@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { ItemCard } from "@/components/ui/ItemCard";
 import { TextLink } from "@/components/ui/TextLink";
 import type { FounderCustomer } from "@/lib/api-client/client";
 import type { FounderCompetitor } from "@/lib/founder/competitors";
@@ -25,20 +26,17 @@ export function CompetitorCard({
   const extra = [facts?.industry, facts?.place, facts?.founded ? `Since ${facts.founded}` : null];
   const about = competitor.about || facts?.about;
   return (
-    <article className="flex h-full flex-col rounded-card border border-line bg-surface p-4 shadow-sm">
-      <div className="flex items-center gap-3">
-        <CompanyLogo logoUrl={logoOf(competitor)} seed={site} size="md" />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-sans-semibold text-ink">{competitor.name}</h3>
-          <p className="truncate text-xs">
-            <TextLink href={competitor.website} external>
-              {site}
-            </TextLink>
-          </p>
-        </div>
-        <SocialLinks links={facts?.links} name={competitor.name} />
-      </div>
-      {about ? <p className="mt-3 line-clamp-3 text-sm text-ink">{about}</p> : null}
+    <ItemCard
+      lead={<CompanyLogo logoUrl={logoOf(competitor)} seed={site} size="md" />}
+      title={competitor.name}
+      sub={
+        <TextLink href={competitor.website} external>
+          {site}
+        </TextLink>
+      }
+      corner={<SocialLinks links={facts?.links} name={competitor.name} />}
+    >
+      {about ? <p className="mt-3 line-clamp-3 text-ink">{about}</p> : null}
       {extra.some(Boolean) ? (
         <p className="mt-2 text-xs text-ink-muted">{extra.filter(Boolean).join(" · ")}</p>
       ) : null}
@@ -63,6 +61,6 @@ export function CompetitorCard({
           </ul>
         </div>
       ) : null}
-    </article>
+    </ItemCard>
   );
 }

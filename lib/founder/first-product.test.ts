@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkAnswers,
+  checkWanted,
   firstProduct,
   intentFromAnswers,
   productFromGoal,
   productNameFromGoal,
+  wantedIntent,
   type FirstProduct,
 } from "./first-product";
 import { isComplete } from "./product";
@@ -139,5 +141,40 @@ describe("local places in the short answers", () => {
       answers({ website: "ledgerly.app", scope: "cities", countries: ["GB"], cities: ["Leeds"] }),
     );
     expect(intent.where).toEqual({ scope: "cities", countries: ["GB"], cities: ["Leeds"] });
+  });
+});
+
+describe("who the founder wants, before the site is read", () => {
+  const wants = (change: Partial<FirstProduct>) => ({ ...firstProduct("", null), ...change });
+
+  it("saves only the buyer they named", () => {
+    const intent = wantedIntent(wants({ buyers: ["Companies that train software engineers"] }));
+    expect(intent.product).toBeNull();
+    expect(intent.customer_types).toMatchObject([
+      {
+        kind: "company",
+        name: "Companies that train software engineers",
+        signals: ["Companies that train software engineers"],
+      },
+    ]);
+  });
+
+  it("leaves the buyer to the website when they named none", () => {
+    expect(wantedIntent(wants({})).customer_types).toEqual([]);
+    expect(checkWanted(wants({}))).toEqual({});
+  });
+
+  it("asks for a city for a local place", () => {
+    expect(checkWanted(wants({ buyers: ["Dental clinics"] })).cities).toBeTruthy();
+    expect(
+      checkWanted(
+        wants({
+          buyers: ["Dental clinics"],
+          scope: "cities",
+          countries: ["PK"],
+          cities: ["Karachi"],
+        }),
+      ),
+    ).toEqual({});
   });
 });

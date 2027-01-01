@@ -47,12 +47,15 @@ export const KIND_LABEL: Record<FounderCustomer["kind"], string> = {
   person: "Person",
 };
 
-/** The page of one customer in one search. The run is part of the address because a
- * newer search renumbers the list. */
-export const customerHref = (runId: string, rank: number, company?: string): string =>
-  `/companies/customers/${rank}?run=${encodeURIComponent(runId)}${
-    company ? `&company=${encodeURIComponent(company)}` : ""
-  }`;
+/** The page of one customer. The address names the company, because a newer search
+ * renumbers the list. */
+export const customerHref = (
+  runId: string,
+  customer: Pick<FounderCustomer, "rank" | "url" | "kind" | "name">,
+): string =>
+  `/companies/customers/${customer.rank}?run=${encodeURIComponent(runId)}&company=${encodeURIComponent(
+    companyKey(customer),
+  )}`;
 
 /** The same company in two lists gets the same key, as the API matches them: the website's
  * host and path, lower case, without "www." and the trailing slash. With no website: the kind
@@ -71,20 +74,19 @@ export function companyKey(customer: Pick<FounderCustomer, "url" | "kind" | "nam
   return `${customer.kind}:${customer.name.trim().toLowerCase()}`;
 }
 
-/** The customer an address points at, or "replaced" when the list is not the one the
- * address was made from, so the wrong company is never shown. */
+/** The customer an address points at, or "replaced" when it is not in this list. An address
+ * that names no company only fits the list it was made from, so the wrong one is never shown. */
 export function findCustomer(
   run: FounderRun,
   rank: string,
   runParam: string | null,
-  /** From a link made while the search ran: find the company itself, since numbers move. */
   companyParam: string | null = null,
 ): FounderCustomer | "replaced" {
-  if (runParam !== run.run_id) return "replaced";
   const customers = run.customers ?? [];
   if (companyParam) {
     return customers.find((customer) => companyKey(customer) === companyParam) ?? "replaced";
   }
+  if (runParam !== run.run_id) return "replaced";
   if (!/^\d+$/.test(rank)) return "replaced";
   return customers.find((customer) => customer.rank === Number(rank)) ?? "replaced";
 }

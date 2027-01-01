@@ -18,6 +18,7 @@ import {
 const customer = (change: Partial<FounderCustomer> = {}): FounderCustomer => ({
   kind: "company",
   checking: false,
+  checked: true,
   staff: 0,
   name: "Acme",
   url: "https://acme.test",
@@ -132,8 +133,10 @@ describe("customer pages", () => {
     ],
   } as unknown as FounderRun;
 
-  it("makes an address that carries the run", () => {
-    expect(customerHref("run-2", 3)).toBe("/companies/customers/3?run=run-2");
+  it("makes an address that carries the run and names the company", () => {
+    expect(customerHref("run-2", customer({ rank: 3, name: "C", url: "https://c.example" }))).toBe(
+      "/companies/customers/3?run=run-2&company=c.example",
+    );
   });
 
   it("finds the customer of the same run by rank", () => {

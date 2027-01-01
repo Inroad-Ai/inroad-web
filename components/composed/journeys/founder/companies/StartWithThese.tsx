@@ -20,7 +20,7 @@ export function StartWithThese({
 }) {
   if (!leads.length) return null;
   return (
-    <section aria-labelledby="start-with" className="mb-6">
+    <section aria-labelledby="start-with" className="mb-2">
       <h2 id="start-with" className="text-lg font-sans-semibold text-ink">
         Most likely to buy
       </h2>

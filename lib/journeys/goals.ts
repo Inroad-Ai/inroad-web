@@ -38,7 +38,8 @@ export const statusOf = (g: Goal): "active" | "paused" | "done" =>
 export const activeGoals = (goals: Goal[]) => goals.filter((g) => statusOf(g) === "active");
 
 export type GoalCheck =
-  | { ok: true }
+  /** `goalId` is there once a goal was made. */
+  | { ok: true; goalId?: string }
   | { ok: false; reason: "short" | "long" | "limit" | "failed"; message: string }
   /** The same goal, which cannot be added again. */
   | { ok: false; reason: "duplicate"; message: string; existing: Goal }

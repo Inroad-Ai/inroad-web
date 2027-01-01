@@ -25,10 +25,10 @@ export function HomeFailed({ onRetry }: { onRetry: () => void }) {
         <Ic n="plug" />
       </span>
       <div>
-        <p className="font-sans-semibold text-ink">We could not get today&apos;s news</p>
+        <p className="font-sans-semibold text-ink">We could not load your home page</p>
         <p className="mt-1 text-sm text-ink-muted">Nothing is lost, and nothing was sent.</p>
         <Button size="sm" className="mt-3" onClick={onRetry}>
-          Get today&apos;s news
+          Try again
         </Button>
       </div>
     </div>
