@@ -230,6 +230,7 @@
   --size-page: 78.75rem;
   --size-popover: calc(100vw - 1.5rem);
 
+  --grid-auth: minmax(0, 1.15fr) minmax(0, 1fr); /* sign in: the road, then the form */
   --grid-main-aside: minmax(0, 1fr) 17rem;
   --grid-weight: minmax(0, 1fr) minmax(0, 1.3fr) 7rem; /* How we choose: name, slider, word */
   --grid-weight-phone: minmax(0, 1fr) auto;
