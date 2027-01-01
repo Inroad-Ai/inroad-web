@@ -244,6 +244,19 @@ describe("guessKind", () => {
     expect(guessKind("Gyms for women")).toBe("place");
   });
 
+  it("finds the place behind an owner, a practice or a city", () => {
+    expect(guessKind("Clinic owners")).toBe("place");
+    expect(guessKind("Owners of dental clinics")).toBe("place");
+    expect(guessKind("Clinics of Karachi")).toBe("place");
+    expect(guessKind("Private clinics Lahore")).toBe("place");
+    expect(guessKind("Dental practices")).toBe("place");
+    expect(guessKind("Medical centres")).toBe("place");
+    expect(guessKind("Medical software")).toBe("company");
+    expect(guessKind("Clinics software vendors")).toBe("company");
+    expect(guessKind("Law practices")).toBe("company");
+    expect(guessKind("Data centers")).toBe("company");
+  });
+
   it("guesses a community from words like meetup, club or forum", () => {
     expect(guessKind("Python meetups")).toBe("community");
     expect(guessKind("Running clubs")).toBe("community");

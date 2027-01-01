@@ -2,44 +2,29 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 
-import { CardsSkeleton } from "@/components/composed/screen/Skeletons";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
-import { FINISHED, inOrderOf, type BuildStepId } from "@/lib/founder/build-steps";
+import { BUYERS_FIRST, inOrderOf, type BuildStepId } from "@/lib/founder/build-steps";
 import { campaignsOf } from "@/lib/founder/campaigns";
 import { companyKey } from "@/lib/founder/customers";
 import { peopleOf } from "@/lib/founder/facts";
 import { backsLine } from "@/lib/founder/investors";
 import { leadsFrom } from "@/lib/founder/leads";
-import { inOrder, liveCustomerHref, sameOrder, steadyOrder } from "@/lib/founder/live";
-import { bestFirst, isPotential } from "@/lib/founder/match";
+import { inOrder, sameOrder, steadyOrder } from "@/lib/founder/live";
+import { bestFirst } from "@/lib/founder/match";
 import type { FounderIntent } from "@/lib/founder/product";
 
 import { CampaignCard } from "../shared/CampaignCard";
-import { CompanyCard } from "../shared/CompanyCard";
 import { CompetitorCard } from "../shared/CompetitorCard";
-import { NextStepButton } from "../shared/NextStepButton";
 import { SocialLinks } from "../shared/SocialLinks";
-import { Arriving, BuildSection } from "./BuildSection";
+import { all, Arriving, BuildSection, Waiting } from "./BuildSection";
+import { CompaniesFound } from "./CompaniesFound";
 
 const FEW = 4;
-const COMPANIES = 6;
-// The ones a founder should write to first are marked; marking them all marks none.
-const TO_START = 3;
-
-const all = (count: number, one: string, many: string) =>
-  count === 1 ? `See the ${one}` : `See all ${count} ${many}`;
-
-function Waiting() {
-  return (
-    <div aria-hidden>
-      <CardsSkeleton label="On the way" cards={2} />
-    </div>
-  );
-}
+const PEOPLE = 6;
 
 function PersonTile({ customer }: { customer: FounderCustomer }) {
   const [person] = peopleOf(customer);
@@ -98,7 +83,7 @@ export function BuildResults({
         sub={
           campaigns.length
             ? "One for each kind of customer, with its own companies and its own message."
-            : "We plan one for each kind of customer your website speaks to."
+            : "We start with one kind of customer. You can add more later."
         }
         href="/campaigns"
         action={campaigns.length ? all(campaigns.length, "campaign", "campaigns") : undefined}
@@ -137,41 +122,8 @@ export function BuildResults({
       </BuildSection>
     ) : null;
   const companiesPart =
-    (run && listed.length) || searching || reading ? (
-      <BuildSection
-        id="companies"
-        title={
-          listed.length
-            ? `${listed.length} ${listed.length === 1 ? "company" : "companies"} ${searching ? "so far" : "found, best first"}`
-            : "Companies that could buy"
-        }
-        sub={listed.length ? undefined : "They show here one by one, each with a reason."}
-        href="/companies"
-        action={listed.length ? all(listed.length, "company", "companies") : undefined}
-      >
-        {run && listed.length ? (
-          <Arriving>
-            {listed.slice(0, COMPANIES).map((lead, index) => (
-              <CompanyCard
-                key={companyKey(lead.customer)}
-                customer={lead.customer}
-                href={liveCustomerHref(run, lead.customer, searching)}
-                highlight={index < TO_START && isPotential(lead)}
-                action={
-                  <NextStepButton
-                    target={target}
-                    runId={run.run_id}
-                    customer={lead.customer}
-                    contact={lead.contact}
-                  />
-                }
-              />
-            ))}
-          </Arriving>
-        ) : (
-          <Waiting />
-        )}
-      </BuildSection>
+    listed.length || searching || reading ? (
+      <CompaniesFound target={target} run={run} leads={listed} searching={searching} />
     ) : null;
   const peoplePart = named.length ? (
     <BuildSection
@@ -181,7 +133,7 @@ export function BuildResults({
       action={all(people, "person", "people")}
     >
       <Arriving>
-        {named.slice(0, COMPANIES).map((lead) => (
+        {named.slice(0, PEOPLE).map((lead) => (
           <PersonTile key={companyKey(lead.customer)} customer={lead.customer} />
         ))}
       </Arriving>
@@ -218,7 +170,7 @@ export function BuildResults({
     { id: "people", part: peoplePart },
     { id: "investors", part: investorsPart },
   ];
-  return (searching || reading ? parts : inOrderOf(parts, FINISHED)).map(({ id, part }) => (
+  return (run ? inOrderOf(parts, BUYERS_FIRST) : parts).map(({ id, part }) => (
     <Fragment key={id}>{part}</Fragment>
   ));
 }

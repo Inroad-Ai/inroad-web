@@ -10,7 +10,11 @@ const NEXT = [
     title: "We read your website",
     text: "What you sell, the price and who buys it.",
   },
-  { icon: "flag", title: "We plan your campaigns", text: "One for each kind of customer." },
+  {
+    icon: "flag",
+    title: "We start one campaign",
+    text: "For who you want to reach. Add more later.",
+  },
   { icon: "target", title: "We find competitors", text: "And which companies already use them." },
   { icon: "building", title: "We find companies", text: "Each with a reason to buy now." },
   { icon: "users", title: "We name the people", text: "The founder or the head of the team." },

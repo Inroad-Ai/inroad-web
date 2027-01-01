@@ -2327,6 +2327,24 @@ export async function startMoreSearch(
   unwrap(result, FOUNDER_UNREACHABLE);
 }
 
+export async function fetchCustomerSearch(
+  goalId: string,
+  productId: string,
+  runId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderRun> {
+  const result = await client.GET(
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/{run_id}",
+    {
+      params: { path: { goal_id: goalId, product_id: productId, run_id: runId } },
+      headers: authHeaders(accessToken),
+      signal,
+    },
+  );
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
 export async function fetchLatestCustomerSearch(
   goalId: string,
   productId: string,

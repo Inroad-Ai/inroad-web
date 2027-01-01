@@ -74,7 +74,7 @@ export const CUSTOMER_KINDS: { id: CustomerKind; label: string }[] = [
 const PLACE_WORDS = (
   "clinic restaurant salon shop store school gym hotel pharmacy dentist dental cafe bakery " +
   "bar pub spa barber hospital nursery daycare kindergarten hostel motel florist optician " +
-  "chiropractor physiotherapist vet veterinary garage"
+  "chiropractor physiotherapist vet veterinary garage medical health surgery doctor diner laundromat"
 ).split(" ");
 const COMMUNITY_WORDS = "meetup group community forum club subreddit society".split(" ");
 const ONLINE_WORDS = ["online", "ecommerce", "virtual", "digital"];
@@ -86,14 +86,38 @@ const isWord = (word: string, base: string) =>
   (base.endsWith("y") && word === `${base.slice(0, -1)}ies`);
 
 // What follows these words only narrows the name ("Dental clinics in Leeds").
-const QUALIFIER = /\s(?:in|near|around|across|for|with|that|who)\s.*$/;
+const QUALIFIER = /\s(?:in|near|around|across|for|with|that|who|of)\s.*$/;
+// "Owners of clinics" and "Clinic owners" are found where the clinics are.
+const RUNS_IT = "owner manager operator practice centre center business".split(" ");
+const RUNS_IT_OF = /^\s*(?:owners?|managers?|operators?)\s+of\s+/;
+// After a plural place word, these make it a company that serves places.
+const COMPANY_WORDS = (
+  "software company agency reseller supplier platform startup firm vendor distributor " +
+  "consultant manufacturer maker app tool system brand group network"
+).split(" ");
+// "Private clinics Lahore": the city can be up to this many words.
+const CITY_WORDS = 2;
+
+const isOneOf = (word: string, bases: string[]) => bases.some((base) => isWord(word, base));
+
+function namesAPlace(all: string[]): boolean {
+  const words = all.length > 1 && isOneOf(all[all.length - 1], RUNS_IT) ? all.slice(0, -1) : all;
+  if (isOneOf(words[words.length - 1], PLACE_WORDS)) return true;
+  const isPlural = (word: string) => !PLACE_WORDS.includes(word) && isOneOf(word, PLACE_WORDS);
+  return (
+    words.slice(-CITY_WORDS - 1, -1).some(isPlural) &&
+    !words.slice(-CITY_WORDS).some((word) => isOneOf(word, COMPANY_WORDS))
+  );
+}
 
 /** A first guess at what kind of customer a name is; the founder can change it. The main
  * word, the last one before any "in ..." or "for ...", decides: "Dental clinics" is a place,
- * "Dental software resellers" and "Clinic software companies" are companies. */
+ * "Dental software resellers" and "Clinic software companies" are companies. inroad-api guesses
+ * the same way (services/product_fill.py); change both together. */
 export function guessKind(name: string): CustomerKind {
   const words = name
     .toLowerCase()
+    .replace(RUNS_IT_OF, "")
     .replace(QUALIFIER, "")
     .split(/[^\p{L}]+/u)
     .filter(Boolean);
@@ -101,9 +125,8 @@ export function guessKind(name: string): CustomerKind {
   if (!main) return "company";
   // "Online stores" sell on the web, so they are found as companies.
   if (words.some((word) => ONLINE_WORDS.includes(word))) return "company";
-  if (PLACE_WORDS.some((base) => isWord(main, base))) return "place";
-  if (COMMUNITY_WORDS.some((base) => isWord(main, base))) return "community";
-  return "company";
+  if (isOneOf(main, COMMUNITY_WORDS)) return "community";
+  return namesAPlace(words) ? "place" : "company";
 }
 
 /** Places are found on a map, city by city, so a place type needs a city to look in. */

@@ -1,12 +1,13 @@
 "use client";
 
-import { firstProduct, intentFromAnswers } from "@/lib/founder/first-product";
+import { firstProduct, wantedIntent, type FirstProduct } from "@/lib/founder/first-product";
 import { chooseProduct } from "@/lib/founder/selected-product";
 
 import {
   addFounderProduct,
   findSameProduct,
   firstProductOf,
+  saveFounderProduct,
   startReadMySite,
   type ExistingProduct,
   type ProductRef,
@@ -41,17 +42,18 @@ export function useKnownSites(
 export async function startProducts(
   goalId: string,
   sites: string[],
+  who: FirstProduct,
   done: Map<string, ProductRef>,
 ): Promise<void> {
   for (const [index, site] of sites.entries()) {
     if (done.has(site)) continue;
+    const wanted = wantedIntent(who);
     // A new pipeline already comes with one empty product.
+    const empty = index === 0 ? await firstProductOf(goalId) : null;
+    if (empty) await saveFounderProduct(empty, wanted);
     const target =
-      (index === 0 ? await firstProductOf(goalId) : null) ??
-      ({
-        goalId,
-        productId: await addFounderProduct(goalId, intentFromAnswers(firstProduct("", null))),
-      } satisfies ProductRef);
+      empty ??
+      ({ goalId, productId: await addFounderProduct(goalId, wanted) } satisfies ProductRef);
     await startReadMySite(target, site);
     done.set(site, target);
   }

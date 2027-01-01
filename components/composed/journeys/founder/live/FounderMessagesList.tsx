@@ -44,6 +44,7 @@ export function FounderMessagesList({ contacts }: { contacts: FounderContact[] }
       <Tabs
         items={tabs.map((t) => ({ id: t.id, label: t.label, count: count(t.id) }))}
         activeId={tab}
+        phoneColumns={tabs.length === 4 ? 2 : 3}
         onChange={(id) => setTab(id as MessageTab)}
       />
       {needsTools(contacts.length) ? (

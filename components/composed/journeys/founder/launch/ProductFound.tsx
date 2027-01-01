@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import type { ProductSuggestion } from "@/lib/api-client/client";
+import { suggestedCampaigns } from "@/lib/founder/campaigns";
 import type { CompanyFacts } from "@/lib/founder/facts";
 import type { FounderIntent } from "@/lib/founder/product";
 import { siteRows } from "@/lib/founder/site-read";
@@ -36,6 +37,7 @@ export function ProductFound({
       ? { name: saved.name, about: saved.one_liner }
       : null;
   const speaksTo = (read?.segments ?? []).slice(0, SEGMENTS);
+  const more = !reading && suggestedCampaigns(read, product.customer_types).length > 0;
   if (!website && !saved) return null;
   return (
     <BuildSection
@@ -62,6 +64,12 @@ export function ProductFound({
                   </li>
                 ))}
               </ul>
+              {more ? (
+                <p className="mt-3 text-sm text-ink-muted">
+                  We only look for who you asked for.{" "}
+                  <TextLink href="/campaigns">Add another kind of buyer</TextLink>
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -92,7 +100,7 @@ export function ProductFound({
           ) : reading ? (
             <div>
               <p className="text-sm text-ink-muted">
-                We open about 10 pages: home, pricing, customers. Then we plan your campaigns.
+                We open about 10 pages: home, pricing, customers. Then we look for companies.
               </p>
               <div className="mt-4 grid gap-3">
                 {["w-3/4", "w-full", "w-2/3", "w-1/2"].map((width) => (

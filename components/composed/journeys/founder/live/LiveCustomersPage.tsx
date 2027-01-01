@@ -145,7 +145,7 @@ function Customers({
       ),
     );
   const pages = usePagination(shown, ROWS_PAGE, JSON.stringify([filters, sort]));
-  const hrefOf = (lead: CompanyLead) => liveCustomerHref(run, lead.customer, moving);
+  const hrefOf = (lead: CompanyLead) => liveCustomerHref(run, lead.customer);
   const open = (lead: CompanyLead) => router.push(hrefOf(lead), { scroll: false });
   // Only over the whole list: with a filter on, the founder is looking for something else.
   const unfiltered = countFilters(filters).all === 0 && !filters.query && filters.view === "all";
@@ -274,7 +274,7 @@ function Customers({
           Pick All searches under Show to see every company.
         </EmptyBlock>
       ) : couldFit.length ? null : (
-        <CompaniesEmpty target={target} />
+        <CompaniesEmpty target={target} searching={moving} />
       )}
       {ticked.length > 0 ? (
         <PickedBar

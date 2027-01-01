@@ -182,7 +182,7 @@ export function CustomersTable({
                     </>
                   ) : (
                     <>
-                      <p className="line-clamp-3 text-ink xl:min-w-40 2xl:max-w-md">
+                      <p className="text-ink xl:min-w-40 2xl:max-w-md sm:line-clamp-3">
                         {customer.why || "No reason read yet"}
                       </p>
                       <FundingNote customer={customer} />

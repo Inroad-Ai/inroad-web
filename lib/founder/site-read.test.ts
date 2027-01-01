@@ -54,6 +54,20 @@ describe("fillFromSite", () => {
     expect(checkForm(form)).toEqual({});
   });
 
+  it("starts with one kind of buyer when the site names several", () => {
+    const several: ProductSuggestion = {
+      ...FOUND,
+      segments: [
+        ...(FOUND.segments ?? []),
+        { name: "University students", why: "They learn to code", quote: "", url: "" },
+      ],
+    };
+
+    expect(fillFromSite(empty(), several, URL).customerTypes.map((type) => type.name)).toEqual([
+      "AI agent builders",
+    ]);
+  });
+
   it("names the product after its site when the site never says the name", () => {
     expect(fillFromSite(empty(), {}, "https://www.ledgerly.app/").name).toBe("ledgerly.app");
   });

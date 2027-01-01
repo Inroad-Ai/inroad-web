@@ -123,10 +123,10 @@ function Product({ target }: { target: ProductRef }) {
   if (!listed) {
     return (
       <HomeTemplate
-        title={named(card === "empty" ? "We are still looking" : "Welcome")}
+        title={named(card === "empty" ? "Your search finished" : "Welcome")}
         sub={
           card === "empty"
-            ? "Nothing fits what you asked for yet."
+            ? "Nothing is running now. Here is what it found and what to do next."
             : "One step and we start looking."
         }
         aside={<HomeAside noWebsite={noWebsite} target={target} />}
@@ -140,7 +140,7 @@ function Product({ target }: { target: ProductRef }) {
             busy={search.data !== null && isSearching(search.data)}
           />
         ) : (
-          <NothingYet card={card} target={target} run={run} first={first} />
+          <NothingYet card={card} target={target} run={run} first={first} product={product.data} />
         )}
         <RecentActivity run={run} />
       </HomeTemplate>
@@ -167,7 +167,7 @@ function Product({ target }: { target: ProductRef }) {
     return (
       <HomeTemplate
         title={named("Your pipeline is ready")}
-        sub={`${count} with a reason to buy now. Start with the blue ones.`}
+        sub={`The search finished with ${count}, best first.`}
         action={<SearchAgain target={target} />}
         top={written.length ? <NeedsYes items={written} run={listed} writing={false} /> : null}
       >
