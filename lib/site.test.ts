@@ -13,6 +13,7 @@ import {
   robotsRules,
   SITE_URL,
   sitemapEntries,
+  softwareJsonLd,
 } from "@/lib/site";
 
 /** Width and height from a PNG's header. */
@@ -31,6 +32,10 @@ describe("sitemap and robots", () => {
   it("uses absolute addresses on the www host", () => {
     for (const { url } of sitemapEntries()) expect(url.startsWith(`${SITE_URL}/`)).toBe(true);
     expect(robotsRules().sitemap).toBe("https://www.introlee.com/sitemap.xml");
+  });
+
+  it("leaves out the sign in page, which is not to be indexed", () => {
+    expect(PUBLIC_PATHS).not.toContain("/login");
   });
 
   it("never blocks a page the sitemap lists", () => {
@@ -54,6 +59,14 @@ describe("organization data", () => {
     const json = jsonForScript({ name: "</script><script>alert(1)</script>" });
     expect(json).not.toContain("<");
     expect(JSON.parse(json).name).toBe("</script><script>alert(1)</script>");
+  });
+});
+
+describe("software data", () => {
+  it("is published by the organization and is free to start", () => {
+    const data = softwareJsonLd();
+    expect(data.publisher["@id"]).toBe(organizationJsonLd()["@id"]);
+    expect(data.offers.price).toBe("0");
   });
 });
 
