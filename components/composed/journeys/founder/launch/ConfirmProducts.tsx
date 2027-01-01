@@ -9,6 +9,7 @@ import type { ProductRef } from "@/lib/data/founder";
 import { startProducts, useKnownSites } from "@/lib/data/founder-start";
 import { websitesIn } from "@/lib/founder/product";
 import { useGoals } from "@/lib/workspace/goals";
+import type { Goal } from "@/lib/workspace/types";
 
 import { AskSite } from "./AskSite";
 import { SameProduct } from "./SameProduct";
@@ -30,6 +31,9 @@ const FAILED = "We could not start that. Try again in a moment.";
 export function ConfirmProducts({
   text,
   force,
+  into,
+  replacing,
+  backLabel,
   onBack,
   onStarted,
 }: {
@@ -37,6 +41,12 @@ export function ConfirmProducts({
   text: string;
   /** The founder chose to add it although it is close to one they have. */
   force: boolean;
+  /** The pipeline the products join. Without it a new one is made. */
+  into?: string;
+  /** The pipeline the new one takes the place of. */
+  replacing?: Goal;
+  /** What the way back says. With it, the way back is always shown. */
+  backLabel?: string;
   onBack: () => void;
   onStarted: () => void;
 }) {
@@ -48,7 +58,7 @@ export function ConfirmProducts({
   const [problem, setProblem] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const who = useWhoToFind(text);
-  const goalId = useRef<string | null>(null);
+  const goalId = useRef<string | null>(into ?? null);
   const done = useRef(new Map<string, ProductRef>());
   const heading = useRef<HTMLHeadingElement>(null);
   const askedAt = useRef(0);
@@ -72,7 +82,7 @@ export function ConfirmProducts({
 
   async function make(): Promise<string | null> {
     if (goalId.current) return goalId.current;
-    const made = await addGoal(text, "founder", force, {}, false);
+    const made = await addGoal(text, "founder", force, {}, false, replacing);
     if (!made.ok) {
       setProblem(made.message);
       return null;
@@ -90,7 +100,7 @@ export function ConfirmProducts({
     try {
       const id = await make();
       if (id) {
-        await startProducts(id, chosen, who.answers, done.current);
+        await startProducts(id, chosen, who.answers, done.current, Boolean(into));
         open(id);
         return;
       }
@@ -143,7 +153,7 @@ export function ConfirmProducts({
           onLeave={() => open(same.target.goalId)}
         />
         <Button variant="ghost" className="w-fit" disabled={busy} onClick={onBack}>
-          Back
+          {backLabel ?? "Back"}
         </Button>
       </div>
     );
@@ -201,11 +211,7 @@ export function ConfirmProducts({
             ? `Find customers for ${chosen.length} ${chosen.length === 1 ? "product" : "products"}`
             : "Yes, find customers"}
         </Button>
-        {many ? (
-          <Button variant="ghost" disabled={busy} onClick={onBack}>
-            Back
-          </Button>
-        ) : (
+        {many ? null : (
           <Button
             variant="quiet"
             disabled={busy}
@@ -217,6 +223,11 @@ export function ConfirmProducts({
             Use another website
           </Button>
         )}
+        {many || backLabel ? (
+          <Button variant="ghost" disabled={busy} onClick={onBack}>
+            {backLabel ?? "Back"}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
@@ -46,6 +47,21 @@ function Job({ row, searching }: { row: Company; searching: boolean }) {
   );
 }
 
+export function NoJobs() {
+  return (
+    <Panel title="Your best jobs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-sm text-ink-muted">
+          No new jobs right now. A search looks for openings that fit you.
+        </p>
+        <Button href="/companies" size="sm">
+          Open Jobs
+        </Button>
+      </div>
+    </Panel>
+  );
+}
+
 export function useTopJobs() {
   return useLive(
     (token, signal) =>
@@ -63,7 +79,14 @@ export function TopJobs() {
 }
 
 /** Home's first block for a job search: the best jobs not acted on yet, or the search finding them. */
-export function TopJobsPanel({ jobs }: { jobs: ReturnType<typeof useTopJobs> }) {
+export function TopJobsPanel({
+  jobs,
+  empty = <NoJobs />,
+}: {
+  jobs: ReturnType<typeof useTopJobs>;
+  /** Shown with no jobs and no search running. */
+  empty?: ReactNode;
+}) {
   const match = useMatch();
   const searching = match.status === "ready" && match.data.state === "running";
   if (jobs.status === "loading")
@@ -100,16 +123,5 @@ export function TopJobsPanel({ jobs }: { jobs: ReturnType<typeof useTopJobs> }) 
       />
     );
   }
-  return (
-    <Panel title="Your best jobs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 text-sm text-ink-muted">
-          No new jobs right now. A search looks for openings that fit you.
-        </p>
-        <Button href="/companies" size="sm">
-          Open Jobs
-        </Button>
-      </div>
-    </Panel>
-  );
+  return empty;
 }
