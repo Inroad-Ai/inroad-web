@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { MoveArrow, moveLabel } from "@/components/composed/dashboard/MoveArrow";
 import { EditGoalForm } from "@/components/composed/journeys/EditGoalForm";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
@@ -74,6 +75,30 @@ function GoalRow({
         <Badge tone={TONE[status]} dot>
           {LABEL[status]}
         </Badge>
+        {count > 1 ? (
+          <div className="-my-1 flex">
+            {([-1, 1] as const).map((by) => {
+              const label = moveLabel(goal.text, by);
+              const end = by < 0 ? index === 0 : index === count - 1;
+              return (
+                <Button
+                  key={by}
+                  size="xs"
+                  variant="ghost"
+                  className="touch:min-w-11 aria-disabled:pointer-events-none aria-disabled:opacity-30"
+                  icon={<MoveArrow by={by} />}
+                  aria-label={label}
+                  title={label}
+                  // Not `disabled`: that would drop the keyboard's place in the list.
+                  aria-disabled={end || undefined}
+                  onClick={() => {
+                    if (!end) onMove(index, index + by);
+                  }}
+                />
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       {problem && !problem.ok ? (
@@ -156,16 +181,6 @@ function GoalRow({
               Reopen
             </Button>
           )}
-          {index > 0 ? (
-            <Button size="xs" variant="ghost" onClick={() => onMove(index, index - 1)}>
-              Move up
-            </Button>
-          ) : null}
-          {index < count - 1 ? (
-            <Button size="xs" variant="ghost" onClick={() => onMove(index, index + 1)}>
-              Move down
-            </Button>
-          ) : null}
           <Button size="xs" variant="ghost" onClick={() => setConfirming(true)}>
             Delete
           </Button>
@@ -182,10 +197,14 @@ export function GoalsSection() {
   const { goals, reorder } = useGoals();
   const [adding, setAdding] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const ids = goals.map((g) => g.id);
-  const move = (from: number, to: number) => {
+  const move = async (from: number, to: number) => {
     const next = moveGoal(ids, from, to);
-    if (next !== ids) void reorder(next);
+    if (next === ids) return;
+    setProblem(null);
+    const result = await reorder(next);
+    if (!result.ok) setProblem(result.message);
   };
   const full = !hasRoom(goals);
 
@@ -194,9 +213,14 @@ export function GoalsSection() {
       <p className="text-sm text-ink-muted">
         {activeGoals(goals).length} of {MAX_ACTIVE_GOALS} active. Pausing or finishing a pipeline
         frees a slot, and its scheduled emails wait. Once you reopen it, late ones go out after 10
-        minutes. Your profile and everything you saved are shared by all pipelines. Drag to reorder:
-        the top pipeline gets the most of the daily work.
+        minutes. Your profile and everything you saved are shared by all pipelines. Drag or use the
+        arrows to reorder: the top pipeline gets the most of the daily work.
       </p>
+      {problem ? (
+        <Notice boxed className="mt-4">
+          {problem}
+        </Notice>
+      ) : null}
       {goals.length === 0 ? (
         <p className="mt-4 text-sm text-ink">
           No pipelines yet. Add one to get a workspace for it.
