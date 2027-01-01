@@ -8,10 +8,8 @@ import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { ListTools } from "@/components/ui/ListTools";
 import { Pagination } from "@/components/ui/Pagination";
 import { Panel } from "@/components/ui/Panel";
-import { TextLink } from "@/components/ui/TextLink";
 import { usePagination } from "@/hooks/usePagination";
-import { useExploreFeed, type ExploreFeedMove, type ExploreMove } from "@/lib/data/explore";
-import type { Reloadable } from "@/lib/data/types";
+import { useExploreFeed, type ExploreFeedMove } from "@/lib/data/explore";
 import { ANY, matches, shownFilters, valueFilter } from "@/lib/explore/lists";
 import { homeNews } from "@/lib/explore/news";
 import { needsTools, ROWS_PAGE } from "@/lib/list-page";
@@ -20,7 +18,6 @@ import { useFollows, useSaved } from "./hooks";
 import { NewsRow } from "./NewsRow";
 
 const KINDS = ["Funding", "Hiring", "Launches", "People", "News"] as const;
-const GOAL_SIZE = 5;
 
 function Rows({ moves, industry }: { moves: readonly ExploreFeedMove[]; industry: boolean }) {
   return (
@@ -36,32 +33,20 @@ function Quiet({ children }: { children: ReactNode }) {
   return <p className="text-sm text-ink-muted">{children}</p>;
 }
 
-/** Home's news: what the person follows first, then their goal's industry, then the newest. */
-export function HomeFeed({
-  goal,
-  moves,
-}: {
-  goal?: { slug: string; name: string };
-  /** The news in the goal's industry. */
-  moves?: Reloadable<ExploreMove[] | null>;
-}) {
+/** Home's news: what the person follows first, then the newest. The news in their goal's
+ * industry has its own place above this, so it is left out here. */
+export function HomeFeed({ goal }: { goal?: { slug: string; name: string } }) {
   const { follows } = useFollows();
   const { counts } = useSaved();
   const feed = useExploreFeed(`${follows.length}:${counts.total}`);
   const [kind, setKind] = useState<string>(ANY);
   const [query, setQuery] = useState("");
 
-  const inGoal = moves?.status === "ready" ? (moves.data ?? []) : [];
-  const news = homeNews(
-    goal,
-    inGoal,
-    feed.status === "ready" ? feed.data : { items: [], newest: [] },
-  );
-  const all = [...news.followed, ...news.goal, ...news.newest];
+  const news = homeNews(goal, [], feed.status === "ready" ? feed.data : { items: [], newest: [] });
+  const all = [...news.followed, ...news.newest];
   const keep = (m: ExploreFeedMove) =>
     (kind === ANY || m.kind === kind) && matches(query, m.text, m.industryName, m.domain);
   const followed = news.followed.filter(keep);
-  const ofGoal = news.goal.filter(keep);
   const newest = news.newest.filter(keep);
   const pages = usePagination(newest, ROWS_PAGE, `${kind}:${query}`);
   const narrowed = kind !== ANY || query.trim() !== "";
@@ -69,14 +54,14 @@ export function HomeFeed({
     setKind(ANY);
     setQuery("");
   };
-  const loading = feed.status === "loading" || moves?.status === "loading";
-  const shown = followed.length + ofGoal.length + newest.length;
+  const loading = feed.status === "loading";
+  const shown = followed.length + newest.length;
 
   return (
     <section aria-labelledby="whats-new" className="grid min-w-0 grid-cols-1 gap-4">
       <div>
         <h2 id="whats-new" className="text-lg font-sans-semibold text-ink">
-          What&apos;s new
+          {goal ? "News from elsewhere" : "What's new"}
         </h2>
         <Quiet>Funding, hiring and launches from the last 30 days.</Quiet>
       </div>
@@ -114,32 +99,10 @@ export function HomeFeed({
               <Rows moves={followed} industry />
             </Panel>
           ) : null}
-          {goal && moves?.status === "error" ? (
-            <ErrorBlock
-              what={`the news about ${goal.name}`}
-              message={moves.message}
-              onRetry={moves.reload}
-            />
-          ) : goal && (ofGoal.length || !narrowed) ? (
-            <Panel
-              title={`In ${goal.name}, your goal`}
-              action={
-                <TextLink href={`/explore/${goal.slug}/moving`} className="shrink-0 text-sm">
-                  See all
-                </TextLink>
-              }
-            >
-              {ofGoal.length ? (
-                <Rows moves={ofGoal.slice(0, GOAL_SIZE)} industry={false} />
-              ) : (
-                <Quiet>New stories about {goal.name} show here as they come in.</Quiet>
-              )}
-            </Panel>
-          ) : null}
           {feed.status === "error" ? (
             <ErrorBlock what="the news" message={feed.message} onRetry={feed.reload} />
           ) : newest.length || !narrowed ? (
-            <Panel title="Across industries">
+            <Panel title={goal ? "In the other industries" : "Across industries"}>
               {newest.length ? (
                 <>
                   <Rows moves={pages.pageItems} industry />

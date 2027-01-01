@@ -8,7 +8,7 @@ import { ago } from "@/lib/workspace/dates";
 import { KindBadge } from "./KindBadge";
 
 /** Provider names stored on events, said the way a reader would. */
-const sourceLabel = (name: string) =>
+export const sourceLabel = (name: string) =>
   ({ first_party: "Company site", gdelt: "News", "funding index": "Funding report" })[name] ?? name;
 
 export function MoveRow({ move: m }: { move: ExploreMove }) {
