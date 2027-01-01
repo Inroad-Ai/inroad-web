@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { LoginAside } from "@/components/composed/auth/AuthAsides";
 import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { ResetPasswordForm } from "@/components/composed/auth/ResetPasswordForm";
 
@@ -11,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default function ResetPasswordPage() {
   return (
-    <AuthSplit aside={<LoginAside />}>
+    <AuthSplit>
       <ResetPasswordForm />
     </AuthSplit>
   );
