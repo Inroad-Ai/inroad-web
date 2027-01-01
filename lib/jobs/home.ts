@@ -33,4 +33,4 @@ export function firstSearch({
 }
 
 export const readyLine = (count: number) =>
-  count === 1 ? "One job fits you." : `${count} jobs fit you. Start with the best one.`;
+  count === 1 ? "1 job fits you." : `${count} jobs fit you. The best one is first.`;

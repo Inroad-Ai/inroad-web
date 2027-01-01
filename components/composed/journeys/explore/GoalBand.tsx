@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Ic } from "@/components/ui/kit";
 import {
   useExploreIndustries,
   useIndustryAsk,
@@ -63,33 +61,12 @@ export function GoalWaiting({ goal }: { goal: Extract<HomeGoal, { kind: "asking"
   const name = (ask?.status === "ready" ? ask.data.name : undefined) ?? words;
   const progress = researching(goal);
   if (progress !== undefined)
-    return <IndustryBuilding name={name} progress={progress} found={foundSoFar(goal)} />;
+    return <IndustryBuilding mine name={name} progress={progress} found={foundSoFar(goal)} />;
   return (
     <GoalFrame eyebrow="Your goal" title={name}>
       <p className="mt-2 text-sm text-ink-muted" role="status">
         {askText(words, ask)}
       </p>
     </GoalFrame>
-  );
-}
-
-/** The goal's industry once it is open: its name and what it is, in a few lines. */
-export function GoalCard({ industry }: { industry: ExploreIndustry }) {
-  return (
-    <GoalFrame
-      eyebrow="Your goal"
-      title={industry.name}
-      sub={industry.paragraph ?? industry.blurb}
-      aside={
-        <Button
-          href={`/explore/${industry.slug}`}
-          size="sm"
-          icon={<Ic n="arrow" size="s" />}
-          iconPosition="end"
-        >
-          Open
-        </Button>
-      }
-    />
   );
 }

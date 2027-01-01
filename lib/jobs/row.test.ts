@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitReasons, isEarlyScore, payLine, whereLine, whyItFits } from "./row";
+import { fitReasons, isEarlyScore, payLine, scoreTone, whereLine, whyItFits } from "./row";
 
 describe("whereLine", () => {
   it("names the place and how the job is done", () => {
@@ -63,6 +63,17 @@ describe("isEarlyScore", () => {
   it("is not early for a job saved before, or one with no score", () => {
     expect(isEarlyScore({ ...fresh, created_at: "2026-12-30T11:58:00Z" }, true, now)).toBe(false);
     expect(isEarlyScore({ ...fresh, fit_score: null }, true, now)).toBe(false);
+  });
+});
+
+describe("scoreTone", () => {
+  it("colours a score only once it is settled", () => {
+    expect([86, 74, 50].map((score) => scoreTone(score, false))).toEqual([
+      "success",
+      "teal",
+      "neutral",
+    ]);
+    expect(scoreTone(86, true)).toBe("neutral");
   });
 });
 

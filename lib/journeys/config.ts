@@ -166,8 +166,7 @@ function everyArea(journey: JourneyKey): NavGroup[] {
   if (journey === "meet_people") work.push(item("Reports", "/reports", "pie"));
 
   const decide: NavItem[] = [];
-  const chooseIcon = journey === "meet_people" ? "lines" : "filter";
-  if (journey !== "general") decide.push(item("How we choose", "/rules", chooseIcon));
+  if (journey !== "general") decide.push(item("How we choose", "/rules", "filter"));
   if (founder || journey === "meet_people") decide.push(item("How we write", "/writing", "pen"));
   decide.push(item("What IntroLee knows", "/profile", "db"));
   decide.push(item("Connections", "/settings#connections", "link", under("/integrations")));

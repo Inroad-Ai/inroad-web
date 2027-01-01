@@ -16,14 +16,17 @@ type WithFacts = Pick<Company, "match_facts">;
 
 const factsOf = (row: WithFacts): Facts => row.match_facts ?? {};
 
-/** Where the job is done: "Berlin, Germany. Hybrid". Null when the posting does not say. */
-export function whereLine(row: WithFacts): string | null {
+/** Where the job is done, such as "Berlin, Germany" and "Hybrid". What is not said is left out. */
+export function whereParts(row: WithFacts): string[] {
   const { place, workplace } = factsOf(row);
   const how = workplace ? WORKPLACE_WORDS[workplace] : null;
   // "Remote" as a place says no more than the word beside it.
   const named = place && place.toLowerCase() !== how?.toLowerCase() ? place : null;
-  return [named, how].filter(Boolean).join(". ") || null;
+  return [named, how].flatMap((part) => part || []);
 }
+
+/** The same in one sentence. Null when the posting does not say. */
+export const whereLine = (row: WithFacts): string | null => whereParts(row).join(". ") || null;
 
 /** Pay and days in the office, in the posting's own words. Null when it says neither. */
 export function payLine(row: WithFacts): string | null {
@@ -60,6 +63,15 @@ export function isEarlyScore(
   now = Date.now(),
 ): boolean {
   return searching && row.fit_score != null && now - Date.parse(row.created_at) < EARLY_FOR_MS;
+}
+
+const STRONG = 80;
+const GOOD = 65;
+
+/** The colour of a score. One that can still change has none. */
+export function scoreTone(score: number, early: boolean): "success" | "teal" | "neutral" {
+  if (early || score < GOOD) return "neutral";
+  return score >= STRONG ? "success" : "teal";
 }
 
 const PROOF = /^(open role on|hiring post on|funding news)/i;

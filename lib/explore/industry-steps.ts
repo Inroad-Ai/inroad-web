@@ -14,6 +14,15 @@ export interface PartStep {
   count: number | null;
 }
 
+/** The goal itself, listed after the parts. */
+export const YOURS = {
+  id: "industry",
+  label: "Your industry",
+  icon: "compass",
+  state: "done",
+  count: null,
+} as const;
+
 const PARTS: { id: PartId; label: string; soon: string }[] = [
   {
     id: "companies",
@@ -106,5 +115,19 @@ export function onTheWay(id: PartId, progress: IndustryProgress | null | undefin
   return PARTS.find((part) => part.id === id)?.soon ?? "";
 }
 
-/** The first lines of a primer, without the numbers that lead to its sources. */
-export const withoutMarks = (text: string): string => text.replace(/\s*\[\d+\]/g, "");
+/** The heading of a part after the first, once there is something in it. */
+export function partTitle(id: PartId, count: number): string | undefined {
+  if (!count) return undefined;
+  if (id === "parts") return `${counted(count, "part", "parts")} of this industry`;
+  if (id === "news") return counted(count, "news story", "news stories");
+  if (id === "people") return `${counted(count, "person", "people")} to follow`;
+  if (id === "problems") return `${counted(count, "problem", "problems")} they solve`;
+  if (id === "communities") return counted(count, "community", "communities");
+  return undefined;
+}
+
+const DAY_MS = 86_400_000;
+
+/** A pipeline started in the last day, when what was found is still the news. */
+export const isNewPipeline = (createdAt: number | undefined, now: number): boolean =>
+  createdAt !== undefined && now - createdAt < DAY_MS;

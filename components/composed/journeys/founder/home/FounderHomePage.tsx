@@ -15,6 +15,7 @@ import {
   type ProductRef,
 } from "@/lib/data/founder";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
+import { counted } from "@/lib/explore/lists";
 import { FEATURES } from "@/lib/features";
 import {
   funnel,
@@ -27,10 +28,12 @@ import {
 import { homeCard } from "@/lib/founder/home";
 import { homeStep } from "@/lib/founder/home-step";
 import { leadsFrom, type Lead } from "@/lib/founder/leads";
-import { isSearching } from "@/lib/founder/live";
+import { isSearching, liveCustomerHref } from "@/lib/founder/live";
+import { bestFirst } from "@/lib/founder/match";
 import { isRunningTask, wholeSearch } from "@/lib/founder/more";
 import { reachedByCompany } from "@/lib/founder/outcomes";
 import { isComplete } from "@/lib/founder/product";
+import { openLabel } from "@/lib/open-label";
 import { useCurrentUser } from "@/lib/workspace/goals";
 import { useNarrow } from "@/hooks/useNarrow";
 
@@ -113,7 +116,7 @@ function Product({ target }: { target: ProductRef }) {
     return (
       <HomeTemplate
         title={named("Welcome")}
-        sub="We are finding your customers. Results show here as they arrive, about 2 to 3 minutes in all."
+        sub="We are finding your customers. They show here as they arrive, about 2 to 3 minutes in all."
       >
         <LiveBuild target={target} footer={<ThreeAnswers target={target} />} />
       </HomeTemplate>
@@ -159,16 +162,25 @@ function Product({ target }: { target: ProductRef }) {
   const rowsOf = (picked: typeof customers): Lead[] =>
     picked.flatMap((customer) => byKey.get(customer) ?? []);
   const yes = needsYes(sent, leads);
-  const count = `${customers.length} ${customers.length === 1 ? "company" : "companies"}`;
-
   if (isFirstDay(sent)) {
     // A company to decide on can wait until the founder has seen the good ones.
     const written = yes.filter((item) => item.kind === "email");
+    const best = bestFirst(leads)[0]?.customer;
+    const count = counted(customers.length, "company", "companies");
     return (
       <HomeTemplate
-        title={named("Your pipeline is ready")}
-        sub={`The search finished with ${count}, best first.`}
-        action={<SearchAgain target={target} />}
+        title={named("Your customers are ready")}
+        sub={`${count} could buy ${listed.product.name}.${customers.length > 1 ? " The best one is first." : ""}`}
+        action={
+          <>
+            <SearchAgain target={target} label="Find more companies" variant="quiet" size="md" />
+            {best ? (
+              <Button href={liveCustomerHref(listed, best)}>
+                {openLabel(best.name, "the best company")}
+              </Button>
+            ) : null}
+          </>
+        }
         top={written.length ? <NeedsYes items={written} run={listed} writing={false} /> : null}
       >
         <LiveBuild target={target} footer={<ThreeAnswers target={target} />} />

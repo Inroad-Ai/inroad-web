@@ -16,18 +16,15 @@ export function JobCard({
   row,
   searching,
   note,
-  best = false,
 }: {
   row: Company;
   searching: boolean;
   /** What to know about it now, beside the button. */
   note?: ReactNode;
-  best?: boolean;
 }) {
   const href = `/companies/${row.id}`;
   return (
     <ItemCard
-      tone={best ? "accent" : "plain"}
       lead={<CompanyLogo logoUrl={row.logo_url ?? null} seed={row.domain} size="md" />}
       title={
         <Link href={href} className="underline-offset-4 hover:underline">
@@ -45,7 +42,7 @@ export function JobCard({
       footer={
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 text-xs text-ink-muted">{note}</span>
-          <Button href={href} size="sm" variant={best ? undefined : "quiet"}>
+          <Button href={href} size="sm" variant="quiet">
             Open job
           </Button>
         </div>
