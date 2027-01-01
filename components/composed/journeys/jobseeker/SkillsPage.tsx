@@ -1,10 +1,10 @@
 "use client";
 
 import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { fetchOverviewInsights } from "@/lib/api-client/client";
 import { useLive } from "@/lib/data/use-live";
 
@@ -24,11 +24,7 @@ export function SkillsPage() {
 function Skills() {
   const insights = useLive(fetchOverviewInsights, "companies-insights");
   if (insights.status === "loading") {
-    return (
-      <div role="status" aria-label="Loading skills">
-        <Skeleton className="h-60 w-full rounded-md" />
-      </div>
-    );
+    return <ListSkeleton label="Loading what jobs ask for" />;
   }
   if (insights.status === "error") {
     return (

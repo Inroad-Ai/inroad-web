@@ -4,23 +4,24 @@ import Link from "next/link";
 
 import { LiveSteps } from "@/components/composed/progress/LiveSteps";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Panel } from "@/components/ui/Panel";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import { fetchCompanies } from "@/lib/api-client/client";
-import { companyDisplayName } from "@/lib/company-brief";
 import { useMatch } from "@/lib/data/match";
 import { useLive } from "@/lib/data/use-live";
-import { whereLine } from "@/lib/jobs/row";
+import { jobCompanyName } from "@/lib/jobs/company-name";
+import { payLine, whereLine } from "@/lib/jobs/row";
 import type { Company } from "@/lib/types";
 
 import { JobReasons } from "./JobReasons";
+import { JobScore } from "./JobScore";
 
 const SHOWN = 3;
 
-function Job({ row }: { row: Company }) {
+function Job({ row, searching }: { row: Company; searching: boolean }) {
   return (
     <li className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
       <CompanyLogo logoUrl={row.logo_url ?? null} seed={row.domain} size="sm" />
@@ -32,24 +33,21 @@ function Job({ row }: { row: Company }) {
           {row.matched_role_title ?? "No opening listed"}
         </Link>
         <p className="mb-1 text-sm text-ink-muted">
-          {[companyDisplayName(row), whereLine(row), row.match_facts?.salary]
-            .filter(Boolean)
-            .join(" · ")}
+          {[jobCompanyName(row), whereLine(row), payLine(row)].filter(Boolean).join(" · ")}
         </p>
         <JobReasons row={row} />
       </div>
       {row.fit_score == null ? null : (
-        <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-ink">
-          {row.fit_score} of 100
+        <span className="max-w-28 shrink-0 text-right text-sm">
+          <JobScore row={row} searching={searching} />
         </span>
       )}
     </li>
   );
 }
 
-/** Home's first block for a job search: the best jobs not acted on yet, or the search finding them. */
-export function TopJobs() {
-  const jobs = useLive(
+export function useTopJobs() {
+  return useLive(
     (token, signal) =>
       fetchCompanies(
         { stage: "researched", sort: "fit_desc", search: "", page: 1, pageSize: SHOWN },
@@ -58,8 +56,18 @@ export function TopJobs() {
       ),
     "companies-page:home",
   );
+}
+
+export function TopJobs() {
+  return <TopJobsPanel jobs={useTopJobs()} />;
+}
+
+/** Home's first block for a job search: the best jobs not acted on yet, or the search finding them. */
+export function TopJobsPanel({ jobs }: { jobs: ReturnType<typeof useTopJobs> }) {
   const match = useMatch();
-  if (jobs.status === "loading") return <Skeleton className="h-48 rounded-card" />;
+  const searching = match.status === "ready" && match.data.state === "running";
+  if (jobs.status === "loading")
+    return <ListSkeleton label="Loading your best jobs" rows={SHOWN} />;
   if (jobs.status === "error") {
     return <ErrorBlock what="your jobs" message={jobs.message} onRetry={jobs.reload} />;
   }
@@ -76,7 +84,7 @@ export function TopJobs() {
       >
         <ol className="divide-y divide-line">
           {items.map((row) => (
-            <Job key={row.id} row={row} />
+            <Job key={row.id} row={row} searching={searching} />
           ))}
         </ol>
       </Panel>
@@ -98,7 +106,7 @@ export function TopJobs() {
         <p className="min-w-0 flex-1 text-sm text-ink-muted">
           No new jobs right now. A search looks for openings that fit you.
         </p>
-        <Button href="/companies" size="sm" variant="quiet">
+        <Button href="/companies" size="sm">
           Open Jobs
         </Button>
       </div>

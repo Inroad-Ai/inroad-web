@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable } from "@/components/ui/DataTable";
-import { companyDisplayName } from "@/lib/company-brief";
-import { whereLine } from "@/lib/jobs/row";
+import { jobCompanyName } from "@/lib/jobs/company-name";
+import { payLine, whereLine } from "@/lib/jobs/row";
 import { postedLine } from "@/lib/match-reason";
 import type { Company } from "@/lib/types";
 import { STAGE_TONES, STAGE_WORDS } from "@/lib/workspace/stage-words";
 
 import { JobReasons } from "./JobReasons";
+import { JobScore } from "./JobScore";
 
 const COLUMNS = [
   { key: "job", label: "Job" },
@@ -26,14 +27,17 @@ const COLUMNS = [
 export function JobsTable({
   items,
   isSaved,
+  searching,
 }: {
   items: Company[];
   isSaved: (id: string) => boolean;
+  /** The search that saves jobs is running, so its scores are first guesses. */
+  searching: boolean;
 }) {
   const router = useRouter();
   const rows = items.map((row) => {
     const where = whereLine(row);
-    const pay = row.match_facts?.salary;
+    const pay = payLine(row);
     return {
       id: row.id,
       onOpen: () => router.push(`/companies/${row.id}`, { scroll: false }),
@@ -51,7 +55,7 @@ export function JobsTable({
                 {row.matched_role_title ?? "No opening listed"}
               </Link>
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
-                {[companyDisplayName(row), postedLine(row.matched_posted_text)]
+                {[jobCompanyName(row), postedLine(row.matched_posted_text)]
                   .filter(Boolean)
                   .join(" · ")}
                 {isSaved(row.id) ? <Badge>Saved</Badge> : null}
@@ -74,11 +78,7 @@ export function JobsTable({
           </div>
         ),
         why: <JobReasons row={row} />,
-        fit: (
-          <span className="whitespace-nowrap tabular-nums text-ink">
-            {row.fit_score == null ? "Not scored" : `${row.fit_score} of 100`}
-          </span>
-        ),
+        fit: <JobScore row={row} searching={searching} />,
         stage: <Badge tone={STAGE_TONES[row.stage]}>{STAGE_WORDS[row.stage]}</Badge>,
       },
     };
