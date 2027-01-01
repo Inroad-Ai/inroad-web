@@ -8,7 +8,7 @@ import { emailGroup, type EmailGroup } from "./emails";
 import { placeOf } from "./facts";
 import { failsACheck, FIT_LABEL, ratingOf, rulesLine, type FitRating } from "./fit";
 import { leadBucket, type ContactFilter, type Lead } from "./leads";
-import { bestFirst } from "./match";
+import { bestFirst, fitLevel } from "./match";
 import type { Reached } from "./outcomes";
 import { sizeBand, sizeText, type SizeBand } from "./size";
 
@@ -79,6 +79,8 @@ export interface CompanyFilters {
   hiddenSize: SizeBand[];
   /** Leave out companies that fail one of the founder's checks. */
   noFails: boolean;
+  /** Where they are, or "all". */
+  place: string;
 }
 
 export const NO_FILTERS: CompanyFilters = {
@@ -90,6 +92,7 @@ export const NO_FILTERS: CompanyFilters = {
   hiddenFit: [],
   hiddenSize: [],
   noFails: false,
+  place: "all",
 };
 
 /** How many filters are on: the ticks taken away, and with the selects beside them. The tab and
@@ -100,8 +103,8 @@ export function countFilters(filters: CompanyFilters): { ticks: number; all: num
     filters.hiddenFit.length +
     filters.hiddenSize.length +
     (filters.noFails ? 1 : 0);
-  const selects = [filters.status !== NO_FILTERS.status, filters.type !== NO_FILTERS.type].filter(
-    Boolean,
+  const selects = (["status", "type", "place"] as const).filter(
+    (key) => filters[key] !== NO_FILTERS[key],
   ).length;
   return { ticks, all: ticks + selects };
 }
@@ -113,6 +116,7 @@ export function filterCompanies<T extends CompanyLead>(leads: T[], filters: Comp
       (filters.view === "all" || viewOf(lead) === filters.view) &&
       (filters.status === "any" || leadBucket(lead) === filters.status) &&
       (filters.type === "all" || lead.customer.customer_type === filters.type) &&
+      (filters.place === "all" || placeOf(lead.customer) === filters.place) &&
       !(filters.hidden.length && filters.hidden.includes(leadEmailGroup(lead))) &&
       // A company not rated yet is never hidden by its rating.
       !filters.hiddenFit.some((rating) => rating === ratingOf(lead.customer)) &&
@@ -130,6 +134,10 @@ export function filterCompanies<T extends CompanyLead>(leads: T[], filters: Comp
         .includes(needle),
   );
 }
+
+/** The places the companies are in, for the picker. */
+export const placesOf = (leads: CompanyLead[]): string[] =>
+  [...new Set(leads.flatMap((lead) => placeOf(lead.customer) ?? []))].sort();
 
 export interface Loosen {
   key: keyof CompanyFilters;
@@ -150,6 +158,7 @@ export function loosenOptions(
   if (filters.status !== "any")
     on.push({ key: "status", label: `Only "${STATUS_FILTER_LABEL[filters.status]}"` });
   if (filters.type !== "all") on.push({ key: "type", label: `Only ${typeName(filters.type)}` });
+  if (filters.place !== "all") on.push({ key: "place", label: `Only in ${filters.place}` });
   if (filters.hidden.length) on.push({ key: "hidden", label: "Only some kinds of email" });
   if (filters.hiddenFit.length) on.push({ key: "hiddenFit", label: "Only some matches" });
   if (filters.hiddenSize.length) on.push({ key: "hiddenSize", label: "Only some company sizes" });
@@ -203,30 +212,41 @@ const score = (lead: Lead): number => (lead.customer.contact.person ? 2 : 0) + r
 
 const fitScore = (lead: Lead): number => lead.customer.fit?.score ?? 0;
 
-/** Who to write to first: a named person and a way to reach them count most, then the
- * fit rating, then the search's own order. */
+const FIT_START: Record<number, string> = {
+  4: "It is one of your best matches",
+  3: "It is a good match",
+};
+
+/** Who to write to first: the closest match, then a named person and a way to reach them, then
+ * the search's own order. */
 export function startHere(leads: Lead[]): number {
   let best = 0;
   leads.forEach((lead, index) => {
     const top = leads[best];
     const ahead =
-      score(lead) > score(top) ||
-      (score(lead) === score(top) && fitScore(lead) > fitScore(top)) ||
-      (score(lead) === score(top) &&
-        fitScore(lead) === fitScore(top) &&
-        lead.customer.rank < top.customer.rank);
-    if (ahead) best = index;
+      fitLevel(lead.customer) - fitLevel(top.customer) ||
+      score(lead) - score(top) ||
+      fitScore(lead) - fitScore(top) ||
+      top.customer.rank - lead.customer.rank;
+    if (ahead > 0) best = index;
   });
   return best;
 }
 
 export function startReason(lead: Lead): string {
+  const match = FIT_START[fitLevel(lead.customer)];
   const person = Boolean(lead.customer.contact.person);
   const email = reachScore(lead) === 2;
-  if (person && email) return "It has a named person and an email we checked.";
-  if (person) return "It has a named person to write to.";
-  if (email) return "It has an email we checked.";
-  return "The search ranked it highest of these.";
+  const way =
+    person && email
+      ? "a named person and an email we checked"
+      : person
+        ? "a named person to write to"
+        : email
+          ? "an email we checked"
+          : "";
+  if (match) return way ? `${match}, with ${way}.` : `${match}.`;
+  return way ? `It has ${way}.` : "The search ranked it highest of these.";
 }
 
 export interface CompareRow {
@@ -300,7 +320,7 @@ export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">)
       question: "Do they use your tools?",
       answers: leads.map(({ customer }) => {
         const tools = (customer.checks ?? []).find((check) => check.id === "tools");
-        return tools?.result === "pass" ? tools.reason : "We do not know yet";
+        return tools?.result === "pass" ? tools.reason : "Ask which tools they use";
       }),
       best: where((lead) =>
         (lead.customer.checks ?? []).some((c) => c.id === "tools" && c.result === "pass"),
@@ -308,7 +328,7 @@ export function compareRows(leads: Lead[], run: Pick<FounderRun, "competitors">)
     },
     {
       question: "How long will it take?",
-      answers: leads.map(() => "Not known until you talk to them"),
+      answers: leads.map(() => "Ask when they want to start"),
       best: [],
     },
   ];

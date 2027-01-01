@@ -1,6 +1,7 @@
 /** Step 1 while the lookup runs: facts are merged in source by source as the API saves them,
  * and what the person changed in the meantime is never overwritten. */
 
+import type { LoaderStep, LoaderStepState } from "@/components/ui/PipelineLoader";
 import type { OnboardingDraft, PrefillRow } from "@/lib/api-client/pending-paths";
 import type { components } from "@/lib/api-client/schema";
 
@@ -116,3 +117,19 @@ export function lookedLines(
       .map((item) => ({ ...item, state: "found" as const })),
   ];
 }
+
+const STEP_STATE: Record<LookupSource["state"], LoaderStepState> = {
+  waiting: "pending",
+  reading: "running",
+  found: "done",
+  nothing: "done",
+};
+
+/** The places being read, as steps for the shared loader. */
+export const lookupSteps = (lines: readonly LookedLine[]): LoaderStep[] =>
+  lines.map((line) => ({
+    key: line.label,
+    label: line.label,
+    detail: line.found,
+    state: STEP_STATE[line.state],
+  }));

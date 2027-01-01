@@ -119,7 +119,7 @@ export function StepJob({
       step={4}
       width="wide"
       title="Find a job"
-      subtitle="We filled what we know. Change anything, and pick all that are true."
+      subtitle="We filled what we know. Only the job title is needed. Change anything else, or leave it."
       panel={<EffectsPanel summary={summary} />}
       peek={{ label: "What this changes", line: summary.line }}
       footer={
@@ -178,7 +178,12 @@ export function StepJob({
           <SuggestionRow items={titleIdeas} onPick={keepTitle} />
         </Question>
 
-        <Question id="job-work" group label="How you want to work" hint="Pick all that apply.">
+        <Question
+          id="job-work"
+          group
+          label="How you want to work (optional)"
+          hint="Pick all that apply."
+        >
           <div className="flex flex-wrap gap-2">
             {WORK_MODES.map((mode) => (
               <ChoiceChip
@@ -196,7 +201,7 @@ export function StepJob({
           </div>
         </Question>
 
-        <Question id="job-home" label="Where you live now" hint={HOME_HINT}>
+        <Question id="job-home" label="Where you live now (optional)" hint={HOME_HINT}>
           <Input
             id="job-home"
             autoComplete="address-level2"

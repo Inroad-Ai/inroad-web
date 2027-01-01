@@ -23,6 +23,7 @@ import {
 const customer = (name: string, rank: number, url: string | null = null): FounderCustomer => ({
   kind: "company",
   checking: false,
+  checked: true,
   staff: 0,
   name,
   url: url ?? `https://${name.toLowerCase()}.example`,
@@ -150,11 +151,11 @@ describe("inOrder and sameOrder", () => {
 describe("customer addresses while a search runs", () => {
   const acme = customer("Acme", 2);
 
-  it("names the company while running and only the number once finished", () => {
+  it("names the company while running and once finished", () => {
     expect(liveCustomerHref(run({}), acme)).toBe(
       "/companies/customers/2?run=run-1&company=acme.example",
     );
-    expect(liveCustomerHref(run({ status: "completed" }), acme)).toBe(customerHref("run-1", 2));
+    expect(liveCustomerHref(run({ status: "completed" }), acme)).toBe(customerHref("run-1", acme));
   });
 
   it("opens a new search's company in the earlier list the page shows meanwhile", () => {
@@ -176,10 +177,9 @@ describe("customer addresses while a search runs", () => {
 
   it("names the company in the earlier list while a new search moves its numbers", () => {
     const standIn = run({ run_id: "run-0", status: "completed" });
-    expect(liveCustomerHref(standIn, acme, true)).toBe(
+    expect(liveCustomerHref(standIn, acme)).toBe(
       "/companies/customers/2?run=run-0&company=acme.example",
     );
-    expect(liveCustomerHref(standIn, acme, false)).toBe(customerHref("run-0", 2));
   });
 
   it("opens the same company after its number changed, or when the search ended", () => {
@@ -191,10 +191,16 @@ describe("customer addresses while a search runs", () => {
     expect(found !== "replaced" && found.name).toBe("Acme");
   });
 
-  it("says replaced when the company left the list or the run is another", () => {
+  it("opens the same company from an older search's link", () => {
+    const list = run({ run_id: "run-2", customers: [customer("Beta", 1), customer("Acme", 7)] });
+    const found = findCustomer(list, "2", "run-1", "acme.example");
+    expect(found !== "replaced" && found.rank).toBe(7);
+  });
+
+  it("says replaced when the company left the list or an unnamed link is from another run", () => {
     const list = run({ customers: [customer("Beta", 1)] });
     expect(findCustomer(list, "1", "run-1", "acme.example")).toBe("replaced");
-    expect(findCustomer(list, "1", "run-2", "beta.example")).toBe("replaced");
+    expect(findCustomer(list, "1", "run-2")).toBe("replaced");
   });
 });
 

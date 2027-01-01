@@ -22,7 +22,7 @@ import { SetupFooter } from "./SetupFooter";
 
 export type { LookupState };
 
-const ABOUT_HINT = "This fills the next screens for you.";
+const ABOUT_HINT = "This fills the next screens for you. You can also leave it empty.";
 
 /** Step 1, About you: what is public about the person, to check and fix. */
 export function StepFound({
@@ -36,6 +36,8 @@ export function StepFound({
   resume,
   jobs = [],
   resumeBox,
+  skipped = false,
+  onSkipLookup,
   onChange,
   onRetry,
   onWrite,
@@ -55,8 +57,12 @@ export function StepFound({
   resume?: ResumeShape | null;
   /** Jobs from the resume, for the title. */
   jobs?: readonly Job[];
-  /** The resume box or the story read from it. */
+  /** The resume box or the story read from it. Null when their pipeline does not use one. */
   resumeBox: ReactNode;
+  /** The person stopped the lookup. */
+  skipped?: boolean;
+  /** Stops waiting for the lookup. */
+  onSkipLookup?: () => void;
   onChange: (rows: PrefillRow[], name: string | null, extras?: LinkExtras) => void;
   onRetry: () => void;
   /** What they typed as their one line. */
@@ -64,11 +70,22 @@ export function StepFound({
   onNext: () => void;
 }) {
   const [first] = splitFullName(draft.name);
-  const { title, subtitle } = greeting({ lookup, firstName: first, jobs });
+  const { title, subtitle } = greeting({
+    lookup,
+    firstName: first,
+    jobs,
+    skipped,
+    facts: draft.rows.length,
+  });
+  // Nothing to check, whether the lookup found nothing, found only a name or did not
+  // finish: the screen only asks, so its button and note say so and no tile says "Not found".
+  const blank = lookup !== "loading" && draft.rows.length === 0;
   const looked = lookedLines(live ? draft.sources : undefined, draft.rows, resume);
   const foundLines = looked.filter((line) => line.state === "found");
   const bio = draft.about.trim();
   const clear = () => onChange([], null);
+  // Shown only once a fact is on the card: an empty card has nothing to clear.
+  const clearable = draft.rows.length > 0;
 
   const card =
     lookup === "loading" && !live ? (
@@ -91,9 +108,13 @@ export function StepFound({
           headline={headline(draft.rows)}
           onName={(name) => onChange(draft.rows, name)}
         />
-        {lookup === "nothing" && draft.rows.length === 0 ? (
+        {blank ? (
           <div className="grid gap-5">
-            <Question id="one-line" label="What do you do, in one line?" hint={ABOUT_HINT}>
+            <Question
+              id="one-line"
+              label="What do you do, in one line? (optional)"
+              hint={ABOUT_HINT}
+            >
               <Input
                 id="one-line"
                 className="max-sm:text-base"
@@ -106,7 +127,7 @@ export function StepFound({
             </Question>
             <OwnLink
               id="own-link"
-              label="Or paste a link about you"
+              label="Or paste a link about you (optional)"
               hint="Your portfolio or website, LinkedIn, GitHub, YouTube or X. From a portfolio we also read its pages, links and resume."
               rows={draft.rows}
               name={draft.name}
@@ -148,9 +169,16 @@ export function StepFound({
           </>
         )}
         {resumeBox}
-        <Button variant="ghost" size="md" className="justify-self-start sm:hidden" onClick={clear}>
-          Clear everything
-        </Button>
+        {clearable ? (
+          <Button
+            variant="ghost"
+            size="md"
+            className="justify-self-start sm:hidden"
+            onClick={clear}
+          >
+            Clear everything
+          </Button>
+        ) : null}
       </div>
     );
 
@@ -160,27 +188,48 @@ export function StepFound({
       width="wide"
       title={title}
       subtitle={subtitle}
-      panel={<LookedPanel lines={looked} lookup={lookup} />}
+      panel={<LookedPanel lines={looked} lookup={lookup} skipped={skipped} onSkip={onSkipLookup} />}
       panelSide="left"
       peek={{
         label: "Where we looked",
-        line: lookup === "loading" ? "Looking now" : lookedLine(foundLines),
+        line:
+          lookup === "loading"
+            ? "Looking now"
+            : lookup === "down"
+              ? "The lookup did not finish"
+              : lookedLine(foundLines),
       }}
       footer={
         <SetupFooter
-          note="Only you can see this. Remove anything that is not you."
-          extra={
-            <Button variant="ghost" size="lg" onClick={clear}>
-              Clear everything
-            </Button>
+          note={
+            blank
+              ? "Only your name is needed here. The rest is optional."
+              : "Only you can see this. Remove anything that is not you."
           }
-          label="Looks right, continue"
+          extra={
+            clearable ? (
+              <Button variant="ghost" size="lg" onClick={clear}>
+                Clear everything
+              </Button>
+            ) : null
+          }
+          label={blank ? "Continue" : "Looks right, continue"}
           disabled={!hasFullName(draft.name)}
           onNext={onNext}
         />
       }
     >
       {card}
+      {lookup === "loading" && onSkipLookup ? (
+        <Button
+          variant="quiet"
+          size="md"
+          className="mt-3 justify-self-start lg:hidden"
+          onClick={onSkipLookup}
+        >
+          Skip the lookup
+        </Button>
+      ) : null}
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>

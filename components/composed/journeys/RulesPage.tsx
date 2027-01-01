@@ -17,7 +17,6 @@ function ForPipeline() {
   if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48 rounded-card" />;
   if (!active) return null;
   if (active.journey === "job_seeker") return <JobRules />;
-  if (active.journey === "founder") return <FounderRules goalId={active.id} />;
   return (
     <Panel title="Your industry">
       <p className="text-sm text-ink">
@@ -30,11 +29,18 @@ function ForPipeline() {
 
 export function RulesPage() {
   const { active } = useGoals();
-  // Meet people has its own header and two columns.
+  // These have their own header and two columns, on components/composed/screen/ChoosePage.
   if (active?.journey === "meet_people") {
     return (
       <Screen>
         <MeetRules goal={active} />
+      </Screen>
+    );
+  }
+  if (active?.journey === "founder") {
+    return (
+      <Screen>
+        <FounderRules key={active.id} goalId={active.id} />
       </Screen>
     );
   }

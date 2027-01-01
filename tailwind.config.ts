@@ -130,6 +130,10 @@ const config: Config = {
       },
       inset: {
         topbar: "var(--size-topbar)",
+        sticky: "var(--sticky-top)",
+      },
+      scrollMargin: {
+        sticky: "var(--scroll-gap)",
       },
       height: {
         chart: "var(--size-chart)",
@@ -293,6 +297,13 @@ const config: Config = {
     plugin(({ addVariant }) => addVariant("touch", "@media (max-width: 639px), (pointer: coarse)")),
     // The narrowest phones, where a bar has room for icons only.
     plugin(({ addVariant }) => addVariant("tiny", "@media (max-width: 374px)")),
+    // Room inside a `measured` box, not on the screen: a side panel can be narrow on a wide
+    // screen. `pair` fits two cards side by side, `split` a menu beside its content.
+    plugin(({ addVariant, addUtilities }) => {
+      addUtilities({ ".measured": { "container-type": "inline-size" } });
+      addVariant("pair", "@container (min-width: 38rem)");
+      addVariant("split", "@container (min-width: 48rem)");
+    }),
   ],
 };
 

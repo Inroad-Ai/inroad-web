@@ -47,3 +47,22 @@ export function confirmAnswers(input: {
     },
   };
 }
+
+/** What is kept for someone who skips "In your own words": nothing read, only the role
+ * found in step 1 as the job title to start from. Later screens ask for the rest. */
+export function skippedAnswers(
+  rows: readonly Pick<PrefillRow, "key" | "value">[],
+): ConfirmedAnswers {
+  const heldRole = rows.find((row) => row.key === "role")?.value?.trim();
+  return {
+    fields: {
+      target_roles: heldRole ? [heldRole] : [],
+      work_preference: [],
+      regions: [],
+      location: null,
+      years_experience: null,
+      skills: [],
+    },
+    intent: {},
+  };
+}

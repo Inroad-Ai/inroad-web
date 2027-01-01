@@ -12,6 +12,7 @@ const read = (change: Partial<ProductReadRun>): ProductReadRun => ({
   run_id: "r1",
   status: "completed",
   website: "https://www.slow.example/",
+  then_search: true,
   created_at: "2026-12-30T10:00:00Z",
   ...change,
 });

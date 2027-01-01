@@ -2308,6 +2308,43 @@ export async function startCustomerSearch(
   unwrap(result, FOUNDER_UNREACHABLE);
 }
 
+/** A search for one thing: more competitors, more investors, or a check of the companies an
+ * earlier search did not read. Read back like any search. */
+export async function startMoreSearch(
+  goalId: string,
+  productId: string,
+  task: components["schemas"]["FindMoreIn"]["task"],
+  accessToken: string,
+): Promise<void> {
+  const result = await client.POST(
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/more",
+    {
+      params: { path: { goal_id: goalId, product_id: productId } },
+      body: { task },
+      headers: authHeaders(accessToken),
+    },
+  );
+  unwrap(result, FOUNDER_UNREACHABLE);
+}
+
+export async function fetchCustomerSearch(
+  goalId: string,
+  productId: string,
+  runId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<FounderRun> {
+  const result = await client.GET(
+    "/api/goals/{goal_id}/founder/products/{product_id}/customers/{run_id}",
+    {
+      params: { path: { goal_id: goalId, product_id: productId, run_id: runId } },
+      headers: authHeaders(accessToken),
+      signal,
+    },
+  );
+  return unwrap(result, FOUNDER_UNREACHABLE);
+}
+
 export async function fetchLatestCustomerSearch(
   goalId: string,
   productId: string,
@@ -2339,7 +2376,8 @@ export async function startProductRead(
     "/api/goals/{goal_id}/founder/products/{product_id}/product-read",
     {
       params: { path: { goal_id: goalId, product_id: productId } },
-      body: { website },
+      // The server searches only when the product is still empty and was never searched.
+      body: { website, then_search: true },
       headers: authHeaders(accessToken),
     },
   );

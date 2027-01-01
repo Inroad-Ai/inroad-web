@@ -51,17 +51,42 @@ export function searchWhen(summary: SearchSummary, timeZone?: string): string {
   });
 }
 
+const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+
+/** The list a page shows, which its picker counts. */
+export type ListName = "customers" | "competitors" | "investors";
+
+const ONE_AND_MANY: Record<ListName, [string, string]> = {
+  customers: ["lead", "leads"],
+  competitors: ["competitor", "competitors"],
+  investors: ["investor", "investors"],
+};
+
+/** What a search found for this list. A search for one other thing says what it was for. */
+function foundWords(summary: SearchSummary, list: ListName): string {
+  const task = summary.task ?? "all";
+  if (task === "check") {
+    return `${count(summary.customers, "company", "companies")} checked and kept`;
+  }
+  const what = task === "all" ? list : task;
+  return `${count(summary[what], ...ONE_AND_MANY[what])} found`;
+}
+
 /** The picker's choices: all searches first, then each one, newest first. */
 export function searchOptions(
-  run: Pick<FounderRun, "searches" | "customers">,
+  run: Pick<FounderRun, "searches" | ListName>,
   timeZone?: string,
+  list: ListName = "customers",
 ): { id: string; label: string }[] {
   const searches = run.searches ?? [];
   return [
-    { id: ALL_SEARCHES, label: `All searches (${(run.customers ?? []).length} leads)` },
+    {
+      id: ALL_SEARCHES,
+      label: `All searches (${count((run[list] ?? []).length, ...ONE_AND_MANY[list])})`,
+    },
     ...searches.map((summary, index) => ({
       id: summary.run_id,
-      label: `${index === 0 ? "Latest search" : "Search"} of ${searchWhen(summary, timeZone)} (${summary.customers} ${summary.customers === 1 ? "lead" : "leads"} found)`,
+      label: `${index === 0 ? "Latest search" : "Search"} of ${searchWhen(summary, timeZone)} (${foundWords(summary, list)})`,
     })),
   ];
 }

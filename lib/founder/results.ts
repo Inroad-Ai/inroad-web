@@ -1,6 +1,6 @@
 /** What the live results screen says, worked out from real search and site read data. */
 
-import type { FounderCustomer, ProductSuggestion } from "@/lib/api-client/client";
+import type { FounderCustomer, FounderRun, ProductSuggestion } from "@/lib/api-client/client";
 
 import type { FounderIntent } from "./product";
 
@@ -82,8 +82,38 @@ export function fewText(place: string | null, canWiden: boolean): string {
   return "Changing who we look for can find more.";
 }
 
-export function noneTitle(place: string | null): string {
-  return place ? `No company in ${place} fits all of this yet` : "No company fits all of this yet";
+// "IT agencies" keeps its capitals.
+const inSentence = (name: string) =>
+  /^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+
+/** A search that ended with no company: that it is over, what it looked for, and what to do. */
+export function emptyResult(
+  intent: FounderIntent | null,
+  run: Pick<FounderRun, "competitors" | "investors"> | null,
+  countryName: (code: string) => string,
+): { title: string; why: string } {
+  const types = intent?.customer_types ?? [];
+  const only = types.length === 1 ? types[0] : null;
+  const place = placeNames(intent, countryName);
+  const who = only ? inSentence(only.name.trim()) : "company that fits";
+  const rivals = run?.competitors?.length ?? 0;
+  const backers = run?.investors?.length ?? 0;
+  const also = [
+    rivals ? `${rivals} ${rivals === 1 ? "competitor" : "competitors"}` : "",
+    backers ? `${backers} ${backers === 1 ? "investor" : "investors"}` : "",
+  ].filter(Boolean);
+  const needsCity = only?.kind === "place" && intent?.where?.scope !== "cities";
+  return {
+    title: `The search finished and found no ${who}${place ? ` in ${place}` : ""}`,
+    why: [
+      also.length ? `It did find ${also.join(" and ")}.` : "",
+      needsCity
+        ? "Local places are found city by city. Add a city, then search again."
+        : "Change who you want or where they are, then search again.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
 }
 
 /** "What we know about your product", from the saved product. `found` is what the site

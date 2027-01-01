@@ -8,6 +8,7 @@ import {
   editedKeys,
   isLive,
   lookedLines,
+  lookupSteps,
   mergeLookup,
   type LookupSource,
 } from "./live";
@@ -200,6 +201,33 @@ describe("lookedLines", () => {
     });
     expect(lookedLines([{ key: "github", state: "waiting" }], [], null)).toEqual([
       { label: "GitHub", found: "Waiting", state: "waiting" },
+    ]);
+  });
+});
+
+describe("lookupSteps", () => {
+  it("gives the shared loader one step per place, in order", () => {
+    const sources: LookupSource[] = [
+      { key: "google", state: "found", keys: ["name"] },
+      { key: "gravatar", state: "nothing", keys: [] },
+      { key: "company_site", state: "reading", keys: [] },
+      { key: "github", state: "waiting", keys: [] },
+    ];
+    expect(lookupSteps(lookedLines(sources, [], null))).toEqual([
+      {
+        key: "Your Google account",
+        label: "Your Google account",
+        detail: "Your name",
+        state: "done",
+      },
+      { key: "Gravatar", label: "Gravatar", detail: "Nothing found", state: "done" },
+      {
+        key: "Your company website",
+        label: "Your company website",
+        detail: "Reading now",
+        state: "running",
+      },
+      { key: "GitHub", label: "GitHub", detail: "Waiting", state: "pending" },
     ]);
   });
 });

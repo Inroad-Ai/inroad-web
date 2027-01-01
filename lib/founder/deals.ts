@@ -7,7 +7,7 @@ import type { FounderContact, FounderRun } from "@/lib/api-client/client";
 import { companyDisplayName } from "@/lib/company-brief";
 import type { DealResult, FounderCallSummary } from "@/lib/founder/calls-api";
 import { companyKey } from "@/lib/founder/customers";
-import { isSearching, liveCustomerHref } from "@/lib/founder/live";
+import { liveCustomerHref } from "@/lib/founder/live";
 import { shownRun } from "@/lib/founder/searches";
 import type { Company, PersonStage, PipelineStage } from "@/lib/types";
 
@@ -395,7 +395,7 @@ export function cardHref(card: Deal, latest: FounderRun | null): string {
   const customer =
     customers.find((each) => companyKey(each) === card.customerKey) ??
     (card.host ? customers.find((each) => hostKey(each.url) === card.host) : undefined);
-  if (latest && shown && customer) return liveCustomerHref(shown, customer, isSearching(latest));
+  if (latest && shown && customer) return liveCustomerHref(shown, customer);
   return card.personId ? `/contacts/${card.personId}` : "/companies";
 }
 

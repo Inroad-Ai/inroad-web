@@ -1,23 +1,39 @@
+import type { ReactNode } from "react";
+
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Ic } from "@/components/ui/kit";
+import { TextLink } from "@/components/ui/TextLink";
 import { compareCompetitors, type ComparedCompetitor } from "@/lib/founder/compare";
-import { customerHref } from "@/lib/founder/customers";
+import { customerHref, webLink } from "@/lib/founder/customers";
 import type { FounderRun } from "@/lib/api-client/client";
 
-const QUESTIONS: { label: string; answer: (item: ComparedCompetitor) => string }[] = [
-  { label: "What they do", answer: (item) => item.about || "We could not read what they do." },
+/** Their site did not say what they do in a line we could read, so the founder can look. */
+function TheirSite({ item }: { item: ComparedCompetitor }) {
+  const site = webLink(item.website);
+  return site ? (
+    <TextLink href={site} external>
+      See it on their website
+    </TextLink>
+  ) : (
+    "Not on the pages we read"
+  );
+}
+
+const QUESTIONS: { label: string; answer: (item: ComparedCompetitor) => ReactNode }[] = [
+  { label: "What they do", answer: (item) => item.about || <TheirSite item={item} /> },
   {
     label: "Your companies that use them",
     answer: (item) =>
       item.theirs.length
         ? item.theirs.map((customer) => customer.name).join(", ")
-        : "No customer list on their site.",
+        : "None of your companies is on their customer pages",
   },
   {
     label: "Who funds them",
-    answer: (item) => (item.funders.length ? item.funders.join(", ") : "We found no investor."),
+    answer: (item) =>
+      item.funders.length ? item.funders.join(", ") : "No investor is named on the pages we read",
   },
 ];
 
@@ -67,7 +83,7 @@ export function CompetitorCompare({ run }: { run: FounderRun }) {
             {first.theirs.length} of your companies {first.theirs.length === 1 ? "uses" : "use"}{" "}
             {first.name}. Start with them.
           </p>
-          <Button href={customerHref(run.run_id, start.rank)} size="sm" className="max-sm:h-11">
+          <Button href={customerHref(run.run_id, start)} size="sm" className="max-sm:h-11">
             Open {start.name}
           </Button>
         </div>

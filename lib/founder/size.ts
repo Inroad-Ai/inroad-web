@@ -10,7 +10,7 @@ export const SIZE_LABEL: Record<SizeBand, string> = {
   small: "11 to 50 people",
   medium: "51 to 200 people",
   large: "Over 200 people",
-  unknown: "Company size unknown",
+  unknown: "Size not on their website",
 };
 
 /** Under a heading that already says it counts people. */
@@ -19,7 +19,7 @@ export const SIZE_SHORT: Record<SizeBand, string> = {
   small: "11 to 50",
   medium: "51 to 200",
   large: "Over 200",
-  unknown: "Not found",
+  unknown: "Not on their website",
 };
 
 export function sizeBand(staff: number | null | undefined): SizeBand {

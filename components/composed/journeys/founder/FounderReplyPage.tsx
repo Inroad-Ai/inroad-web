@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 
-import { Screen, EmptyBlock } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
@@ -17,16 +17,7 @@ function Loaded({ goalId, personId }: { goalId: string; personId: string }) {
     return (
       <>
         <PageHeader title="Conversation" />
-        <EmptyBlock
-          title="This conversation did not load"
-          action={
-            <Button variant="quiet" size="sm" onClick={contacts.reload}>
-              Try again
-            </Button>
-          }
-        >
-          {contacts.message}
-        </EmptyBlock>
+        <ErrorBlock what="this conversation" message={contacts.message} onRetry={contacts.reload} />
       </>
     );
   }

@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { Drawer } from "@/components/ui/Drawer";
+import { SidePanel } from "@/components/ui/SidePanel";
 import { useFirstSearch, type ProductRef } from "@/lib/data/founder";
 import { useGoals } from "@/lib/workspace/goals";
 
@@ -52,15 +52,9 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
       {children}
       {target ? <KeepGoing key={target.productId} target={target} /> : null}
       {goalId ? (
-        <Drawer
-          open={open}
-          onClose={close}
-          side="right"
-          size="work"
-          label="Find customers for a product"
-        >
+        <SidePanel open={open} onClose={close} size="work" label="Find customers for a product">
           <LaunchPanel goalId={goalId} target={target} onStarted={setTarget} onClose={close} />
-        </Drawer>
+        </SidePanel>
       ) : null}
     </LaunchContext.Provider>
   );

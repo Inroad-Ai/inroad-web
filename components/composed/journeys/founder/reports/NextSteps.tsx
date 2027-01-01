@@ -6,7 +6,7 @@ import type { Advice } from "@/lib/founder/report";
 export function NextSteps({ steps }: { steps: Advice[] }) {
   if (!steps.length) return null;
   return (
-    <section className="mt-6 print:hidden">
+    <section className="mt-2 print:hidden">
       <h2 className="mb-3 font-sans-semibold text-ink">What to do with this</h2>
       <ul className="grid gap-4 sm:grid-cols-3">
         {steps.map((step) => (

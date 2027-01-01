@@ -14,6 +14,7 @@ import {
   withDefaults,
   websiteFrom,
   websiteIn,
+  websitesIn,
   type CustomerTypeForm,
   type ProductForm,
 } from "./product";
@@ -126,6 +127,25 @@ describe("websiteFrom", () => {
   });
 });
 
+describe("websitesIn", () => {
+  it("lists each product once, in the order written", () => {
+    expect(
+      websitesIn(
+        "find customers for ledgerly.app, https://northcove.io/pricing and www.ledgerly.app",
+      ),
+    ).toEqual(["https://ledgerly.app/", "https://northcove.io/pricing"]);
+  });
+  it("separates addresses joined by a comma", () => {
+    expect(websitesIn("ledgerly.app,northcove.io")).toHaveLength(2);
+  });
+  it("reads an address on a shared host", () => {
+    expect(websitesIn("find customers for https://my-app.vercel.app/")).toEqual([
+      "https://my-app.vercel.app/",
+    ]);
+  });
+  it("finds none in plain words", () => expect(websitesIn("sell my Node.js course")).toEqual([]));
+});
+
 describe("websiteIn", () => {
   it("finds the address inside a sentence", () => {
     expect(websiteIn("I am the founder of labsprint.io, a Docker course.")).toBe(
@@ -222,6 +242,19 @@ describe("guessKind", () => {
     expect(guessKind("Restaurants and cafes")).toBe("place");
     expect(guessKind("Dental clinics in Leeds")).toBe("place");
     expect(guessKind("Gyms for women")).toBe("place");
+  });
+
+  it("finds the place behind an owner, a practice or a city", () => {
+    expect(guessKind("Clinic owners")).toBe("place");
+    expect(guessKind("Owners of dental clinics")).toBe("place");
+    expect(guessKind("Clinics of Karachi")).toBe("place");
+    expect(guessKind("Private clinics Lahore")).toBe("place");
+    expect(guessKind("Dental practices")).toBe("place");
+    expect(guessKind("Medical centres")).toBe("place");
+    expect(guessKind("Medical software")).toBe("company");
+    expect(guessKind("Clinics software vendors")).toBe("company");
+    expect(guessKind("Law practices")).toBe("company");
+    expect(guessKind("Data centers")).toBe("company");
   });
 
   it("guesses a community from words like meetup, club or forum", () => {

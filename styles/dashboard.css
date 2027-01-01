@@ -355,6 +355,7 @@ svg.i.l {
   );
 }
 .dash .main {
+  --sticky-top: var(--size-topbar);
   display: flex;
   flex-direction: column;
   min-width: 0;

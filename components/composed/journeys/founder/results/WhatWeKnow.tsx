@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Ic } from "@/components/ui/kit";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TextLink } from "@/components/ui/TextLink";
 import type { KnownRow } from "@/lib/founder/results";
 
 /** The saved product, one row per fact. The pencil opens Your product. */
@@ -37,8 +38,10 @@ export function WhatWeKnow({
                 </>
               ) : reading ? (
                 <Skeleton className="mt-1.5 h-2.5 w-24" />
+              ) : editable ? (
+                <TextLink href="/product?tab=details">Not on your website. Add it</TextLink>
               ) : (
-                <span className="text-ink-muted">Not known yet</span>
+                <span className="text-ink-muted">Not on your website</span>
               )}
             </dd>
             {editable ? (
