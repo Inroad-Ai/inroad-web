@@ -1,13 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Arriving, Waiting } from "@/components/composed/journeys/founder/launch/BuildSection";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { ItemCard } from "@/components/ui/ItemCard";
 import { TextLink } from "@/components/ui/TextLink";
-import type { EarlyResults } from "@/lib/data/explore-preview";
+import type { EarlyCompany, EarlyResults } from "@/lib/data/explore-preview";
+import { nextPlaces, NO_PLACES } from "@/lib/explore/early-places";
 import type { PartId } from "@/lib/explore/industry-steps";
 import { counted } from "@/lib/explore/lists";
 import { companyOf, dayOf } from "@/lib/explore/news";
@@ -29,22 +30,10 @@ const SHOWN: Record<PartId, number> = {
 
 /** What a part shows before its industry is open. Only people and stories open in the panel:
  * the rest has no more to show yet than its card does. */
-const CARDS: Record<PartId, (found: EarlyResults, onOpen: OnOpen) => ReactNode[]> = {
-  companies: (found) =>
-    found.companies.map((company) => (
-      <ItemCard
-        key={company.key}
-        lead={<CompanyLogo logoUrl={null} seed={company.name} size="md" />}
-        title={
-          <TextLink href={company.site} external>
-            {company.name}
-          </TextLink>
-        }
-        sub={company.checked ? company.part : "Checking that it belongs here"}
-      >
-        {company.line ? <p className="mt-3 line-clamp-3 text-ink">{company.line}</p> : null}
-      </ItemCard>
-    )),
+const CARDS: Record<
+  Exclude<PartId, "companies">,
+  (found: EarlyResults, onOpen: OnOpen) => ReactNode[]
+> = {
   parts: (found) =>
     found.parts.map((part) => (
       <ItemCard
@@ -106,6 +95,37 @@ const CARDS: Record<PartId, (found: EarlyResults, onOpen: OnOpen) => ReactNode[]
     )),
 };
 
+/** New companies keep coming while their sites are read, one card at a time. */
+function EarlyCompanies({ companies }: { companies: EarlyCompany[] }) {
+  const [places, setPlaces] = useState(NO_PLACES);
+  const [read, setRead] = useState("");
+  // Each answer moves the cards on once, however often the page is drawn.
+  const answer = JSON.stringify(companies);
+  if (answer !== read) {
+    setRead(answer);
+    setPlaces(nextPlaces(places, companies, SHOWN.companies));
+  }
+  if (!places.cards.length) return <Waiting />;
+  return (
+    <Arriving>
+      {places.cards.map((company) => (
+        <ItemCard
+          key={company.key}
+          lead={<CompanyLogo logoUrl={null} seed={company.name} size="md" />}
+          title={
+            <TextLink href={company.site} external>
+              {company.name}
+            </TextLink>
+          }
+          sub={company.checked ? company.part : "Checking that it belongs here"}
+        >
+          {company.line ? <p className="mt-3 line-clamp-3 text-ink">{company.line}</p> : null}
+        </ItemCard>
+      ))}
+    </Arriving>
+  );
+}
+
 /** The cards of one part so far, each fading in as it comes, or its place while there are none. */
 export function EarlyCards({
   id,
@@ -116,6 +136,7 @@ export function EarlyCards({
   found?: EarlyResults;
   onOpen: OnOpen;
 }) {
+  if (id === "companies") return <EarlyCompanies companies={found?.companies ?? []} />;
   const cards = found ? CARDS[id](found, onOpen).slice(0, SHOWN[id]) : [];
   return cards.length ? <Arriving>{cards}</Arriving> : <Waiting />;
 }
