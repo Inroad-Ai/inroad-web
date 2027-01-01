@@ -151,6 +151,23 @@ export function moveGoal(ids: string[], from: number, to: number): string[] {
   return next;
 }
 
+/** The order after a goal moves one place up (-1) or down (1) among the active ones. Paused and
+ * finished goals in between are passed over, since the sidebar does not show them in that order.
+ * Null when it is already at that end. */
+export function moveActive(goals: Goal[], id: string, by: -1 | 1): string[] | null {
+  const active = activeGoals(goals);
+  const at = active.findIndex((goal) => goal.id === id);
+  const neighbour = at < 0 ? undefined : active[at + by];
+  if (!neighbour) return null;
+  const ids = goals.map((goal) => goal.id);
+  return moveGoal(ids, ids.indexOf(id), ids.indexOf(neighbour.id));
+}
+
+/** The order once `next` stands in for `old`, which follows it. */
+export function inPlaceOf(ids: string[], old: string, next: string): string[] {
+  return ids.filter((id) => id !== next).flatMap((id) => (id === old ? [next, old] : [id]));
+}
+
 /** The name of a goal's path: for a goal on a new path, the name the recommender gave it
  * ("Freelance clients"), never the catch-all "Something else". */
 export function pathName(goal: Pick<Goal, "journey" | "intent">): string {

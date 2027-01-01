@@ -89,13 +89,17 @@ export const shownNotes = (run: MeetPeopleRun | null): string[] =>
     (n) => !n.startsWith("Connect Hunter or Apollo") && !/^We found \d+ /.test(n),
   );
 
+/** Which of STEP_LABELS the search is at. */
+export const stepAt = (run: MeetPeopleRun): number =>
+  run.status === "completed" ? STEP_LABELS.length - 1 : (STEP_OF[run.step ?? ""] ?? 0);
+
 /** The API's steps so far. Under Searching, each of sourcing's own stages
  * with what it found ("Reading pages", "7 people named"). */
 export function progressSteps(run: MeetPeopleRun | null): LiveStep[] {
   if (!run) return [];
   const done = run.status === "completed";
   const failed = run.status === "failed";
-  const at = done ? STEP_LABELS.length - 1 : (STEP_OF[run.step ?? ""] ?? 0);
+  const at = stepAt(run);
   const steps: LiveStep[] = STEP_LABELS.slice(0, at + 1).map((label, i) => ({
     label,
     detail: null,

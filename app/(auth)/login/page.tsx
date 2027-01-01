@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 
-import { LoginAside } from "@/components/composed/auth/AuthAsides";
 import { AuthEntry } from "@/components/composed/auth/AuthEntry";
 import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { ReturnPathSync } from "@/components/composed/auth/ReturnPathSync";
 import { safeReturnPath, signInReason } from "@/lib/return-path";
-import { publicPage } from "@/lib/site";
+import { OPEN_GRAPH } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Sign in - IntroLee",
-  ...publicPage("/login"),
+  description: "Sign in to your IntroLee account.",
+  robots: { index: false, follow: true },
+  openGraph: { ...OPEN_GRAPH, url: "/login" },
 };
 
 export default async function LoginPage({
@@ -21,7 +22,7 @@ export default async function LoginPage({
   const returnTo = safeReturnPath(Array.isArray(next) ? next[0] : next);
 
   return (
-    <AuthSplit aside={<LoginAside />}>
+    <AuthSplit>
       <ReturnPathSync path={returnTo} />
       <AuthEntry mode="login" notice={signInReason(returnTo)} />
     </AuthSplit>

@@ -19,6 +19,7 @@ import {
   activeGoals,
   checkGoal,
   hasRoom,
+  inPlaceOf,
   LIMIT_MESSAGE,
   starterIntent,
   type StarterDetails,
@@ -26,6 +27,7 @@ import {
   statusOf,
   type GoalCheck,
 } from "@/lib/journeys/goals";
+import { replaceGoal } from "@/lib/journeys/replace-goal";
 
 import { currentUserId, useUserState } from "./store";
 import type { Goal, JourneyKey } from "./types";
@@ -55,6 +57,12 @@ export function useGoalSyncError(): string | null {
 }
 
 const NO_ACTIVE: string | null = null;
+
+/** As many ids as the API takes in one order. Goals left out keep their order after these. */
+const MAX_ORDERED = 20;
+
+const OLD_STILL_OPEN =
+  "The new pipeline is open, but the old one is still active. Mark it done in Settings.";
 
 const subscribeNever = () => () => {};
 
@@ -118,7 +126,8 @@ export function useGoals() {
 
   /** Adds a goal after checking it. A close match is only added when `force` is set. The new goal
    * becomes the active one once the API has it, so the pages switch to its journey. `open: false`
-   * leaves that to the caller, who has more to set up before anyone sees it. */
+   * leaves that to the caller, who has more to set up before anyone sees it. With `replacing`,
+   * the new goal takes that one's place, and that one is marked done and keeps what it found. */
   const addGoal = useCallback(
     async (
       text: string,
@@ -126,23 +135,53 @@ export function useGoals() {
       force = false,
       details: StarterDetails = {},
       open = true,
+      replacing?: Goal,
     ): Promise<GoalCheck> => {
-      const check = checkGoal(text, goals);
+      const check = checkGoal(text, goals, replacing?.id);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
-      if (!hasRoom(goals)) {
+      const room = hasRoom(goals);
+      const freesRoom = replacing !== undefined && statusOf(replacing) === "active";
+      if (!room && !freesRoom) {
         return { ok: false, reason: "limit", message: LIMIT_MESSAGE };
       }
-      const made = await apply((token) =>
-        createGoalRow(
-          journey,
-          starterTitle(journey, text),
-          token,
-          starterIntent(journey, text, details),
-        ),
-      );
-      if (!("value" in made)) return made;
-      if (open) setActiveId(made.value.id);
-      return { ok: true, goalId: made.value.id };
+      const create = async (): Promise<GoalCheck> => {
+        const made = await apply((token) =>
+          createGoalRow(
+            journey,
+            starterTitle(journey, text),
+            token,
+            starterIntent(journey, text, details),
+          ),
+        );
+        if (!("value" in made)) return made;
+        if (open) setActiveId(made.value.id);
+        return { ok: true, goalId: made.value.id };
+      };
+      if (!replacing) return create();
+
+      const setState = async (action: "done" | "resume"): Promise<GoalCheck> => {
+        const done = await apply((token) => setGoalState(replacing.id, action, token));
+        return "value" in done ? { ok: true } : done;
+      };
+      const swapped = await replaceGoal({
+        hasRoom: room,
+        create,
+        finish: async () =>
+          statusOf(replacing) === "done" ? { ok: true } : await setState("done"),
+        reopen: () => setState("resume"),
+      });
+      if (!swapped.result.ok) return swapped.result;
+      const made = swapped.result.goalId;
+      if (made) {
+        const ids = inPlaceOf(
+          goals.map((goal) => goal.id),
+          replacing.id,
+          made,
+        );
+        await apply((token) => reorderGoals(ids.slice(0, MAX_ORDERED), token));
+      }
+      if (swapped.oldStillOpen) setSyncError(OLD_STILL_OPEN);
+      return swapped.result;
     },
     [goals, setActiveId, apply],
   );
@@ -150,7 +189,6 @@ export function useGoals() {
   const patch = useCallback(
     async (id: string, change: Partial<Goal>): Promise<GoalCheck> => {
       const done = await apply(async (token) => {
-        if (change.text !== undefined) await renameGoalRow(id, change.text, token);
         if (change.done === true) await setGoalState(id, "done", token);
         else if (change.paused === true) await setGoalState(id, "pause", token);
         else if (change.paused === false || change.done === false) {
@@ -171,25 +209,21 @@ export function useGoals() {
     [apply],
   );
 
-  /** Changes the text or journey. Runs the same checks as adding. */
-  const editGoal = useCallback(
-    (id: string, text: string, journey: JourneyKey, force = false): GoalCheck => {
+  /** Gives the goal new words, and with `intent` something new to look for, which starts a new
+   * search. Runs the same checks as adding, and says what went wrong if the API refused. */
+  const updateGoal = useCallback(
+    async (
+      id: string,
+      text: string,
+      force = false,
+      intent?: Record<string, unknown>,
+    ): Promise<GoalCheck> => {
       const check = checkGoal(text, goals, id);
       if (!check.ok && !(check.reason === "similar" && force)) return check;
-      patch(id, { text: text.trim(), journey });
-      return { ok: true };
+      const done = await apply((token) => renameGoalRow(id, text, token, intent));
+      return "value" in done ? { ok: true } : done;
     },
-    [goals, patch],
-  );
-
-  /** Gives the goal new words, and says what went wrong if the API refused. */
-  const renameGoal = useCallback(
-    async (id: string, text: string, force = false): Promise<GoalCheck> => {
-      const check = checkGoal(text, goals, id);
-      if (!check.ok && !(check.reason === "similar" && force)) return check;
-      return patch(id, { text: text.trim() });
-    },
-    [goals, patch],
+    [goals, apply],
   );
 
   /** Pausing or finishing frees a slot. Resuming or reopening needs one. */
@@ -204,8 +238,9 @@ export function useGoals() {
 
   /** Saves a new priority order, most important first. */
   const reorder = useCallback(
-    (ids: string[]) => {
-      void apply((token) => reorderGoals(ids, token));
+    async (ids: string[]): Promise<GoalCheck> => {
+      const done = await apply((token) => reorderGoals(ids.slice(0, MAX_ORDERED), token));
+      return "value" in done ? { ok: true } : done;
     },
     [apply],
   );
@@ -222,8 +257,7 @@ export function useGoals() {
     journey: (active?.journey ?? "explore") as JourneyKey,
     setActive: setActiveId,
     addGoal,
-    editGoal,
-    renameGoal,
+    updateGoal,
     reorder,
     deleteGoal,
     pause: (id: string) => patch(id, { paused: true }),

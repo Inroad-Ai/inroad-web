@@ -2062,13 +2062,30 @@ export interface paths {
         };
         /**
          * Oauth Callback
-         * @description No Authorization header on this request - it's the provider
-         *     redirecting the user's browser, not a fetch - so state is what says
-         *     which IntroLee user this is for (see services/connectors/oauth.py).
+         * @description The provider redirecting the user's browser, so there is no login to
+         *     check and nothing is saved here. The code goes back to the site, which
+         *     finishes the connect through oauth/complete with the user's token.
          */
         get: operations["oauth_callback_api_connections__provider__oauth_callback_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{provider}/oauth/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Oauth */
+        post: operations["complete_oauth_api_connections__provider__oauth_complete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9348,6 +9365,16 @@ export interface components {
              */
             won: number;
         };
+        /**
+         * OAuthCompleteIn
+         * @description What the provider's callback handed back to the site.
+         */
+        OAuthCompleteIn: {
+            /** Code */
+            code: string;
+            /** State */
+            state: string;
+        };
         /** OAuthStartOut */
         OAuthStartOut: {
             /** Authorize Url */
@@ -11540,6 +11567,8 @@ export interface components {
             send_at: string;
             /** Automatic */
             automatic: boolean;
+            /** Held By */
+            held_by?: string | null;
         };
         /** ScheduledEmailList */
         ScheduledEmailList: {
@@ -16957,6 +16986,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_oauth_api_connections__provider__oauth_complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                provider: "apollo" | "gmail";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
                 };
             };
             /** @description Validation Error */

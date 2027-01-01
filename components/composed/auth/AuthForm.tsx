@@ -27,6 +27,7 @@ import { AuthHeading } from "./AuthHeading";
 import { CheckYourEmail } from "./CheckYourEmail";
 import { GoogleSignIn } from "./GoogleSignIn";
 import { LandingNote } from "./LandingNote";
+import { LastSignedIn } from "./LastSignedIn";
 
 type Mode = "login" | "signup";
 
@@ -155,9 +156,9 @@ export function AuthForm({
   }
 
   return (
-    <div className="grid gap-7">
+    <div className="grid gap-5">
       <AuthHeading title={copy.heading}>{notice ?? copy.subheading}</AuthHeading>
-      {mode === "signup" ? <LandingNote path={path} /> : null}
+      {mode === "signup" ? <LandingNote path={path} /> : <LastSignedIn />}
 
       <GoogleSignIn />
 
@@ -179,32 +180,36 @@ export function AuthForm({
             {...fieldProps("email", "email")}
           />
         </Field>
-        <Field
-          label="Password"
-          htmlFor="password"
-          error={fieldErrors.password}
-          errorId="password-error"
-          hint={mode === "signup" && !fieldErrors.password ? PASSWORD_RULE : undefined}
-        >
-          <PasswordInput
-            id="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              clearErrorsOnEdit("password", "confirmPassword");
-            }}
-            {...fieldProps("password", "password")}
-          />
-        </Field>
-        {mode === "login" ? (
-          <Link
-            href="/forgot-password"
-            className="-mt-1 justify-self-end text-sm font-sans-semibold text-ink-muted underline decoration-ink/30 underline-offset-4 transition-colors duration-fast hover:text-ink"
+        {/* The link follows the field in the DOM so Tab goes from email to password. */}
+        <div className="relative">
+          <Field
+            label="Password"
+            htmlFor="password"
+            error={fieldErrors.password}
+            errorId="password-error"
+            hint={mode === "signup" && !fieldErrors.password ? PASSWORD_RULE : undefined}
           >
-            Forgot password?
-          </Link>
-        ) : (
+            <PasswordInput
+              id="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                clearErrorsOnEdit("password", "confirmPassword");
+              }}
+              {...fieldProps("password", "password")}
+            />
+          </Field>
+          {mode === "login" ? (
+            <Link
+              href="/forgot-password"
+              className="absolute right-0 top-0 py-0.5 text-xs text-ink-muted underline decoration-ink/30 underline-offset-4 transition-colors duration-fast hover:text-ink"
+            >
+              Forgot password?
+            </Link>
+          ) : null}
+        </div>
+        {mode === "signup" ? (
           <Field
             label="Confirm password"
             htmlFor="confirm-password"
@@ -222,7 +227,7 @@ export function AuthForm({
               {...fieldProps("confirmPassword", "confirm-password")}
             />
           </Field>
-        )}
+        ) : null}
 
         {error ? <Notice>{error}</Notice> : null}
         {unverified ? (
@@ -235,7 +240,7 @@ export function AuthForm({
           </button>
         ) : null}
 
-        <Button type="submit" size="lg" loading={submitting} className="mt-2 w-full">
+        <Button type="submit" size="lg" loading={submitting} className="mt-1 h-12 w-full">
           {submitting ? "Working..." : copy.submitLabel}
         </Button>
       </form>

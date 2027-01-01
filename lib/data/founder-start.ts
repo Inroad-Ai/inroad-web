@@ -38,18 +38,20 @@ export function useKnownSites(
 
 /** Adds one product for each website to a new pipeline and starts reading them. The server
  * searches for each one as soon as its site is read. `done` keeps what already worked, so
- * trying again after a failure never adds a product twice. */
+ * trying again after a failure never adds a product twice. `into` a pipeline that is in use,
+ * every website becomes a new product: its first one is the founder's, never an empty one. */
 export async function startProducts(
   goalId: string,
   sites: string[],
   who: FirstProduct,
   done: Map<string, ProductRef>,
+  inUse = false,
 ): Promise<void> {
   for (const [index, site] of sites.entries()) {
     if (done.has(site)) continue;
     const wanted = wantedIntent(who);
     // A new pipeline already comes with one empty product.
-    const empty = index === 0 ? await firstProductOf(goalId) : null;
+    const empty = index === 0 && !inUse ? await firstProductOf(goalId) : null;
     if (empty) await saveFounderProduct(empty, wanted);
     const target =
       empty ??

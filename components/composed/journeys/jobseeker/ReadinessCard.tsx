@@ -135,7 +135,7 @@ function toAnswers(questions: ReadinessQuestion[], draft: Draft): ReadinessAnswe
   return body;
 }
 
-/** On the profile page: the job seeker's profile strength and the few
+/** On the profile page, and on Home while a search cannot start: the job seeker's profile strength and the few
  * questions that raise it, worked out again after every answer. Answers are
  * saved straight to the profile, so the form below reloads after a save
  * (onSaved) and the card waits while the form has unsaved edits (locked):
@@ -146,12 +146,15 @@ export function ReadinessCard({
   locked,
   onSaved,
   onImport,
+  className = "mt-6",
 }: {
   goalId: string;
   profile: Profile | null;
   locked: boolean;
   onSaved: (profile: Profile | null) => void;
   onImport: () => void;
+  /** Where the page puts it: the space above. */
+  className?: string;
 }) {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -246,7 +249,10 @@ export function ReadinessCard({
   }
 
   return (
-    <section aria-label="Profile strength" className="mt-6 rounded-md border border-line p-4">
+    <section
+      aria-label="Profile strength"
+      className={`${className} rounded-md border border-line p-4`}
+    >
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-sans-semibold text-ink">
           Profile strength: {LEVEL_LABEL[readiness.level]}
@@ -257,7 +263,7 @@ export function ReadinessCard({
       <p className="mt-2 text-sm text-ink-muted">
         {readiness.ready_to_search
           ? "A stronger profile finds better fits. Answer what you can."
-          : "Your first matches are a starting point. Answer these so we can check them properly."}
+          : "We need a few facts before we can search. Save your answers and the search starts."}
       </p>
       <FieldLine
         readiness={readiness}

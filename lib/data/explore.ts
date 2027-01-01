@@ -33,6 +33,7 @@ import { safeHref } from "@/lib/safe-href";
 import type { Company, Sourced } from "@/lib/workspace/types";
 
 import { pollAsk } from "./ask-poll";
+import type { ApiIndustryPreview } from "./explore-preview";
 import type { DataState, Reloadable } from "./types";
 import { invalidate, useLive } from "./use-live";
 
@@ -377,7 +378,7 @@ const MOVE_KIND: Record<ApiMoving["items"][number]["kind"], ExploreMoveKind> = {
   other: "News",
 };
 
-export function liveMoves(m: ApiMoving): ExploreMove[] {
+export function liveMoves(m: Pick<ApiMoving, "items">): ExploreMove[] {
   return m.items.map(liveMove);
 }
 
@@ -403,7 +404,7 @@ const PERSON_TAB_OF: Record<string, PeopleTab> = {
   researcher: "Researchers",
 };
 
-export function livePeople(p: ApiPeople): {
+export function livePeople(p: Omit<ApiPeople, "industry_slug"> & Partial<ApiPeople>): {
   people: ExplorePerson[];
   communities: ExploreCommunity[];
 } {
@@ -488,6 +489,22 @@ export function useExploreCompanies(slug: string): Reloadable<ExploreMarket | nu
   }, `explore:companies:${slug}`);
 }
 
+/** An industry and its companies from one read, for a page that shows both. Null data: we do
+ * not cover that industry (yet). */
+export function useExploreOverview(
+  slug: string,
+): Reloadable<{ industry: ExploreIndustry; market: ExploreMarket } | null> {
+  return useLive(
+    async (token, signal) => {
+      const a = await fetchIndustry(slug, token, signal);
+      return a ? { industry: liveIndustry(a), market: liveMarket(a) } : null;
+    },
+    `explore:overview:${slug}`,
+    true,
+    { shared: true },
+  );
+}
+
 export function useExploreCounts(slug: string): Reloadable<ExploreCounts | null> {
   return useLive(async (token, signal) => {
     const c = await fetchChanges(slug, token, signal);
@@ -537,10 +554,15 @@ export function useExploreFeed(version: string): Reloadable<ExploreFeed> {
 }
 
 export function useExploreMoves(slug: string): Reloadable<ExploreMove[] | null> {
-  return useLive(async (token, signal) => {
-    const m = await fetchMoving(slug, token, signal);
-    return m ? liveMoves(m) : null;
-  }, `explore:moving:${slug}`);
+  return useLive(
+    async (token, signal) => {
+      const m = await fetchMoving(slug, token, signal);
+      return m ? liveMoves(m) : null;
+    },
+    `explore:moving:${slug}`,
+    true,
+    { shared: true },
+  );
 }
 
 export function useExplorePeople(
@@ -727,7 +749,8 @@ export function namesIndustry(said: string | undefined): boolean {
     .some((w) => w.length >= 2 && !GOAL_FILLER.has(w));
 }
 
-export type IndustryAsk = ApiIndustryAsk;
+/** `preview` is new in the API and not in the generated types yet. */
+export type IndustryAsk = ApiIndustryAsk & { preview?: ApiIndustryPreview | null };
 export type IndustryProgress = NonNullable<ApiIndustryAsk["progress"]>;
 
 const RECHECK_MS = 4_000;

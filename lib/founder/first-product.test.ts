@@ -8,6 +8,7 @@ import {
   productFromGoal,
   productNameFromGoal,
   wantedIntent,
+  withWanted,
   type FirstProduct,
 } from "./first-product";
 import { isComplete } from "./product";
@@ -176,5 +177,38 @@ describe("who the founder wants, before the site is read", () => {
         }),
       ),
     ).toEqual({});
+  });
+});
+
+describe("withWanted", () => {
+  const saved = intentFromAnswers(
+    answers({ hasSite: false, buyers: ["Accountants", "Dental clinics"] }),
+  );
+
+  it("puts the new buyer first and keeps the ones there were", () => {
+    const next = withWanted(saved, { ...firstProduct("", null), buyers: ["Law firms"] });
+    expect(next.customer_types.map((type) => type.name)).toEqual([
+      "Law firms",
+      "Accountants",
+      "Dental clinics",
+    ]);
+    expect(next.product).toEqual(saved.product);
+    expect(next.customer_types.slice(1)).toEqual(saved.customer_types);
+  });
+
+  it("does not list a buyer twice", () => {
+    const next = withWanted(saved, { ...firstProduct("", null), buyers: ["dental clinics"] });
+    expect(next.customer_types).toHaveLength(2);
+    expect(next.customer_types[0].name).toBe("dental clinics");
+  });
+
+  it("changes only the place when no buyer is named", () => {
+    const next = withWanted(saved, {
+      ...firstProduct("", null),
+      scope: "countries",
+      countries: ["GB"],
+    });
+    expect(next.customer_types).toEqual(saved.customer_types);
+    expect(next.where).toMatchObject({ scope: "countries", countries: ["GB"] });
   });
 });

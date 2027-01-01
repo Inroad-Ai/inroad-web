@@ -272,6 +272,20 @@ export function websiteIn(text: string): string | null {
   return sites.length === 1 ? sites[0] : null;
 }
 
+/** The one of these products whose website the text names, or null. */
+export function productNamedIn<T extends { intent: FounderIntent }>(
+  text: string,
+  products: T[],
+): T | null {
+  const hostOf = (site: string) => new URL(site).hostname.replace(/^www\./, "");
+  const named = new Set(websitesIn(text).map(hostOf));
+  const found = products.find(({ intent }) => {
+    const site = websiteFrom(intent.product?.website ?? "");
+    return site !== null && named.has(hostOf(site));
+  });
+  return found ?? null;
+}
+
 const lines = (text: string) =>
   text
     .split("\n")

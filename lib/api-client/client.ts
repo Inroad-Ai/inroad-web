@@ -1979,6 +1979,25 @@ export async function startOAuth(
   return unwrap(result, CONNECTIONS_UNREACHABLE).authorize_url;
 }
 
+/** Finishes a connect the provider approved. The API refuses unless this user
+ * is the one who started it. */
+export async function completeOAuth(
+  provider: OAuthProvider,
+  code: string,
+  state: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Connection> {
+  const result = await client.POST("/api/connections/{provider}/oauth/complete", {
+    params: { path: { provider } },
+    body: { code, state },
+    headers: authHeaders(accessToken),
+    signal,
+  });
+
+  return unwrap(result, CONNECTIONS_UNREACHABLE);
+}
+
 // --- today ---
 
 export type TodayItem = components["schemas"]["TodayItem"];
@@ -2122,14 +2141,20 @@ export async function createGoalRow(
   return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
+/** With `intent`, what the goal looks for changes too, and the API searches again. Parts left
+ * out of it keep what is saved. */
 export async function renameGoalRow(
   goalId: string,
   title: string,
   accessToken: string,
+  intent?: Record<string, unknown>,
 ): Promise<GoalRow> {
   const result = await client.PATCH("/api/goals/{goal_id}", {
     params: { path: { goal_id: goalId } },
-    body: { title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE },
+    body: {
+      title: title.trim().slice(0, GOAL_TITLE_MAX) || DEFAULT_GOAL_TITLE,
+      ...(intent ? { intent } : {}),
+    },
     headers: authHeaders(accessToken),
   });
   return unwrap(result, ONBOARDING_UNREACHABLE);

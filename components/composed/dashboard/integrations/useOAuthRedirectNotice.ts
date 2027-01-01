@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+import { ApiError, completeOAuth, type Connection } from "@/lib/api-client/client";
+import { ensureValidAccessToken } from "@/lib/auth-native/browser";
+import { readOAuthReturn } from "@/lib/oauth-return";
 
 import { labelFor } from "./providers";
 
@@ -12,32 +16,54 @@ export interface RedirectNotice {
   provider: string | null;
 }
 
-/** Reads connected / connect_error off the URL after the OAuth redirect
- * lands back here, shows a one-line banner, then strips the query string so
- * a refresh doesn't repeat it. */
-export function useOAuthRedirectNotice(): RedirectNotice | null {
+function failure(provider: string | null, reason?: string): RedirectNotice {
+  const text = reason ?? `Could not connect ${labelFor(provider)}. Try again.`;
+  return { text, isError: true, provider };
+}
+
+/** Finishes a connect that came back from the provider, shows a one-line
+ * banner, and strips the query string so a refresh doesn't repeat it. */
+export function useOAuthRedirectNotice(
+  ready: boolean,
+  onConnected: (connection: Connection) => void,
+): RedirectNotice | null {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [notice, setNotice] = useState<RedirectNotice | null>(null);
+  // The code works once, and an effect can run twice.
+  const handled = useRef(false);
 
   useEffect(() => {
-    const error = searchParams.get("connect_error");
-    const connected = searchParams.get("connected");
-    if (!error && !connected) return;
-
-    const provider = error ? searchParams.get("provider") : connected;
-    const label = labelFor(provider);
-    setNotice(
-      error
-        ? { text: `Could not connect ${label}. Try again.`, isError: true, provider }
-        : { text: `${label} connected.`, isError: false, provider },
-    );
+    // Waits for the list to load, so a late response can't overwrite the new connection.
+    if (!ready || handled.current) return;
+    const result = readOAuthReturn(searchParams);
+    if (!result) return;
+    handled.current = true;
     router.replace(pathname);
-    // Only ever runs once per landing: router.replace above changes the URL,
-    // which would otherwise re-trigger this on the params it just cleared.
+
+    if (result.kind === "failed") {
+      setNotice(failure(result.provider));
+      return;
+    }
+    const { provider, code, state } = result;
+    void (async () => {
+      try {
+        const token = await ensureValidAccessToken();
+        if (!token) {
+          setNotice(failure(provider));
+          return;
+        }
+        onConnected(await completeOAuth(provider, code, state, token));
+        setNotice({ text: `${labelFor(provider)} connected.`, isError: false, provider });
+      } catch (caught) {
+        const wrongAccount = caught instanceof ApiError && caught.code === "oauth_wrong_account";
+        setNotice(failure(provider, wrongAccount ? caught.message : undefined));
+      }
+    })();
+    // Runs once per landing: router.replace changes the query this reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   return notice;
 }

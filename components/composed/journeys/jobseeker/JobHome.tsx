@@ -21,6 +21,7 @@ import { needsLine } from "@/lib/needs-you";
 import { useCurrentUser } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
+import { JobBasics } from "./JobBasics";
 import { JobFindings } from "./JobFindings";
 import { FirstJobSearch, NewJobs } from "./LiveJobs";
 import { TodayPanel } from "./TodayPanel";
@@ -102,7 +103,7 @@ export function JobHome({ goal, reminder }: { goal: Goal; reminder: Reminder }) 
           </>
         )
       ) : (
-        <TopJobsPanel jobs={jobs} />
+        <TopJobsPanel jobs={jobs} empty={<JobBasics goalId={goal.id} />} />
       )}
       <NeedsYou />
       <HomeNotice reminder={reminder} />

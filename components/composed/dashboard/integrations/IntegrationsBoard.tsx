@@ -18,7 +18,7 @@ const CATEGORY_TITLES: Record<string, string> = {
 
 export function IntegrationsBoard({ only }: { only?: "ai" | "accounts" }) {
   const { connections, setConnections, loading, error } = useConnections();
-  const redirectNotice = useOAuthRedirectNotice();
+  const redirectNotice = useOAuthRedirectNotice(!loading, handleConnected);
 
   if (loading) return <IntegrationsSkeleton />;
   if (error) {

@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Ic } from "@/components/ui/kit";
 import { useIndustryAsk } from "@/lib/data/explore";
+import { earlyResults } from "@/lib/data/explore-preview";
 import { askText } from "@/lib/explore/ask-words";
 
-import { BuildProgress } from "./BuildProgress";
 import { GoalFrame } from "./GoalFrame";
+import { IndustryBuilding } from "./IndustryBuilding";
+import { IndustryResults } from "./IndustryResults";
 import type { SearchAsk } from "./IndustrySearch";
 
 /** What a search turned into: opens at once when IntroLee has it, otherwise
- * shows the build until it is ready. */
+ * shows the research, and then everything it found in the same place. */
 export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => void }) {
   const router = useRouter();
   const state = useIndustryAsk(ask.words, ask.location);
@@ -37,27 +39,36 @@ export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => 
   if (!state || state.status === "loading" || firstAnswer.current === "ready")
     return <Skeleton className="h-40 rounded-card" />;
   if (answer?.state === "building")
-    return <BuildProgress name={answer.name ?? where} progress={answer.progress} />;
+    return (
+      <IndustryBuilding
+        name={answer.name ?? where}
+        progress={answer.progress}
+        found={earlyResults(answer.preview)}
+      />
+    );
   if (answer?.state === "ready" && answer.slug)
     return (
-      <GoalFrame
-        eyebrow="Ready"
-        title={answer.name ?? where}
-        sub="Its companies, news and people are in. It is saved in your searches."
-        aside={
-          <div className="flex items-center gap-2">
-            {close}
-            <Button
-              href={`/explore/${answer.slug}`}
-              size="sm"
-              icon={<Ic n="arrow" size="s" />}
-              iconPosition="end"
-            >
-              Open
-            </Button>
-          </div>
-        }
-      />
+      <div className="grid min-w-0 grid-cols-1 gap-6">
+        <GoalFrame
+          eyebrow="Ready"
+          title={answer.name ?? where}
+          sub="Its companies, news and people are in. It is saved in your searches."
+          aside={
+            <div className="flex items-center gap-2">
+              {close}
+              <Button
+                href={`/explore/${answer.slug}`}
+                size="sm"
+                icon={<Ic n="arrow" size="s" />}
+                iconPosition="end"
+              >
+                Open
+              </Button>
+            </div>
+          }
+        />
+        <IndustryResults slug={answer.slug} name={answer.name ?? where} />
+      </div>
     );
   return (
     <GoalFrame eyebrow="Your search" title={where} aside={close}>

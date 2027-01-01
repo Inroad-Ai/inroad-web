@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { EditGoalForm } from "@/components/composed/journeys/EditGoalForm";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import {
   activeGoals,
@@ -17,7 +18,6 @@ import {
   pathName,
   type GoalCheck,
 } from "@/lib/journeys/goals";
-import { suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
@@ -34,29 +34,21 @@ function GoalRow({
   count,
   onMove,
   onDropAt,
+  onStarted,
 }: {
   goal: Goal;
   index: number;
   count: number;
   onMove: (from: number, to: number) => void;
   onDropAt: (to: number) => void;
+  /** An edit started new work, which Home shows. */
+  onStarted: () => void;
 }) {
-  const { editGoal, pause, resume, finish, reopen, deleteGoal } = useGoals();
+  const { pause, resume, finish, reopen, deleteGoal } = useGoals();
   const status = statusOf(goal);
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(goal.text);
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState<GoalCheck | null>(null);
-
-  function save(force = false) {
-    // Re-read the path from the new words, and say so rather than switching silently.
-    const journey = suggestJourney(text) === goal.journey ? goal.journey : suggestJourney(text);
-    const result = editGoal(goal.id, text, journey, force);
-    if (result.ok) {
-      setEditing(false);
-      setProblem(null);
-    } else setProblem(result);
-  }
 
   return (
     <li
@@ -74,20 +66,9 @@ function GoalRow({
           {index + 1}
         </span>
         <div className="min-w-0 flex-1">
-          {editing ? (
-            <Input
-              aria-label="Pipeline"
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                setProblem(null);
-              }}
-            />
-          ) : (
-            <p className={`text-sm ${status === "done" ? "text-ink-muted" : "text-ink"}`}>
-              {goal.text}
-            </p>
-          )}
+          <p className={`text-sm ${status === "done" ? "text-ink-muted" : "text-ink"}`}>
+            {goal.text}
+          </p>
           <p className="mt-1 text-xs text-ink-muted">{pathName(goal)}</p>
         </div>
         <Badge tone={TONE[status]} dot>
@@ -98,19 +79,19 @@ function GoalRow({
       {problem && !problem.ok ? (
         <Notice boxed className="mt-3">
           {problem.message}
-          {problem.reason === "similar" ? (
-            <button
-              type="button"
-              className="ml-3 underline underline-offset-4"
-              onClick={() => save(true)}
-            >
-              Save anyway
-            </button>
-          ) : null}
         </Notice>
       ) : null}
 
-      {confirming ? (
+      {editing ? (
+        <div className="mt-4">
+          <EditGoalForm
+            goal={goal}
+            onSaved={() => setEditing(false)}
+            onStarted={onStarted}
+            onCancel={() => setEditing(false)}
+          />
+        </div>
+      ) : confirming ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink">
             Delete this pipeline for good? The people, companies and messages it found go with it.
@@ -132,76 +113,62 @@ function GoalRow({
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          {editing ? (
-            <>
-              <Button size="xs" onClick={() => save()}>
-                Save
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => {
-                  setEditing(false);
-                  setText(goal.text);
-                  setProblem(null);
-                }}
-              >
-                Cancel
-              </Button>
-            </>
+          <Button
+            size="xs"
+            variant="quiet"
+            onClick={() => {
+              setProblem(null);
+              setEditing(true);
+            }}
+          >
+            Edit
+          </Button>
+          {status === "active" ? (
+            <Button size="xs" variant="quiet" onClick={() => pause(goal.id)}>
+              Pause
+            </Button>
+          ) : null}
+          {status === "paused" ? (
+            <Button
+              size="xs"
+              variant="quiet"
+              onClick={() => {
+                const r = resume(goal.id);
+                if (!r.ok) setProblem(r);
+              }}
+            >
+              Resume
+            </Button>
+          ) : null}
+          {status !== "done" ? (
+            <Button size="xs" variant="quiet" onClick={() => finish(goal.id)}>
+              Mark done
+            </Button>
           ) : (
-            <>
-              <Button size="xs" variant="quiet" onClick={() => setEditing(true)}>
-                Edit
-              </Button>
-              {status === "active" ? (
-                <Button size="xs" variant="quiet" onClick={() => pause(goal.id)}>
-                  Pause
-                </Button>
-              ) : null}
-              {status === "paused" ? (
-                <Button
-                  size="xs"
-                  variant="quiet"
-                  onClick={() => {
-                    const r = resume(goal.id);
-                    if (!r.ok) setProblem(r);
-                  }}
-                >
-                  Resume
-                </Button>
-              ) : null}
-              {status !== "done" ? (
-                <Button size="xs" variant="quiet" onClick={() => finish(goal.id)}>
-                  Mark done
-                </Button>
-              ) : (
-                <Button
-                  size="xs"
-                  variant="quiet"
-                  onClick={() => {
-                    const r = reopen(goal.id);
-                    if (!r.ok) setProblem(r);
-                  }}
-                >
-                  Reopen
-                </Button>
-              )}
-              {index > 0 ? (
-                <Button size="xs" variant="ghost" onClick={() => onMove(index, index - 1)}>
-                  Move up
-                </Button>
-              ) : null}
-              {index < count - 1 ? (
-                <Button size="xs" variant="ghost" onClick={() => onMove(index, index + 1)}>
-                  Move down
-                </Button>
-              ) : null}
-              <Button size="xs" variant="ghost" onClick={() => setConfirming(true)}>
-                Delete
-              </Button>
-            </>
+            <Button
+              size="xs"
+              variant="quiet"
+              onClick={() => {
+                const r = reopen(goal.id);
+                if (!r.ok) setProblem(r);
+              }}
+            >
+              Reopen
+            </Button>
           )}
+          {index > 0 ? (
+            <Button size="xs" variant="ghost" onClick={() => onMove(index, index - 1)}>
+              Move up
+            </Button>
+          ) : null}
+          {index < count - 1 ? (
+            <Button size="xs" variant="ghost" onClick={() => onMove(index, index + 1)}>
+              Move down
+            </Button>
+          ) : null}
+          <Button size="xs" variant="ghost" onClick={() => setConfirming(true)}>
+            Delete
+          </Button>
         </div>
       )}
     </li>
@@ -210,13 +177,15 @@ function GoalRow({
 
 /** Every goal with its status. The profile and saved items are shared by all of them. */
 export function GoalsSection() {
+  const router = useRouter();
+  const goHome = () => router.push("/overview");
   const { goals, reorder } = useGoals();
   const [adding, setAdding] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const ids = goals.map((g) => g.id);
   const move = (from: number, to: number) => {
     const next = moveGoal(ids, from, to);
-    if (next !== ids) reorder(next);
+    if (next !== ids) void reorder(next);
   };
   const full = !hasRoom(goals);
 
@@ -224,8 +193,9 @@ export function GoalsSection() {
     <div>
       <p className="text-sm text-ink-muted">
         {activeGoals(goals).length} of {MAX_ACTIVE_GOALS} active. Pausing or finishing a pipeline
-        frees a slot. Your profile and everything you saved are shared by all pipelines. Drag to
-        reorder: the top pipeline gets the most of the daily work.
+        frees a slot, and its scheduled emails wait. Once you reopen it, late ones go out after 10
+        minutes. Your profile and everything you saved are shared by all pipelines. Drag to reorder:
+        the top pipeline gets the most of the daily work.
       </p>
       {goals.length === 0 ? (
         <p className="mt-4 text-sm text-ink">
@@ -244,6 +214,7 @@ export function GoalsSection() {
                   if (dragFrom !== null) move(dragFrom, to);
                   setDragFrom(null);
                 }}
+                onStarted={goHome}
               />
             </div>
           ))}
@@ -253,8 +224,8 @@ export function GoalsSection() {
         {adding ? (
           <GoalForm
             title="New pipeline"
-            intro="One sentence. We suggest a pipeline, and you stay on this page."
-            onAdded={() => setAdding(false)}
+            intro="One sentence. We suggest a pipeline, start it, and show it on Home."
+            onAdded={goHome}
             onCancel={() => setAdding(false)}
           />
         ) : (
