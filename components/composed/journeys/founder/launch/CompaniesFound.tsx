@@ -1,3 +1,9 @@
+import {
+  all,
+  BestFirst,
+  ResultSection,
+  Waiting,
+} from "@/components/composed/live-search/ResultSection";
 import type { FounderRun } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { startReason } from "@/lib/founder/companies";
@@ -8,7 +14,6 @@ import { isPotential } from "@/lib/founder/match";
 
 import { CompanyCard } from "../shared/CompanyCard";
 import { NextStepButton } from "../shared/NextStepButton";
-import { all, Arriving, BuildSection, Waiting } from "./BuildSection";
 
 const COMPANIES = 6;
 // The ones a founder should write to first are marked; marking them all marks none.
@@ -49,7 +54,7 @@ export function CompaniesFound({
     />
   );
   return (
-    <BuildSection
+    <ResultSection
       id="companies"
       title={
         best
@@ -69,20 +74,12 @@ export function CompaniesFound({
       action={leads.length ? all(leads.length, "company", "companies") : undefined}
     >
       {run && leads.length ? (
-        <div className="grid grid-cols-1 gap-3">
-          {best ? card(run, best, true, true) : null}
-          {best && rest.length ? (
-            <h4 className="mt-3 text-base font-sans-semibold text-ink">Next best</h4>
-          ) : null}
-          {rest.length ? (
-            <Arriving>
-              {rest.map((lead, index) => card(run, lead, index < marked && isPotential(lead)))}
-            </Arriving>
-          ) : null}
-        </div>
+        <BestFirst best={best ? card(run, best, true, true) : null}>
+          {rest.map((lead, index) => card(run, lead, index < marked && isPotential(lead)))}
+        </BestFirst>
       ) : (
         <Waiting />
       )}
-    </BuildSection>
+    </ResultSection>
   );
 }

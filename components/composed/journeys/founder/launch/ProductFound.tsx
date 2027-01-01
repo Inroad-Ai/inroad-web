@@ -1,3 +1,4 @@
+import { ResultSection } from "@/components/composed/live-search/ResultSection";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
 import type { ProductSuggestion } from "@/lib/api-client/client";
@@ -6,7 +7,6 @@ import type { CompanyFacts } from "@/lib/founder/facts";
 import type { FounderIntent } from "@/lib/founder/product";
 import { siteRows } from "@/lib/founder/site-read";
 
-import { BuildSection } from "./BuildSection";
 import { SiteCard } from "./SiteCard";
 
 const SHOWN = 6;
@@ -40,7 +40,7 @@ export function ProductFound({
   const more = !reading && suggestedCampaigns(read, product.customer_types).length > 0;
   if (!website && !saved) return null;
   return (
-    <BuildSection
+    <ResultSection
       id="product"
       title={reading ? "What we are reading about your product" : "What we read about your product"}
       href={reading ? undefined : "/product"}
@@ -113,6 +113,6 @@ export function ProductFound({
           )}
         </div>
       </div>
-    </BuildSection>
+    </ResultSection>
   );
 }

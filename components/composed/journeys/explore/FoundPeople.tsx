@@ -1,6 +1,6 @@
 "use client";
 
-import { all, Arriving } from "@/components/composed/journeys/founder/launch/BuildSection";
+import { all, Arriving } from "@/components/composed/live-search/ResultSection";
 import { Avatar } from "@/components/ui/Avatar";
 import { ItemCard } from "@/components/ui/ItemCard";
 import { TextLink } from "@/components/ui/TextLink";

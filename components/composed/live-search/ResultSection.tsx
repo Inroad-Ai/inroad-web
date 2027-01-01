@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 
 import { CardsSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import type { BuildStepId } from "@/lib/founder/build-steps";
 
-import { sectionId } from "./BuildRail";
+/** Where a step of the rail scrolls to. */
+export const sectionId = (step: string) => `build-${step}`;
 
 /** One part of the results: what it is, how many, the best few, and the way to all of them. */
-export function BuildSection({
+export function ResultSection({
   id,
   title,
   sub,
@@ -15,7 +15,8 @@ export function BuildSection({
   action,
   children,
 }: {
-  id: BuildStepId;
+  /** The step that fills it. */
+  id: string;
   title: string;
   sub?: string;
   href?: string;
@@ -68,5 +69,19 @@ export function Arriving({ children, columns = 2 }: { children: ReactNode[]; col
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The best one on top and marked, then the rest under "Next best". Without a best one, as
+ * while a search runs, they stand in the order they came. */
+export function BestFirst({ best, children }: { best: ReactNode; children: ReactNode[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      {best}
+      {best && children.length ? (
+        <h4 className="mt-3 text-base font-sans-semibold text-ink">Next best</h4>
+      ) : null}
+      {children.length ? <Arriving>{children}</Arriving> : null}
+    </div>
   );
 }
