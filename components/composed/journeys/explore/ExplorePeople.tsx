@@ -251,8 +251,8 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
               )}
             </section>
             <p className="rounded-md border border-line bg-surface-raised p-4 text-sm text-ink">
-              Following is silent: Inroad adds their companies&apos; news to What is moving. No one
-              is notified.
+              Following is silent: IntroLee adds their companies&apos; news to What is moving. No
+              one is notified.
             </p>
           </aside>
         </div>

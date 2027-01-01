@@ -10,7 +10,7 @@ export type FounderReport = Schemas["FounderReport"];
 export type SiteCheck = Schemas["SiteCheck"];
 export type SiteLookup = Schemas["SiteLookup"];
 
-const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
+const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
 
 export async function fetchFounderHistory(goalId: string, token: string, signal?: AbortSignal) {
   const result = await apiClient.GET("/api/goals/{goal_id}/founder/history", {

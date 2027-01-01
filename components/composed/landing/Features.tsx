@@ -298,7 +298,7 @@ export function Features() {
           <FeatureCard
             delay={0.08}
             icon="spark"
-            title="Ask Inroad"
+            title="Ask IntroLee"
             body="Ask about your pipeline. Anything that changes data waits for your approval."
           >
             <Ask />

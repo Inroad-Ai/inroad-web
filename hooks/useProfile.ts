@@ -25,7 +25,7 @@ export function useProfile(): UseProfileResult {
     [version],
     "Could not load your profile.",
   );
-  // Ask Inroad can change the profile while it is on screen.
+  // Ask IntroLee can change the profile while it is on screen.
   useOnInvalidate(
     "profile",
     useCallback(() => setVersion((n) => n + 1), []),

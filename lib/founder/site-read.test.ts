@@ -26,7 +26,7 @@ const empty = () =>
   });
 
 describe("siteRows", () => {
-  it("shows each row with its page, or as Inroad's judgement", () => {
+  it("shows each row with its page, or as IntroLee's judgement", () => {
     const rows = siteRows(FOUND);
 
     expect(rows.find((row) => row.label === "Price")).toMatchObject({ url: URL });

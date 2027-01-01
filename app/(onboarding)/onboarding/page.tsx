@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { OnboardingFlow } from "@/components/composed/onboarding/OnboardingFlow";
 
-export const metadata: Metadata = { title: "Set up - Inroad" };
+export const metadata: Metadata = { title: "Set up - IntroLee" };
 
 export default function OnboardingPage() {
   return (

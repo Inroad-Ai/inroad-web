@@ -1,4 +1,4 @@
-/** The small part of markdown Ask Inroad's answers use: paragraphs, "- "
+/** The small part of markdown Ask IntroLee's answers use: paragraphs, "- "
  * bullet lists, # headings, > quotes, **bold**, *italic*, `names` and [text](https://...) links. Parsed to data and
  * rendered as React elements, never as HTML, so nothing in an answer runs. */
 

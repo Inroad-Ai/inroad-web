@@ -13,7 +13,7 @@ import { askText } from "./GoalBand";
 import { GoalFrame } from "./GoalFrame";
 import type { SearchAsk } from "./IndustrySearch";
 
-/** What a search turned into: opens at once when Inroad has it, otherwise
+/** What a search turned into: opens at once when IntroLee has it, otherwise
  * shows the build until it is ready. */
 export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => void }) {
   const router = useRouter();

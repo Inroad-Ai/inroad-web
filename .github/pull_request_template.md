@@ -31,11 +31,11 @@ existing flow.
 
 - [ ] `pnpm typecheck && pnpm lint && pnpm build` all pass
 - [ ] `pnpm format:check` passes
-- [ ] Regenerated `lib/api-client/` (`pnpm generate-api-client`) and committed the result, if `inroad-api`'s `/openapi.json` changed
+- [ ] Regenerated `lib/api-client/` (`pnpm generate-api-client`) and committed the result, if `introlee-api`'s `/openapi.json` changed
 - [ ] Only `ui/` primitives reference raw design tokens; `composed/` components don't hardcode colors, spacing, or fonts
 - [ ] No `.env`, secret, or credential staged
 - [ ] No leftover `console.log()` statements
-- [ ] `inroad-docs` architecture docs and `docs/decisions/` updated if this makes an architectural decision (new UI pattern that should become a convention, a new library, a decision reversal)
+- [ ] `introlee-docs` architecture docs and `docs/decisions/` updated if this makes an architectural decision (new UI pattern that should become a convention, a new library, a decision reversal)
 
 ## Notes
 

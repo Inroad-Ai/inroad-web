@@ -1,4 +1,4 @@
-/** The Explore journey's calls: the industries InRoad covers, read from the
+/** The Explore journey's calls: the industries IntroLee covers, read from the
  * API's copy of what sourcing published, and the person's saved items. Same
  * transport and errors as client.ts. */
 
@@ -187,7 +187,7 @@ export async function askExplore(question: string, accessToken: string): Promise
   return unwrap(result, UNREACHABLE);
 }
 
-/** An industry the person named that Inroad does not list: found, or built. */
+/** An industry the person named that IntroLee does not list: found, or built. */
 export async function askForIndustry(
   words: string,
   accessToken: string,

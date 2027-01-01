@@ -111,7 +111,7 @@ export function HomeSide({ goalSlug }: { goalSlug?: string }) {
       </Block>
 
       <p className="text-xs text-ink-muted">
-        Everything here comes from public sources Inroad reads: company websites, job boards, news
+        Everything here comes from public sources IntroLee reads: company websites, job boards, news
         and investor pages.
       </p>
     </aside>

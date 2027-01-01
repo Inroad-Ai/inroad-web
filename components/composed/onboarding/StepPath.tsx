@@ -5,20 +5,21 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { SelectableCard } from "@/components/ui/SelectableCard";
 import type { JourneyId } from "@/lib/api-client/pending-paths";
 import { journeyAvailable } from "@/lib/features";
 import { decidePath } from "@/lib/journeys/path-choice";
 import { useJourneyRecommendation } from "@/lib/journeys/recommend";
 import type { IntakeEnding } from "@/lib/onboarding/intake";
-import { fitting, picked as pickedOf, PIPELINES, seedIntent } from "@/lib/onboarding/pick";
+import { fitting, PIPELINES, seedIntent } from "@/lib/onboarding/pick";
 
 import { OnboardingFrame } from "./OnboardingFrame";
 import { SetupFooter } from "./SetupFooter";
 
 export type PathIntent = Record<string, unknown>;
 
-/** Step 3: which pipeline Inroad starts with. What fits what they said starts picked. */
+/** Step 3: which pipeline IntroLee starts with. What fits what they said starts picked. */
 export function StepPath({
   suggested,
   preferred,
@@ -59,8 +60,11 @@ export function StepPath({
     available: journeyAvailable,
     preferred,
   });
-  const fits = fitting(choice);
-  const selected = pickedOf(tapped, choice);
+  // Someone who skipped "In your own words" said nothing, so no card can fit what they
+  // said and none starts picked.
+  const silent = !about.trim() && !goal.trim() && !intake && !preferred;
+  const fits = silent ? null : fitting(choice);
+  const selected = tapped ?? fits;
   const options = choice?.kind === "options" ? choice.options : [];
   const unsure = choice?.kind === "unclear" || choice?.kind === "options";
 
@@ -68,8 +72,12 @@ export function StepPath({
     <OnboardingFrame
       step={3}
       width="wide"
-      title="What should Inroad do first?"
-      subtitle="One now. You can start the others later."
+      title="What should IntroLee do first?"
+      subtitle={
+        silent
+          ? "Pick one to start. You can start the others later."
+          : "One now. You can start the others later."
+      }
       footer={
         <SetupFooter
           onBack={onBack}
@@ -80,10 +88,10 @@ export function StepPath({
         />
       }
     >
-      {!choice ? (
-        <p role="status" className="mb-4 text-sm text-ink-muted">
-          Reading what you told us to suggest one.
-        </p>
+      {!choice && !silent ? (
+        <div className="mb-4">
+          <PipelineLoader variant="inline" heading="Reading what you told us to suggest one" />
+        </div>
       ) : null}
       {unsure ? (
         <div className="mb-5 grid justify-items-start gap-3">

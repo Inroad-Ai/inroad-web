@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
 
-/** The ask box beside the greeting; it opens Ask Inroad with the question. */
+/** The ask box beside the greeting; it opens Ask IntroLee with the question. */
 export function HomeAsk() {
   const { show } = useAsk();
   const [question, setQuestion] = useState("");
@@ -22,7 +22,7 @@ export function HomeAsk() {
       }}
     >
       <Input
-        aria-label="Ask Inroad"
+        aria-label="Ask IntroLee"
         placeholder="Ask, or say who you want to meet"
         value={question}
         onChange={(event) => setQuestion(event.target.value)}

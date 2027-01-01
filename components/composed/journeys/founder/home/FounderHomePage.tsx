@@ -62,7 +62,7 @@ function AskRow() {
       className="flex w-full items-center justify-between gap-3 rounded-card max-md:hidden border border-accent-line bg-surface px-4 py-3 text-left text-sm text-ink-muted shadow-pop"
     >
       Ask, or say which companies you want
-      <span className="font-sans-semibold text-accent">Ask Inroad</span>
+      <span className="font-sans-semibold text-accent">Ask IntroLee</span>
     </button>
   );
 }
