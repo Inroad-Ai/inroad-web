@@ -28,10 +28,12 @@ function Profile({ example }: ScreenProps) {
         {example.understood.map(([label, value], index) => (
           <motion.div key={label} {...enter(index + 1)} className="lp-row">
             <dt className="w-20 shrink-0 text-xs text-ink-muted">{label}</dt>
-            <dd className="text-sm font-sans-medium">{value}</dd>
-            <span className="ml-auto text-success">
-              <Ic n="check" size="s" />
-            </span>
+            <dd className="flex flex-1 items-center justify-between gap-2 text-sm font-sans-medium">
+              {value}
+              <span className="text-success">
+                <Ic n="check" size="s" />
+              </span>
+            </dd>
           </motion.div>
         ))}
       </dl>
