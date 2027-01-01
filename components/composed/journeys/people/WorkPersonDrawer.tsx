@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -11,13 +12,15 @@ import { Notice } from "@/components/ui/Notice";
 import { Provenance } from "@/components/ui/Provenance";
 import { Textarea } from "@/components/ui/Textarea";
 import { ago } from "@/lib/workspace/dates";
-import { lookupEmail, usePerson } from "@/lib/data/people";
+import { lookupEmail, usePeople, usePerson } from "@/lib/data/people";
+import { invalidate } from "@/lib/data/use-live";
 import { useMessages } from "@/lib/workspace/messages";
 import type { Thread } from "@/lib/workspace/messages-machine";
 import { useNotRelevant, useNotes, useSaved } from "@/lib/workspace/people-state";
 
 import { DrawerFrame } from "./DrawerFrame";
 import { NoWayYet } from "./NoWayYet";
+import { PersonGone } from "./PersonGone";
 import { WorkPersonBlock as Block } from "./WorkPersonBlock";
 import { WorkPersonReach } from "./WorkPersonReach";
 
@@ -31,6 +34,7 @@ function stageOf(t: Thread | undefined, dismissed: boolean): (typeof STAGES)[num
 }
 
 export function WorkPersonDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const people = usePeople();
   const person = usePerson(id);
   const { byPerson } = useMessages();
   const [saved, setSaved] = useSaved();
@@ -42,16 +46,17 @@ export function WorkPersonDrawer({ id, onClose }: { id: string; onClose: () => v
   if (!person) {
     return (
       <DrawerFrame title="Person" onClose={onClose}>
-        <EmptyBlock
-          title="We could not find that person"
-          action={
-            <Button href="/contacts" variant="quiet" size="sm">
-              Open people
-            </Button>
-          }
-        >
-          They may have been removed from your list.
-        </EmptyBlock>
+        {people.status === "loading" ? (
+          <RecordSkeleton label="Loading this person" />
+        ) : people.status === "error" ? (
+          <ErrorBlock
+            what="this person"
+            message={people.message}
+            onRetry={() => invalidate("people")}
+          />
+        ) : (
+          <PersonGone href="/contacts" label="Open people" />
+        )}
       </DrawerFrame>
     );
   }

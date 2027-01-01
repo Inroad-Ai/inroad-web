@@ -2,10 +2,11 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
-import { Drawer } from "@/components/ui/Drawer";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
+import { SidePanel } from "@/components/ui/SidePanel";
 import { useGoals } from "@/lib/workspace/goals";
 
+import { DrawerFrame } from "./DrawerFrame";
 import { FounderPersonDrawer } from "./FounderPersonDrawer";
 import { MeetPersonDrawer } from "./MeetPersonDrawer";
 import { WorkPersonDrawer } from "./WorkPersonDrawer";
@@ -18,11 +19,11 @@ export function PersonDrawer() {
   const close = () => router.push(`/contacts${search ? `?${search}` : ""}`, { scroll: false });
 
   return (
-    <Drawer open side="right" label="Person" onClose={close}>
+    <SidePanel size="read" label="Person" onClose={close}>
       {!goalsLoaded && !goalsFailed ? (
-        <div className="p-5" role="status" aria-label="Loading">
-          <Skeleton className="h-64 rounded-card" />
-        </div>
+        <DrawerFrame title="Person" onClose={close}>
+          <RecordSkeleton label="Loading this person" />
+        </DrawerFrame>
       ) : active?.journey === "meet_people" ? (
         <MeetPersonDrawer id={id} goalId={active.id} onClose={close} />
       ) : active?.journey === "founder" ? (
@@ -30,6 +31,6 @@ export function PersonDrawer() {
       ) : (
         <WorkPersonDrawer id={id} onClose={close} />
       )}
-    </Drawer>
+    </SidePanel>
   );
 }
