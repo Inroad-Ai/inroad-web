@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { CardsSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { StatStrip } from "@/components/ui/StatStrip";
 import {
   barShare,
   responseBand,
@@ -21,85 +20,76 @@ import {
 import { reportActionHref } from "@/lib/data/meet-report-actions";
 import { useGoals } from "@/lib/workspace/goals";
 
+const PAGE = {
+  title: "Reports",
+  icon: "pie",
+  info: "Counted from your messages, the answers to them and who was left out.",
+};
+
 /** Meet people Reports: totals, four interactive tiles, and action cards. */
 export function MeetReports() {
   const { active } = useGoals();
   const report = useMeetReport(active?.id);
+  const data = report.status === "ready" ? report.data : null;
+  const started = data !== null && (data.totals.sent > 0 || data.totals.answered > 0);
   return (
     <Screen>
-      <PageHeader title="Reports" />
-      {report.status === "loading" ? <ReportLoading /> : null}
-      {report.status === "error" ? (
-        <ErrorBlock what="your report" message={report.message} onRetry={report.reload} />
-      ) : null}
-      {report.status === "ready" ? <ReportBody report={report.data} /> : null}
+      <RecordPage
+        {...PAGE}
+        headline={started ? data.totals.sub : undefined}
+        numbers={started ? numbersOf(data.totals) : []}
+      >
+        {report.status === "loading" ? (
+          <CardsSkeleton label="Loading your report" />
+        ) : report.status === "error" ? (
+          <ErrorBlock what="your report" message={report.message} onRetry={report.reload} />
+        ) : started ? (
+          <ReportBody report={report.data} />
+        ) : (
+          <EmptyBlock
+            title={report.data.totals.sub || "Nothing to report yet"}
+            action={
+              <Button href="/overview" size="sm">
+                Find people
+              </Button>
+            }
+          >
+            Your weekly numbers show here once you have written to someone.
+          </EmptyBlock>
+        )}
+      </RecordPage>
     </Screen>
   );
 }
 
-function ReportLoading() {
-  return (
-    <div className="grid gap-4" role="status" aria-label="Loading your report">
-      <Skeleton className="h-24 w-full !rounded-md" />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Skeleton className="h-56 w-full !rounded-md" />
-        <Skeleton className="h-56 w-full !rounded-md" />
-        <Skeleton className="h-56 w-full !rounded-md" />
-        <Skeleton className="h-56 w-full !rounded-md" />
-      </div>
-    </div>
-  );
+/** With nothing sent there is no answer rate, so it is left out. */
+function numbersOf(totals: MeetReport["totals"]) {
+  return [
+    { value: totals.answered, label: "Answered" },
+    { value: totals.sent, label: "Sent" },
+    ...(totals.sent > 0
+      ? [
+          {
+            value: `${Math.round((totals.answered / totals.sent) * 100)}%`,
+            label: "Answer rate",
+          },
+        ]
+      : []),
+  ];
 }
 
 function ReportBody({ report }: { report: MeetReport }) {
-  if (report.totals.sent === 0 && report.totals.answered === 0) {
-    return (
-      <EmptyBlock
-        title={report.totals.sub || "Nothing to report yet"}
-        action={
-          <Button href="/overview" size="sm">
-            Find people
-          </Button>
-        }
-      >
-        Your weekly numbers show here once you have written to someone.
-      </EmptyBlock>
-    );
-  }
-  const weekly = report.weekly ?? [];
-  const reasons = report.reasons_working ?? [];
-  const times = report.response_times ?? [];
-  const leftOut = report.left_out ?? [];
   const actions = report.actions ?? [];
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-5">
-      <HeroStats totals={report.totals} />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <WeeklyChart weekly={weekly} />
-        <ReasonsChart reasons={reasons} />
-        <ResponseTimeChart times={times} />
-        <LeftOutChart leftOut={leftOut} />
+    <>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <WeeklyChart weekly={report.weekly ?? []} />
+        <ReasonsChart reasons={report.reasons_working ?? []} />
+        <ResponseTimeChart times={report.response_times ?? []} />
+        <LeftOutChart leftOut={report.left_out ?? []} />
       </div>
       {actions.length > 0 ? <ActionCards actions={actions} /> : null}
-    </div>
-  );
-}
-
-function HeroStats({ totals }: { totals: MeetReport["totals"] }) {
-  return (
-    <div className="grid grid-cols-1 gap-3">
-      <p className="text-base text-ink-muted">{totals.sub}</p>
-      <StatStrip
-        items={[
-          { value: totals.answered, label: "Answered" },
-          { value: totals.sent, label: "Sent" },
-          {
-            value: totals.sent > 0 ? `${Math.round((totals.answered / totals.sent) * 100)}%` : "—",
-            label: "Answer rate",
-          },
-        ]}
-      />
-    </div>
+    </>
   );
 }
 
@@ -146,7 +136,7 @@ function WeeklyChart({ weekly }: { weekly: MeetReportWeek[] }) {
   }
   return (
     <Tile title="Messages and answers each week" help="Each pair of bars is one Monday week.">
-      <div className="flex min-h-[160px] items-end gap-1.5 max-sm:gap-0.5" role="list">
+      <div className="flex min-h-40 items-end gap-1.5 max-sm:gap-0.5" role="list">
         {weekly.map((week, index) => {
           const active = hover?.week_start === week.week_start;
           return (

@@ -4,9 +4,9 @@ import { useSearchParams } from "next/navigation";
 
 import { MeetGate } from "@/components/composed/journeys/meet/MeetGate";
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { MIN_COMPARE, compareIds, compareRows, firstToMeet } from "@/lib/data/compare-people";
 import { useMeetConnections, useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
@@ -24,7 +24,7 @@ function Body({ goalId }: { goalId: string }) {
     return <ErrorBlock what="your people" message={state.message} onRetry={state.reload} />;
   }
   if (state.status === "loading" || connections.status === "loading") {
-    return <Skeleton className="h-96 rounded-card" />;
+    return <ListSkeleton label="Loading your people" />;
   }
 
   const everyone = uniquePeople(state.data);

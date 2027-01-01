@@ -35,6 +35,11 @@ describe("landing copy", () => {
     expect(all).not.toContain("\u2014");
   });
 
+  it("links each official social account over https", () => {
+    expect(copy.SOCIAL_LINKS.map((link) => link.label)).toEqual(["LinkedIn", "X", "Instagram"]);
+    for (const link of copy.SOCIAL_LINKS) expect(link.href).toMatch(/^https:\/\//);
+  });
+
   it("makes no voice claim", () => {
     expect(all).not.toMatch(/voice|microphone|talk instead/i);
   });

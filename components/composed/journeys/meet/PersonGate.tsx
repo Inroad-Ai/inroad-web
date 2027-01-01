@@ -2,12 +2,13 @@
 
 import type { ReactNode } from "react";
 
-import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
-import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
+
+import { PersonGone } from "../people/PersonGone";
 
 /** One person of the goal, with loading, error and not-found states. */
 export function PersonGate({
@@ -26,7 +27,7 @@ export function PersonGate({
   // saved back over newer words.
   const state = useMeetGoalPeople(goalId, { kept: false });
   if (state.status === "loading")
-    return <>{loading ?? <Skeleton className="h-64 rounded-card" />}</>;
+    return <>{loading ?? <RecordSkeleton label="Loading this person" />}</>;
   if (state.status === "error") {
     return (
       <ErrorBlock
@@ -40,18 +41,7 @@ export function PersonGate({
   const people: MeetPerson[] = uniquePeople(state.data);
   const person = people.find((p) => p.id === personId);
   if (!person) {
-    return (
-      <EmptyBlock
-        title="We could not find that person"
-        action={
-          <Button className="border-solid" href="/conversations" size="sm" variant="quiet">
-            Back to conversations
-          </Button>
-        }
-      >
-        They may belong to another goal.
-      </EmptyBlock>
-    );
+    return <PersonGone href="/conversations" label="Back to conversations" />;
   }
   return <>{children(person, people)}</>;
 }

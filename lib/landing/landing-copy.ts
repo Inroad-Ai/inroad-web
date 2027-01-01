@@ -216,6 +216,12 @@ export const NAV_LINKS = [
 
 export const REPO_URL = "https://github.com/Introlee";
 
+export const SOCIAL_LINKS = [
+  { href: "https://www.linkedin.com/company/introlee/", label: "LinkedIn" },
+  { href: "https://x.com/the_introlee", label: "X" },
+  { href: "https://www.instagram.com/the_introlee/", label: "Instagram" },
+];
+
 export const HERO = {
   badge: "Open source",
   badgeNote: "Free to start, no card",

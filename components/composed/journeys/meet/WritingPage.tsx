@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import type { WritingPreview } from "@/lib/api-client/meet-people";
 import { useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
@@ -100,9 +100,9 @@ function Loaded({ goalId }: { goalId: string }) {
   const state = useWritingRules();
   if (state.status === "loading") {
     return (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" role="status" aria-label="Loading">
-        <Skeleton className="h-80 rounded-card" />
-        <Skeleton className="h-80 rounded-card" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ListSkeleton label="Loading your rules" />
+        <ListSkeleton label="Loading your latest message" />
       </div>
     );
   }

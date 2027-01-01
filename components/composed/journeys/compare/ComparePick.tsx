@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { NoMatch } from "@/components/composed/screen/NoMatch";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { ListTools } from "@/components/ui/ListTools";
@@ -14,28 +15,21 @@ import { MAX_COMPARE, canCompare, compareHint, compareHref } from "@/lib/data/co
 import { matchesWords } from "@/lib/data/list-search";
 import { titleLine } from "@/lib/data/meet-list";
 import { isNotRelevant, sortPeople } from "@/lib/data/meet-people-view";
-
-const PAGE_SIZE = 12;
+import { CARDS_PAGE, needsTools } from "@/lib/list-page";
 
 /** Pick who to compare without leaving the page. The best ranked come first. */
 export function ComparePick({ people, start }: { people: MeetPerson[]; start: string[] }) {
   const router = useRouter();
   const [picked, setPicked] = useState(start);
   const [query, setQuery] = useState("");
+  const all = people.filter((person) => !isNotRelevant(person));
   const shown = sortPeople(
-    people.filter(
-      (person) =>
-        !isNotRelevant(person) &&
-        matchesWords(query, [
-          person.name,
-          person.title,
-          person.org,
-          person.common_ground?.[0]?.text,
-        ]),
+    all.filter((person) =>
+      matchesWords(query, [person.name, person.title, person.org, person.common_ground?.[0]?.text]),
     ),
     "fit",
   );
-  const pages = usePagination(shown, PAGE_SIZE);
+  const pages = usePagination(shown, CARDS_PAGE, query);
   const toggle = (id: string) =>
     setPicked((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]));
   return (
@@ -57,13 +51,18 @@ export function ComparePick({ people, start }: { people: MeetPerson[]; start: st
           Compare
         </Button>
       </div>
-      <ListTools find={{ label: "Search names or companies", value: query, onChange: setQuery }}>
-        {picked.length ? (
-          <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
-            Clear your picks
-          </Button>
-        ) : null}
-      </ListTools>
+      {needsTools(all.length) ? (
+        <ListTools
+          find={{ label: "Search names or companies", value: query, onChange: setQuery }}
+          onClear={query ? () => setQuery("") : undefined}
+        >
+          {picked.length ? (
+            <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
+              Clear your picks
+            </Button>
+          ) : null}
+        </ListTools>
+      ) : null}
       {shown.length ? (
         <PickList
           label="People"
@@ -76,24 +75,18 @@ export function ComparePick({ people, start }: { people: MeetPerson[]; start: st
           onPick={toggle}
           full={picked.length >= MAX_COMPARE}
         />
+      ) : all.length ? (
+        <NoMatch total={all.length} many="people" onClear={() => setQuery("")} />
       ) : (
         <EmptyBlock
-          title={query ? "Nobody matches" : "Nobody to compare yet"}
+          title="Nobody to compare yet"
           action={
-            query ? (
-              <Button size="sm" variant="quiet" onClick={() => setQuery("")}>
-                Show everyone
-              </Button>
-            ) : (
-              <Button size="sm" href="/contacts">
-                Go to People
-              </Button>
-            )
+            <Button size="sm" href="/contacts">
+              Go to People
+            </Button>
           }
         >
-          {query
-            ? "Try another name or company."
-            : "People show here once a search has found them."}
+          People show here once a search has found them.
         </EmptyBlock>
       )}
       <Pagination

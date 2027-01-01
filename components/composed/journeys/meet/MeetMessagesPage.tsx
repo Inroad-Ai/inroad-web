@@ -7,11 +7,11 @@ import { ApproveMany } from "@/components/composed/journeys/messages/ApproveMany
 import { LiveDraftEditor } from "@/components/composed/journeys/messages/LiveDraftEditor";
 import { NotAFitButton } from "@/components/composed/journeys/messages/NotAFitButton";
 import { PickPerson } from "@/components/composed/journeys/messages/PickPerson";
-import { Screen } from "@/components/composed/screen/Screen";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useSuggestedSendTime } from "@/hooks/useSuggestedSendTime";
 import { useEvidence } from "@/lib/data/evidence";
 import { useKnows } from "@/lib/data/meet-knows";
@@ -155,7 +155,7 @@ function Messages({ goalId }: { goalId: string }) {
   const search = useSearchParams();
   const param = search.get("person");
   const suggested = useSuggestedSendTime();
-  const { items, loaded } = useLiveReview();
+  const { items, loaded, problem, reload } = useLiveReview();
   const people = usePeople();
   const [current, setCurrent] = useState<Current | null>(null);
   const [approving, setApproving] = useState(false);
@@ -172,8 +172,11 @@ function Messages({ goalId }: { goalId: string }) {
     });
   }, [loaded, param, items]);
 
-  if (!loaded) return <Skeleton className="h-64 !rounded-card" />;
-  if (!current) return <PickPerson />;
+  if (!loaded) return <PageSkeleton label="Loading your messages" />;
+  if (!current) {
+    if (!problem) return <PickPerson />;
+    return <ErrorBlock what="your messages" message={problem} onRetry={reload} />;
+  }
 
   const key = `${current.personId}:${current.sequence}`;
   const index = items.findIndex((d) => draftKey(d) === key);
@@ -281,7 +284,7 @@ export function MeetMessagesPage() {
           </>
         }
       />
-      {active ? <Messages goalId={active.id} /> : <Skeleton className="h-64 !rounded-card" />}
+      {active ? <Messages goalId={active.id} /> : <PageSkeleton label="Loading your messages" />}
     </Screen>
   );
 }
