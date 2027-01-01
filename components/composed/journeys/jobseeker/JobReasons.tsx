@@ -3,7 +3,7 @@ import type { Company } from "@/lib/types";
 
 /** Two reasons it fits and the one thing against it, for a list row. */
 export function JobReasons({ row }: { row: Company }) {
-  const reasons = fitReasons(row.fit_reasons);
+  const reasons = fitReasons(row);
   const gap = row.match_facts?.gap;
   if (reasons.length === 0 && !gap) {
     return (

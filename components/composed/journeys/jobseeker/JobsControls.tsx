@@ -1,9 +1,8 @@
 "use client";
 
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { ListTools } from "@/components/ui/ListTools";
 import { Tabs } from "@/components/ui/Tabs";
-import { POSTED_WITHIN, WORKPLACE_WORDS, type JobFilters } from "@/lib/jobs/filters";
+import { isFiltered, POSTED_WITHIN, WORKPLACE_WORDS, type JobFilters } from "@/lib/jobs/filters";
 import {
   PIPELINE_STAGES,
   type CompanySort,
@@ -13,6 +12,7 @@ import {
 import type { OverviewStats } from "@/lib/types/pipeline";
 import { STAGE_WORDS, stageFrom } from "@/lib/workspace/stage-words";
 
+const ANY = "";
 const SORTS: { id: CompanySort; label: string }[] = [
   { id: "fit_desc", label: "Best fit" },
   { id: "posted_desc", label: "Newest posting" },
@@ -21,102 +21,92 @@ const SORTS: { id: CompanySort; label: string }[] = [
   { id: "domain_asc", label: "Company A to Z" },
 ];
 
+/** Stages, search, filters and order above the jobs. A stage with no job in it is left out. */
 export function JobsControls({
   filters,
   onFilters,
   stage,
   onStage,
-  counts,
+  stats,
+  counted,
+  shown,
   text,
   onText,
-  onSearch,
   sort,
   onSort,
+  onClear,
 }: {
   filters: JobFilters;
   onFilters: (next: JobFilters) => void;
   stage: PipelineStage | undefined;
   onStage: (next: PipelineStage | undefined) => void;
-  /** Server counts; null hides them, as while a search narrows the list. */
-  counts: OverviewStats | null;
+  stats: OverviewStats | null;
+  /** Off while a search or filter narrows the list, since the server counts without them. */
+  counted: boolean;
+  /** How many stay with the filters on, for the button that closes them. */
+  shown: number | null;
   text: string;
   onText: (next: string) => void;
-  onSearch: () => void;
   sort: CompanySort;
   onSort: (next: CompanySort) => void;
+  onClear: () => void;
 }) {
+  const stages = PIPELINE_STAGES.filter((id) => !stats || stats.by_stage[id] > 0 || id === stage);
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="max-w-full overflow-x-auto">
+    <>
+      <div className="min-w-0 max-w-full overflow-x-auto">
         <Tabs
           activeId={stage ?? "all"}
           onChange={(id) => onStage(stageFrom(id))}
           items={[
-            { id: "all", label: "All", count: counts?.total_companies },
-            ...PIPELINE_STAGES.map((id) => ({
+            { id: "all", label: "All", count: counted ? stats?.total_companies : undefined },
+            ...stages.map((id) => ({
               id,
               label: STAGE_WORDS[id],
-              count: counts?.by_stage[id],
+              count: counted ? stats?.by_stage[id] : undefined,
             })),
           ]}
         />
       </div>
-      <form
-        className="flex w-full flex-wrap items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSearch();
-        }}
-      >
-        <div className="min-w-56 flex-1">
-          <Input
-            type="search"
-            aria-label="Search your jobs"
-            placeholder="Job, company or place"
-            value={text}
-            onChange={(event) => onText(event.target.value)}
-          />
-        </div>
-        <Select
-          aria-label="How the job is done"
-          value={filters.workplace ?? ""}
-          onChange={(event) =>
-            onFilters({ ...filters, workplace: (event.target.value || undefined) as Workplace })
-          }
-        >
-          <option value="">Remote or office</option>
-          {(Object.keys(WORKPLACE_WORDS) as Workplace[]).map((id) => (
-            <option key={id} value={id}>
-              {WORKPLACE_WORDS[id]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="When it was posted"
-          value={filters.postedWithinDays ?? ""}
-          onChange={(event) =>
-            onFilters({ ...filters, postedWithinDays: Number(event.target.value) || undefined })
-          }
-        >
-          <option value="">Posted any time</option>
-          {POSTED_WITHIN.map(({ days, label }) => (
-            <option key={days} value={days}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Sort"
-          value={sort}
-          onChange={(event) => onSort(event.target.value as CompanySort)}
-        >
-          {SORTS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </form>
-    </div>
+      <ListTools
+        find={{ label: "Search by job, company or place", value: text, onChange: onText }}
+        filters={[
+          {
+            id: "workplace",
+            label: "How the job is done",
+            value: filters.workplace ?? ANY,
+            options: [
+              { id: ANY, label: "Remote or office" },
+              ...(Object.keys(WORKPLACE_WORDS) as Workplace[]).map((id) => ({
+                id,
+                label: WORKPLACE_WORDS[id],
+              })),
+            ],
+            onChange: (id) =>
+              onFilters({ ...filters, workplace: (id || undefined) as Workplace | undefined }),
+          },
+          {
+            id: "posted",
+            label: "When it was posted",
+            value: String(filters.postedWithinDays ?? ANY),
+            options: [
+              { id: ANY, label: "Posted any time" },
+              ...POSTED_WITHIN.map(({ days, label }) => ({ id: String(days), label })),
+            ],
+            onChange: (id) => onFilters({ ...filters, postedWithinDays: Number(id) || undefined }),
+          },
+          {
+            id: "order",
+            label: "Order",
+            value: sort,
+            options: SORTS,
+            onChange: (id) => onSort(id as CompanySort),
+            isOrder: true,
+          },
+        ]}
+        panel={{ result: shown === null ? "Show the jobs" : `Show ${shown}` }}
+        onClear={isFiltered(filters) || text ? onClear : undefined}
+      />
+    </>
   );
 }

@@ -4,22 +4,22 @@ import { CareerArcManager } from "@/components/composed/profile/CareerArcManager
 import { hasResumeData } from "@/components/composed/profile/profile-form-state";
 import { ResumeManager } from "@/components/composed/profile/ResumeManager";
 import { useProfileForm } from "@/components/composed/profile/useProfileForm";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { TextLink } from "@/components/ui/TextLink";
+import { invalidate } from "@/lib/data/use-live";
 
 export function MainResume() {
   const c = useProfileForm();
-  if (c.error) return <Notice boxed>{c.error}</Notice>;
-  if (c.loading || !c.form) {
+  if (c.error) {
     return (
-      <div role="status" aria-label="Loading your resume">
-        <Skeleton className="h-40 w-full rounded-md" />
-      </div>
+      <ErrorBlock what="your resume" message={c.error} onRetry={() => invalidate("profile")} />
     );
   }
+  if (c.loading || !c.form) return <RecordSkeleton label="Loading your resume" />;
   return (
     <div className="grid gap-4">
       <Panel title="Resume">
@@ -38,7 +38,7 @@ export function MainResume() {
         {c.saveError ? (
           <Notice boxed className="mt-3">
             {c.saveError}{" "}
-            <TextLink href="/profile">Check your details in What Inroad knows</TextLink>
+            <TextLink href="/profile">Check your details in What IntroLee knows</TextLink>
           </Notice>
         ) : null}
         {c.saved && !c.isDirty ? <p className="mt-3 text-sm text-ink-muted">Saved.</p> : null}

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { EmailStatusBadge } from "@/components/composed/email/EmailStatusBadge";
 import { Claim } from "@/components/composed/workspace/Claim";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { TextLink } from "@/components/ui/TextLink";
 import { postedLine } from "@/lib/match-reason";
 import { postingLinkText } from "@/lib/posting-link";
@@ -32,12 +33,34 @@ function Link({ url, children }: { url: string | null | undefined; children: Rea
   ) : null;
 }
 
+/** A place is where the job is, not a reason it fits. */
+function OpeningPlace({ where, reason }: { where?: string; reason: string }) {
+  const why = where && /^based in /i.test(reason) ? "" : reason;
+  return (
+    <>
+      {where ? <p className="text-ink-muted">{where}</p> : null}
+      {why ? <p className="text-ink-muted">{why}</p> : null}
+    </>
+  );
+}
+
 /** What we read about the company, block by block; a block with no data is left out. */
-export function CompanySummary({ detail, company }: { detail: CompanyDetail; company: Company }) {
+export function CompanySummary({
+  detail,
+  company,
+  onSeePeople,
+}: {
+  detail: CompanyDetail;
+  company: Company;
+  onSeePeople: () => void;
+}) {
   const roles = detail.fitting_roles ?? [];
   const matched = detail.skill_match?.matched ?? [];
   const missing = detail.skill_match?.missing ?? [];
-  const people = byPick(detail.people ?? []).slice(0, 3);
+  const listed = detail.people ?? [];
+  // Someone nothing ties to the job is not suggested here. The People tab lists everyone.
+  const people = byPick(listed.filter((person) => person.contact_rank != null)).slice(0, 3);
+  const places = new Map(company.roles.map((role) => [role.id, role.where]));
   const said = postedLine(detail.matched_posted_text) ? null : detail.matched_posted_text;
 
   return (
@@ -60,7 +83,7 @@ export function CompanySummary({ detail, company }: { detail: CompanyDetail; com
                 <p className="font-sans-semibold text-ink">
                   {role.title} <span className="text-ink-muted">{role.match.score}</span>
                 </p>
-                <p className="text-ink-muted">{role.reason}</p>
+                <OpeningPlace where={places.get(role.key)} reason={role.reason} />
                 <Link url={role.url}>Open the posting</Link>
               </li>
             ))}
@@ -113,8 +136,15 @@ export function CompanySummary({ detail, company }: { detail: CompanyDetail; com
         </Section>
       ) : null}
       <Section title="People">
-        {people.length === 0 ? (
+        {listed.length === 0 ? (
           <p className="text-ink-muted">Nobody found yet</p>
+        ) : people.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2 text-ink-muted">
+            <p>Nobody we found here is tied to this job.</p>
+            <Button size="xs" variant="quiet" onClick={onSeePeople}>
+              See everyone we found
+            </Button>
+          </div>
         ) : (
           <ul className="grid gap-2">
             {people.map((person) => (

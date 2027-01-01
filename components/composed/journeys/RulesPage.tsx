@@ -16,7 +16,6 @@ function ForPipeline() {
   const { active, goalsLoaded, goalsFailed } = useGoals();
   if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-48 rounded-card" />;
   if (!active) return null;
-  if (active.journey === "job_seeker") return <JobRules />;
   return (
     <Panel title="Your industry">
       <p className="text-sm text-ink">
@@ -41,6 +40,13 @@ export function RulesPage() {
     return (
       <Screen>
         <FounderRules key={active.id} goalId={active.id} />
+      </Screen>
+    );
+  }
+  if (active?.journey === "job_seeker") {
+    return (
+      <Screen>
+        <JobRules key={active.id} />
       </Screen>
     );
   }

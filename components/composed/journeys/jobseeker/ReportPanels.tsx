@@ -2,6 +2,7 @@ import { Panel } from "@/components/ui/Panel";
 import { TextLink } from "@/components/ui/TextLink";
 import type { OverviewInsights } from "@/lib/api-client/client";
 import { listDate } from "@/lib/founder/customers";
+import { jobCompanyName } from "@/lib/jobs/company-name";
 import { PIPELINE_STAGES } from "@/lib/types/company";
 import type { OverviewStats } from "@/lib/types/pipeline";
 import { STAGE_WORDS } from "@/lib/workspace/stage-words";
@@ -59,7 +60,10 @@ export function ReportPanels({
             {hiring.map((row) => (
               <li key={row.company_id} className="flex flex-wrap justify-between gap-2">
                 <TextLink href={`/companies/${row.company_id}`}>
-                  {row.homepage_title || row.domain}
+                  {jobCompanyName({
+                    domain: row.domain,
+                    homepage_title: row.homepage_title ?? null,
+                  })}
                 </TextLink>
                 <span className="text-ink-muted">{row.new_roles_30d} new roles in 30 days</span>
               </li>
