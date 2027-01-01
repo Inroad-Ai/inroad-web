@@ -26,7 +26,7 @@ export type HomeGoal =
   | { kind: "ready"; industry: ExploreIndustry }
   | { kind: "asking"; words: string; ask: DataState<IndustryAsk> | null };
 
-/** The goal's industry: one Inroad lists, or the person's words while Inroad builds it. */
+/** The goal's industry: one IntroLee lists, or the person's words while IntroLee builds it. */
 export function useHomeGoal(): HomeGoal {
   const goal = useGoalIndustry();
   const industries = useExploreIndustries();
@@ -133,6 +133,6 @@ export function askText(words: string, ask: DataState<IndustryAsk> | null): stri
     case "failed":
       return `No current news about ${name}. It could not be built just now; it is tried again later.`;
     default:
-      return `No current news about ${words}. Inroad could not read it as an industry.`;
+      return `No current news about ${words}. IntroLee could not read it as an industry.`;
   }
 }

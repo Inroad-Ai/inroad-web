@@ -30,7 +30,7 @@ interface ConnectorCardProps {
   description: string;
   logoSrc: string | null;
   /** oauth: Connect redirects straight to the provider's own login, no key
-   * ever touches Inroad. api_key: Connect opens a modal to paste one. */
+   * ever touches IntroLee. api_key: Connect opens a modal to paste one. */
   authMode: "oauth" | "api_key";
   /** A line for the key modal explaining what the key powers. Null for
    * providers whose card already covers it (Gmail, Apollo, Hunter). */

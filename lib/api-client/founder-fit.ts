@@ -6,7 +6,7 @@ import type { components } from "./schema";
 export type FounderCheck = components["schemas"]["FounderCheck"];
 export type FounderChecks = components["schemas"]["FounderChecksOut"];
 
-const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
+const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
 
 export async function fetchFounderChecks(
   goalId: string,

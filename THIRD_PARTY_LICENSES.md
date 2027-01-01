@@ -490,5 +490,5 @@ Notes: `CC-BY-4.0` data needs credit (this file is the credit). `LGPL-3.0-or-lat
 
 The files in `public/logos/sources/` are the site icons of Greenhouse, Lever, Ashby, Workday, iCIMS,
 Workable, SmartRecruiters, Recruitee and Hacker News, taken from their own websites. They are
-trademarks of their owners, used only to name the public sources Inroad reads. They are not covered
+trademarks of their owners, used only to name the public sources IntroLee reads. They are not covered
 by this repository's license and do not imply endorsement.

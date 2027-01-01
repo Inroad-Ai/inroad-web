@@ -215,7 +215,7 @@ function HistoryBody({ goalId }: { goalId: string }) {
       <PageHeader
         title="History"
         icon="history"
-        info="What you and InRoad did in this pipeline."
+        info="What you and IntroLee did in this pipeline."
         actions={<Filter value={filter} onChange={setFilter} />}
       />
       {body()}

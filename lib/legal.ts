@@ -2,7 +2,9 @@
 export const LEGAL = {
   operator: "Dev Weekends Open Source Initiative (DWOSI)",
   operatorShort: "DWOSI",
+  website: "https://introlee.com",
+  domain: "introlee.com",
   contactEmails: ["abdul.moiz@devweekends.com", "abdulmoiz3140@gmail.com"],
   governingLaw: "Pakistan",
-  lastUpdated: "31 December 2026",
+  lastUpdated: "1 January 2027",
 } as const;

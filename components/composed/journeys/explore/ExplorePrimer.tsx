@@ -82,7 +82,7 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
             <span>
               {primer.readMinutes} minute read, {primer.sources.length} sources
             </span>
-            <Provenance kind="inferred" label="Written by Inroad" />
+            <Provenance kind="inferred" label="Written by IntroLee" />
             <span>Sources read {ago(primer.readDaysAgo)}</span>
           </p>
           {primer.sections.map((s) => (

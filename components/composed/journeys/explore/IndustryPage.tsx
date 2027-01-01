@@ -159,7 +159,7 @@ function IndustryView({ slug, industry }: { slug: string; industry: ExploreIndus
                   {industry.paragraph}
                 </p>
                 <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                  <Provenance kind="inferred" label="Written by Inroad" />
+                  <Provenance kind="inferred" label="Written by IntroLee" />
                   <span>From the sources on this page.</span>
                 </p>
               </>

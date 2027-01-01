@@ -9,7 +9,7 @@ export function AuthSplit({ aside, children }: { aside: ReactNode; children: Rea
     <div className="grid min-h-svh bg-paper lg:grid-cols-2">
       <div className="flex min-w-0 flex-col px-5 py-7 sm:px-10 xl:px-16">
         <header>
-          <Link href="/" aria-label="Inroad home" className="inline-block rounded-sm">
+          <Link href="/" aria-label="IntroLee home" className="inline-block rounded-sm">
             <Logo />
           </Link>
         </header>
@@ -32,7 +32,7 @@ export function AuthCentered({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col items-center bg-paper px-5 py-7">
       <header className="self-start">
-        <Link href="/" aria-label="Inroad home" className="inline-block rounded-sm">
+        <Link href="/" aria-label="IntroLee home" className="inline-block rounded-sm">
           <Logo />
         </Link>
       </header>
