@@ -18,8 +18,8 @@ export function DailyReviewToggle() {
         label="Daily review"
         hint={
           enabled
-            ? "On. Each day Inroad looks for new matches, writes first messages and follow-ups, and tells you about news at your companies. Follow-ups wait for you; first messages follow your sending mode."
-            : "Off. Inroad does nothing in the background for you."
+            ? "On. Each day IntroLee looks for new matches, writes first messages and follow-ups, and tells you about news at your companies. Follow-ups wait for you; first messages follow your sending mode."
+            : "Off. IntroLee does nothing in the background for you."
         }
       >
         {loading || !settings ? (

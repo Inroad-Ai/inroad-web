@@ -14,9 +14,14 @@ import { AskSite } from "./AskSite";
 import { SameProduct } from "./SameProduct";
 import { SeenSite } from "./SeenSite";
 import { SiteChoice } from "./SiteChoice";
+import { goToProblem, useWhoToFind, WhoToFind } from "./WhoToFind";
 
 /** As many as the API keeps in one pipeline. */
 const MAX_SITES = 10;
+
+/** The button shows up where the one before it was, so the second tap of a double tap lands on
+ * it. That tap must not start a search that spends credits. */
+const TOO_SOON_MS = 800;
 
 const FAILED = "We could not start that. Try again in a moment.";
 
@@ -41,10 +46,16 @@ export function ConfirmProducts({
   const [picks, setPicks] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const who = useWhoToFind(text);
   const goalId = useRef<string | null>(null);
   const done = useRef(new Map<string, ProductRef>());
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [sites.length]);
+  const askedAt = useRef(0);
+  useEffect(() => {
+    askedAt.current = Date.now();
+    heading.current?.focus();
+  }, [sites.length]);
 
   const founderGoals = goals.filter((goal) => goal.journey === "founder" && !goal.done);
   const [searched] = useState(() => founderGoals.map((goal) => goal.id));
@@ -71,12 +82,15 @@ export function ConfirmProducts({
   }
 
   async function start() {
+    if (Date.now() - askedAt.current < TOO_SOON_MS) return;
+    setTried(true);
+    if (Object.keys(who.errors).length) return goToProblem(who.errors);
     setBusy(true);
     setProblem(null);
     try {
       const id = await make();
       if (id) {
-        await startProducts(id, chosen, done.current);
+        await startProducts(id, chosen, who.answers, done.current);
         open(id);
         return;
       }
@@ -149,7 +163,7 @@ export function ConfirmProducts({
         <p className="mt-1 text-sm text-ink-muted">
           {many
             ? "Tick the ones that are yours. Each one gets its own search, and each search spends credits."
-            : "Say yes and we start looking. Results show on Home as they arrive."}
+            : "Say who you want and we start looking. Results show on Home as they arrive."}
         </p>
       </div>
       {many ? (
@@ -167,6 +181,7 @@ export function ConfirmProducts({
       ) : (
         <SeenSite website={sites[0]} />
       )}
+      <WhoToFind answers={who.answers} errors={tried ? who.errors : {}} onChange={who.change} />
       {known.status === "error" ? (
         <Notice boxed>
           We could not check whether you already have this product.{" "}

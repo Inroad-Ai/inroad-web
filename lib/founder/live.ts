@@ -95,15 +95,9 @@ export function inOrder<T>(items: T[], keys: readonly string[], keyOf: (item: T)
 export const sameOrder = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((key, index) => key === b[index]);
 
-/** A customer's page. While a search runs (`moving`) the address names the company, not only
- * its number, so it still opens the same company after the list changes. A new search over an
- * earlier list is opened in that list, which is the one the customer page shows meanwhile. */
-export function liveCustomerHref(
-  run: FounderRun,
-  customer: FounderCustomer,
-  moving: boolean = isSearching(run),
-): string {
-  if (!moving) return customerHref(run.run_id, customer.rank);
+/** A customer's page. A new search over an earlier list is opened in that list, which is the
+ * one the customer page shows meanwhile. */
+export function liveCustomerHref(run: FounderRun, customer: FounderCustomer): string {
   const list = isSearching(run) ? ((run.searches ?? [])[0]?.run_id ?? run.run_id) : run.run_id;
-  return customerHref(list, customer.rank, companyKey(customer));
+  return customerHref(list, customer);
 }

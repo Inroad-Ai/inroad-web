@@ -26,7 +26,7 @@ const empty = () =>
   });
 
 describe("siteRows", () => {
-  it("shows each row with its page, or as Inroad's judgement", () => {
+  it("shows each row with its page, or as IntroLee's judgement", () => {
     const rows = siteRows(FOUND);
 
     expect(rows.find((row) => row.label === "Price")).toMatchObject({ url: URL });
@@ -52,6 +52,20 @@ describe("fillFromSite", () => {
     expect(form.oneLiner).toBe("Everything an AI agent needs to search and scrape the web.");
     expect(form.customerTypes[0].name).toBe("Buyers of Web Data Infrastructure");
     expect(checkForm(form)).toEqual({});
+  });
+
+  it("starts with one kind of buyer when the site names several", () => {
+    const several: ProductSuggestion = {
+      ...FOUND,
+      segments: [
+        ...(FOUND.segments ?? []),
+        { name: "University students", why: "They learn to code", quote: "", url: "" },
+      ],
+    };
+
+    expect(fillFromSite(empty(), several, URL).customerTypes.map((type) => type.name)).toEqual([
+      "AI agent builders",
+    ]);
   });
 
   it("names the product after its site when the site never says the name", () => {

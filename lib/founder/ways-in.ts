@@ -9,7 +9,7 @@ import type { CompanyPerson } from "./facts";
 export interface WayIn {
   label: string;
   href: string;
-  /** Opens in Inroad, not on the web. */
+  /** Opens in IntroLee, not on the web. */
   inside?: boolean;
 }
 

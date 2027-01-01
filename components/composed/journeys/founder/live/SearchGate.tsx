@@ -186,6 +186,7 @@ function Finished({
   bySearch,
   list,
   searching,
+  record,
   children,
 }: {
   target: ProductRef;
@@ -195,6 +196,7 @@ function Finished({
   bySearch: boolean;
   list: ListName;
   searching: boolean;
+  record: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const { chosen, choose } = useChosenSearch(target.productId);
@@ -205,7 +207,7 @@ function Finished({
   ) : null;
   return (
     <>
-      {latest.status === "completed" || searching ? null : <LatestSearch run={latest} />}
+      {latest.status === "completed" || searching || record ? null : <LatestSearch run={latest} />}
       {children({
         target,
         run,
@@ -228,12 +230,14 @@ function SearchBody({
   title,
   bySearch,
   whileRunning,
+  record,
   children,
 }: {
   target: ProductRef;
   title: string;
   bySearch: boolean;
   whileRunning: WhileRunning;
+  record: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   const product = useFounderProduct(target);
@@ -258,6 +262,7 @@ function SearchBody({
           bySearch={bySearch}
           list={typeof whileRunning === "string" ? whileRunning : "customers"}
           searching={shown === live}
+          record={record}
         >
           {children}
         </Finished>
@@ -296,22 +301,31 @@ function SearchBody({
 /** Shows `children` once a search of the product has finished, and what to do next until
  * then. A newer search running or failing shows above the earlier results. `bySearch`: the
  * page can show one search at a time, and `run` holds only what the picked search found.
- * `whileRunning`: a first search that has found something already shows it (`searching`). */
+ * `whileRunning`: a first search that has found something already shows it (`searching`).
+ * `record`: the page is about one company, so a newer search does not show above it. */
 export function SearchGate({
   title,
   bySearch = false,
   whileRunning = false,
+  record = false,
   children,
 }: {
   title: string;
   bySearch?: boolean;
   whileRunning?: WhileRunning;
+  record?: boolean;
   children: (search: FinishedSearch) => ReactNode;
 }) {
   return (
     <ProductGate title={title}>
       {(target) => (
-        <SearchBody target={target} title={title} bySearch={bySearch} whileRunning={whileRunning}>
+        <SearchBody
+          target={target}
+          title={title}
+          bySearch={bySearch}
+          whileRunning={whileRunning}
+          record={record}
+        >
           {children}
         </SearchBody>
       )}

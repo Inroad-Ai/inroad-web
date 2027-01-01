@@ -36,7 +36,7 @@ export function usePaletteCommands(): PaletteCommand[] {
           {
             id: "action:ask",
             group: "Actions" as const,
-            label: "Ask Inroad",
+            label: "Ask IntroLee",
             hint: "Ctrl J",
             icon: <Ic n="spark" size="s" />,
             run: () => show(),

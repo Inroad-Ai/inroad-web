@@ -78,6 +78,18 @@ describe("suggestBody", () => {
     expect(long?.about).toHaveLength(500);
   });
 
+  it("asks for a product line or its buyers only with words to go on", () => {
+    expect(suggestBody("product", { about: " ", goal: "" })).toBeNull();
+    expect(suggestBody("product", { goal: "First customers for my tutoring app" })?.field).toBe(
+      "product",
+    );
+    expect(suggestBody("buyers", {})).toBeNull();
+    expect(suggestBody("buyers", { product: "Edorax: online tutoring" })?.product).toBe(
+      "Edorax: online tutoring",
+    );
+    expect(suggestBody("buyers", { about: "I run a tutoring platform" })?.field).toBe("buyers");
+  });
+
   it("asks for reasons only once who is written", () => {
     expect(suggestBody("why", { who: "  " })).toBeNull();
     expect(suggestBody("why", { who: "Founders" })?.who).toBe("Founders");
@@ -101,6 +113,19 @@ describe("cleanSuggestions", () => {
       { text: "UX designer" },
       { text: "UI designer" },
       { text: "Design lead" },
+    ]);
+  });
+});
+
+describe("cleanSuggestions reasons", () => {
+  it("keeps a short reason and leaves out one too long for its row", () => {
+    const items = cleanSuggestions([
+      { text: "Data Analyst", reason: "from your degree" },
+      { text: "BI Analyst", reason: "Finished a statistics degree and wants a data analyst job" },
+    ]);
+    expect(items).toEqual([
+      { text: "Data Analyst", reason: "from your degree" },
+      { text: "BI Analyst" },
     ]);
   });
 });

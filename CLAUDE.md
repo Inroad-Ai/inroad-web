@@ -1,12 +1,12 @@
-# inroad-web
+# introlee-web
 
-The Inroad frontend: a Next.js App Router app (React, TypeScript strict, Tailwind, pnpm). It renders the product UI and talks only to `inroad-api` through a typed client generated from the API's OpenAPI schema. It is not a backend: it never calls `inroad-sourcing`, `inroad-intelligence`, `inroad-agents` or any provider directly, and it holds no business rules the API should own.
+The IntroLee frontend: a Next.js App Router app (React, TypeScript strict, Tailwind, pnpm). It renders the product UI and talks only to `introlee-api` through a typed client generated from the API's OpenAPI schema. It is not a backend: it never calls `introlee-sourcing`, `introlee-intelligence`, `introlee-agents` or any provider directly, and it holds no business rules the API should own.
 
-Read first: inroad-docs `docs/design/` (the design guideline), `docs/engineering/code-standards.md`, `docs/architecture/services/web.md`, and ADR 0010 (typed API client). Clone `inroad-docs` as a sibling of this repo. If this file and those docs disagree, flag it instead of picking one. For any UI, theme or styling work, also use the `ui-design-playbook` skill in `.claude/skills/ui-design-playbook/`.
+Read first: introlee-docs `docs/design/` (the design guideline), `docs/engineering/code-standards.md`, `docs/architecture/services/web.md`, and ADR 0010 (typed API client). Clone `introlee-docs` as a sibling of this repo. If this file and those docs disagree, flag it instead of picking one. For any UI, theme or styling work, also use the `ui-design-playbook` skill in `.claude/skills/ui-design-playbook/`.
 
 ## Commands
 
-Requires Node 22 and pnpm 11 (`packageManager` in `package.json`). The app needs a running `inroad-api` (default `http://127.0.0.1:8000`). There is no database or Redis in this repo.
+Requires Node 22 and pnpm 11 (`packageManager` in `package.json`). The app needs a running `introlee-api` (default `http://127.0.0.1:8000`). There is no database or Redis in this repo.
 
 | Task                                | Command                                                                   |
 | ----------------------------------- | ------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ Requires Node 22 and pnpm 11 (`packageManager` in `package.json`). The app needs
 | Production build                    | `pnpm build`                                                              |
 | Regenerate API types                | `pnpm generate-api-client` (backend must be running)                      |
 
-CI runs, in order: `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm build`. It also runs a malware scan (`scripts/detect-malware.py`) and gitleaks. Run all of the frontend steps locally before pushing. `JWT_SECRET` must equal `inroad-api`'s `JWT_SECRET`; it is server-side only and never `NEXT_PUBLIC_`.
+CI runs, in order: `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm build`. It also runs a malware scan (`scripts/detect-malware.py`) and gitleaks. Run all of the frontend steps locally before pushing. `JWT_SECRET` must equal `introlee-api`'s `JWT_SECRET`; it is server-side only and never `NEXT_PUBLIC_`.
 
 ## Project layout
 
@@ -55,20 +55,20 @@ Layering rules:
 **Design tokens.** `styles/tokens.css` is the only source of colour, type, spacing and elevation. Colours are stored as `R G B` channel triplets and exposed through `tailwind.config.ts` (`bg-surface`, `text-ink`, `border-ink/15`).
 
 - No hex, `rgb()`, arbitrary pixel values (`w-[13px]`) or inline `style` colours outside `tokens.css` and `ui/`. If a token is missing, add it to `tokens.css` and `tailwind.config.ts` first.
-- Follow the guideline in inroad-docs `docs/design/` (foundations, tokens, components, patterns, motion, voice).
+- Follow the guideline in introlee-docs `docs/design/` (foundations, tokens, components, patterns, motion, voice).
 
 **Typed API client.** All backend calls go through `lib/api-client/`.
 
 - Never hand-write `fetch()` to the backend. Add a function to `client.ts` (or a journey file) using the typed `openapi-fetch` client, and reuse `ApiError` and `unwrap`.
 - After any backend route or schema change, run `pnpm generate-api-client` and commit the regenerated `schema.d.ts` in the same PR as the code that needs it. If types break after regenerating, fix the call site.
-- A change that needs a new endpoint lands in `inroad-api` first.
+- A change that needs a new endpoint lands in `introlee-api` first.
 - Derive types from `components["schemas"][...]`. Do not redeclare response shapes by hand.
 
 **Auth, session and cookies.**
 
 - Access and refresh tokens are cookies (`inroad_access_token`, `inroad_refresh_token`) written client-side by `lib/auth-native/browser.ts` with `SameSite=Lax` and `Secure` on https. They are not httpOnly, because the browser cannot set an httpOnly cookie from JS. Treat any XSS as a token leak and never weaken the rules below.
 - `middleware.ts` verifies the access token with `JWT_SECRET` (`lib/auth-native/verify.ts`) and refreshes once. Client-side expiry checks only decide whether to try a token; the server decides trust.
-- Token TTL constants in `lib/auth-native/constants.ts` mirror `inroad-api`. Change both together.
+- Token TTL constants in `lib/auth-native/constants.ts` mirror `introlee-api`. Change both together.
 - A new gated route must be added to `GATED_PREFIXES` in `middleware.ts`. Never rely on hiding UI as access control; the API enforces authorisation.
 - Never put tokens in `localStorage`, URLs, logs or error messages. Use `lib/browser-storage.ts` for non-sensitive storage, because raw `localStorage` throws when site data is blocked.
 
@@ -92,7 +92,7 @@ Layering rules:
 
 **Errors and logging.** Catch specific cases and show a message the user can act on. Never swallow an error without a comment saying why it is recoverable. No `console.log` left behind. Never log tokens, emails or profile content.
 
-**Accessibility (WCAG 2.2 AA).** See inroad-docs `docs/design/accessibility.md`.
+**Accessibility (WCAG 2.2 AA).** See introlee-docs `docs/design/accessibility.md`.
 
 - Use semantic elements first (`button`, `a`, `nav`, `main`, headings in order). A clickable `div` is a bug.
 - Every interactive element is reachable and operable by keyboard, with a visible focus style from the tokens. Modals and drawers trap focus, close on Escape and restore focus (`Modal`, `Drawer`, `useEscapeKey` already do this).
@@ -103,9 +103,9 @@ Layering rules:
 
 **Performance.** Use `next/image` and `next/font` (fonts load in `app/layout.tsx`). Do not import a large library for one function. Lazy-load heavy client-only widgets such as charts. Keep lists paginated (`Pagination`) and never render unbounded data.
 
-**Feature flags.** Areas that are not ready are switched off in `lib/features.ts` (`FEATURES`, `journeyAvailable`). Turn a flag on only when its real endpoints exist in `inroad-api`. Gate navigation, routes and calls on the flag, not just the link. Remove a flag when the feature is permanent.
+**Feature flags.** Areas that are not ready are switched off in `lib/features.ts` (`FEATURES`, `journeyAvailable`). Turn a flag on only when its real endpoints exist in `introlee-api`. Gate navigation, routes and calls on the flag, not just the link. Remove a flag when the feature is permanent.
 
-**Copy and voice.** Direct and plain, like an engineer explaining to another. No "leverage", "seamless", "revolutionize", "AI-powered", "empower". No em dashes, no emojis, no exclamation points in UI copy, errors or comments. Say what happened and what to do next. Full rules: inroad-docs `docs/design/voice-and-content.md`.
+**Copy and voice.** Direct and plain, like an engineer explaining to another. No "leverage", "seamless", "revolutionize", "AI-powered", "empower". No em dashes, no emojis, no exclamation points in UI copy, errors or comments. Say what happened and what to do next. Full rules: introlee-docs `docs/design/voice-and-content.md`.
 
 **Comments.** The default is none. Write one only when not knowing a fact would cause a bug (a Next.js caching quirk, a hook ordering constraint, why a value is arbitrary, why an error is swallowed). One or two lines, explaining why. Rationale longer than that belongs in an ADR. No history in code, no commented-out code, no TODO without an issue link.
 
@@ -129,7 +129,7 @@ Layering rules:
 - Prevent XSS: render text through React, never inject HTML from data, validate URLs before using them as `href` (`lib/safe-href.ts`), and add `rel="noopener noreferrer"` to external links.
 - There are no Server Actions in this app today. The one route handler is `app/api/geo` (GET, no input, returns the caller's city and country from the host's IP headers, never logged or cached). If you add one, treat it as a public POST endpoint: validate input with `zod`, re-check authentication and ownership inside it (a page-level check does not cover it), return only the fields the UI needs, and keep secrets in a `server-only` module.
 - Security headers and a Content-Security-Policy are not configured in this repo yet. A change that adds them goes through review; do not add inline scripts or `eval` that would force `unsafe-inline` or `unsafe-eval`. Cookie rule: `SameSite=Lax`, `Secure` on https, `Path=/`, shortest workable `Max-Age`.
-- Do not send user data to third parties from the browser (analytics, fonts, embeds) without an ADR and a note in the privacy copy. All provider calls go through `inroad-api`.
+- Do not send user data to third parties from the browser (analytics, fonts, embeds) without an ADR and a note in the privacy copy. All provider calls go through `introlee-api`.
 - Authorisation is the API's job. The UI may hide things for clarity but must treat every 401 and 403 as a real denial: clear the session on 401, show an explanation on 403.
 - Send safeguards for outreach (confirmation before sending, do-not-contact lists, trust labels on emails) are product rules. Do not add a UI path that sends or bulk-acts without an explicit user confirmation. See `lib/do-not-contact.ts`, `lib/email-trust.ts` and ADR 0012.
 - Fake data only in tests, stories and docs: `example.com` or `*.example` domains and invented names. No real people, no real companies' private data, no real tokens.
@@ -142,20 +142,20 @@ Layering rules:
 - Commit messages: imperative summary under about 60 characters, blank line, one to three sentences of context when the change is not obvious. No em dashes, no emojis. Sign off every commit with `git commit -s` (DCO). No AI attribution and no `Co-Authored-By` lines. The DCO sign-off is a project rule that reviewers check (no bot enforces it); the Husky `commit-msg` hook blocks em dashes and AI attribution locally, and CI does not re-check commit messages.
 - Hooks (Husky): `pre-commit` runs the malware scan then ESLint and Prettier on staged files; `pre-push` runs the malware scan and `pnpm typecheck`. Never use `--no-verify`. Never force-push `staging` or `main`.
 - One logical change per PR, small enough to review in one sitting (aim for under about 400 changed lines, excluding the lockfile and generated `schema.d.ts`). The description says what changed and why, links the issue, and fills in the PR template checklist. Reply to every review comment, push fixes as new commits, and do not force-push after review starts. CI must be green before merge.
-- A UI change that needs a new endpoint is two PRs: `inroad-api` first, then this repo with the regenerated client.
+- A UI change that needs a new endpoint is two PRs: `introlee-api` first, then this repo with the regenerated client.
 
 ## Documentation
 
 Update docs in the same PR as the code.
 
-| Change                                                 | Update                                          |
-| ------------------------------------------------------ | ----------------------------------------------- |
-| New env var                                            | `.env.example` and README                       |
-| New or changed route, page or app behavior             | inroad-docs `docs/architecture/services/web.md` |
-| New UI convention, token, component rule or pattern    | inroad-docs `docs/design/`                      |
-| New library or a decision that reverses an earlier one | an ADR in inroad-docs `docs/decisions/`         |
-| Backend schema change                                  | regenerate `lib/api-client/schema.d.ts`         |
-| New dependency                                         | `THIRD_PARTY_LICENSES.md`                       |
+| Change                                                 | Update                                            |
+| ------------------------------------------------------ | ------------------------------------------------- |
+| New env var                                            | `.env.example` and README                         |
+| New or changed route, page or app behavior             | introlee-docs `docs/architecture/services/web.md` |
+| New UI convention, token, component rule or pattern    | introlee-docs `docs/design/`                      |
+| New library or a decision that reverses an earlier one | an ADR in introlee-docs `docs/decisions/`         |
+| Backend schema change                                  | regenerate `lib/api-client/schema.d.ts`           |
+| New dependency                                         | `THIRD_PARTY_LICENSES.md`                         |
 
 If a plan contradicts an existing ADR, stop and say so. Reversing a decision is allowed. Doing it silently is not.
 
@@ -172,7 +172,7 @@ If a plan contradicts an existing ADR, stop and say so. Reversing a decision is 
 
 ## Do not
 
-- Do not call `inroad-sourcing`, `inroad-intelligence`, `inroad-agents` or a provider from this app.
+- Do not call `introlee-sourcing`, `introlee-intelligence`, `introlee-agents` or a provider from this app.
 - Do not hand-write `fetch()` to the backend or hand-edit `lib/api-client/schema.d.ts`.
 - Do not add a second source of design tokens, a CSS-in-JS library or a second styling system.
 - Do not split `app/(marketing)` into its own repo or add self-hosted infrastructure without a documented reason.

@@ -2044,7 +2044,7 @@ export interface paths {
          * Oauth Callback
          * @description No Authorization header on this request - it's the provider
          *     redirecting the user's browser, not a fetch - so state is what says
-         *     which Inroad user this is for (see services/connectors/oauth.py).
+         *     which IntroLee user this is for (see services/connectors/oauth.py).
          */
         get: operations["oauth_callback_api_connections__provider__oauth_callback_get"];
         put?: never;
@@ -6627,6 +6627,10 @@ export interface components {
             title?: string | null;
             /** Org */
             org?: string | null;
+            /** Domain */
+            domain?: string | null;
+            /** Industry */
+            industry?: string | null;
             /** Person Id */
             person_id?: string | null;
             /**
@@ -8273,7 +8277,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "groq" | "modelscope" | "gemini";
+            provider: "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude";
             /** Model */
             model?: string | null;
         };
@@ -8288,7 +8292,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "openai" | "groq" | "modelscope" | "gemini";
+            provider: "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude";
             /** Models */
             models: string[];
             /** Default */
@@ -8325,7 +8329,7 @@ export interface components {
         };
         /**
          * LearningOut
-         * @description What Inroad has learned from the person's ratings, for Settings.
+         * @description What IntroLee has learned from the person's ratings, for Settings.
          */
         LearningOut: {
             /**
@@ -8677,6 +8681,10 @@ export interface components {
             org_domain?: string | null;
             /** Place */
             place?: string | null;
+            /** Industry */
+            industry?: string | null;
+            /** Described At */
+            described_at?: string | null;
             /** Links */
             links?: {
                 [key: string]: string | null;
@@ -11927,7 +11935,7 @@ export interface components {
              * Field
              * @enum {string}
              */
-            field: "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers";
+            field: "about" | "goal" | "who" | "why" | "job_titles" | "industry" | "buyers" | "product";
             /**
              * About
              * @default
@@ -16767,7 +16775,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "prospeo";
+                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude" | "prospeo";
             };
             cookie?: never;
         };
@@ -16804,7 +16812,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "prospeo";
+                provider: "apollo" | "gmail" | "hunter" | "openai" | "groq" | "modelscope" | "gemini" | "xai" | "claude" | "prospeo";
             };
             cookie?: never;
         };

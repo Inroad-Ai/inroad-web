@@ -34,7 +34,7 @@ function AlreadyBuy({ runId, customers }: { runId: string; customers: FounderCus
           <li key={companyKey(customer)} className="flex items-center gap-3 text-sm">
             <CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="sm" />
             <div className="min-w-0 flex-1">
-              <TextLink href={customerHref(runId, customer.rank)}>{customer.name}</TextLink>
+              <TextLink href={customerHref(runId, customer)}>{customer.name}</TextLink>
               <p className="truncate text-xs text-ink-muted">
                 {foundWho(customer) ?? "Nobody named yet"}
               </p>

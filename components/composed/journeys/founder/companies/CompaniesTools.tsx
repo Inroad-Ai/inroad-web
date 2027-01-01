@@ -122,6 +122,7 @@ export function CompaniesTools({
           count: counts[view] || undefined,
         }))}
         activeId={filters.view}
+        phoneColumns={2}
         onChange={(id) => set({ view: id as CompanyView })}
       />
       <ListTools

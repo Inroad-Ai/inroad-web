@@ -21,7 +21,7 @@ function YesRow({ title, why, action }: { title: string; why: string; action: Re
     <li className="flex flex-wrap items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1">
         <p className="break-words font-sans-semibold text-ink">{title}</p>
-        <p className="line-clamp-2 text-ink-muted">{why}</p>
+        <p className="text-ink-muted sm:line-clamp-2">{why}</p>
       </div>
       {action}
     </li>
@@ -113,7 +113,7 @@ export function CompanyRows({
                   <span className="block break-words font-sans-semibold text-ink">
                     {customer.name}
                   </span>
-                  <span className="line-clamp-2 text-ink-muted">
+                  <span className="text-ink-muted sm:line-clamp-2">
                     {customer.checking ? <Checking /> : customer.why || "No reason read yet"}
                   </span>
                 </span>

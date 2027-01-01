@@ -8,20 +8,31 @@ import { LikeCompany } from "./LikeCompany";
 const ROWS = [0, 1, 2, 3, 4, 5];
 
 /** A finished search with nothing in it: what to change, and what the list will look like. */
-export function CompaniesEmpty({ target }: { target: ProductRef }) {
+export function CompaniesEmpty({
+  target,
+  searching,
+}: {
+  target: ProductRef;
+  /** A newer search is running, so more can still come. */
+  searching: boolean;
+}) {
   return (
     <div className="grid items-center gap-8 py-6 lg:grid-cols-2">
       <div className="max-w-md">
         <span className="grid h-10 w-10 place-items-center rounded-md bg-accent text-on-ink">
           <Ic n="building" />
         </span>
-        <h2 className="mt-4 text-2xl font-sans-semibold text-ink">No company yet</h2>
+        <h2 className="mt-4 text-2xl font-sans-semibold text-ink">
+          {searching ? "No company yet, still looking" : "The search finished and found no company"}
+        </h2>
         <p className="mt-2 text-sm text-ink-muted">
-          Try wider places, or describe your customers in a different way. Then we look again.
+          {searching
+            ? "New companies show here as they are found."
+            : "Try wider places, or describe your customers in a different way. Then we look again."}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button href="/product?tab=details" size="sm">
-            Change my request
+            Change who you want
           </Button>
           <SearchAgain target={target} variant="quiet" />
         </div>

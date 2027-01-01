@@ -1,13 +1,13 @@
 ---
 name: ui-design-playbook
-description: Use when building, restyling or reviewing any screen, component, theme or landing page in inroad-web. Rules for hierarchy, spacing, typography, motion, states and accessibility, plus how they map onto Inroad's own tokens.
+description: Use when building, restyling or reviewing any screen, component, theme or landing page in introlee-web. Rules for hierarchy, spacing, typography, motion, states and accessibility, plus how they map onto IntroLee's own tokens.
 ---
 
 # UI and design engineering playbook
 
 Build modern, professional, non-generic interfaces. Prefer restraint, consistency, purposeful motion and context-aware choices over decoration or default AI looks.
 
-## How this applies in inroad-web
+## How this applies in introlee-web
 
 Read this first. The playbook is general. This repo already has a design system, and it wins where the two differ.
 
@@ -15,7 +15,7 @@ Read this first. The playbook is general. This repo already has a design system,
 - Components are two-tier. Primitives live in `components/ui/`. Feature screens in `components/composed/` use them. If a primitive lacks a variant, add it to `ui/`.
 - Fonts today: Inter for text, IBM Plex Mono for data. Keep them unless the team agrees to change them. Section 2 explains how to choose, it is not an instruction to swap fonts.
 - Do not add shadcn, Magic UI, Aceternity or any other library to the app on your own. Borrow ideas from them, then build with `ui/` primitives. A new dependency needs a PR that says why.
-- Follow the written guideline in `inroad-docs` `docs/design/`. If it and this file disagree, flag it instead of choosing one.
+- Follow the written guideline in `introlee-docs` `docs/design/`. If it and this file disagree, flag it instead of choosing one.
 - A theme change is a token change first: edit `tokens.css`, check every screen in the white theme, then touch components only where a token cannot do the job.
 - One change per PR, small enough to review. Never delete or rewrite a teammate's component to restyle it. Add a variant or token instead.
 
@@ -81,7 +81,7 @@ Choose fonts for the product and its personality. Do not use one font for everyt
 
 **Implementation**
 
-- Prefer system or self-hosted fonts for speed (Inroad loads fonts through `next/font`).
+- Prefer system or self-hosted fonts for speed (IntroLee loads fonts through `next/font`).
 - Use `font-feature-settings` or font variation where useful.
 - Sentence case for UI labels.
 
@@ -140,7 +140,7 @@ Rules:
 
 ## 4. Stack and libraries (reference)
 
-Foundation: React, Next.js, TypeScript, Tailwind CSS. The playbook's default for interactive primitives is shadcn/ui (https://ui.shadcn.com) because you own the code. In Inroad, `components/ui/` plays that role.
+Foundation: React, Next.js, TypeScript, Tailwind CSS. The playbook's default for interactive primitives is shadcn/ui (https://ui.shadcn.com) because you own the code. In IntroLee, `components/ui/` plays that role.
 
 Ideas and blocks worth studying, not installing by default:
 

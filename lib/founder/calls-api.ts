@@ -98,7 +98,7 @@ interface CallPaths {
 // The same client, transport and errors as everything else.
 const client = apiClient as unknown as Client<CallPaths>;
 const BASE = "/api/goals/{goal_id}/founder/customers/{person_id}" as const;
-const UNREACHABLE = "Could not reach Inroad. Check your connection and try again.";
+const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
 
 const on = (goalId: string, personId: string, token: string) => ({
   params: { path: { goal_id: goalId, person_id: personId } },

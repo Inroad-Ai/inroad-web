@@ -7,9 +7,11 @@ import { Notice } from "@/components/ui/Notice";
 import { Pagination } from "@/components/ui/Pagination";
 import { usePagination } from "@/hooks/usePagination";
 import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import { useDescribed } from "@/lib/data/meet-people";
 import {
   blockingFilters,
   filtersFromQuery,
+  industriesIn,
   listSummary,
   queryWithFilters,
   reasonsIn,
@@ -33,8 +35,8 @@ import { useMeetSelection } from "./useMeetSelection";
 
 const PAGE_SIZE = 20;
 
-/** Everyone the goal's searches found, as one list. The tab, place, reason and order
- * are kept in the address. */
+/** Everyone the goal's searches found, as one list. The tab, place, industry, reason and
+ * order are kept in the address. */
 export function PeopleBrowser({
   everyone,
   goalId,
@@ -57,8 +59,10 @@ export function PeopleBrowser({
     }
   };
 
+  useDescribed(goalId, everyone);
   const counts = useMemo(() => statusCounts(everyone), [everyone]);
   const places = useMemo(() => facetsOf(everyone).places.map((place) => place.name), [everyone]);
+  const industries = useMemo(() => industriesIn(everyone), [everyone]);
   const reasons = useMemo(() => reasonsIn(everyone), [everyone]);
   const shown = sortPeople(filterPeople(everyone, filters), filters.sort);
   const pages = usePagination(shown, PAGE_SIZE);
@@ -87,6 +91,7 @@ export function PeopleBrowser({
           onChange={change}
           counts={counts}
           places={places}
+          industries={industries}
           reasons={reasons}
           total={counts[filters.status]}
           found={shown.length}

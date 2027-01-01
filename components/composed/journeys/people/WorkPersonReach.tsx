@@ -63,7 +63,7 @@ export function WorkPersonReach({ person }: { person: Person }) {
           </>
         )}
         <p className="mt-3 text-xs text-ink-muted">
-          Inroad does not read anyone&apos;s contact list.
+          IntroLee does not read anyone&apos;s contact list.
         </p>
       </Block>
 

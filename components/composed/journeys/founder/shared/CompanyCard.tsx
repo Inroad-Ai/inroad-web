@@ -66,7 +66,7 @@ export function CompanyCard({
         </div>
       ) : (
         <div className="mt-3 text-sm">
-          <p className="line-clamp-3 text-ink">{customer.why || "No reason read yet"}</p>
+          <p className="text-ink sm:line-clamp-3">{customer.why || "No reason read yet"}</p>
           <FundingNote customer={customer} />
         </div>
       )}

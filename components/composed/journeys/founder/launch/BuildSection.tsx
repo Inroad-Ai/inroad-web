@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { CardsSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import type { BuildStepId } from "@/lib/founder/build-steps";
 
@@ -37,6 +38,19 @@ export function BuildSection({
       </div>
       {children}
     </section>
+  );
+}
+
+/** What a part's button says. */
+export const all = (count: number, one: string, many: string) =>
+  count === 1 ? `See the ${one}` : `See all ${count} ${many}`;
+
+/** Holds the place of a part that is on its way. */
+export function Waiting() {
+  return (
+    <div aria-hidden>
+      <CardsSkeleton label="On the way" cards={2} />
+    </div>
   );
 }
 

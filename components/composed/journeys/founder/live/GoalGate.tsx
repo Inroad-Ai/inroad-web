@@ -2,7 +2,7 @@
 
 import { createContext, Fragment, useContext, type ReactNode } from "react";
 
-import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { EmptyBlock, ErrorBlock } from "@/components/composed/screen/Screen";
 import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -72,16 +72,7 @@ function Products({
     return wrap(
       <>
         <PageHeader title={title} />
-        <EmptyBlock
-          title="Your products did not load"
-          action={
-            <Button variant="quiet" size="sm" onClick={list.reload}>
-              Try again
-            </Button>
-          }
-        >
-          {list.message}
-        </EmptyBlock>
+        <ErrorBlock what="your products" message={list.message} onRetry={list.reload} />
       </>,
     );
   }

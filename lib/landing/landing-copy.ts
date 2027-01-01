@@ -214,12 +214,12 @@ export const NAV_LINKS = [
   { href: "/#faq", label: "FAQ" },
 ] as const;
 
-export const REPO_URL = "https://github.com/Inroad-Ai";
+export const REPO_URL = "https://github.com/Introlee";
 
 export const HERO = {
   badge: "Open source",
   badgeNote: "Free to start, no card",
-  titleTop: "Get an inroad,",
+  titleTop: "Get an intro,",
   titleBottom: "not a rejection email.",
 };
 
@@ -400,7 +400,7 @@ export const FAQ = [
   },
   {
     q: "Do I need any other accounts?",
-    a: "No. You can search, write and copy messages without any. Gmail is only for sending from Inroad, and Apollo and Hunter can find more email addresses if you already use them.",
+    a: "No. You can search, write and copy messages without any. Gmail is only for sending from IntroLee, and Apollo and Hunter can find more email addresses if you already use them.",
   },
   {
     q: "Is it really free to start?",

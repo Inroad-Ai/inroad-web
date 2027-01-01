@@ -65,7 +65,7 @@ export interface ExploreIndustry {
   subAreas: ExploreSubArea[];
   companiesTotal: number;
   problems: ExploreProblemCard[];
-  /** "In one paragraph", written by Inroad; null until it is written. */
+  /** "In one paragraph", written by IntroLee; null until it is written. */
   paragraph: string | null;
   countsCaption: Sourced;
   primerReady: boolean;
@@ -715,7 +715,7 @@ const GOAL_FILLER = new Set([
 ]);
 
 /** Whether a goal's words name an industry at all, so Home does not ask
- * Inroad to build one for "Understand an industry" or "Explore something new". */
+ * IntroLee to build one for "Understand an industry" or "Explore something new". */
 export function namesIndustry(said: string | undefined): boolean {
   if (!said?.trim()) return false;
   // "space" and "software" are filler in a goal unless they are the industry itself.
@@ -736,7 +736,7 @@ const stillBuilding = (a: IndustryAsk) => a.state === "building" || a.state === 
 
 const UNAVAILABLE_ASKS = 4;
 
-/** Asks for an industry Inroad does not list yet; asked again while it is
+/** Asks for an industry IntroLee does not list yet; asked again while it is
  * being built, and the industry list is reloaded once it is ready. A failed
  * ask keeps what is on screen and is tried again (ask-poll.ts). */
 export function useIndustryAsk(
