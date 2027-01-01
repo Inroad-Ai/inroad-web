@@ -167,6 +167,27 @@ export function wantedIntent(answers: FirstProduct): FounderIntent {
   return { ...intentOf({}), where: where(answers), customer_types };
 }
 
+/** The product with these buyers first and searched for in these places. Buyers it already had
+ * follow, as many as fit. */
+export function withWanted(intent: FounderIntent, answers: FirstProduct): FounderIntent {
+  const form = formFrom(intent);
+  const wanted = formFromAnswers(answers);
+  const added = wanted.customerTypes.map((type) => ({
+    ...type,
+    signals: type.signals || type.name,
+  }));
+  // An empty row stands in for a product without buyers, so a blank name is left out too.
+  const names = new Set(["", ...added.map((type) => type.name.toLowerCase())]);
+  const kept = form.customerTypes.filter((type) => !names.has(type.name.trim().toLowerCase()));
+  return intentFrom({
+    ...form,
+    customerTypes: [...added, ...kept].slice(0, MAX_CUSTOMER_TYPES),
+    scope: wanted.scope,
+    countries: wanted.countries,
+    cities: wanted.cities,
+  });
+}
+
 /** What onboarding saves on the new goal. With a website the rest comes from the site read,
  * which fills only what an added file did not. */
 export function intentFromAnswers(answers: FirstProduct): FounderIntent {

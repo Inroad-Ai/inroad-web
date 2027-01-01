@@ -7,6 +7,8 @@ import {
   checkGoal,
   goalWords,
   hasRoom,
+  inPlaceOf,
+  moveActive,
   moveGoal,
   overlap,
   pathName,
@@ -191,5 +193,32 @@ describe("the name of a goal's path", () => {
     expect(pathName(goal("g", "x", { journey: "general", intent: { what: "x" } }))).toBe(
       "Something else",
     );
+  });
+});
+
+describe("moveActive", () => {
+  const goals = [
+    goal("a", "one"),
+    goal("done", "two", { done: true }),
+    goal("b", "three"),
+    goal("paused", "four", { paused: true }),
+  ];
+
+  it("passes over goals that are not active", () => {
+    expect(moveActive(goals, "b", -1)).toEqual(["b", "a", "done", "paused"]);
+    expect(moveActive(goals, "a", 1)).toEqual(["done", "b", "a", "paused"]);
+  });
+
+  it("has nowhere to go at either end, or for a goal that is not active", () => {
+    expect(moveActive(goals, "a", -1)).toBeNull();
+    expect(moveActive(goals, "b", 1)).toBeNull();
+    expect(moveActive(goals, "paused", -1)).toBeNull();
+  });
+});
+
+describe("inPlaceOf", () => {
+  it("puts the new goal where the old one was", () => {
+    expect(inPlaceOf(["a", "b", "c"], "b", "new")).toEqual(["a", "new", "b", "c"]);
+    expect(inPlaceOf(["a", "b", "new"], "a", "new")).toEqual(["new", "a", "b"]);
   });
 });

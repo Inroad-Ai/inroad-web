@@ -64,6 +64,20 @@ function mentions(text: string, word: string): boolean {
 
 const FOUNDER_WORDS = /(^|[^a-z])(founder|co-founder|cofounder|ceo)([^a-z]|$)/;
 
+/** The journey whose words the sentence uses, or null when it uses none of them. */
+export function journeyInWords(goal: string): JourneyId | null {
+  const text = goal.toLowerCase();
+  return RULES.find((rule) => rule.keywords.some((word) => mentions(text, word)))?.journey ?? null;
+}
+
+/** Whether the sentence uses words of this journey, even when another one's come first. */
+export function usesWordsOf(journey: string, goal: string): boolean {
+  const text = goal.toLowerCase();
+  return RULES.some(
+    (rule) => rule.journey === journey && rule.keywords.some((word) => mentions(text, word)),
+  );
+}
+
 /**
  * The journey a goal sentence points to. With no goal, a person who describes themselves
  * as a founder gets the Founder journey; everyone else gets Explore.
@@ -73,8 +87,7 @@ export function suggestJourney(goal: string | null | undefined, about?: string |
   if (!text.trim()) {
     return FOUNDER_WORDS.test((about ?? "").toLowerCase()) ? "founder" : "explore";
   }
-  const hit = RULES.find((rule) => rule.keywords.some((word) => mentions(text, word)));
-  return hit?.journey ?? "explore";
+  return journeyInWords(text) ?? "explore";
 }
 
 export const JOURNEY_ORDER: readonly JourneyId[] = [
