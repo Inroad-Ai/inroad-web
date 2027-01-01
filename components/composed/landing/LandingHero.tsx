@@ -6,14 +6,15 @@ import { LANDING_EASE } from "@/lib/landing-motion";
 import { HERO, HERO_NOTE, LANDING, type LandingPipeline } from "@/lib/landing/landing-copy";
 
 import { HeroSearch } from "./HeroSearch";
+import { HeroSpiral } from "./HeroSpiral";
 import { HeroWindow } from "./HeroWindow";
 import type { StartSearch } from "./useStartSearch";
 
 // Moves only, so the top is never blank while the page loads.
 const rise = (delay: number) => ({
-  initial: { y: 16 },
+  initial: { y: 22 },
   animate: { y: 0 },
-  transition: { duration: 0.6, delay, ease: LANDING_EASE },
+  transition: { duration: 0.7, delay, ease: LANDING_EASE },
 });
 
 export function LandingHero({
@@ -30,21 +31,24 @@ export function LandingHero({
   onSearch: StartSearch;
 }) {
   return (
-    <section className="lp-hero">
+    <section className="lp-sky pb-16">
+      <HeroSpiral />
       <div className="lp-wrap text-center">
-        <motion.p {...rise(0)} className="lp-kicker">
-          <span>{HERO.badge}</span>
-          <span aria-hidden="true" className="text-on-ink/50">
-            /
+        <motion.p
+          {...rise(0)}
+          className="inline-flex items-center gap-2 rounded-full bg-on-ink/10 py-1 pl-1 pr-4 text-xs font-sans-medium ring-1 ring-on-ink/25"
+        >
+          <span className="rounded-full bg-paper px-2.5 py-1 font-sans-semibold text-night">
+            {HERO.badge}
           </span>
-          <span>{HERO.badgeNote}</span>
+          {HERO.badgeNote}
         </motion.p>
-        <motion.h1 {...rise(0.06)} className="lp-title mt-5">
+        <motion.h1 {...rise(0.08)} className="lp-title mt-6">
           {HERO.titleTop}
           <br />
           <span className="text-on-ink/70">{HERO.titleBottom}</span>
         </motion.h1>
-        <motion.div {...rise(0.12)} className="mx-auto mt-5 max-w-xl">
+        <motion.div {...rise(0.16)} className="mx-auto mt-5 max-w-xl">
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={pipeline}
@@ -58,7 +62,7 @@ export function LandingHero({
             </motion.p>
           </AnimatePresence>
         </motion.div>
-        <motion.div {...rise(0.18)} className="mt-8">
+        <motion.div {...rise(0.24)} className="mt-8">
           <HeroSearch
             pipeline={pipeline}
             text={text}
@@ -67,10 +71,10 @@ export function LandingHero({
             onSearch={onSearch}
           />
         </motion.div>
-        <motion.p {...rise(0.24)} className="mx-auto mt-4 max-w-2xl text-xs text-on-ink">
+        <motion.p {...rise(0.32)} className="mx-auto mt-4 max-w-2xl text-xs text-on-ink">
           {HERO_NOTE}
         </motion.p>
-        <motion.div {...rise(0.3)} className="mt-12">
+        <motion.div {...rise(0.4)} className="mt-14">
           <HeroWindow pipeline={pipeline} />
         </motion.div>
         <p className="mt-4 text-xs text-ink-muted">Example with invented companies and people.</p>

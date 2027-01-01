@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { NAV_LINKS } from "@/lib/landing/landing-copy";
 
-import { LandingIcon } from "./LandingIcon";
-
-/** The bar across the top: logo, section links, then sign in and start. */
+/** Floating pill bar: logo, section links, then sign in and start. */
 export function Nav({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -23,15 +22,19 @@ export function Nav({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   return (
-    <header className="lp-nav text-night" data-scrolled={scrolled || open}>
-      <div className="lp-wrap">
-        <div className="lp-nav-bar">
+    <header className="lp-nav" data-scrolled={scrolled || open}>
+      <div className="lp-nav-bar lp-light text-night">
+        <div className="flex items-center gap-2 py-2 pl-3 pr-2">
           <Link href="/" aria-label="IntroLee home" className="rounded-sm">
             <Logo />
           </Link>
           <nav aria-label="Page sections" className="mx-auto hidden gap-1 lg:flex">
             {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className="lp-nav-link">
+              <a
+                key={link.href}
+                href={link.href}
+                className="rounded-full px-3 py-2 text-sm text-ink-muted hover:bg-ink/5 hover:text-night"
+              >
                 {link.label}
               </a>
             ))}
@@ -43,7 +46,10 @@ export function Nav({ signedIn }: { signedIn: boolean }) {
               </Link>
             ) : (
               <>
-                <Link href="/login" className="lp-nav-link hidden font-sans-medium sm:block">
+                <Link
+                  href="/login"
+                  className="hidden rounded-full px-3 py-2 text-sm font-sans-medium text-ink-muted hover:text-night sm:block"
+                >
                   Sign in
                 </Link>
                 <Link href="/signup" className="lp-btn lp-btn-blue">
@@ -53,13 +59,13 @@ export function Nav({ signedIn }: { signedIn: boolean }) {
             )}
             <button
               type="button"
-              className="grid h-11 w-11 place-items-center rounded-chip hover:bg-ink/5 lg:hidden"
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-ink/5 lg:hidden"
               aria-expanded={open}
               aria-controls="lp-menu"
               aria-label={open ? "Close menu" : "Open menu"}
               onClick={() => setOpen((value) => !value)}
             >
-              <LandingIcon n={open ? "x" : "menu"} size="md" />
+              <Ic n={open ? "x" : "more"} />
             </button>
           </div>
         </div>
@@ -67,20 +73,20 @@ export function Nav({ signedIn }: { signedIn: boolean }) {
           <nav
             id="lp-menu"
             aria-label="Page sections"
-            className="grid border-t border-line py-2 lg:hidden"
+            className="grid border-t border-line p-2 lg:hidden"
           >
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="rounded-chip py-3 text-sm font-sans-medium"
+                className="rounded-md px-3 py-3 text-sm font-sans-medium hover:bg-ink/5"
               >
                 {link.label}
               </a>
             ))}
             {signedIn ? null : (
-              <Link href="/login" className="rounded-chip py-3 text-sm font-sans-medium">
+              <Link href="/login" className="rounded-md px-3 py-3 text-sm font-sans-medium">
                 Sign in
               </Link>
             )}

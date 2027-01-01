@@ -4,10 +4,10 @@ import { AnimatePresence, motion, useInView } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
 
+import { Ic } from "@/components/ui/kit";
 import { Logo } from "@/components/ui/Logo";
 import { CONNECTORS, OWN_AI } from "@/lib/landing/landing-copy";
 
-import { LandingIcon } from "./LandingIcon";
 import { useStill } from "./useStill";
 
 /** Node positions in percent of the hub: the four accounts, then the person's own AI account. */
@@ -47,6 +47,12 @@ export function ConnectorHub({
 
   return (
     <div ref={ref} className="lp-hub">
+      <span className="lp-sweep" />
+      <span className="lp-ring lp-orbit h-48 w-48" />
+      <span
+        className="lp-ring lp-orbit h-80 w-80"
+        style={{ animationDuration: "26s", animationDirection: "reverse" }}
+      />
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {SPOTS.map(([x, y], index) => (
           <line key={`${x}-${y}`} x1={x} y1={y} x2="50" y2="50" data-active={index === active} />
@@ -58,10 +64,18 @@ export function ConnectorHub({
           aria-hidden="true"
           className="lp-packet"
           data-active={index === active}
-          style={{ "--x": `${x}%`, "--y": `${y}%` } as CSSProperties}
+          style={
+            {
+              "--x": `${x}%`,
+              "--y": `${y}%`,
+              animationDelay: index === active ? "0s" : `${index * 0.35}s`,
+            } as CSSProperties
+          }
         />
       ))}
-      <span className="lp-node left-1/2 top-1/2 rounded-chip border border-line-strong bg-paper p-3">
+      <span className="lp-wave" />
+      <span className="lp-wave" style={{ animationDelay: "1.4s" }} />
+      <span className="lp-node left-1/2 top-1/2 rounded-card bg-paper p-3 shadow-pop">
         <Logo />
       </span>
       {HUB_NODES.map((item, index) => (
@@ -70,7 +84,7 @@ export function ConnectorHub({
           type="button"
           aria-pressed={index === active}
           onClick={() => onActiveChange(index)}
-          className="lp-node lp-tag"
+          className="lp-node lp-pill text-sm"
           style={{ left: `${SPOTS[index]?.[0]}%`, top: `${SPOTS[index]?.[1]}%` }}
         >
           {item.logo ? (
@@ -83,7 +97,9 @@ export function ConnectorHub({
               unoptimized
             />
           ) : (
-            <LandingIcon n="key" className="text-accent" />
+            <span className="text-accent">
+              <Ic n="key" size="xs" />
+            </span>
           )}
           {item.name}
         </button>
@@ -92,13 +108,15 @@ export function ConnectorHub({
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={node?.name}
-            className="flex items-center gap-2 rounded-chip border border-line-strong bg-paper px-3 py-2 text-sm text-night"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            className="flex items-center gap-2 rounded-full bg-paper py-2 pl-2 pr-4 text-sm text-night shadow-pop ring-1 ring-accent-line"
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22 }}
           >
-            <LandingIcon n="check" className="text-accent" />
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-accent text-on-ink">
+              <Ic n="check" size="xs" />
+            </span>
             <span className="font-sans-semibold">{node?.name}</span>
             {node?.event}
           </motion.p>
