@@ -1,7 +1,6 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import Link from "next/link";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -10,6 +9,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
 import { hostOf, livePeople, type LivePerson } from "@/lib/data/meet-people-view";
 
+import { PersonLink, type OpenPerson } from "./HomePerson";
 import { StopSearch } from "./StopSearch";
 
 const WAITING_ROWS = 3;
@@ -25,18 +25,19 @@ function WaitingRow() {
   );
 }
 
-function Row({ person }: { person: LivePerson }) {
+function Row({ person, onOpen }: { person: LivePerson; onOpen?: OpenPerson }) {
   return (
     <>
       <Avatar name={person.name} size="sm" />
       <div className="min-w-0 flex-1">
         {person.id ? (
-          <Link
-            href={`/contacts/${person.id}`}
+          <PersonLink
+            id={person.id}
+            onOpen={onOpen}
             className="block truncate text-sm font-sans-semibold text-ink hover:underline"
           >
             {person.name}
-          </Link>
+          </PersonLink>
         ) : (
           <p className="truncate text-sm font-sans-semibold text-ink">{person.name}</p>
         )}
@@ -75,11 +76,14 @@ export function LivePeople({
   goalId,
   run,
   stoppable = true,
+  onOpen,
 }: {
   goalId: string;
   run: MeetPeopleRun | null;
   /** False where the page has its own way to stop the search. */
   stoppable?: boolean;
+  /** Opens a person over the page. Without it, their name goes to the People page. */
+  onOpen?: OpenPerson;
 }) {
   const still = useReducedMotion();
   const people = livePeople(run);
@@ -102,7 +106,7 @@ export function LivePeople({
             animate={{ opacity: 1 }}
             className="flex min-h-14 items-center gap-3 bg-surface px-4 py-3"
           >
-            <Row person={person} />
+            <Row person={person} onOpen={onOpen} />
           </motion.li>
         ))}
         {Array.from({ length: Math.max(count ? 1 : 0, WAITING_ROWS - count) }, (_, i) => (

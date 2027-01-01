@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
 import { HomeTemplate } from "@/components/composed/screen/HomeTemplate";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
@@ -29,6 +31,7 @@ import { HomeAsk } from "./HomeAsk";
 import { HomeFunnel } from "./HomeFunnel";
 import { HomeLead } from "./HomeLead";
 import { NeedsYourYes, NewPeople } from "./HomeLists";
+import { HomePersonPanel } from "./HomePerson";
 import { ThisWeek, WorkingNow } from "./HomeSide";
 import { LivePeople } from "./LivePeople";
 import { NobodyYet } from "./MeetListStates";
@@ -40,7 +43,8 @@ function Home({ goal }: { goal: Goal }) {
   const { firstName } = useCurrentUser();
   const phone = usePhone();
   const frame = useMeetFrame(goal);
-  const controls = useSearchControls(goal, frame);
+  const controls = useSearchControls(goal, frame, "quiet");
+  const [open, setOpen] = useState<string | null>(null);
   const drafts = useLiveReview().items;
   const finders = useEmailFinders();
   const people = frame.everyone;
@@ -118,11 +122,12 @@ function Home({ goal }: { goal: Goal }) {
       }
       bottom={FEATURES.askInroad ? <HomeAsk /> : null}
     >
-      {searching ? <LivePeople goalId={goal.id} run={frame.run} /> : null}
+      {searching ? <LivePeople goalId={goal.id} run={frame.run} onOpen={setOpen} /> : null}
       {lead ? (
         <HomeLead
           need={lead}
           message={beside(lead)}
+          onOpen={setOpen}
           reach={
             lead.kind === "found" ? (
               <EmailRuleBlock person={lead.person} goalId={goal.id} finders={finders} />
@@ -132,10 +137,10 @@ function Home({ goal }: { goal: Goal }) {
       ) : null}
       {people.length ? (
         <div
-          className={`grid grid-cols-1 min-w-0 items-start gap-4 ${second.people.length ? "md:grid-cols-2" : ""}`}
+          className={`grid grid-cols-1 min-w-0 items-start gap-4 ${second.people.length ? "xl:grid-cols-2" : ""}`}
         >
-          <NeedsYourYes needs={needs} />
-          <NewPeople title={second.title} people={second.people} />
+          <NeedsYourYes needs={needs} onOpen={setOpen} />
+          <NewPeople title={second.title} people={second.people} onOpen={setOpen} />
           {/* On a phone it follows the people found so far, not the greeting. */}
           {phone ? controls.find : null}
         </div>
@@ -143,6 +148,7 @@ function Home({ goal }: { goal: Goal }) {
         <NobodyYet onChange={controls.change} />
       )}
       {phone && !people.length ? controls.find : null}
+      <HomePersonPanel id={open} goalId={goal.id} onClose={() => setOpen(null)} />
     </HomeTemplate>
   );
 }
