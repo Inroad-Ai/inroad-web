@@ -46,15 +46,23 @@ function Job({ row, searching }: { row: Company; searching: boolean }) {
   );
 }
 
-export function useTopJobs() {
+/** The best jobs not acted on yet; with `savedBefore`, only those already there by then. */
+export function useTopJobs(savedBefore?: string) {
   return useLive(
     (token, signal) =>
       fetchCompanies(
-        { stage: "researched", sort: "fit_desc", search: "", page: 1, pageSize: SHOWN },
+        {
+          stage: "researched",
+          sort: "fit_desc",
+          search: "",
+          page: 1,
+          pageSize: SHOWN,
+          savedBefore,
+        },
         token,
         signal,
       ),
-    "companies-page:home",
+    `companies-page:home:${savedBefore}`,
   );
 }
 

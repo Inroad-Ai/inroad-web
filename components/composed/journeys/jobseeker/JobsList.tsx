@@ -13,7 +13,6 @@ import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
 import { fetchCompanies, fetchOverviewStats } from "@/lib/api-client/client";
 import { useHasJobGoal } from "@/lib/data/goals";
-import { useMatch } from "@/lib/data/match";
 import type { MatchSummary } from "@/lib/data/types";
 import { useLive } from "@/lib/data/use-live";
 import { isFiltered, NO_FILTERS, type JobFilters } from "@/lib/jobs/filters";
@@ -27,6 +26,8 @@ import { JobGoalGate } from "./JobGoalGate";
 import { JobsControls } from "./JobsControls";
 import { JobSearchStatus } from "./JobSearchStatus";
 import { JobsTable } from "./JobsTable";
+import { NewJobs } from "./LiveJobs";
+import { useJobSearch } from "./useJobSearch";
 import { useSaved } from "./useJobseeker";
 
 const TYPING_PAUSE_MS = 300;
@@ -42,15 +43,8 @@ export function JobsList() {
   );
 }
 
-/** What the empty list means: a search is on, one ended with nothing, or none has run. */
+/** What the empty list means: a search ended with nothing, or none has run. */
 function NoJobs({ match, action }: { match: MatchSummary | null; action: ReactNode }) {
-  if (match?.state === "running") {
-    return (
-      <EmptyBlock title="Looking for jobs that fit you">
-        They appear here as they are found.
-      </EmptyBlock>
-    );
-  }
   if (match?.state === "done") {
     return (
       <EmptyBlock title="The last search found no jobs that fit you" action={action}>
@@ -87,23 +81,37 @@ function Jobs() {
     return () => clearTimeout(timer);
   }, [text, search]);
 
-  const list = useLive(
-    (token, signal) =>
-      fetchCompanies({ stage, sort, search, page, pageSize: ROWS_PAGE, ...filters }, token, signal),
-    `companies-page:${stage ?? "all"}:${sort}:${search}:${page}:${JSON.stringify(filters)}`,
-  );
   const overview = useLive(
     (token, signal) => fetchOverviewStats(token, signal),
     "companies-overview",
   );
-  const match = useMatch();
+  const { match, searching, jobs: found, before } = useJobSearch();
+  const [watched, setWatched] = useState<string | undefined>();
   const find = useFindCompanies();
   const { isSaved } = useSaved();
 
-  const running = match.status === "ready" && match.data.state === "running";
+  // The new jobs stay on top after the search ends, for as long as the person stays here.
+  useEffect(() => {
+    if (searching) setWatched(match?.runId);
+  }, [searching, match?.runId]);
+  const showNew =
+    searching || (match?.state === "done" && match.runId === watched && found.length > 0);
+
+  const narrowed = stage !== undefined || search !== "" || isFiltered(filters);
+  // The new jobs are on top already, so the list under them starts with the older ones.
+  const savedBefore = showNew && !narrowed ? match?.startedAt : undefined;
+  const list = useLive(
+    (token, signal) =>
+      fetchCompanies(
+        { stage, sort, search, page, pageSize: ROWS_PAGE, savedBefore, ...filters },
+        token,
+        signal,
+      ),
+    `companies-page:${stage ?? "all"}:${sort}:${search}:${page}:${savedBefore}:${JSON.stringify(filters)}`,
+  );
+
   const stats = overview.status === "ready" ? overview.data : null;
   const data = list.status === "ready" ? list.data : null;
-  const narrowed = stage !== undefined || search !== "" || isFiltered(filters);
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   // Moving the last job off the last page leaves that page empty.
@@ -134,7 +142,7 @@ function Jobs() {
     <Button
       size="sm"
       loading={find.starting}
-      disabled={running}
+      disabled={searching}
       onClick={() => void find.findCompanies()}
     >
       Find more jobs
@@ -144,7 +152,7 @@ function Jobs() {
   return (
     <ListPage
       {...PAGE}
-      actions={none ? null : findButton}
+      actions={none && !showNew ? null : findButton}
       above={
         <>
           {find.missingProfile ? (
@@ -155,12 +163,15 @@ function Jobs() {
           ) : find.error ? (
             <Notice boxed>{find.error}</Notice>
           ) : null}
-          {match.status === "ready" ? (
+          {match && !searching ? (
             <JobSearchStatus
-              match={match.data}
+              match={match}
               busy={find.starting}
               onWiden={(widen) => void find.findCompanies([widen])}
             />
+          ) : null}
+          {match && showNew ? (
+            <NewJobs match={match} jobs={found} first={before === false} />
           ) : null}
         </>
       }
@@ -168,11 +179,13 @@ function Jobs() {
         data && !none
           ? narrowed
             ? `${data.total} of ${companies(Math.max(all, data.total))}`
-            : companies(data.total)
+            : showNew
+              ? `Already on your list: ${data.total}`
+              : companies(data.total)
           : undefined
       }
       detail={
-        stats && !narrowed
+        stats && !narrowed && !showNew
           ? `${stats.by_stage.contacted} contacted, ${stats.by_stage.interviewing} in interview`
           : undefined
       }
@@ -206,11 +219,13 @@ function Jobs() {
       ) : !data || pastEnd ? (
         <ListSkeleton label="Loading jobs" />
       ) : none ? (
-        <NoJobs match={match.status === "ready" ? match.data : null} action={findButton} />
+        showNew ? null : (
+          <NoJobs match={match} action={findButton} />
+        )
       ) : data.items.length === 0 ? (
         <NoMatch total={all} many="jobs" onClear={showAll} />
       ) : (
-        <JobsTable items={data.items} isSaved={isSaved} searching={running} />
+        <JobsTable items={data.items} isSaved={isSaved} searching={searching} />
       )}
     </ListPage>
   );

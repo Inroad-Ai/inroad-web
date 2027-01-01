@@ -8,6 +8,9 @@ export type DataState<T> =
 export type Reloadable<T> = DataState<T> & { reload: () => void };
 
 /** Where the person's company search stands and why openings were left out. */
+/** Where a job search is. */
+export type MatchStage = "searching" | "ranking" | "researching" | "done";
+
 export interface MatchSummary {
   /** "none": no scan has run yet. */
   state: "none" | "running" | "done" | "failed";
@@ -25,6 +28,14 @@ export interface MatchSummary {
   runId?: string;
   finishedAt?: string | null;
   saved?: number;
+  /** The jobs it saved: in the order they came while it runs, best first once it ends. */
+  found?: string[];
+  /** Those whose company has been read. */
+  read?: string[];
+  stage?: MatchStage;
+  startedAt?: string;
+  /** The person ended it. */
+  stopped?: boolean;
   /** What inroad-agents did and is doing on a running scan, when it has the scan. */
   steps?: JobStep[];
 }

@@ -1,8 +1,7 @@
+import { sectionId } from "@/components/composed/live-search/ResultSection";
 import type { LoaderStepState } from "@/components/ui/StepMark";
 import { StepRail } from "@/components/ui/StepRail";
 import type { BuildStep, BuildStepId } from "@/lib/founder/build-steps";
-
-export const sectionId = (step: string) => `build-${step}`;
 
 const ICON: Record<BuildStepId, string> = {
   product: "globe",

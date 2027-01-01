@@ -31,6 +31,16 @@ describe("searchOutcome", () => {
     );
   });
 
+  it("says when the person stopped it, and what was kept", () => {
+    const stopped = { ...done, checked: 0, leftOut: [], stopped: true };
+    expect(searchOutcome({ ...stopped, saved: 2 })?.headline).toBe(
+      "You stopped the last search. It added 2 new jobs.",
+    );
+    expect(searchOutcome({ ...stopped, saved: 0 })?.headline).toBe(
+      "You stopped the last search. It had found nothing yet.",
+    );
+  });
+
   it("has nothing to say while a search runs, failed or never ran", () => {
     for (const state of ["running", "failed", "none"] as const) {
       expect(searchOutcome({ ...done, state })).toBeNull();
