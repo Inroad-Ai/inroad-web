@@ -1,22 +1,37 @@
 "use client";
 
+import { useRef } from "react";
+
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
 import { HomeTemplate } from "@/components/composed/screen/HomeTemplate";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import { Ic } from "@/components/ui/kit";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatStrip } from "@/components/ui/StatStrip";
-import { useExploreIndustry, useExploreMoves, type ExploreIndustry } from "@/lib/data/explore";
+import {
+  useExploreMoves,
+  useExploreOverview,
+  useExplorePeople,
+  type ExploreIndustry,
+} from "@/lib/data/explore";
+import type { EarlyResults } from "@/lib/data/explore-preview";
+import { counted } from "@/lib/explore/lists";
 import { newsLine } from "@/lib/explore/news";
 import { useCurrentUser } from "@/lib/workspace/goals";
 
 import { AskForm } from "./AskForm";
-import { GoalCard, GoalWaiting, useHomeGoal, type HomeGoal } from "./GoalBand";
+import {
+  foundSoFar,
+  GoalCard,
+  GoalWaiting,
+  researching,
+  useHomeGoal,
+  type HomeGoal,
+} from "./GoalBand";
 import { HomeFeed } from "./HomeFeed";
 import { HomeSide } from "./HomeSide";
-import { useFollows, useSaved } from "./hooks";
+import { IndustryBuilding } from "./IndustryBuilding";
+import { IndustryResults } from "./IndustryResults";
 
 function useHello(): string {
   const { firstName } = useCurrentUser();
@@ -33,89 +48,111 @@ function Today() {
   return <span className="text-xs text-ink-muted">{today}</span>;
 }
 
-function ReadyHome({ listed }: { listed: ExploreIndustry }) {
+/** What sits under the results: a question, the news from elsewhere, and where the person was. */
+function Under({ goal, name, slug }: { goal?: ExploreIndustry; name?: string; slug?: string }) {
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 border-t border-line pt-6 lg:grid-cols-main-side">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
+        <AskForm />
+        <HomeFeed goal={goal} />
+      </div>
+      <aside className="grid min-w-0 grid-cols-1 gap-4">
+        <HomeSide goalSlug={slug} goalName={name} />
+      </aside>
+    </div>
+  );
+}
+
+function ReadyHome({
+  listed,
+  waited,
+  early,
+}: {
+  listed: ExploreIndustry;
+  waited: boolean;
+  /** What was on screen while it was researched. */
+  early?: EarlyResults;
+}) {
+  const { firstName } = useCurrentUser();
   const hello = useHello();
   const { slug, name } = listed;
-  // The list has the name and the companies; the parts and problems come with the industry.
-  const read = useExploreIndustry(slug);
+  // The list has no paragraph; it comes with the industry, in the same read as the companies.
+  const read = useExploreOverview(slug);
   const moves = useExploreMoves(slug);
-  const { follows } = useFollows();
-  const { counts, status } = useSaved();
-  const full = read.status === "ready" ? read.data : null;
-  const numbers = [
-    { value: listed.companiesTotal.toLocaleString("en-US"), label: "companies" },
-    ...(full
-      ? [
-          { value: full.subAreas.length, label: "parts" },
-          { value: full.problems.length, label: "problems they solve" },
-        ]
-      : []),
-    ...(moves.status === "ready"
-      ? [{ value: moves.data?.length ?? 0, label: "stories, 30 days" }]
-      : []),
-    ...(status === "ready"
-      ? [{ value: follows.length + counts.total, label: "followed or saved" }]
-      : []),
-  ];
+  const people = useExplorePeople(slug);
+  // The cards already on screen stay until the finished ones can take their place.
+  const loading = [read, moves, people].some((each) => each.status === "loading");
+  const full = read.status === "ready" ? read.data?.industry : undefined;
   return (
     <HomeTemplate
-      title={hello}
+      title={waited ? `Your industry is ready${firstName ? `, ${firstName}` : ""}` : hello}
       sub={
-        moves.status === "error"
-          ? `The news in ${name} did not load. Everything else is here.`
-          : newsLine(name, moves.status === "ready" ? (moves.data ?? []) : null)
-      }
-      action={
-        <Button href={`/explore/${slug}`} icon={<Ic n="arrow" size="s" />} iconPosition="end">
-          Explore {name}
-        </Button>
+        waited
+          ? `We read ${counted(listed.companiesTotal, "company", "companies")} in ${name}. Everything we found is below.`
+          : moves.status === "error"
+            ? `The news in ${name} did not load. Everything else is here.`
+            : newsLine(name, moves.status === "ready" ? (moves.data ?? []) : null)
       }
       headerActions={<Today />}
-      top={<StatStrip items={numbers} />}
-      aside={<HomeSide goalSlug={slug} />}
+      top={<GoalCard industry={full ?? listed} />}
+      bottom={<Under goal={listed} slug={slug} />}
     >
-      <AskForm />
-      <GoalCard industry={full ?? listed} />
-      <HomeFeed goal={listed} moves={moves} />
+      {early && loading ? (
+        <IndustryBuilding name={name} progress={{ step: "copy" }} found={early} />
+      ) : (
+        <IndustryResults slug={slug} name={name} />
+      )}
     </HomeTemplate>
   );
 }
 
-/** No industry is open yet: none was named, it is being built, or it could not be read. */
+/** No industry is open yet: none was named, it is being researched, or it could not be read. */
 function OpenHome({ goal }: { goal: Exclude<HomeGoal, { kind: "ready" | "loading" }> }) {
+  const { firstName } = useCurrentUser();
   const hello = useHello();
   const asking = goal.kind === "asking" ? goal : null;
   const name =
     (asking?.ask?.status === "ready" ? asking.ask.data.name : undefined) ?? asking?.words;
+  const busy = asking !== null && researching(asking) !== undefined;
   return (
     <HomeTemplate
-      title={hello}
+      title={busy ? `Welcome${firstName ? `, ${firstName}` : ""}` : hello}
       sub={
         goal.kind === "error"
           ? "Your industry did not load. The rest of your home is here."
-          : asking
-            ? `${name} is not open yet. The news from the other industries is below.`
-            : "Pick an industry and its news shows here first."
+          : busy
+            ? `We are researching ${name}. Everything we find shows here by itself, about 4 minutes in all.`
+            : asking
+              ? `${name} is not open yet. The news from the other industries is below.`
+              : "Pick an industry and everything about it shows here."
       }
       action={
-        <Button href="/explore">{asking ? "Open a ready industry" : "Pick an industry"}</Button>
+        busy ? undefined : (
+          <Button href="/explore">{asking ? "Open a ready industry" : "Pick an industry"}</Button>
+        )
       }
       headerActions={<Today />}
-      aside={<HomeSide goalName={name} preparing={asking ? <GoalWaiting goal={asking} /> : null} />}
+      bottom={<Under name={name} />}
     >
       {goal.kind === "error" ? (
         <ErrorBlock what="your goal" message={goal.message} onRetry={goal.reload} />
       ) : null}
-      <AskForm />
-      <HomeFeed />
+      {asking ? <GoalWaiting goal={asking} /> : null}
     </HomeTemplate>
   );
 }
 
-/** Home for an Explore goal: the question box and the news on the left, what is on its way and
- * where the person left off on the right. */
+/** Home for an Explore goal: its industry while it is researched and once it is open, each part
+ * of it filling in by itself, then the news and where the person left off. */
 export function HomeBody() {
   const goal = useHomeGoal();
+  /** It was researched while this page was open, so it is worth saying that it is ready. */
+  const waited = useRef(false);
+  const early = useRef<EarlyResults>(undefined);
+  if (goal.kind === "asking" && researching(goal) !== undefined) {
+    waited.current = true;
+    early.current = foundSoFar(goal) ?? early.current;
+  }
   if (goal.kind === "loading")
     return (
       <>
@@ -123,6 +160,14 @@ export function HomeBody() {
         <PageSkeleton label="Loading your home" />
       </>
     );
-  if (goal.kind === "ready") return <ReadyHome key={goal.industry.slug} listed={goal.industry} />;
+  if (goal.kind === "ready")
+    return (
+      <ReadyHome
+        key={goal.industry.slug}
+        listed={goal.industry}
+        waited={waited.current}
+        early={early.current}
+      />
+    );
   return <OpenHome goal={goal} />;
 }

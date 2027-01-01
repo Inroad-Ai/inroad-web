@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Badge } from "@/components/ui/Badge";
@@ -56,18 +55,15 @@ function SavedLine() {
 /** Home's side column: what is on its way, the largest industries, and where the person left off. */
 export function HomeSide({
   goalSlug,
-  preparing,
   goalName,
 }: {
   goalSlug?: string;
   /** The goal's industry while it is being built. */
-  preparing?: ReactNode;
   goalName?: string;
 }) {
   const industries = useExploreIndustries();
   return (
     <>
-      {preparing}
       <BeingPrepared except={goalName} />
       {industries.status === "loading" ? (
         <Skeleton className="h-64 rounded-card" />
