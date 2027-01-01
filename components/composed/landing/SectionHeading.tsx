@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
 
 export function SectionHeading({
+  index,
   eyebrow,
   title,
   quiet,
   children,
 }: {
+  /** The section's number on the page, such as "02". */
+  index: string;
   eyebrow: string;
   title: string;
   /** The second half of the headline, set in grey. */
@@ -15,12 +18,15 @@ export function SectionHeading({
   children: ReactNode;
 }) {
   return (
-    <Reveal className="mx-auto max-w-2xl text-center">
-      <p className="lp-pill">{eyebrow}</p>
-      <h2 className="lp-h2 mt-4">
+    <Reveal className="lp-head">
+      <p className="lp-eyebrow">
+        <b>{index}</b>
+        {eyebrow}
+      </p>
+      <h2 className="lp-h2">
         {title} <em>{quiet}</em>
       </h2>
-      <p className="mt-4 text-pretty text-base text-ink-muted sm:text-lg">{children}</p>
+      <p className="lp-lede">{children}</p>
     </Reveal>
   );
 }
