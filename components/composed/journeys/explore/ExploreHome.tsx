@@ -19,13 +19,10 @@ import { useGoalIndustry } from "./industry";
 import { IndustryCard } from "./IndustryCard";
 import { IndustrySearch, type SearchAsk } from "./IndustrySearch";
 import { Recommended } from "./Recommended";
+import { SearchAnswer } from "./SearchAnswer";
 import { SearchHistory } from "./SearchHistory";
-import { SearchResult } from "./SearchResult";
 
 const PLACES = 4;
-
-/** The search box is replaced when a search starts, so the keyboard moves to the answer. */
-const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 function ExploreHomeBody() {
   const industries = useExploreIndustries();
@@ -54,16 +51,7 @@ function ExploreHomeBody() {
               searches.reload();
             }}
           />
-          {ask ? (
-            <div
-              key={`${ask.words}:${ask.location ?? ""}`}
-              ref={focusOnMount}
-              tabIndex={-1}
-              className="outline-none"
-            >
-              <SearchResult ask={ask} onClose={() => setAsk(null)} />
-            </div>
-          ) : null}
+          {ask ? <SearchAnswer ask={ask} onClose={() => setAsk(null)} /> : null}
         </>
       }
       summary={all.length ? counted(all.length, "industry", "industries") : undefined}

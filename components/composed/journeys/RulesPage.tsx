@@ -8,6 +8,7 @@ import { TextLink } from "@/components/ui/TextLink";
 import { useGoals } from "@/lib/workspace/goals";
 
 import { AlwaysLeaveOut } from "./rules/AlwaysLeaveOut";
+import { ExploreRules } from "./rules/ExploreRules";
 import { FounderRules } from "./rules/FounderRules";
 import { JobRules } from "./rules/JobRules";
 import { MeetRules } from "./rules/MeetRules";
@@ -47,6 +48,13 @@ export function RulesPage() {
     return (
       <Screen>
         <JobRules key={active.id} />
+      </Screen>
+    );
+  }
+  if (active?.journey === "explore") {
+    return (
+      <Screen>
+        <ExploreRules goal={active} />
       </Screen>
     );
   }
