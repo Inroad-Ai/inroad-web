@@ -159,6 +159,7 @@ const config: Config = {
         board: "var(--height-board)",
       },
       gridTemplateColumns: {
+        auth: "var(--grid-auth)",
         "main-aside": "var(--grid-main-aside)",
         weight: "var(--grid-weight)",
         "weight-phone": "var(--grid-weight-phone)",
@@ -216,6 +217,11 @@ const config: Config = {
       },
       keyframes: {
         // StatusDot, "still checking" state.
+        // The road on the sign-in screens, drawn once.
+        "draw-route": {
+          "0%": { strokeDashoffset: "100" },
+          "100%": { strokeDashoffset: "0" },
+        },
         "pulse-dot": {
           "0%, 100%": { opacity: "1", transform: "scale(1)" },
           "50%": { opacity: "0.45", transform: "scale(0.82)" },
@@ -273,6 +279,7 @@ const config: Config = {
         },
       },
       animation: {
+        "draw-route": "draw-route 2.4s var(--motion-ease-standard) both",
         "pulse-dot": "pulse-dot 1.4s ease-in-out infinite",
         "fade-in": "fade-in var(--motion-duration-fast) var(--motion-ease-standard) both",
         "fade-up": "fade-up 0.35s ease-out both",

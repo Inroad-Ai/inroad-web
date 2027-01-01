@@ -57,9 +57,7 @@ function PeopleScreen({ goal }: { goal: Goal }) {
         <LookingFor goal={goal} onChange={controls.change} />
         {controls.below}
         <SearchStatus goal={goal} frame={frame} />
-        {frame.running || frame.starting ? (
-          <LivePeople goalId={goal.id} run={frame.run} stoppable={false} />
-        ) : null}
+        {frame.running || frame.starting ? <LivePeople run={frame.run} /> : null}
       </>
     ),
     below: frame.loading ? null : (
