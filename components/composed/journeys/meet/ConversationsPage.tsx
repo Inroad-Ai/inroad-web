@@ -3,25 +3,33 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
+import { ListPage } from "@/components/composed/screen/ListPage";
+import { NoMatch } from "@/components/composed/screen/NoMatch";
+import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { useListQuery } from "@/hooks/useListQuery";
+import { usePagination } from "@/hooks/usePagination";
 import type { MeetPerson } from "@/lib/api-client/meet-people";
 import { conversationFilters, conversationRows } from "@/lib/data/conversation-list";
 import { boardOf, BOARD_COLUMNS, headline, needsToday, notNowBar } from "@/lib/data/conversations";
 import { useChoosing, useMeetGoalPeople } from "@/lib/data/meet-people";
 import { uniquePeople } from "@/lib/data/meet-people-view";
-import { useGoals } from "@/lib/workspace/goals";
+import { needsTools, ROWS_PAGE } from "@/lib/list-page";
 
 import { BoardColumns } from "./BoardColumns";
-import { BoardEmpty, BoardFailed, BoardLoading } from "./BoardStates";
+import { BoardEmpty, BoardLoading } from "./BoardStates";
 import { ConversationList } from "./ConversationList";
 import { ConversationTools } from "./ConversationTools";
 import { MeetGate } from "./MeetGate";
 import { NotNowBar } from "./NotNowBar";
 import { NotNowDialog } from "./NotNowDialog";
+
+const PAGE = {
+  title: "Conversations",
+  icon: "kanban",
+  info: "Everyone you write to, from first message to meeting.",
+};
 
 function ViewSwitch({ list, query }: { list: boolean; query: string }) {
   const to = (view: string) => {
@@ -35,7 +43,7 @@ function ViewSwitch({ list, query }: { list: boolean; query: string }) {
     { href: to("list"), label: "As a list", on: list },
   ];
   return (
-    <nav aria-label="View" className="flex gap-0.5 rounded-md bg-surface-raised p-1 text-sm">
+    <nav aria-label="View" className="flex w-fit gap-0.5 rounded-md bg-surface-raised p-1 text-sm">
       {views.map((view) => (
         <Link
           key={view.label}
@@ -54,11 +62,22 @@ function ViewSwitch({ list, query }: { list: boolean; query: string }) {
   );
 }
 
+function ReadMessages({ waiting }: { waiting: number }) {
+  if (!waiting) return null;
+  return (
+    <Button href="/messages" size="sm" icon={<Ic n="mail" />}>
+      {`Read ${waiting} ${waiting === 1 ? "message" : "messages"}`}
+    </Button>
+  );
+}
+
 function Board({ goalId, people }: { goalId: string; people: MeetPerson[] }) {
   const { params, text, set, setText } = useListQuery();
   const list = params.get("view") === "list";
   const filters = { ...conversationFilters(params), q: text };
   const rows = conversationRows(people, filters);
+  const total = conversationRows(people, { q: "", stage: "", mine: false }).length;
+  const pages = usePagination(rows, ROWS_PAGE, JSON.stringify(filters));
   const clear = () => {
     setText("");
     set({ stage: "", turn: "" });
@@ -66,34 +85,39 @@ function Board({ goalId, people }: { goalId: string; people: MeetPerson[] }) {
   const choosing = useChoosing(goalId);
   const [asking, setAsking] = useState<MeetPerson | null>(null);
   const wanted = choosing.status === "ready" ? choosing.data.people_to_meet : undefined;
+  const narrowed = Boolean(text || filters.stage || filters.mine);
+  const views = <ViewSwitch list={list} query={params.toString()} />;
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-sans-semibold text-ink">{headline(needsToday(people))}</h2>
-        <ViewSwitch list={list} query={params.toString()} />
-      </div>
-      <div className="mb-4">
-        <ConversationTools
-          filters={filters}
-          text={text}
-          onText={setText}
-          onSet={set}
-          onClear={clear}
-        />
-      </div>
-      {!rows.length ? (
-        <EmptyBlock
-          title="No conversation matches"
-          action={
-            <Button size="sm" variant="quiet" onClick={clear}>
-              Clear filters
-            </Button>
-          }
-        >
-          Try another name, or another stage.
-        </EmptyBlock>
+    <ListPage
+      {...PAGE}
+      actions={<ReadMessages waiting={boardOf(people).written.length} />}
+      summary={headline(needsToday(people))}
+      tools={
+        needsTools(total) || narrowed ? (
+          <ConversationTools
+            filters={filters}
+            text={text}
+            onText={setText}
+            onSet={set}
+            onClear={clear}
+            found={rows.length}
+          >
+            <div className="order-last max-sm:w-full sm:ml-auto">{views}</div>
+          </ConversationTools>
+        ) : total ? (
+          views
+        ) : null
+      }
+      pages={list && total ? pages : undefined}
+      below={<NotNowBar goalId={goalId} people={people} />}
+    >
+      {!total ? (
+        // Everyone left said not now, so the bar below is all there is.
+        <BoardEmpty />
+      ) : !rows.length ? (
+        <NoMatch total={total} many="conversations" onClear={clear} />
       ) : list ? (
-        <ConversationList rows={rows} />
+        <ConversationList rows={pages.pageItems} />
       ) : (
         <BoardColumns
           // A phone shows one stage: a new search opens the first one with a match.
@@ -104,47 +128,38 @@ function Board({ goalId, people }: { goalId: string; people: MeetPerson[] }) {
           onNotNow={setAsking}
         />
       )}
-      <NotNowBar goalId={goalId} people={people} />
       {asking ? (
         <NotNowDialog goalId={goalId} person={asking} onClose={() => setAsking(null)} />
       ) : null}
-    </>
+    </ListPage>
+  );
+}
+
+function Body({ goalId }: { goalId: string }) {
+  const state = useMeetGoalPeople(goalId);
+  if (state.status === "ready") {
+    const people = uniquePeople(state.data);
+    const board = boardOf(people);
+    const onBoard = BOARD_COLUMNS.some((column) => board[column.id].length);
+    if (onBoard || notNowBar(people)) return <Board goalId={goalId} people={people} />;
+  }
+  return (
+    <ListPage {...PAGE}>
+      {state.status === "loading" ? (
+        <BoardLoading />
+      ) : state.status === "error" ? (
+        <ErrorBlock what="your conversations" message={state.message} onRetry={state.reload} />
+      ) : (
+        <BoardEmpty />
+      )}
+    </ListPage>
   );
 }
 
 export function ConversationsPage() {
-  const { active } = useGoals();
-  const goalId = active?.journey === "meet_people" ? active.id : undefined;
-  const state = useMeetGoalPeople(goalId);
-  const people: MeetPerson[] = state.status === "ready" ? uniquePeople(state.data) : [];
-  const board = boardOf(people);
-  const waiting = board.written.length;
-  const label = `Read ${waiting} ${waiting === 1 ? "message" : "messages"}`;
   return (
     <Screen>
-      <PageHeader
-        title="Conversations"
-        icon="kanban"
-        info="Everyone you write to, from first message to meeting."
-        actions={
-          waiting ? (
-            <Button href="/messages" size="sm" icon={<Ic n="mail" />}>
-              {label}
-            </Button>
-          ) : null
-        }
-      />
-      <MeetGate>
-        {(goal) => {
-          if (state.status === "loading") return <BoardLoading />;
-          if (state.status === "error") {
-            return <BoardFailed message={state.message} onRetry={state.reload} />;
-          }
-          const onBoard = BOARD_COLUMNS.some((column) => board[column.id].length);
-          if (!onBoard && !notNowBar(people)) return <BoardEmpty />;
-          return <Board goalId={goal.id} people={people} />;
-        }}
-      </MeetGate>
+      <MeetGate page={PAGE}>{(goal) => <Body key={goal.id} goalId={goal.id} />}</MeetGate>
     </Screen>
   );
 }

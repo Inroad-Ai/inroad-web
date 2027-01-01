@@ -1,8 +1,9 @@
 "use client";
 
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
+import { HomeTemplate } from "@/components/composed/screen/HomeTemplate";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePhone } from "@/hooks/useNarrow";
 import {
@@ -30,22 +31,10 @@ import { HomeLead } from "./HomeLead";
 import { NeedsYourYes, NewPeople } from "./HomeLists";
 import { ThisWeek, WorkingNow } from "./HomeSide";
 import { LivePeople } from "./LivePeople";
-import { NobodyYet, SkeletonRows } from "./MeetListStates";
+import { NobodyYet } from "./MeetListStates";
 import { SearchStatus } from "./MeetTop";
 import { useMeetFrame } from "./useMeetFrame";
 import { useSearchControls } from "./useSearchControls";
-
-function Loading() {
-  return (
-    <div className="grid grid-cols-1 gap-4" role="status" aria-label="Loading your people">
-      <Skeleton className="h-44 rounded-card" />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-main-side">
-        <SkeletonRows rows={4} />
-        <Skeleton className="h-60 rounded-card" />
-      </div>
-    </div>
-  );
-}
 
 function Home({ goal }: { goal: Goal }) {
   const { firstName } = useCurrentUser();
@@ -75,31 +64,33 @@ function Home({ goal }: { goal: Goal }) {
     return draft ? { note: "The message is written", text: draft.body } : null;
   };
 
-  const greeting = people.length ? greetingFor(new Date()) : "Welcome";
-  const line = frame.loading
-    ? ""
-    : people.length
-      ? homeLine(people)
-      : searching
-        ? "We are looking for your first people."
-        : "Nobody to show yet.";
+  // "Welcome" is for a goal known to have nobody, not for one that is loading or did not load.
+  const known = !frame.loading && !frame.peopleError;
+  const greeting = people.length || !known ? greetingFor(new Date()) : "Welcome";
+  const line = people.length
+    ? homeLine(people)
+    : searching
+      ? "We are looking for your first people."
+      : known
+        ? "Nobody to show yet."
+        : null;
+
+  const title = firstName ? `${greeting}, ${firstName}` : greeting;
+  if (frame.loading) {
+    return (
+      <HomeTemplate title={title} sub={<Skeleton className="h-4 w-64" />}>
+        <Skeleton className="h-28 rounded-card" />
+        <PageSkeleton label="Loading your people" />
+      </HomeTemplate>
+    );
+  }
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-4">
-      <PageHeader title="Home" icon="home" actions={phone ? null : controls.find} />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-sans-semibold text-ink">
-            {greeting}
-            {firstName ? `, ${firstName}` : ""}
-          </h2>
-          {line ? <p className="mt-1 text-ink-muted">{line}</p> : null}
-        </div>
-        {FEATURES.askInroad ? <HomeAsk /> : null}
-      </div>
-      {frame.loading ? (
-        <Loading />
-      ) : (
+    <HomeTemplate
+      title={title}
+      sub={line}
+      headerActions={phone ? null : controls.find}
+      top={
         <>
           {controls.below}
           {searching ? null : <SearchStatus goal={goal} frame={frame} />}
@@ -115,42 +106,44 @@ function Home({ goal }: { goal: Goal }) {
               stages={funnelOf(people, frame.run, searching ? livePeople(frame.run).length : null)}
             />
           ) : null}
-          <div className="grid grid-cols-1 min-w-0 items-start gap-4 lg:grid-cols-main-side">
-            <div className="grid grid-cols-1 min-w-0 gap-4">
-              {searching ? <LivePeople goalId={goal.id} run={frame.run} /> : null}
-              {lead ? (
-                <HomeLead
-                  need={lead}
-                  message={beside(lead)}
-                  reach={
-                    lead.kind === "found" ? (
-                      <EmailRuleBlock person={lead.person} goalId={goal.id} finders={finders} />
-                    ) : null
-                  }
-                />
-              ) : null}
-              {people.length ? (
-                <div
-                  className={`grid grid-cols-1 min-w-0 items-start gap-4 ${second.people.length ? "md:grid-cols-2" : ""}`}
-                >
-                  <NeedsYourYes needs={needs} />
-                  <NewPeople title={second.title} people={second.people} />
-                  {/* On a phone it follows the people found so far, not the greeting. */}
-                  {phone ? controls.find : null}
-                </div>
-              ) : searching || frame.peopleError || frame.view === "none" ? null : (
-                <NobodyYet onChange={controls.change} />
-              )}
-              {phone && !people.length ? controls.find : null}
-            </div>
-            <div className="grid grid-cols-1 min-w-0 gap-4">
-              {people.length ? <ThisWeek rows={weekRows(people)} /> : null}
-              {searching ? <WorkingNow goalId={goal.id} run={frame.run} /> : null}
-            </div>
-          </div>
         </>
+      }
+      aside={
+        people.length || searching ? (
+          <>
+            {searching ? <WorkingNow goalId={goal.id} run={frame.run} /> : null}
+            {people.length ? <ThisWeek rows={weekRows(people)} /> : null}
+          </>
+        ) : null
+      }
+      bottom={FEATURES.askInroad ? <HomeAsk /> : null}
+    >
+      {searching ? <LivePeople goalId={goal.id} run={frame.run} /> : null}
+      {lead ? (
+        <HomeLead
+          need={lead}
+          message={beside(lead)}
+          reach={
+            lead.kind === "found" ? (
+              <EmailRuleBlock person={lead.person} goalId={goal.id} finders={finders} />
+            ) : null
+          }
+        />
+      ) : null}
+      {people.length ? (
+        <div
+          className={`grid grid-cols-1 min-w-0 items-start gap-4 ${second.people.length ? "md:grid-cols-2" : ""}`}
+        >
+          <NeedsYourYes needs={needs} />
+          <NewPeople title={second.title} people={second.people} />
+          {/* On a phone it follows the people found so far, not the greeting. */}
+          {phone ? controls.find : null}
+        </div>
+      ) : searching || frame.peopleError || frame.view === "none" ? null : (
+        <NobodyYet onChange={controls.change} />
       )}
-    </div>
+      {phone && !people.length ? controls.find : null}
+    </HomeTemplate>
   );
 }
 

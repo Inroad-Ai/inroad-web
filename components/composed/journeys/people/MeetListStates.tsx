@@ -1,10 +1,11 @@
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { BlockingFilter } from "@/lib/data/meet-list";
 
-/** Rows in the shape of the table while it loads, or as an idea of what will come. */
-export function SkeletonRows({ rows = 6 }: { rows?: number }) {
+/** An idea of what the list will look like, before there is one. */
+function SkeletonRows({ rows = 6 }: { rows?: number }) {
   return (
     <div
       aria-hidden
@@ -24,9 +25,9 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 
 export function ListLoading() {
   return (
-    <div className="grid grid-cols-1 gap-4" role="status" aria-label="Loading your people">
+    <div className="grid grid-cols-1 gap-4">
       <Skeleton className="h-10 w-80 max-w-full rounded-md" />
-      <SkeletonRows />
+      <ListSkeleton label="Loading your people" rows={8} />
     </div>
   );
 }
