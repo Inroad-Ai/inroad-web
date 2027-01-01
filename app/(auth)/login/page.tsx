@@ -4,11 +4,13 @@ import { AuthEntry } from "@/components/composed/auth/AuthEntry";
 import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { ReturnPathSync } from "@/components/composed/auth/ReturnPathSync";
 import { safeReturnPath, signInReason } from "@/lib/return-path";
-import { publicPage } from "@/lib/site";
+import { OPEN_GRAPH } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Sign in - IntroLee",
-  ...publicPage("/login"),
+  description: "Sign in to your IntroLee account.",
+  robots: { index: false, follow: true },
+  openGraph: { ...OPEN_GRAPH, url: "/login" },
 };
 
 export default async function LoginPage({
