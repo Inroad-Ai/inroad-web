@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useInView } from "framer-motion";
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { Ic } from "@/components/ui/kit";
 import { JOURNEYS } from "@/lib/journeys/suggest";
 import { STATS, STEPS, type LandingPipeline } from "@/lib/landing/landing-copy";
 import { STEP_EXAMPLES } from "@/lib/landing/step-examples";
@@ -43,21 +44,16 @@ export function Workflow({ pipeline }: { pipeline: LandingPipeline }) {
   return (
     <section id="how" className="lp-section">
       <div className="lp-wrap">
-        <SectionHeading
-          index="01"
-          eyebrow="How it works"
-          title="From one sentence"
-          quiet="to a real reply."
-        >
+        <SectionHeading eyebrow="How it works" title="From one sentence" quiet="to a real reply.">
           The same five steps whether you want a job, customers or a conversation.
         </SectionHeading>
         <div
           ref={ref}
-          className="lp-body grid items-start gap-x-10 gap-y-5 lg:grid-cols-2"
+          className="mt-12 grid items-start gap-6 lg:grid-cols-2"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          <div role="tablist" aria-label="Steps" className="lp-steps">
+          <div role="tablist" aria-label="Steps" aria-orientation="vertical" className="grid gap-1">
             {STEPS.map((item, index) => {
               const selected = index === active;
               return (
@@ -73,18 +69,20 @@ export function Workflow({ pipeline }: { pipeline: LandingPipeline }) {
                   onClick={() => pick(index)}
                   onKeyDown={onKeyDown}
                 >
-                  <span className="lp-step-no" aria-hidden="true">
-                    0{index + 1}
-                  </span>
-                  <span className="sr-only lg:not-sr-only">
-                    <span className="block text-base font-sans-semibold text-night">
-                      {item.title}
-                    </span>
-                    <span className="mt-1 hidden text-sm text-ink-muted lg:block">{item.body}</span>
-                  </span>
-                  {selected ? (
+                  <span className="flex items-center gap-3">
                     <span
-                      className={`lp-step-progress ${playing ? "" : "lp-step-progress-full"}`}
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-md ${
+                        selected ? "bg-accent text-on-ink" : "bg-accent-subtle text-accent"
+                      }`}
+                    >
+                      <Ic n={item.icon} size="s" />
+                    </span>
+                    <span className="text-base font-sans-semibold">{item.title}</span>
+                  </span>
+                  <span className="mt-1 block pl-12 text-sm text-ink-muted">{item.body}</span>
+                  {selected && playing ? (
+                    <span
+                      className="lp-step-progress"
                       style={{ animationPlayState: paused ? "paused" : "running" }}
                       onAnimationEnd={() => setActive((value) => (value + 1) % STEPS.length)}
                     />
@@ -93,21 +91,24 @@ export function Workflow({ pipeline }: { pipeline: LandingPipeline }) {
               );
             })}
           </div>
-          <div id="lp-step-panel" role="tabpanel" aria-labelledby={`lp-tab-${step.id}`}>
-            <div className="lp-step-note mb-5 lg:hidden">
-              <p className="text-lg font-sans-semibold">{step.title}</p>
-              <p className="mt-1 text-sm text-ink-muted">{step.body}</p>
-            </div>
-            <div className="lp-window">
-              <div className="lp-window-bar">
-                <span className="font-mono text-accent">0{active + 1}</span>
-                <span className="font-sans-semibold">{step.title}</span>
-                <span className="lp-tag ml-auto">Example: {JOURNEYS[pipeline].name}</span>
+          <div
+            id="lp-step-panel"
+            role="tabpanel"
+            aria-labelledby={`lp-tab-${step.id}`}
+            className="lp-window-frame bg-accent/10"
+          >
+            <div className="lp-window min-h-console">
+              <div className="flex items-center gap-1.5 border-b border-line px-4 py-3">
+                <span className="lp-dot" />
+                <span className="lp-dot" />
+                <span className="lp-dot" />
+                <span className="ml-3 text-xs font-sans-semibold">{step.title}</span>
+                <span className="lp-pill ml-auto">Example: {JOURNEYS[pipeline].name}</span>
               </div>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`${pipeline}-${step.id}`}
-                  className="lp-step-screen p-4 sm:p-5"
+                  className="p-5"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -119,14 +120,16 @@ export function Workflow({ pipeline }: { pipeline: LandingPipeline }) {
             </div>
           </div>
         </div>
-        <Reveal className="lp-stats lp-body">
-          {STATS.map((stat) => (
-            <div key={stat.label} className="lp-stat">
-              <p className="lp-stat-value">{stat.value}</p>
-              <p className="mt-3 max-w-xs text-sm text-ink-muted">{stat.label}</p>
-            </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {STATS.map((stat, index) => (
+            <Reveal key={stat.label} delay={index * 0.08} className="lp-card p-6">
+              <p className="text-4xl font-sans-semibold tracking-display text-accent">
+                {stat.value}
+              </p>
+              <p className="mt-2 max-w-xs text-sm text-ink-muted">{stat.label}</p>
+            </Reveal>
           ))}
-        </Reveal>
+        </div>
       </div>
     </section>
   );

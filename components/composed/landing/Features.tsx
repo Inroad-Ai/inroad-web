@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { LandingIcon } from "./LandingIcon";
+import { Ic } from "@/components/ui/kit";
+
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 
@@ -22,25 +23,34 @@ function FeatureCard({
   title,
   body,
   wide = false,
+  delay = 0,
   children,
 }: {
   icon: string;
   title: string;
   body: string;
   wide?: boolean;
+  delay?: number;
   children: ReactNode;
 }) {
   return (
-    <div className={`lp-cell lp-feature ${wide ? "lg:col-span-4" : "lg:col-span-2"}`}>
-      <div className="lp-demo">{children}</div>
-      <div className="p-5">
+    <Reveal
+      delay={delay}
+      className={`lp-card flex flex-col p-2 ${wide ? "lg:col-span-4" : "lg:col-span-2"}`}
+    >
+      <div className="flex min-h-chart flex-col justify-center overflow-hidden rounded-card bg-mist p-4">
+        {children}
+      </div>
+      <div className="p-4">
         <h3 className="flex items-center gap-2 text-base font-sans-semibold">
-          <LandingIcon n={icon} className="text-accent" />
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent-subtle text-accent">
+            <Ic n={icon} size="s" />
+          </span>
           {title}
         </h3>
         <p className="mt-2 text-sm text-ink-muted">{body}</p>
       </div>
-    </div>
+    </Reveal>
   );
 }
 
@@ -55,19 +65,19 @@ function Score() {
   return (
     <div className="grid items-center gap-5 sm:grid-cols-3">
       <div className="text-center">
-        <p className="font-mono text-4xl">87</p>
+        <p className="text-4xl font-sans-bold text-accent">87</p>
         <p className="text-xs text-ink-muted">Product design intern</p>
       </div>
       <ul className="grid gap-3 sm:col-span-2">
         {SCORE_PARTS.map(([label, value], index) => (
-          <li key={label} className="rounded-chip border border-line bg-paper p-2.5">
+          <li key={label} className="rounded-md bg-paper p-2.5 shadow-card">
             <span className="flex justify-between text-xs font-sans-medium">
               {label}
               <span className="font-mono text-ink-muted">{value}</span>
             </span>
-            <span className="mt-1.5 block h-1 bg-accent-subtle">
+            <span className="mt-1.5 block h-1.5 rounded-full bg-accent-subtle">
               <motion.span
-                className="block h-full bg-accent"
+                className="block h-full rounded-full bg-accent"
                 initial={{ width: 0 }}
                 whileInView={{ width: `${value}%` }}
                 viewport={inView}
@@ -83,12 +93,12 @@ function Score() {
 
 function Sources() {
   return (
-    <motion.blockquote {...pop(0)} className="rounded-chip border border-line bg-paper p-4 text-sm">
+    <motion.blockquote {...pop(0)} className="rounded-card bg-paper p-4 text-sm shadow-card">
       &quot;Our assistant now answers <span className="lp-mark">4,000 guest questions</span> a
       week.&quot;
       <footer className="mt-3 flex items-center gap-2 text-xs text-ink-muted">
-        <span className="lp-tag">
-          <LandingIcon n="link" size="xs" />
+        <span className="lp-pill">
+          <Ic n="link" size="xs" />
           larkspur.example/news
         </span>
       </footer>
@@ -106,13 +116,13 @@ function People() {
   return (
     <ul className="grid gap-2">
       {PEOPLE.map(([name, role, status, tone], index) => (
-        <motion.li key={name} {...pop(index)} className="lp-row">
+        <motion.li key={name} {...pop(index)} className="lp-row bg-paper">
           <CompanyLogo logoUrl={null} seed={name} size="sm" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-sans-semibold">{name}</span>
             <span className="block truncate text-xs text-ink-muted">{role}</span>
           </span>
-          <span className={`rounded-chip px-2 py-0.5 text-2xs font-sans-semibold ${tone}`}>
+          <span className={`rounded-full px-2 py-0.5 text-2xs font-sans-semibold ${tone}`}>
             {status}
           </span>
         </motion.li>
@@ -126,17 +136,17 @@ function Checker() {
     <ul className="grid gap-2 text-sm">
       {["I would love to pick your brain.", "You are clearly the best in the industry."].map(
         (line, index) => (
-          <motion.li key={line} {...pop(index)} className="lp-row">
+          <motion.li key={line} {...pop(index)} className="lp-row bg-paper">
             <span className="text-error">
-              <LandingIcon n="x" />
+              <Ic n="x" size="s" />
             </span>
             <s className="text-ink-muted">{line}</s>
           </motion.li>
         ),
       )}
-      <motion.li {...pop(2)} className="lp-row">
+      <motion.li {...pop(2)} className="lp-row bg-paper">
         <span className="text-success">
-          <LandingIcon n="check" />
+          <Ic n="check" size="s" />
         </span>
         Your job post says someone will check answers by hand.
       </motion.li>
@@ -146,15 +156,15 @@ function Checker() {
 
 function Send() {
   return (
-    <motion.div {...pop(0)} className="rounded-chip border border-line bg-paper p-4">
+    <motion.div {...pop(0)} className="rounded-card bg-paper p-4 shadow-card">
       <p className="text-xs text-ink-muted">From your Gmail</p>
       <p className="mt-1 text-sm font-sans-semibold">Your booking page and my clinic project</p>
       <motion.p {...pop(1)} className="mt-3 flex items-center gap-2 text-sm text-accent">
-        <LandingIcon n="cal" />
+        <Ic n="cal" size="s" />
         Scheduled for Tue, 9:00
       </motion.p>
       <motion.p {...pop(2)} className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
-        <LandingIcon n="shield" size="xs" />
+        <Ic n="shield" size="xs" />
         Daily cap and do-not-contact list checked
       </motion.p>
     </motion.div>
@@ -169,9 +179,9 @@ function Replies() {
         ["clock", "Follow-up due", "Juniper Pay, no reply in 5 days"],
         ["bell", "New hiring post", "Fits your target role"],
       ].map(([icon, title, detail], index) => (
-        <motion.div key={title} {...pop(index)} className="lp-row">
+        <motion.div key={title} {...pop(index)} className="lp-row bg-paper">
           <span className="text-accent">
-            <LandingIcon n={icon ?? "bell"} />
+            <Ic n={icon ?? "bell"} size="s" />
           </span>
           <span>
             <span className="block text-sm font-sans-semibold">{title}</span>
@@ -188,21 +198,18 @@ function Ask() {
     <div className="grid gap-2 text-sm">
       <motion.p
         {...pop(0)}
-        className="ml-auto max-w-bubble rounded-chip bg-accent px-3 py-2 text-on-ink"
+        className="ml-auto max-w-bubble rounded-card bg-accent px-3 py-2 text-on-ink"
       >
         Who should I follow up with today?
       </motion.p>
-      <motion.p
-        {...pop(1)}
-        className="max-w-bubble rounded-chip border border-line bg-paper px-3 py-2"
-      >
+      <motion.p {...pop(1)} className="max-w-bubble rounded-card bg-paper px-3 py-2 shadow-card">
         Juniper Pay. No reply in 5 days. I can write a follow-up for you to check.
       </motion.p>
       <motion.div {...pop(2)} className="flex gap-2">
-        <span className="rounded-chip bg-accent px-3 py-1.5 text-xs font-sans-semibold text-on-ink">
+        <span className="rounded-full bg-accent px-3 py-1.5 text-xs font-sans-semibold text-on-ink">
           Approve
         </span>
-        <span className="rounded-chip border border-line-strong bg-paper px-3 py-1.5 text-xs font-sans-semibold">
+        <span className="rounded-full bg-paper px-3 py-1.5 text-xs font-sans-semibold shadow-card">
           Not now
         </span>
       </motion.div>
@@ -219,9 +226,9 @@ function Tailor() {
         ["Design systems", "Some", "bg-warning-subtle text-warning"],
         ["Motion design", "Missing", "bg-error-subtle text-error"],
       ].map(([need, level, tone], index) => (
-        <motion.li key={need} {...pop(index)} className="lp-row justify-between">
+        <motion.li key={need} {...pop(index)} className="lp-row justify-between bg-paper">
           <span className="text-sm">{need}</span>
-          <span className={`rounded-chip px-2 py-0.5 text-2xs font-sans-semibold ${tone}`}>
+          <span className={`rounded-full px-2 py-0.5 text-2xs font-sans-semibold ${tone}`}>
             {level}
           </span>
         </motion.li>
@@ -232,26 +239,26 @@ function Tailor() {
 
 export function Features() {
   return (
-    <section id="features" className="lp-section">
+    <section id="features" className="lp-section bg-paper">
       <div className="lp-wrap">
         <SectionHeading
-          index="02"
           eyebrow="Features"
           title="Everything between"
           quiet="the search and the reply."
         >
           The slow parts done for you, with the reasons and the sources left where you can see them.
         </SectionHeading>
-        <Reveal className="lp-grid lp-body md:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
           <FeatureCard
             wide
-            icon="score"
+            icon="target"
             title="A score you can take apart"
             body="Role, skills, level and how recent the post is. Plain rules, so the same input gives the same score."
           >
             <Score />
           </FeatureCard>
           <FeatureCard
+            delay={0.08}
             icon="link"
             title="Research with sources"
             body="Sourced facts keep the exact words and the page they came from."
@@ -266,6 +273,7 @@ export function Features() {
             <People />
           </FeatureCard>
           <FeatureCard
+            delay={0.08}
             icon="shield"
             title="Drafts that get checked"
             body="Invented praise, stock phrases and links are rejected before you see the draft."
@@ -273,6 +281,7 @@ export function Features() {
             <Checker />
           </FeatureCard>
           <FeatureCard
+            delay={0.16}
             icon="send"
             title="Send from your Gmail"
             body="Save a draft, send now or schedule it. The same draft never goes out twice."
@@ -287,20 +296,22 @@ export function Features() {
             <Replies />
           </FeatureCard>
           <FeatureCard
-            icon="ask"
+            delay={0.08}
+            icon="spark"
             title="Ask IntroLee"
             body="Ask about your pipeline. Anything that changes data waits for your approval."
           >
             <Ask />
           </FeatureCard>
           <FeatureCard
+            delay={0.16}
             icon="file"
             title="Tailor your resume"
             body="See how your resume meets one role, with edits to lines you already wrote."
           >
             <Tailor />
           </FeatureCard>
-        </Reveal>
+        </div>
       </div>
     </section>
   );
