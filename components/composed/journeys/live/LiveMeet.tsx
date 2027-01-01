@@ -1,6 +1,9 @@
 "use client";
 
-import { LivePeople } from "@/components/composed/journeys/people/LivePeople";
+import { useState } from "react";
+
+import { HomePersonPanel } from "@/components/composed/journeys/people/HomePerson";
+import { MeetBuild } from "@/components/composed/journeys/people/MeetBuild";
 import { SearchStatus } from "@/components/composed/journeys/people/MeetTop";
 import { useMeetFrame } from "@/components/composed/journeys/people/useMeetFrame";
 import { useSearchControls } from "@/components/composed/journeys/people/useSearchControls";
@@ -22,16 +25,21 @@ export function LiveMeet({
 }) {
   const frame = useMeetFrame(goal);
   const controls = useSearchControls(goal, frame);
+  const [open, setOpen] = useState<string | null>(null);
+  const searching = frame.running || frame.starting;
   if (frame.loading) return <ListSkeleton label="Loading your search" rows={3} />;
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4 empty:hidden">
       {controls.below}
-      <SearchStatus goal={goal} frame={frame} />
-      {frame.running || frame.starting ? (
-        <LivePeople goalId={goal.id} run={frame.run} stoppable={false} />
-      ) : idle && frame.view !== "none" ? (
+      {searching ? (
+        <MeetBuild goal={goal} run={frame.run} onOpen={setOpen} onChange={controls.change} />
+      ) : (
+        <SearchStatus goal={goal} frame={frame} />
+      )}
+      {!searching && idle && frame.view !== "none" ? (
         <NothingRunning action={controls.buttons}>{lastRunText(finished)}</NothingRunning>
       ) : null}
+      <HomePersonPanel id={open} goalId={goal.id} onClose={() => setOpen(null)} />
     </div>
   );
 }

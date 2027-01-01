@@ -13,15 +13,15 @@
 
 <p align="center">
   <a href="https://introlee.com">introlee.com</a> ·
-  <a href="https://github.com/IntroLee-Ai/introlee-docs">Docs</a> ·
-  <a href="https://github.com/IntroLee-Ai/introlee-web/issues">Issues</a> ·
+  <a href="https://github.com/Introlee/introlee-docs">Docs</a> ·
+  <a href="https://github.com/Introlee/introlee-web/issues">Issues</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="https://www.devweekends.com/dwosi">DWOSI</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="https://github.com/IntroLee-Ai/introlee-web/actions/workflows/ci.yml"><img src="https://github.com/IntroLee-Ai/introlee-web/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
+  <a href="https://github.com/Introlee/introlee-web/actions/workflows/ci.yml"><img src="https://github.com/Introlee/introlee-web/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
   <a href="https://www.devweekends.com/dwosi"><img src="https://img.shields.io/badge/part%20of-DWOSI-f2a91c" alt="Part of DWOSI"></a>
 </p>
 
@@ -43,14 +43,14 @@ introlee-web (Next.js) ──> introlee-api (FastAPI + arq worker) ──> intro
                                      └──> introlee-intelligence (opportunity feed) ──> introlee-sourcing
 ```
 
-- This app talks only to [`introlee-api`](https://github.com/IntroLee-Ai/introlee-api), through the typed
+- This app talks only to [`introlee-api`](https://github.com/Introlee/introlee-api), through the typed
   client in `lib/api-client/`. There is no API route in this repo.
-- It never calls [`introlee-sourcing`](https://github.com/IntroLee-Ai/introlee-sourcing),
-  [`introlee-intelligence`](https://github.com/IntroLee-Ai/introlee-intelligence) or any third-party
+- It never calls [`introlee-sourcing`](https://github.com/Introlee/introlee-sourcing),
+  [`introlee-intelligence`](https://github.com/Introlee/introlee-intelligence) or any third-party
   provider directly. The API decides what to ask them.
 - Architecture and local full-stack setup live in
-  [`introlee-docs`](https://github.com/IntroLee-Ai/introlee-docs). See
-  [architecture overview](https://github.com/IntroLee-Ai/introlee-docs/blob/main/docs/architecture/overview.md)
+  [`introlee-docs`](https://github.com/Introlee/introlee-docs). See
+  [architecture overview](https://github.com/Introlee/introlee-docs/blob/main/docs/architecture/overview.md)
   (section 5 covers this app).
 
 ## What it does
@@ -106,7 +106,7 @@ Without the backend, only the marketing, legal and auth pages render. Everything
 ### Setup
 
 ```bash
-git clone https://github.com/IntroLee-Ai/introlee-web.git
+git clone https://github.com/Introlee/introlee-web.git
 cd introlee-web
 git checkout staging
 pnpm install
