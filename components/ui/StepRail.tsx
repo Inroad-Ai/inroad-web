@@ -30,7 +30,7 @@ export function StepRail({
       aria-label={label}
       className="sticky top-sticky z-10 -mt-4 min-w-0 self-start bg-surface py-3 split:max-h-[calc(100dvh-var(--sticky-top))] split:overflow-y-auto split:pt-4"
     >
-      <ol className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 split:mx-0 split:grid split:gap-1 split:overflow-visible split:px-0">
+      <ol className="scrollbar-none -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 split:mx-0 split:grid split:grid-cols-1 split:gap-1 split:overflow-visible split:px-0">
         {steps.map((step, index) => {
           const waiting = step.state === "pending";
           return (
@@ -44,7 +44,7 @@ export function StepRail({
                     .getElementById(idOf(step.id))
                     ?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className={`flex items-center gap-2.5 rounded-sm border border-line px-3 py-2 text-sm touch:min-h-11 split:border-transparent ${
+                className={`flex items-center gap-2.5 rounded-sm border border-line px-3 py-2 text-sm touch:min-h-11 split:gap-1.5 split:border-transparent split:px-2 ${
                   waiting
                     ? "text-ink-muted"
                     : step.state === "running"
@@ -56,7 +56,7 @@ export function StepRail({
                   {index + 1}
                 </span>
                 <Ic n={step.icon} size="s" />
-                <span className="flex-1 whitespace-nowrap">{step.label}</span>
+                <span className="min-w-0 flex-1 truncate">{step.label}</span>
                 {step.count !== null ? (
                   <span
                     key={step.count}
