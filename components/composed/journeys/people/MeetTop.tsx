@@ -7,19 +7,11 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Ic } from "@/components/ui/kit";
 import { Notice } from "@/components/ui/Notice";
-import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { searchAgainWith, startMeetSearch } from "@/lib/data/meet-people";
-import {
-  detailIntent,
-  fewTitle,
-  intentFrom,
-  progressSteps,
-  widenIntent,
-} from "@/lib/data/meet-people-view";
-import { toLoaderSteps } from "@/lib/data/pipeline-loader";
+import { detailIntent, fewTitle, intentFrom, widenIntent } from "@/lib/data/meet-people-view";
 import type { Goal } from "@/lib/workspace/types";
 
-import { StopSearch } from "./StopSearch";
+import { SearchBand } from "./SearchBand";
 import { useAction } from "./useAction";
 import type { MeetFrame } from "./useMeetFrame";
 
@@ -65,15 +57,7 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
 
   if (frame.error) return <Notice>{frame.error}</Notice>;
 
-  if (frame.starting) {
-    return (
-      <PipelineLoader
-        variant="strip"
-        heading="Starting your first search"
-        tagline="People appear here as they are found, usually within two minutes. You can leave this page."
-      />
-    );
-  }
+  if (frame.starting) return <SearchBand goalId={goal.id} run={null} />;
 
   if (view === "none") {
     return (
@@ -92,26 +76,15 @@ export function SearchStatus({ goal, frame }: { goal: Goal; frame: MeetFrame }) 
   }
 
   if (view === "running" && run) {
-    const looking = frame.everyone.length ? "Looking for more people" : "Finding people";
-    const some = frame.arriving.length + frame.everyone.length > 0;
     return (
-      <PipelineLoader
-        variant="strip"
-        heading={run.stop ? "Stopping the search" : looking}
+      <SearchBand
+        goalId={goal.id}
+        run={run}
         tagline={
-          <>
-            {run.intent?.who ? <p>Searching for {run.intent.who}</p> : null}
-            <p>
-              {some
-                ? "People you already have stay in your list."
-                : "People appear as they are found."}
-            </p>
-          </>
+          frame.arriving.length + frame.everyone.length
+            ? "Still looking. People you already have stay in your list."
+            : undefined
         }
-        steps={toLoaderSteps(progressSteps(run))}
-        working
-        startedAt={run.started_at ? Date.parse(run.started_at) : null}
-        action={run.stop ? null : <StopSearch goalId={goal.id} run={run} />}
       />
     );
   }

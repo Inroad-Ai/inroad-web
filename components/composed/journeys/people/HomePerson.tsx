@@ -18,6 +18,7 @@ export function PersonLink({
   children,
 }: {
   id: string;
+  /** Without it, the link goes to their page. */
   onOpen?: OpenPerson;
   className?: string;
   children: ReactNode;

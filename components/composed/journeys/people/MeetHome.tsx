@@ -18,7 +18,6 @@ import {
   weekRows,
   type Need,
 } from "@/lib/data/meet-home";
-import { livePeople } from "@/lib/data/meet-people-view";
 import { useLiveReview } from "@/lib/data/review";
 import { useEmailFinders } from "@/lib/data/use-email-rule";
 import { invalidate } from "@/lib/data/use-live";
@@ -32,8 +31,8 @@ import { HomeFunnel } from "./HomeFunnel";
 import { HomeLead } from "./HomeLead";
 import { NeedsYourYes, NewPeople } from "./HomeLists";
 import { HomePersonPanel } from "./HomePerson";
-import { ThisWeek, WorkingNow } from "./HomeSide";
-import { LivePeople } from "./LivePeople";
+import { ThisWeek } from "./HomeSide";
+import { MeetBuild } from "./MeetBuild";
 import { NobodyYet } from "./MeetListStates";
 import { SearchStatus } from "./MeetTop";
 import { useMeetFrame } from "./useMeetFrame";
@@ -50,7 +49,8 @@ function Home({ goal }: { goal: Goal }) {
   const people = frame.everyone;
   const searching = frame.running || frame.starting;
   const lead = homeLead(people);
-  const needs = needsOf(people).filter((need) => need.person.id !== lead?.person.id);
+  const needsAll = needsOf(people);
+  const needs = needsAll.filter((need) => need.person.id !== lead?.person.id);
 
   const fresh = newPeople(people);
   const shown = [lead, ...needs.slice(0, 3)].flatMap((need) => (need ? [need.person.id] : []));
@@ -71,13 +71,7 @@ function Home({ goal }: { goal: Goal }) {
   // "Welcome" is for a goal known to have nobody, not for one that is loading or did not load.
   const known = !frame.loading && !frame.peopleError;
   const greeting = people.length || !known ? greetingFor(new Date()) : "Welcome";
-  const line = people.length
-    ? homeLine(people)
-    : searching
-      ? "We are looking for your first people."
-      : known
-        ? "Nobody to show yet."
-        : null;
+  const line = people.length ? homeLine(people) : known ? "Nobody to show yet." : null;
 
   const title = firstName ? `${greeting}, ${firstName}` : greeting;
   if (frame.loading) {
@@ -85,6 +79,39 @@ function Home({ goal }: { goal: Goal }) {
       <HomeTemplate title={title} sub={<Skeleton className="h-4 w-64" />}>
         <Skeleton className="h-28 rounded-card" />
         <PageSkeleton label="Loading your people" />
+      </HomeTemplate>
+    );
+  }
+
+  const unread = frame.peopleError ? (
+    <ErrorBlock
+      what="your people"
+      message={frame.peopleError}
+      onRetry={() => invalidate(`meet-people:${goal.id}`)}
+    />
+  ) : null;
+  const panel = <HomePersonPanel id={open} goalId={goal.id} onClose={() => setOpen(null)} />;
+  if (searching) {
+    return (
+      <HomeTemplate
+        title={title}
+        sub="We are finding people for you to meet. They show here as they arrive, about 1 to 2 minutes in all."
+        top={
+          <>
+            {controls.below}
+            {unread}
+          </>
+        }
+      >
+        <MeetBuild
+          goal={goal}
+          run={frame.run}
+          onOpen={setOpen}
+          onChange={controls.change}
+          // An answer that waits must not go out of sight while more people are found.
+          footer={needsAll.length ? <NeedsYourYes needs={needsAll} onOpen={setOpen} /> : null}
+        />
+        {panel}
       </HomeTemplate>
     );
   }
@@ -97,32 +124,14 @@ function Home({ goal }: { goal: Goal }) {
       top={
         <>
           {controls.below}
-          {searching ? null : <SearchStatus goal={goal} frame={frame} />}
-          {frame.peopleError ? (
-            <ErrorBlock
-              what="your people"
-              message={frame.peopleError}
-              onRetry={() => invalidate(`meet-people:${goal.id}`)}
-            />
-          ) : null}
-          {people.length || searching ? (
-            <HomeFunnel
-              stages={funnelOf(people, frame.run, searching ? livePeople(frame.run).length : null)}
-            />
-          ) : null}
+          <SearchStatus goal={goal} frame={frame} />
+          {unread}
+          {people.length ? <HomeFunnel stages={funnelOf(people, frame.run)} /> : null}
         </>
       }
-      aside={
-        people.length || searching ? (
-          <>
-            {searching ? <WorkingNow goalId={goal.id} run={frame.run} /> : null}
-            {people.length ? <ThisWeek rows={weekRows(people)} /> : null}
-          </>
-        ) : null
-      }
+      aside={people.length ? <ThisWeek rows={weekRows(people)} /> : null}
       bottom={FEATURES.askInroad ? <HomeAsk /> : null}
     >
-      {searching ? <LivePeople goalId={goal.id} run={frame.run} onOpen={setOpen} /> : null}
       {lead ? (
         <HomeLead
           need={lead}
@@ -144,11 +153,11 @@ function Home({ goal }: { goal: Goal }) {
           {/* On a phone it follows the people found so far, not the greeting. */}
           {phone ? controls.find : null}
         </div>
-      ) : searching || frame.peopleError || frame.view === "none" ? null : (
+      ) : frame.peopleError || frame.view === "none" ? null : (
         <NobodyYet onChange={controls.change} />
       )}
       {phone && !people.length ? controls.find : null}
-      <HomePersonPanel id={open} goalId={goal.id} onClose={() => setOpen(null)} />
+      {panel}
     </HomeTemplate>
   );
 }
