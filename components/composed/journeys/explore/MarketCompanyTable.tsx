@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { DataTable, type DataColumn, type DataRow } from "@/components/ui/DataTable";
 import type { ExploreCompany } from "@/lib/data/explore";
@@ -25,13 +23,11 @@ export function MarketCompanyTable({
   slug,
   year,
   onOpen,
-  empty,
 }: {
   companies: readonly ExploreCompany[];
   slug: string;
   year: number;
   onOpen: (company: ExploreCompany) => void;
-  empty: ReactNode;
 }) {
   const rows: DataRow[] = companies.map((c) => ({
     id: c.key,
@@ -51,5 +47,5 @@ export function MarketCompanyTable({
       watch: <WatchSwitch company={c} slug={slug} />,
     },
   }));
-  return <DataTable columns={COLUMNS} rows={rows} empty={empty} />;
+  return <DataTable columns={COLUMNS} rows={rows} />;
 }
