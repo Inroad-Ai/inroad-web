@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
 
 import { SkipLink } from "@/components/composed/SkipLink";
+import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
 import "./globals.css";
 
@@ -20,8 +21,10 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   // No title here: it would sit beside the one each dashboard page gets from its shell.
-  description:
-    "Find customers, find a job, meet people or explore a market. Nothing is sent unless you approve it or turn on automatic sending.",
+  description: SITE_DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
+  openGraph: OPEN_GRAPH,
+  twitter: { card: "summary_large_image", site: "@the_introlee" },
 };
 
 // The page runs under a phone's home bar; what is pinned to the bottom pads itself with
