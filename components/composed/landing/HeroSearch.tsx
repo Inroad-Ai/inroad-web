@@ -45,7 +45,7 @@ export function HeroSearch({
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-3xl">
       <form onSubmit={submit} className="lp-search lp-light" aria-label="Start a search">
         <fieldset>
           <legend className="sr-only">What are you looking for?</legend>

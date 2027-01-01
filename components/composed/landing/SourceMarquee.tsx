@@ -5,7 +5,7 @@ import { SOURCES } from "@/lib/landing/landing-copy";
 /** The public places the research reads, as one still row. */
 export function SourceMarquee() {
   return (
-    <section className="lp-wrap py-10" aria-labelledby="lp-sources">
+    <section className="lp-wrap pt-10" aria-labelledby="lp-sources">
       <h2 id="lp-sources" className="text-center text-sm font-sans-regular text-ink-muted">
         Reads company sites, news and the public hiring boards on
       </h2>

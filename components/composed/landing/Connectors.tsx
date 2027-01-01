@@ -62,13 +62,13 @@ export function Connectors() {
               </div>
             ))}
             <div
-              className="lp-cell flex flex-wrap items-center gap-3 p-5 sm:col-span-2 lg:col-span-4"
+              className="lp-cell flex items-start gap-3 p-5 sm:col-span-2 sm:items-center lg:col-span-4"
               data-active={active === CONNECTORS.length}
             >
-              <span className="grid h-10 w-10 place-items-center rounded-chip border border-line text-accent">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-chip border border-line text-accent">
                 <LandingIcon n="key" size="md" />
               </span>
-              <div className="min-w-0 flex-1 basis-64">
+              <div className="min-w-0 flex-1">
                 <h3 className="text-base font-sans-semibold">{OWN_AI.name}</h3>
                 <p className="text-sm text-ink-muted">{OWN_AI.body}</p>
               </div>

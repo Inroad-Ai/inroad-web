@@ -51,7 +51,7 @@ export function FinalCta({
               aria-label={hero.placeholder}
               placeholder={hero.placeholder}
               maxLength={MAX_ANSWER}
-              className="h-11 w-full min-w-0 rounded-chip border border-line-control bg-paper px-4 text-sm sm:flex-1"
+              className="h-11 w-full min-w-0 text-ellipsis rounded-chip border border-line-control bg-paper px-4 text-sm sm:flex-1"
             />
             <button type="submit" className="lp-btn lp-btn-blue">
               {hero.cta}

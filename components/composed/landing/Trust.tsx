@@ -19,14 +19,16 @@ export function Trust() {
         </SectionHeading>
         <Reveal className="lp-grid lp-body sm:grid-cols-2 lg:grid-cols-3">
           {TRUST.map((item) => (
-            <div key={item.title} className="lp-cell p-6">
-              <LandingIcon n={item.icon} size="md" className="text-accent" />
-              <h3 className="mt-4 text-base font-sans-semibold">{item.title}</h3>
-              <p className="mt-1.5 text-sm text-ink-muted">{item.body}</p>
+            <div key={item.title} className="lp-cell p-5 sm:p-6">
+              <h3 className="flex items-center gap-2 text-base font-sans-semibold">
+                <LandingIcon n={item.icon} className="text-accent" />
+                {item.title}
+              </h3>
+              <p className="mt-2 text-sm text-ink-muted">{item.body}</p>
             </div>
           ))}
         </Reveal>
-        <Reveal className="mt-4 flex flex-wrap items-center gap-4 rounded-card bg-accent p-6 text-on-ink">
+        <Reveal className="mt-4 flex flex-wrap items-center gap-4 rounded-card bg-accent p-5 text-on-ink sm:p-6">
           <LandingIcon n="code" size="lg" />
           <p className="min-w-0 flex-1 basis-64 text-sm">
             IntroLee is open source under the MIT license. Read every rule above in the code.

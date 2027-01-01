@@ -8,7 +8,7 @@
 
 .lp {
   --lp-bar: 3.75rem;
-  --lp-section: clamp(3.5rem, 7vw, 5.5rem);
+  --lp-section: clamp(3rem, 7vw, 5.5rem);
   --lp-gap: clamp(2rem, 4vw, 3rem);
   background: rgb(var(--color-paper));
   color: rgb(var(--color-night));
@@ -242,6 +242,14 @@
   background: rgb(var(--color-accent));
 }
 
+/* The narrowest phones: four goal names still fit two to a row. */
+@media (max-width: 359px) {
+  .lp-tab {
+    gap: 0.375rem;
+    font-size: var(--text-xs-size);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .lp-tab:hover {
     color: rgb(var(--color-night));
@@ -368,6 +376,7 @@
   padding: 0.75rem;
   font-size: 1.0625rem;
   color: rgb(var(--color-night));
+  text-overflow: ellipsis;
   outline: none;
 }
 
@@ -473,17 +482,11 @@
 
 /* Holds its height, so the example below does not jump as the steps change. */
 .lp-step-note {
-  min-height: 6.25rem;
+  min-height: 4.75rem;
 }
 
 .lp-step-screen {
-  min-height: 24rem;
-}
-
-@media (min-width: 640px) {
-  .lp-step-note {
-    min-height: 4.75rem;
-  }
+  min-height: 20rem;
 }
 
 @media (min-width: 1024px) {
@@ -506,6 +509,10 @@
 
   .lp-step-no {
     line-height: 1.7;
+  }
+
+  .lp-step-screen {
+    min-height: 24rem;
   }
 }
 
@@ -539,8 +546,15 @@
 }
 
 .lp-stat {
-  border-bottom: 1px solid rgb(var(--color-line));
   padding-block: 1.5rem;
+}
+
+.lp-stat + .lp-stat {
+  border-top: 1px solid rgb(var(--color-line));
+}
+
+.lp-stat:last-child {
+  padding-bottom: 0;
 }
 
 .lp-stat-value {
@@ -555,7 +569,8 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .lp-stat {
+  .lp-stat,
+  .lp-stat:last-child {
     padding: 1.75rem 1.5rem;
   }
 
@@ -564,6 +579,7 @@
   }
 
   .lp-stat + .lp-stat {
+    border-top: 0;
     border-left: 1px solid rgb(var(--color-line));
   }
 }
@@ -720,7 +736,7 @@ button.lp-node[aria-pressed="true"] {
 
 @media (pointer: coarse) {
   .lp-foot-link {
-    min-height: 2.75rem;
+    min-height: 2.5rem;
   }
 }
 

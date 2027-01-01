@@ -22,7 +22,7 @@ export function Faq() {
               The short version: it does the research and the first draft, and you decide what goes
               out.
             </p>
-            <div className="lp-card mt-6 max-w-xs p-4">
+            <div className="lp-card mt-6 p-4 sm:max-w-xs">
               <p className="text-sm font-sans-semibold">Still deciding?</p>
               <p className="text-sm text-ink-muted">Try it on one company first.</p>
               <Link href="/signup" className="lp-btn lp-btn-blue mt-3 w-full">
