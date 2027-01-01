@@ -111,7 +111,7 @@ export function formFromAnswers(answers: FirstProduct): ProductForm {
       kind: buyerKind(answers, buyer),
       name: buyer,
       description: buyer,
-      signals: oneLiner,
+      signals: oneLiner.slice(0, CATEGORY_MAX).trim(),
     })),
     scope: answers.scope,
     countries: answers.scope === "worldwide" ? [] : answers.countries,
