@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Chip } from "@/components/ui/Chip";
 import { Ic } from "@/components/ui/kit";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { useSpeechInput, useSpeechSupported } from "@/hooks/useSpeechInput";
 import { joinWords } from "@/lib/ask/speech";
 import { readFileAboutProduct } from "@/lib/data/founder";
@@ -81,11 +81,9 @@ export function ProductInputs({
 
   const status = listening
     ? "Listening. Say what your product does, then press Speak again to stop. Your browser turns it into words."
-    : reading
-      ? "Reading your file."
-      : answers.file
-        ? `Read ${answers.file.filename}: ${answers.name}. ${answers.oneLiner}`
-        : "";
+    : answers.file && !reading
+      ? `Read ${answers.file.filename}: ${answers.name}. ${answers.oneLiner}`
+      : "";
 
   const said = problem ?? (heardProblem ? speechProblem : null);
 
@@ -134,13 +132,18 @@ export function ProductInputs({
           disabled={reading}
           onClick={() => input.current?.click()}
         >
-          {reading ? <Spinner label="Reading your file" /> : <Ic n="file" size="s" />}
+          <Ic n="file" size="s" />
           Add a file
         </Chip>
       </div>
       <p role="status" className={status ? "mt-2 text-sm text-ink-muted" : "sr-only"}>
         {status}
       </p>
+      {reading ? (
+        <div className="mt-2">
+          <PipelineLoader variant="inline" heading="Reading your file" />
+        </div>
+      ) : null}
       {said ? (
         <p role="alert" className="mt-2 text-sm font-sans-semibold text-error">
           {said}

@@ -1,14 +1,13 @@
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
-import { Spinner } from "@/components/ui/Spinner";
+import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { LOOKUP_PLACES } from "@/lib/onboarding/greeting";
-import type { LookedLine } from "@/lib/onboarding/live";
+import { lookupSteps, type LookedLine } from "@/lib/onboarding/live";
 
 import type { LookupState } from "./StepFound";
 
 function Mark({ state }: { state: LookedLine["state"] }) {
-  if (state === "reading") return <Spinner label="Reading" />;
   if (state === "found") {
     return (
       <span className="text-success motion-safe:animate-arrive">
@@ -20,7 +19,7 @@ function Mark({ state }: { state: LookedLine["state"] }) {
 }
 
 /** Step 1's panel: each place we read about the person, and what it gave. While the lookup
- * runs, a source being read shows a spinner, then a tick. */
+ * runs, the shared loader shows each place as a step. */
 export function LookedPanel({
   lines,
   lookup,
@@ -35,19 +34,32 @@ export function LookedPanel({
   onSkip?: () => void;
 }) {
   const empty =
-    lookup === "loading"
-      ? `Checking public pages that match your email: ${LOOKUP_PLACES}.`
-      : lookup === "down"
-        ? "The lookup did not finish. You can try it again."
-        : skipped
-          ? "You skipped the lookup. Nothing was read."
-          : `We checked ${LOOKUP_PLACES} for your email. None had a public page for you.`;
+    lookup === "down"
+      ? "The lookup did not finish. You can try it again."
+      : skipped
+        ? "You skipped the lookup. Nothing was read."
+        : `We checked ${LOOKUP_PLACES} for your email. None had a public page for you.`;
   // After a skip nothing is waiting any more, so only what was read stays listed.
   const shown = skipped ? lines.filter((item) => item.state === "found") : lines;
   return (
     <div>
       <h2 className="text-sm font-sans-semibold text-ink">Where we looked</h2>
-      {shown.length ? (
+      {lookup === "loading" ? (
+        <div className="mt-3">
+          <PipelineLoader
+            heading="Looking for public pages about you"
+            tagline={`We check ${LOOKUP_PLACES} for your email.`}
+            steps={lookupSteps(lines)}
+            working
+          >
+            {onSkip ? (
+              <Button variant="quiet" size="sm" className="min-h-9" onClick={onSkip}>
+                Skip the lookup
+              </Button>
+            ) : null}
+          </PipelineLoader>
+        </div>
+      ) : shown.length ? (
         <ul className="mt-3 grid gap-3">
           {shown.map((item) => (
             <li key={item.label} className="flex gap-2">
@@ -62,7 +74,11 @@ export function LookedPanel({
                 >
                   {item.label}
                 </span>
-                <span className="block text-xs text-ink-muted">{item.found}</span>
+                <span className="block text-xs text-ink-muted">
+                  {item.state === "reading" || item.state === "waiting"
+                    ? "Did not finish"
+                    : item.found}
+                </span>
               </span>
             </li>
           ))}
@@ -70,11 +86,6 @@ export function LookedPanel({
       ) : (
         <p className="mt-3 text-sm text-ink-muted">{empty}</p>
       )}
-      {lookup === "loading" && onSkip ? (
-        <Button variant="quiet" size="sm" className="mt-3 min-h-9" onClick={onSkip}>
-          Skip the lookup
-        </Button>
-      ) : null}
       <p className="mt-5 text-xs text-ink-muted">
         Public pages and what you add. We never guess age, gender, religion, health or family.
       </p>
