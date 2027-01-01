@@ -88,7 +88,7 @@ Layering rules:
 
 - TypeScript is `strict`. No `any` without a one-line reason, no `@ts-ignore`, no non-null `!` on external data. Use `unknown` and narrow it.
 - Validate untrusted input at the boundary with `zod` (forms, query params, parsed JSON, `localStorage` values). Do not trust API data beyond its generated type when the value drives navigation or HTML.
-- Never use `dangerouslySetInnerHTML` with data that is not a constant in this repo. Today it appears only for the static icon path table. Link targets from data go through `lib/safe-href.ts`.
+- Never use `dangerouslySetInnerHTML` with data that is not a constant in this repo. Today it appears only for the static icon path table and the company details on the home page (`jsonForScript` in `lib/site.ts`). Link targets from data go through `lib/safe-href.ts`.
 
 **Errors and logging.** Catch specific cases and show a message the user can act on. Never swallow an error without a comment saying why it is recoverable. No `console.log` left behind. Never log tokens, emails or profile content.
 
@@ -127,8 +127,8 @@ Layering rules:
 - Never commit secrets. `.env` and `.env.local` stay untracked; `.env.example` holds names and placeholders only. If a secret is ever committed, report it immediately and rotate it. A follow-up commit does not remove it from history.
 - Only `NEXT_PUBLIC_*` reaches the browser. Never put a key, token or signing secret behind that prefix.
 - Prevent XSS: render text through React, never inject HTML from data, validate URLs before using them as `href` (`lib/safe-href.ts`), and add `rel="noopener noreferrer"` to external links.
-- There are no Server Actions in this app today. The one route handler is `app/api/geo` (GET, no input, returns the caller's city and country from the host's IP headers, never logged or cached). If you add one, treat it as a public POST endpoint: validate input with `zod`, re-check authentication and ownership inside it (a page-level check does not cover it), return only the fields the UI needs, and keep secrets in a `server-only` module.
-- Security headers and a Content-Security-Policy are not configured in this repo yet. A change that adds them goes through review; do not add inline scripts or `eval` that would force `unsafe-inline` or `unsafe-eval`. Cookie rule: `SameSite=Lax`, `Secure` on https, `Path=/`, shortest workable `Max-Age`.
+- There are no Server Actions in this app today. There are two route handlers: `app/api/geo` (GET, no input, returns the caller's city and country from the host's IP headers, never logged or cached) and `app/llms.txt` (static text built from the landing copy). If you add one, treat it as a public POST endpoint: validate input with `zod`, re-check authentication and ownership inside it (a page-level check does not cover it), return only the fields the UI needs, and keep secrets in a `server-only` module.
+- `next.config.js` sends `nosniff`, a Referrer-Policy and a rule that no site may frame the app. The Content-Security-Policy covers framing only; it does not limit scripts yet. A change to these headers goes through review; do not add inline scripts or `eval` that would force `unsafe-inline` or `unsafe-eval`. Cookie rule: `SameSite=Lax`, `Secure` on https, `Path=/`, shortest workable `Max-Age`.
 - Do not send user data to third parties from the browser (analytics, fonts, embeds) without an ADR and a note in the privacy copy. All provider calls go through `introlee-api`.
 - Authorisation is the API's job. The UI may hide things for clarity but must treat every 401 and 403 as a real denial: clear the session on 401, show an explanation on 403.
 - Send safeguards for outreach (confirmation before sending, do-not-contact lists, trust labels on emails) are product rules. Do not add a UI path that sends or bulk-acts without an explicit user confirmation. See `lib/do-not-contact.ts`, `lib/email-trust.ts` and ADR 0012.

@@ -226,7 +226,7 @@ export const HERO = {
   badge: "Open source",
   badgeNote: "Free to start, no card",
   titleTop: "Get an intro,",
-  titleBottom: "not a rejection email.",
+  titleBottom: "not a dead end.",
 };
 
 export const SEARCH: Record<LandingPipeline, { icon: string; samples: string[] }> = {
