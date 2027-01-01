@@ -1,11 +1,16 @@
+"use client";
+
 import { Claim } from "@/components/composed/workspace/Claim";
 import { Panel } from "@/components/ui/Panel";
-import { whyItFits } from "@/lib/jobs/row";
+import { useMatch } from "@/lib/data/match";
+import { isEarlyScore, whyItFits } from "@/lib/jobs/row";
 import type { CompanyDetail } from "@/lib/types";
 
 /** Two reasons, the one thing against it, and the score every page shows. */
 export function WhyItFits({ detail }: { detail: CompanyDetail }) {
   const { reasons, proof, gap } = whyItFits(detail);
+  const match = useMatch();
+  const searching = match.status === "ready" && match.data.state === "running";
   return (
     <Panel tone="accent" title="Why it fits you">
       {reasons.length + proof.length > 0 ? (
@@ -25,7 +30,10 @@ export function WhyItFits({ detail }: { detail: CompanyDetail }) {
         </p>
       ) : null}
       {detail.fit_score != null ? (
-        <p className="mt-2 text-xs text-ink-muted">Fit {detail.fit_score} of 100</p>
+        <p className="mt-2 text-xs text-ink-muted">
+          Fit {detail.fit_score} of 100
+          {isEarlyScore(detail, searching) ? ". Early score, it can change." : ""}
+        </p>
       ) : null}
     </Panel>
   );

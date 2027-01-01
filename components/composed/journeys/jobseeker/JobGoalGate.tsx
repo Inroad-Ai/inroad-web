@@ -3,20 +3,14 @@
 import type { ReactNode } from "react";
 
 import { EmptyBlock } from "@/components/composed/screen/Screen";
+import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { useHasJobGoal } from "@/lib/data/goals";
 
 export function JobGoalGate({ children }: { children: ReactNode }) {
   const job = useHasJobGoal();
   if (job === null) {
-    return (
-      <div className="grid gap-3" role="status" aria-label="Loading">
-        <Skeleton className="h-16 w-full rounded-md" />
-        <Skeleton className="h-16 w-full rounded-md" />
-        <Skeleton className="h-16 w-full rounded-md" />
-      </div>
-    );
+    return <ListSkeleton label="Loading" />;
   }
   if (!job) {
     return (

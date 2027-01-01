@@ -3,13 +3,13 @@
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { PanelFrame } from "@/components/ui/SidePanel";
 import { Tabs } from "@/components/ui/Tabs";
 import { TextLink } from "@/components/ui/TextLink";
 import { useJobPeople } from "@/lib/data/job-people";
 import { useResearchRefresh } from "@/lib/data/research";
-import { whereLine } from "@/lib/jobs/row";
+import { payLine, whereLine } from "@/lib/jobs/row";
 import { isOldPosting, plainDate, postedLine } from "@/lib/match-reason";
 import type { MatchRatings } from "@/lib/match-ratings";
 import type { CompanyDetail } from "@/lib/types";
@@ -59,14 +59,12 @@ export function CompanyDrawerBody({
   );
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex items-start gap-3 border-b border-line p-4 sm:p-5">
-        <CompanyLogo logoUrl={detail.logo_url ?? null} seed={company.name} size="md" />
-        <div className="min-w-0 flex-1">
-          <h2 className="break-words text-lg font-sans-semibold sm:text-xl text-ink">
-            {detail.matched_role_title ?? company.name}
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+    <PanelFrame
+      lead={<CompanyLogo logoUrl={detail.logo_url ?? null} seed={detail.domain} size="md" />}
+      title={detail.matched_role_title ?? company.name}
+      sub={
+        <>
+          <p>
             {detail.matched_role_title && company.name !== company.domain
               ? `${company.name}. `
               : ""}
@@ -74,21 +72,29 @@ export function CompanyDrawerBody({
               {company.oneLiner} {site}
             </span>
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
             <Badge tone={STAGE_TONES[detail.stage]}>{STAGE_WORDS[detail.stage]}</Badge>
             {rating ? <Badge>{rating.verdict === "up" ? "Good fit" : "Not for me"}</Badge> : null}
-            {[whereLine(detail), detail.match_facts?.salary, dates].filter(Boolean).join(" · ")}
+            {[whereLine(detail), payLine(detail), dates].filter(Boolean).join(" · ")}
             {isOldPosting(detail.matched_posted_text) ? (
               <span className="text-warning">Over 90 days old, so it may be closed.</span>
             ) : null}
           </p>
-        </div>
-        <Button size="sm" variant="ghost" onClick={onClose}>
-          Close
-        </Button>
-      </header>
-
-      <div className="grid flex-1 auto-rows-max content-start gap-5 overflow-y-auto p-4 sm:p-5">
+        </>
+      }
+      onClose={onClose}
+      footer={
+        <CompanyFooter
+          detail={detail}
+          company={company}
+          ratings={ratings}
+          reading={research.state === "running"}
+          onReadAgain={research.start}
+          people={people}
+        />
+      }
+    >
+      <div className="grid grid-cols-1 gap-5">
         {research.state === "running" ? (
           <p role="status" className="rounded-card border border-line p-3 text-sm text-ink">
             Reading {company.name} again. This takes a minute or two.
@@ -103,7 +109,7 @@ export function CompanyDrawerBody({
         <p className="text-sm text-ink-muted sm:hidden">
           {company.oneLiner} {site}
         </p>
-        <div className="max-w-full overflow-x-auto">
+        <div className="min-w-0 max-w-full overflow-x-auto">
           <Tabs
             variant="underline"
             items={TABS}
@@ -111,7 +117,9 @@ export function CompanyDrawerBody({
             onChange={(next) => setTab(next as TabId)}
           />
         </div>
-        {tab === "summary" ? <CompanySummary detail={detail} company={company} /> : null}
+        {tab === "summary" ? (
+          <CompanySummary detail={detail} company={company} onSeePeople={() => setTab("people")} />
+        ) : null}
         {tab === "openings" ? (
           <HiringTab company={company} roles={company.roles} onRefresh={research.start} />
         ) : null}
@@ -120,15 +128,6 @@ export function CompanyDrawerBody({
         {tab === "news" ? <SignalsTab company={company} /> : null}
         {tab === "sources" ? <SourcesTab company={company} /> : null}
       </div>
-
-      <CompanyFooter
-        detail={detail}
-        company={company}
-        ratings={ratings}
-        reading={research.state === "running"}
-        onReadAgain={research.start}
-        people={people}
-      />
-    </div>
+    </PanelFrame>
   );
 }

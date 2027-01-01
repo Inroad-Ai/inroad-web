@@ -11,8 +11,7 @@ export function LeftOutPanel() {
       <ul className="grid gap-1 text-sm text-ink">
         {match.data.leftOut.map((entry) => (
           <li key={`${entry.name}-${entry.why}`}>
-            {entry.why}
-            {entry.count === null ? "" : ` (${entry.count})`}
+            {entry.count === null ? entry.why : `${entry.count} ${entry.why}`}
           </li>
         ))}
       </ul>
