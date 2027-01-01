@@ -15,7 +15,7 @@ export interface Stage {
 const SENT = ["sent", "answered", "call_booked", "met"];
 const ANSWERED = ["answered", "call_booked", "met"];
 
-/** The narrowing band. The first number is what the latest search read, named for what
+/** The steps from search to meeting. The first number is what the latest search read, named for what
  * it counted, and is left out when the search did not say. */
 export function funnelOf(
   people: MeetPerson[],
@@ -45,35 +45,6 @@ export function funnelOf(
     { label: "Answered", value: at(ANSWERED) },
     { label: "Met", value: at(["met"]) },
   ];
-}
-
-/** The outline of the narrowing band: thickness follows the square root of each number,
- * so a large first number does not flatten the rest. */
-export function riverPath(values: number[], width = 1140, height = 92): string {
-  if (!values.length) return "";
-  const most = Math.sqrt(Math.max(1, ...values));
-  const thick = (value: number) => 12 + ((height - 22) * Math.sqrt(value)) / most;
-  const step = width / values.length;
-  const points: [number, number][] = [
-    [0, thick(values[0] ?? 0)],
-    ...values.map((v, i): [number, number] => [step * (i + 0.5), thick(v)]),
-    [width, thick(values[values.length - 1] ?? 0) * 0.9],
-  ];
-  const mid = height / 2;
-  const n = (value: number) => Math.round(value * 10) / 10;
-  const curve = (from: [number, number], to: [number, number], side: 1 | -1) => {
-    const half = n((from[0] + to[0]) / 2);
-    const a = n(mid + (side * from[1]) / 2);
-    const b = n(mid + (side * to[1]) / 2);
-    return `C${half} ${a} ${half} ${b} ${n(to[0])} ${b}`;
-  };
-  const first = points[0]!;
-  const last = points[points.length - 1]!;
-  let top = `M0 ${n(mid - first[1] / 2)}`;
-  for (let i = 1; i < points.length; i++) top += curve(points[i - 1]!, points[i]!, -1);
-  let bottom = `L${width} ${n(mid + last[1] / 2)}`;
-  for (let i = points.length - 2; i >= 0; i--) bottom += curve(points[i + 1]!, points[i]!, 1);
-  return `${top}${bottom}Z`;
 }
 
 export type NeedKind =
@@ -282,37 +253,21 @@ export interface WeekRow {
   day: string;
   text: string;
   href: string;
-  today: boolean;
 }
 
 const WEEK = 7 * DAY;
 
-/** Things that wait on her now and have no time of their own. */
-const DUE_NOW: Partial<Record<NeedKind, (name: string) => string>> = {
-  answered: (name) => `Answer ${name}`,
-  call_over: (name) => `Say how it went with ${name}`,
-  ask_again: (name) => `Ask ${name} again`,
-};
-
 const dayLabel = (at: Date): string =>
-  `${at.toLocaleDateString("en-GB", { weekday: "short" })} ${at.getDate()}`;
+  at.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-/** Today's things first, then the calls and promises of the next seven days, then what
- * she owes with no day set. */
+/** The calls and promises of the next seven days, soonest first, then what she owes with no
+ * day set. Answers that wait are under "Needs your yes". */
 export function weekRows(people: MeetPerson[], now = Date.now()): WeekRow[] {
   const kept = people.filter((p) => !isNotRelevant(p));
   const midnight = new Date(now).setHours(0, 0, 0, 0);
-  const today = dayOf(now);
   const inWeek = (time: number) => time >= midnight && time < midnight + WEEK;
   type Row = WeekRow & { at: number };
 
-  const due: Row[] = needsOf(kept, now).flatMap((need): Row[] => {
-    const text = DUE_NOW[need.kind]?.(firstName(need.person.name));
-    if (!text) return [];
-    const key = `due-${need.person.id}`;
-    const day = dayLabel(new Date(now));
-    return [{ key, day, text, href: need.href, today: true, at: midnight }];
-  });
   const calls: Row[] = kept
     .filter((p) => p.meeting?.status === "planned" && inWeek(starts(p)))
     .filter((p) => !callIsOver(p.meeting!, now))
@@ -324,7 +279,6 @@ export function weekRows(people: MeetPerson[], now = Date.now()): WeekRow[] {
         day: dayLabel(at),
         text: `Call with ${firstName(p.name)}, ${time}`,
         href: `/conversations/${p.id}/before`,
-        today: dayOf(at.getTime()) === today,
         at: at.getTime(),
       };
     });
@@ -338,15 +292,14 @@ export function weekRows(people: MeetPerson[], now = Date.now()): WeekRow[] {
         day: dated ? dayLabel(new Date(isDue ? now : set)) : "Owed",
         text: `${firstName(p.name)}: ${promise.text}`,
         href: `/conversations/${p.id}/after`,
-        today: isDue,
         at: isDue ? midnight : dated ? set : Number.MAX_SAFE_INTEGER,
       };
     }),
   );
-  return [...due, ...calls, ...owed]
+  return [...calls, ...owed]
     .sort((a, b) => a.at - b.at)
     .slice(0, 6)
-    .map(({ key, day, text, href, today }) => ({ key, day, text, href, today }));
+    .map(({ key, day, text, href }) => ({ key, day, text, href }));
 }
 
 /** The best people still to write to, leaving out those already on the page. */

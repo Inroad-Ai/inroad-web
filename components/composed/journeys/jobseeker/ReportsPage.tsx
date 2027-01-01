@@ -1,32 +1,36 @@
 "use client";
 
+import type { ReactNode } from "react";
+
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { StatStrip } from "@/components/ui/StatStrip";
+import { useHasJobGoal } from "@/lib/data/goals";
 import { useJobReport } from "@/lib/data/reports";
 
 import { JobGoalGate } from "./JobGoalGate";
 import { LeftOutPanel } from "./LeftOutPanel";
 import { ReportPanels } from "./ReportPanels";
 
+const PAGE = {
+  title: "Reports",
+  icon: "trend",
+  info: "How your job search is going, in numbers.",
+};
+
 function Report() {
   const report = useJobReport();
-  if (report.status === "loading") {
-    return (
-      <div className="grid gap-3" role="status" aria-label="Loading your report">
-        <Skeleton className="h-20 w-full rounded-md" />
-        <Skeleton className="h-40 w-full rounded-md" />
-      </div>
-    );
-  }
+  const frame = (content: ReactNode) => <RecordPage {...PAGE}>{content}</RecordPage>;
+  if (report.status === "loading") return frame(<PageSkeleton label="Loading your report" />);
   if (report.status === "error") {
-    return <ErrorBlock what="your report" message={report.message} onRetry={report.reload} />;
+    return frame(
+      <ErrorBlock what="your report" message={report.message} onRetry={report.reload} />,
+    );
   }
   const { stats, insights } = report.data;
   if (stats.total_companies === 0) {
-    return (
+    return frame(
       <EmptyBlock
         title="Nothing to report yet"
         action={
@@ -36,34 +40,38 @@ function Report() {
         }
       >
         Your numbers show here once we find jobs.
-      </EmptyBlock>
+      </EmptyBlock>,
     );
   }
   return (
-    <div className="grid max-w-3xl gap-4">
-      <h2 className="text-base font-sans-semibold text-ink">Your search so far</h2>
-      <StatStrip
-        items={[
-          { value: stats.total_companies, label: "Jobs saved" },
-          { value: insights.companies_with_fit, label: "Fit you" },
-          { value: insights.fitting_roles, label: "Open roles that fit" },
-          { value: insights.contacts_ready, label: "People to write to" },
-          { value: insights.contacts_with_email, label: "With an email" },
-        ]}
-      />
+    <RecordPage
+      {...PAGE}
+      headline="Your search so far"
+      numbers={[
+        { value: stats.total_companies, label: "Jobs saved" },
+        { value: insights.companies_with_fit, label: "Fit you" },
+        { value: insights.fitting_roles, label: "Open roles that fit" },
+        { value: insights.contacts_ready, label: "People to write to" },
+        { value: insights.contacts_with_email, label: "With an email" },
+      ]}
+    >
       <ReportPanels stats={stats} insights={insights} />
       <LeftOutPanel />
-    </div>
+    </RecordPage>
   );
 }
 
 export function ReportsPage() {
+  const job = useHasJobGoal();
   return (
     <Screen>
-      <PageHeader title="Reports" icon="trend" />
-      <JobGoalGate>
+      {job ? (
         <Report />
-      </JobGoalGate>
+      ) : (
+        <RecordPage {...PAGE}>
+          <JobGoalGate>{null}</JobGoalGate>
+        </RecordPage>
+      )}
     </Screen>
   );
 }

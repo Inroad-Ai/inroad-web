@@ -54,7 +54,7 @@ export function CompanyFooter({
   }
 
   return (
-    <footer className="grid gap-2 border-t border-line p-3 sm:p-4">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-2">
       {problem ? <Notice boxed>Could not move that job. Try again.</Notice> : null}
       {ratingError ? <Notice size="xs">{ratingError}</Notice> : null}
       <WhoToWriteTo
@@ -106,6 +106,6 @@ export function CompanyFooter({
           onReadAgain={onReadAgain}
         />
       </div>
-    </footer>
+    </div>
   );
 }

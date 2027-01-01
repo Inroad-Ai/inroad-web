@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
@@ -8,22 +7,21 @@ import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
 import { GoalForm } from "@/components/composed/journeys/GoalForm";
 import { HomeNotice, type Reminder } from "@/components/composed/journeys/HomeNotice";
+import { JobHome } from "@/components/composed/journeys/jobseeker/JobHome";
+import { TodayPanel } from "@/components/composed/journeys/jobseeker/TodayPanel";
 import { TopJobs } from "@/components/composed/journeys/jobseeker/TopJobs";
 import { useNow } from "@/components/composed/journeys/projects/useProjects";
 import { FounderHomePage } from "@/components/composed/journeys/founder/home/FounderHomePage";
-import { ErrorBlock, Screen } from "@/components/composed/screen/Screen";
+import { Screen } from "@/components/composed/screen/Screen";
 import { greetingFor } from "@/components/composed/dashboard/today/today-greeting";
 import { messageWords } from "@/components/composed/journeys/messages/words";
 import { NeedsYou } from "@/components/composed/journeys/NeedsYou";
 import { WorkingNow } from "@/components/composed/journeys/WorkingNow";
-import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Panel } from "@/components/ui/Panel";
 import { Field } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
 import { useNeedsYou } from "@/lib/data/needs-you";
-import { useToday } from "@/lib/data/today";
 import { needsLine } from "@/lib/needs-you";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { JOURNEYS, suggestJourney } from "@/lib/journeys/suggest";
@@ -75,52 +73,6 @@ function AddGoalCard() {
   );
 }
 
-function TodayPanel({ state }: { state: ReturnType<typeof useToday> }) {
-  const { total } = useNeedsYou();
-  // "Nothing needs you" would be wrong beside something that does.
-  if (state.status === "ready" && state.data.rows.length === 0 && total > 0) return null;
-  return (
-    <Panel title="Today">
-      <TodayList state={state} />
-    </Panel>
-  );
-}
-
-function TodayList({ state }: { state: ReturnType<typeof useToday> }) {
-  if (state.status === "loading") return <Skeleton className="h-24 rounded-md" />;
-  if (state.status === "error") {
-    return <ErrorBlock what="your list" message={state.message} onRetry={state.reload} />;
-  }
-  if (state.data.rows.length === 0) {
-    return (
-      <div className="rounded-md border border-line p-4">
-        <p className="font-sans-semibold text-ink">Nothing needs you today</p>
-        <p className="mt-1 text-sm text-ink-muted">
-          New matches and follow-ups show up here as they come in.{" "}
-          <Link href="/companies" className="underline underline-offset-4">
-            See your jobs
-          </Link>
-        </p>
-      </div>
-    );
-  }
-  return (
-    <ol className="divide-y divide-line rounded-md border border-line">
-      {state.data.rows.map((row) => (
-        <li key={row.id} className="flex items-center justify-between gap-4 p-4">
-          <div className="min-w-0 flex-1">
-            <p className="font-sans-semibold text-ink">{row.title}</p>
-            <p className="mt-1 text-sm text-ink-muted">{row.why}</p>
-          </div>
-          <Button href={row.href} variant="quiet" size="sm" className="shrink-0">
-            {row.cta}
-          </Button>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function HomeBody() {
   const params = useSearchParams();
   const { firstName } = useCurrentUser();
@@ -130,7 +82,6 @@ function HomeBody() {
   const now = useNow(60_000);
 
   const cfg = JOURNEY_CONFIG[journey];
-  const today = useToday();
   const needs = useNeedsYou();
   const words = messageWords(journey);
   const showAdd = (goalsLoaded && !hasGoal) || params.get("goal") === "new";
@@ -175,6 +126,19 @@ function HomeBody() {
       </>
     );
   }
+  if (active?.journey === "job_seeker") {
+    return (
+      <>
+        {goalError ? (
+          <p role="alert" className="mb-4 text-sm text-danger">
+            {goalError}
+          </p>
+        ) : null}
+        {showAdd ? <AddGoalCard /> : null}
+        <JobHome key={active.id} goal={active} reminder={REMINDERS.job_seeker} />
+      </>
+    );
+  }
 
   return (
     <div>
@@ -202,7 +166,7 @@ function HomeBody() {
           {journey === "job_seeker" ? <TopJobs /> : null}
           <NeedsYou />
           <HomeNotice reminder={REMINDERS[journey]} />
-          <TodayPanel state={today} />
+          <TodayPanel />
         </div>
         <aside>
           <WorkingNow />

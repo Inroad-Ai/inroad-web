@@ -2,40 +2,31 @@
 
 import Link from "next/link";
 
+import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Ic } from "@/components/ui/kit";
 import { useRelatedIndustries } from "@/lib/data/explore";
 
 /** Industries close to the goal's, from the companies and words they share. */
 export function Recommended({ goal }: { goal: { slug: string; name: string } }) {
   const related = useRelatedIndustries(goal.slug);
-  if (related.status === "loading") return <Skeleton className="h-28 rounded-lg" />;
+  if (related.status === "loading") return <Skeleton className="h-28 rounded-card" />;
   if (related.status === "error" || related.data.length === 0) return null;
   return (
-    <section aria-labelledby="recommended">
-      <h2 id="recommended" className="font-serif text-xl text-ink">
-        Recommended for you
-      </h2>
-      <p className="mt-1 text-sm text-ink-muted">Close to {goal.name}, your goal.</p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+    <Panel title="Recommended for you">
+      <p className="text-sm text-ink-muted">Close to {goal.name}, your goal.</p>
+      <ul className="mt-2">
         {related.data.map((r) => (
-          <li key={r.slug}>
-            <Link
-              href={`/explore/${r.slug}`}
-              className="group flex h-full flex-col rounded-lg border border-line bg-surface p-4 transition-colors duration-fast hover:border-line-strong"
-            >
-              <span className="flex items-center justify-between gap-2 font-sans-semibold text-ink">
+          <li key={r.slug} className="border-t border-line first:border-t-0">
+            <Link href={`/explore/${r.slug}`} className="group block py-2.5 text-sm">
+              <span className="block font-sans-semibold text-ink group-hover:underline group-hover:underline-offset-4">
                 {r.name}
-                <span className="text-ink-muted group-hover:text-ink">
-                  <Ic n="arrow" size="s" />
-                </span>
               </span>
-              <span className="mt-1 line-clamp-2 text-sm text-ink-muted">{r.blurb}</span>
-              <span className="mt-auto pt-3 text-xs text-signal-teal">{r.why}</span>
+              <span className="line-clamp-2 text-ink-muted">{r.blurb}</span>
+              <span className="block text-xs text-ink-muted">{r.why}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

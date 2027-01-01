@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { fetchCompanies } from "@/lib/api-client/client";
-import { companyDisplayName } from "@/lib/company-brief";
 import { useLive } from "@/lib/data/use-live";
+import { jobCompanyName } from "@/lib/jobs/company-name";
 
 const ROW = "flex items-center gap-2 rounded-sm px-2 py-2 text-sm hover:bg-surface-raised";
 
@@ -27,7 +27,13 @@ export function ResumeRail({ current }: { current: string | null }) {
       >
         Your main resume
       </Link>
-      {list.status === "loading" ? <Skeleton className="h-10 w-full rounded-md" /> : null}
+      {list.status === "loading" ? (
+        <div role="status" aria-label="Loading your jobs" className="grid gap-2 px-2">
+          <Skeleton className="h-9 w-full rounded-md" />
+          <Skeleton className="h-9 w-full rounded-md" />
+          <Skeleton className="h-9 w-full rounded-md" />
+        </div>
+      ) : null}
       {list.status === "error" ? (
         <p className="px-2 text-sm text-ink-muted">
           Could not load your jobs.{" "}
@@ -49,7 +55,7 @@ export function ResumeRail({ current }: { current: string | null }) {
             >
               <CompanyLogo logoUrl={row.logo_url ?? null} seed={row.domain} size="xs" />
               <span className="min-w-0">
-                <span className="block truncate text-ink">{companyDisplayName(row)}</span>
+                <span className="block truncate text-ink">{jobCompanyName(row)}</span>
                 {row.matched_role_title ? (
                   <span className="block truncate text-xs text-ink-muted">
                     {row.matched_role_title}

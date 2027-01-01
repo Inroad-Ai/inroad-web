@@ -11,6 +11,7 @@ import { lastRunText } from "@/lib/work/history";
 import type { Goal } from "@/lib/workspace/types";
 
 import { LiveFounder } from "./live/LiveFounder";
+import { LiveIndustry } from "./live/LiveIndustry";
 import { LiveJob } from "./live/LiveJob";
 import { LiveMeet } from "./live/LiveMeet";
 import { NothingRunning } from "./live/NothingRunning";
@@ -24,6 +25,7 @@ function Steps({ goal, idle, finished }: { goal: Goal; idle: boolean; finished: 
   if (goal.journey === "meet_people") {
     return <LiveMeet goal={goal} idle={idle} finished={finished} />;
   }
+  if (goal.journey === "explore") return <LiveIndustry idle={idle} />;
   return idle ? <NothingRunning>{lastRunText(finished)}</NothingRunning> : null;
 }
 
@@ -40,6 +42,8 @@ function Work({ goal }: { goal: Goal }) {
   const product = current ? productName(current.intent, "") : "";
   if (work.status === "loading") return <Skeleton className="h-48 rounded-card" />;
   const { running, finished } = work.status === "ready" ? work.data : { running: [], finished: [] };
+  // An industry being prepared is not counted there, so for Explore it would be all zeros.
+  const noHistory = goal.journey === "explore" && finished.length === 0;
   const alone = running.length === 1 && shownBySteps(running[0], product);
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4">
@@ -52,7 +56,7 @@ function Work({ goal }: { goal: Goal }) {
         idle={work.status === "ready" && running.length === 0}
         finished={finished}
       />
-      <WorkHistory goal={goal} latest={finished} />
+      {noHistory ? null : <WorkHistory goal={goal} latest={finished} />}
     </div>
   );
 }
