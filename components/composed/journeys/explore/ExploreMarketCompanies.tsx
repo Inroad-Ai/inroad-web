@@ -1,15 +1,14 @@
 "use client";
 
-import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { Screen } from "@/components/composed/screen/Screen";
 import { useExploreCompanies } from "@/lib/data/explore";
 
 import { useRememberVisit } from "./hooks";
-import { IndustryNav, IndustryRoute, Loaded } from "./industry";
+import { IndustryRoute, Loaded, type PageName } from "./industry";
+import { IndustryTop } from "./IndustryTop";
 import { MarketCompanies } from "./MarketCompanies";
-import { Trail } from "./Trail";
 
+const PAGE: PageName = { title: "Companies", icon: "building" };
 const WHAT = "the companies in this market";
 
 function CompaniesBody({ slug }: { slug: string }) {
@@ -19,25 +18,11 @@ function CompaniesBody({ slug }: { slug: string }) {
     market ? { href: `/explore/${slug}/companies`, label: `${market.name}: companies` } : null,
   );
   return (
-    <Loaded state={state} what={WHAT}>
+    <Loaded state={state} page={PAGE} what={WHAT}>
       {(m) => (
         <>
-          <Trail crumbs={[{ label: m.name, href: `/explore/${m.slug}` }, { label: "Companies" }]} />
-          <IndustryNav slug={m.slug} current="companies" />
-          {m.companies.length > 0 ? (
-            <MarketCompanies market={m} />
-          ) : (
-            <EmptyBlock
-              title="No company yet"
-              action={
-                <Button href={`/explore/${m.slug}`} variant="quiet" size="sm">
-                  Back to {m.name}
-                </Button>
-              }
-            >
-              We have not read any company in {m.name}. They show here as soon as we do.
-            </EmptyBlock>
-          )}
+          <IndustryTop slug={m.slug} name={m.name} current="companies" label={PAGE.title} />
+          <MarketCompanies market={m} page={PAGE} />
         </>
       )}
     </Loaded>
@@ -47,12 +32,7 @@ function CompaniesBody({ slug }: { slug: string }) {
 export function ExploreMarketCompanies({ industry }: { industry?: string }) {
   return (
     <Screen>
-      <PageHeader
-        title="Companies"
-        icon="building"
-        info="Companies that show where the market goes. A dash means we did not find that fact."
-      />
-      <IndustryRoute industry={industry} what={WHAT}>
+      <IndustryRoute industry={industry} page={PAGE} what={WHAT}>
         {(slug) => <CompaniesBody slug={slug} />}
       </IndustryRoute>
     </Screen>

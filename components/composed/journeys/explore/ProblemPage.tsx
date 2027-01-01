@@ -1,238 +1,161 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { EmptyBlock, Screen } from "@/components/composed/screen/Screen";
-import { Claim } from "@/components/composed/workspace/Claim";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
-import { Badge } from "@/components/ui/Badge";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { Provenance } from "@/components/ui/Provenance";
-import { ago } from "@/lib/workspace/dates";
+import { Pagination } from "@/components/ui/Pagination";
+import { Panel } from "@/components/ui/Panel";
+import { usePagination } from "@/hooks/usePagination";
 import {
   useExploreProblem,
+  type ExploreApproach,
   type ExploreCompanyLink,
   type ExploreProblem,
 } from "@/lib/data/explore";
+import { CARDS_PAGE } from "@/lib/list-page";
 
 import { CompanyRow } from "./CompanyRow";
 import { useRememberVisit } from "./hooks";
-import { Loaded } from "./industry";
+import { Loaded, type PageName } from "./industry";
+import { ProblemCompany } from "./ProblemCompany";
+import { ProblemSoftware } from "./ProblemSoftware";
 import { SaveButton, Trail } from "./Trail";
 
-/** One company under an approach: a letter mark, its name and line, and Save. */
-function CompanyItem({
-  company,
-  n,
-  back,
-}: {
-  company: ExploreCompanyLink;
-  n: number;
-  back: string;
-}) {
-  const nameClass = "font-sans-semibold text-ink hover:underline hover:underline-offset-4";
-  return (
-    <li className="flex items-start gap-3 py-3">
-      <Avatar name={company.name} size="xs" />
-      <div className="min-w-0 flex-1">
-        {!company.href ? (
-          <p className="font-sans-semibold text-ink">{company.name}</p>
-        ) : company.external ? (
-          <a href={company.href} target="_blank" rel="noreferrer noopener" className={nameClass}>
-            {company.name}
-          </a>
-        ) : (
-          <Link href={company.href} className={nameClass}>
-            {company.name}
-          </Link>
-        )}
-        {company.line ? (
-          <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{company.line}</p>
-        ) : null}
-      </div>
-      <SaveButton
-        size="xs"
-        item={{
-          id: `company:${company.key}`,
-          kind: "Company",
-          label: company.name,
-          href: back,
-        }}
-      />
-    </li>
-  );
-}
+const PAGE: PageName = { title: "Problem", icon: "target" };
 
 function NoProblem({ slug }: { slug: string }) {
   return (
-    <div>
+    <>
       <Trail crumbs={[{ label: "Industry", href: `/explore/${slug}` }, { label: "Problem" }]} />
       <EmptyBlock
-        title="We do not have that problem"
+        title="Pick a problem to read"
         action={
-          <Button href={`/explore/${slug}`} variant="quiet" size="sm">
-            Back to the industry
+          <Button href={`/explore/${slug}`} size="sm">
+            See all problems
           </Button>
         }
       >
-        Pick one of the problems listed for this industry.
+        This link does not open one. The industry page lists every problem we have read.
       </EmptyBlock>
-    </div>
+    </>
+  );
+}
+
+function Approach({ approach, back }: { approach: ExploreApproach; back: string }) {
+  return (
+    <Panel
+      title={approach.name}
+      action={<span className="text-xs text-ink-muted">{approach.companies.length}</span>}
+    >
+      {approach.how ? <p className="text-sm text-ink">{approach.how}</p> : null}
+      {approach.tradeoff ? (
+        <p className="mt-1 text-xs text-ink-muted">Trade-off: {approach.tradeoff}</p>
+      ) : null}
+      <ul className="mt-2">
+        {approach.companies.map((c) => (
+          <ProblemCompany key={c.key} company={c} back={back} />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function OtherCompanies({
+  title,
+  companies,
+  back,
+}: {
+  title: string;
+  companies: readonly ExploreCompanyLink[];
+  back: string;
+}) {
+  const pages = usePagination(companies, CARDS_PAGE);
+  return (
+    <Panel title={title}>
+      <ul>
+        {pages.pageItems.map((c) => (
+          <ProblemCompany key={c.key} company={c} back={back} />
+        ))}
+      </ul>
+      <Pagination {...pages} onChange={pages.setPage} />
+    </Panel>
   );
 }
 
 function ProblemView({ slug, problem }: { slug: string; problem: ExploreProblem }) {
-  const approaches = problem.approaches;
+  const { approaches } = problem;
   const back = `/explore/${slug}/${problem.slug}`;
   const placed = new Set(approaches.flatMap((a) => a.companies.map((c) => c.key)));
   const others = problem.companies.filter((c) => !placed.has(c.key));
   return (
-    <div>
+    <>
       <Trail
         crumbs={[
           { label: problem.industryName, href: `/explore/${slug}` },
           { label: problem.title },
         ]}
       />
-      <PageTitle
+      <RecordPage
         title={problem.title}
-        sub={`${problem.companyCount} companies say they work on this. ${problem.summary}`}
+        icon="target"
+        info="The companies that say they work on this, and how each of them does it."
+        headline={`${problem.companyCount} ${problem.companyCount === 1 ? "company says it works" : "companies say they work"} on this`}
+        advice={problem.summary}
         actions={
           <SaveButton
             item={{
               id: `problem:${slug}:${problem.slug}`,
               kind: "Problem",
               label: problem.title,
-              href: `/explore/${slug}/${problem.slug}`,
+              href: back,
             }}
             follow
           />
         }
-      />
-      {problem.active ? null : (
-        <Notice tone="neutral" boxed className="mb-6 max-w-2xl">
-          No longer updated. Our newest read of this industry does not list this problem; what you
-          see is from the last read that did.
-        </Notice>
-      )}
-
-      {approaches.length ? (
-        <section aria-label="Approaches" className="mb-8">
-          <ol className="grid gap-x-6 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+      >
+        {problem.active ? null : (
+          <Notice tone="neutral" boxed>
+            No longer updated. Our newest read of this industry does not list this problem; what you
+            see is from the last read that did.
+          </Notice>
+        )}
+        {approaches.length ? (
+          <section
+            aria-label="Approaches"
+            className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
+          >
             {approaches.map((a) => (
-              <li key={a.name} className="min-w-0">
-                <div className="flex items-baseline justify-between gap-3 border-b border-line-strong pb-2">
-                  <h2 className="text-sm font-sans-semibold text-ink-muted">{a.name}</h2>
-                  <span className="text-xs text-ink-muted">{a.companies.length}</span>
-                </div>
-                {a.how ? <p className="mt-2 text-sm text-ink">{a.how}</p> : null}
-                {a.tradeoff ? (
-                  <p className="mt-1 text-xs text-ink-muted">Trade-off: {a.tradeoff}</p>
-                ) : null}
-                <ul className="divide-y divide-line">
-                  {a.companies.map((c, n) => (
-                    <CompanyItem key={c.key} company={c} n={n} back={back} />
-                  ))}
-                </ul>
-              </li>
+              <Approach key={a.name} approach={a} back={back} />
             ))}
-          </ol>
-        </section>
-      ) : (
-        <p className="mb-8 text-sm text-ink-muted">
-          We have counted the companies for this problem but not compared how they solve it.
-        </p>
-      )}
-
-      <section className="mb-8 rounded-md border border-line bg-surface-raised p-4">
-        <h2 className="text-sm font-sans-semibold text-ink-muted">Where software people fit</h2>
-        {problem.softwareFit.length ? (
-          <>
-            <ul className="mt-3 space-y-2 text-sm text-ink">
-              {problem.softwareFit.map((f) => (
-                <li key={f.text}>
-                  <Claim claim={f} />
-                </li>
-              ))}
-            </ul>
-            {problem.softwareRoles.length ? (
-              <ul className="mt-4 grid gap-3 md:grid-cols-2">
-                {problem.softwareRoles.map((r) => (
-                  <li
-                    key={`${r.companyName}-${r.title}`}
-                    className="flex flex-col rounded-md border border-line bg-surface p-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-sans-semibold text-ink">{r.title}</p>
-                      <Badge>Software</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-ink">{r.companyName}</p>
-                    <p className="mt-1 text-xs text-ink-faint">
-                      Seen on its job board {ago(r.daysAgo)}
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                      {r.postingUrl ? (
-                        <a
-                          href={r.postingUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-sans-semibold text-ink underline underline-offset-4"
-                        >
-                          Open posting
-                        </a>
-                      ) : null}
-                      {r.companyHref ? (
-                        <a
-                          href={r.companyHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-ink-muted underline underline-offset-4"
-                        >
-                          Company site
-                        </a>
-                      ) : null}
-                      <Provenance kind="public" />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </>
+          </section>
         ) : (
-          <p className="mt-2 text-sm text-ink-muted">
-            No company here posted a software role in the last 90 days.
+          <p className="text-sm text-ink-muted">
+            We have counted the companies for this problem but not compared how they solve it.
           </p>
         )}
-        <p className="mt-3 text-xs text-ink-muted">
-          From hiring posts on the companies&apos; own job boards.
-        </p>
-      </section>
-
-      {problem.researched.length ? (
-        <section>
-          <h2 className="text-sm font-sans-semibold text-ink-muted">Researched in full</h2>
-          <ul className="mt-2 divide-y divide-line rounded-md border border-line">
-            {problem.researched.map((c) => (
-              <CompanyRow key={c.id} company={c} />
-            ))}
-          </ul>
-        </section>
-      ) : others.length ? (
-        <section>
-          <h2 className="border-b border-line-strong pb-2 text-sm font-sans-semibold text-ink-muted">
-            {approaches.length ? "Other companies working on this" : "Companies working on this"}
-          </h2>
-          <ul className="grid gap-x-6 divide-y divide-line md:grid-cols-2 md:divide-y-0">
-            {others.map((c, n) => (
-              <CompanyItem key={c.key} company={c} n={n} back={back} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </div>
+        <ProblemSoftware problem={problem} />
+        {problem.researched.length ? (
+          <Panel title="Researched in full">
+            <ul className="divide-y divide-line">
+              {problem.researched.map((c) => (
+                <CompanyRow key={c.id} company={c} />
+              ))}
+            </ul>
+          </Panel>
+        ) : others.length ? (
+          <OtherCompanies
+            title={
+              approaches.length ? "Other companies working on this" : "Companies working on this"
+            }
+            companies={others}
+            back={back}
+          />
+        ) : null}
+      </RecordPage>
+    </>
   );
 }
 
@@ -248,7 +171,7 @@ function ProblemBody({ slug, problemSlug }: { slug: string; problemSlug: string 
       : null,
   );
   return (
-    <Loaded state={state} what="this problem" missing={<NoProblem slug={slug} />}>
+    <Loaded state={state} page={PAGE} what="this problem" missing={<NoProblem slug={slug} />}>
       {(p) => <ProblemView slug={slug} problem={p} />}
     </Loaded>
   );

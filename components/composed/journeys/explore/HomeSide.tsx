@@ -3,117 +3,117 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Eyebrow } from "@/components/ui/Eyebrow";
-import { IconButton } from "@/components/ui/IconButton";
-import { CloseIcon } from "@/components/ui/Icons";
-import { Notice } from "@/components/ui/Notice";
+import { ErrorBlock } from "@/components/composed/screen/Screen";
+import { Badge } from "@/components/ui/Badge";
+import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Ic } from "@/components/ui/kit";
-import { useExploreIndustries } from "@/lib/data/explore";
+import { TextLink } from "@/components/ui/TextLink";
+import { useExploreIndustries, useExploreSearches } from "@/lib/data/explore";
 
-import { useLastVisited, useSaved } from "./hooks";
+import { ContinueRow, WhereFrom } from "./ContinueRow";
+import { useSaved } from "./hooks";
 
 const TOP = 6;
-const ROW = "flex items-center justify-between gap-3 border-t border-line py-2 text-sm";
+const ROW =
+  "flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0";
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+/** Searches that are still being built. They open from the Explore page. */
+function BeingPrepared({ except }: { except?: string }) {
+  const searches = useExploreSearches();
+  const waiting =
+    searches.status === "ready" ? searches.data.filter((s) => !s.ready && s.name !== except) : [];
+  if (waiting.length === 0) return null;
   return (
-    <section>
-      <Eyebrow as="h2" className="mb-2">
-        {title}
-      </Eyebrow>
-      {children}
-    </section>
+    <Panel title="Being prepared" action={<TextLink href="/explore">See progress</TextLink>}>
+      <ul>
+        {waiting.map((s) => (
+          <li key={s.id} className={ROW}>
+            <span className="min-w-0 truncate text-ink">{s.name}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
-/** Home's side column: the largest industries, where the person left off, and saved. */
-export function HomeSide({ goalSlug }: { goalSlug?: string }) {
-  const industries = useExploreIndustries();
-  const { last, forget } = useLastVisited();
-  const { counts, status } = useSaved();
-
+function SavedLine() {
+  const { counts, status, message, reload } = useSaved();
+  if (status === "error")
+    return <ErrorBlock what="your saved list" message={message} onRetry={reload} />;
   return (
-    <aside className="grid content-start gap-8">
-      <Block title="Industries">
-        {industries.status === "loading" ? (
-          <Skeleton className="h-40 rounded-md" />
-        ) : industries.status === "error" ? (
-          <Notice>{industries.message}</Notice>
-        ) : (
-          <ul>
-            {[...industries.data]
-              .sort((a, b) => b.companiesTotal - a.companiesTotal)
-              .slice(0, TOP)
-              .map((i) => (
-                <li key={i.slug} className={ROW}>
-                  <Link
-                    href={`/explore/${i.slug}`}
-                    className={`min-w-0 truncate hover:underline hover:underline-offset-4 ${
-                      i.slug === goalSlug ? "font-sans-semibold text-ink" : "text-ink"
-                    }`}
-                  >
-                    {i.name}
-                  </Link>
-                  {i.slug === goalSlug ? (
-                    <span className="shrink-0 text-xs text-signal-teal">Your goal</span>
-                  ) : null}
-                </li>
-              ))}
-            <li className={ROW}>
-              <Link
-                href="/explore"
-                className="flex items-center gap-1 text-ink-muted hover:text-ink"
-              >
-                All {industries.data.length} industries
-                <Ic n="arrow" size="s" />
-              </Link>
-            </li>
-          </ul>
-        )}
-      </Block>
-
-      {last ? (
-        <Block title="Continue">
-          <div className={ROW}>
-            <Link
-              href={last.href}
-              className="min-w-0 truncate text-ink hover:underline hover:underline-offset-4"
-            >
-              {last.label}
-            </Link>
-            <IconButton label="Remove this suggestion" onClick={forget} className="h-6 w-6">
-              <CloseIcon className="h-3 w-3" />
-            </IconButton>
-          </div>
-        </Block>
-      ) : null}
-
-      <Block title="Saved">
-        <div className={ROW}>
-          <span className="text-ink">
-            {status === "loading"
-              ? "Loading your saved list"
-              : status === "error"
-                ? "Could not load your saved list"
-                : counts.total
-                  ? `${counts.companies} companies, ${counts.people} people`
-                  : "Nothing saved yet"}
-          </span>
-          <Link
-            href="/saved"
-            aria-label="Open saved"
-            className="flex shrink-0 items-center text-ink-muted hover:text-ink"
-          >
-            <Ic n="arrow" size="s" />
-          </Link>
-        </div>
-      </Block>
-
-      <p className="text-xs text-ink-muted">
-        Everything here comes from public sources IntroLee reads: company websites, job boards, news
-        and investor pages.
+    <Panel title="Saved" action={<TextLink href="/saved">Open saved</TextLink>}>
+      <p className="text-sm text-ink-muted">
+        {status === "loading"
+          ? "Loading your saved list"
+          : counts.total
+            ? `${counts.companies} companies, ${counts.people} people`
+            : "Press Save on a company or a person and it shows here."}
       </p>
-    </aside>
+    </Panel>
+  );
+}
+
+/** Home's side column: what is on its way, the largest industries, and where the person left off. */
+export function HomeSide({
+  goalSlug,
+  preparing,
+  goalName,
+}: {
+  goalSlug?: string;
+  /** The goal's industry while it is being built. */
+  preparing?: ReactNode;
+  goalName?: string;
+}) {
+  const industries = useExploreIndustries();
+  return (
+    <>
+      {preparing}
+      <BeingPrepared except={goalName} />
+      {industries.status === "loading" ? (
+        <Skeleton className="h-64 rounded-card" />
+      ) : industries.status === "error" ? (
+        <ErrorBlock
+          what="the industries"
+          message={industries.message}
+          onRetry={industries.reload}
+        />
+      ) : (
+        <Panel
+          title="Industries"
+          action={
+            <TextLink href="/explore">
+              {industries.data.length ? `All ${industries.data.length}` : "Search for one"}
+            </TextLink>
+          }
+        >
+          {industries.data.length ? (
+            <ul>
+              {[...industries.data]
+                .sort((a, b) => b.companiesTotal - a.companiesTotal)
+                .slice(0, TOP)
+                .map((i) => (
+                  <li
+                    key={i.slug}
+                    className="flex items-center justify-between gap-3 border-t border-line text-sm first:border-t-0"
+                  >
+                    <Link
+                      href={`/explore/${i.slug}`}
+                      className="min-w-0 flex-1 truncate py-2 text-ink hover:underline touch:py-3 hover:underline-offset-4"
+                    >
+                      {i.name}
+                    </Link>
+                    {i.slug === goalSlug ? <Badge tone="teal">Your goal</Badge> : null}
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-ink-muted">Search for an industry and we prepare it.</p>
+          )}
+        </Panel>
+      )}
+      <ContinueRow />
+      <SavedLine />
+      <WhereFrom />
+    </>
   );
 }

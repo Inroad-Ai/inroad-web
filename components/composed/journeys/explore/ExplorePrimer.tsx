@@ -2,20 +2,24 @@
 
 import { Fragment } from "react";
 
+import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
-import { PageTitle } from "@/components/composed/workspace/PageTitle";
+import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { useAsk } from "@/components/composed/ask/AskProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Panel } from "@/components/ui/Panel";
 import { Provenance } from "@/components/ui/Provenance";
 import { ago } from "@/lib/workspace/dates";
 import { useExploreIndustry, useExplorePrimer, type ExploreIndustry } from "@/lib/data/explore";
 
 import { useRememberVisit } from "./hooks";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { IndustryRoute, Loaded, type PageName } from "./industry";
+import { IndustryTop } from "./IndustryTop";
+import { PrimerSources } from "./PrimerSources";
+import { SaveButton } from "./Trail";
 
-import { IndustryNav, IndustryRoute, Loaded } from "./industry";
-import { SaveButton, Trail } from "./Trail";
+const PAGE: PageName = { title: "Primer", icon: "book" };
 
 /** Turns [1] markers into links to the source list. */
 function Cited({ text }: { text: string }) {
@@ -45,7 +49,11 @@ function PrimerBody({ slug }: { slug: string }) {
   useRememberVisit(
     industry ? { href: `/explore/${slug}/primer`, label: `${industry.name}: primer` } : null,
   );
-  return <Loaded state={state}>{(i) => <PrimerView slug={slug} industry={i} />}</Loaded>;
+  return (
+    <Loaded state={state} page={PAGE} what="this primer">
+      {(i) => <PrimerView slug={slug} industry={i} />}
+    </Loaded>
+  );
 }
 
 function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustry }) {
@@ -54,10 +62,12 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
   const ask = useAsk();
 
   return (
-    <div>
-      <Trail crumbs={[{ label: industry.name, href: `/explore/${slug}` }, { label: "Primer" }]} />
-      <PageTitle
+    <>
+      <IndustryTop slug={slug} name={industry.name} current="primer" label="Primer" />
+      <RecordPage
         title={`${industry.name}: a primer`}
+        icon="book"
+        info="A short read on this industry. Every sentence names its source."
         actions={
           <SaveButton
             item={{
@@ -68,97 +78,76 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
             }}
           />
         }
-      />
-      <IndustryNav slug={slug} current="primer" />
-
-      {state.status === "loading" ? (
-        <Skeleton className="h-64 rounded-md" />
-      ) : state.status === "error" ? (
-        <ErrorBlock what="this primer" message={state.message} onRetry={state.reload} />
-      ) : primer ? (
-        <article className="max-w-2xl">
-          <p className="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-            <Badge>Primer</Badge>
-            <span>
-              {primer.readMinutes} minute read, {primer.sources.length} sources
-            </span>
-            <Provenance kind="inferred" label="Written by IntroLee" />
-            <span>Sources read {ago(primer.readDaysAgo)}</span>
-          </p>
-          {primer.sections.map((s) => (
-            <section key={s.heading} className="mb-6">
-              <h2 className="font-serif text-xl text-ink">{s.heading}</h2>
-              {s.paragraphs.map((p) => (
-                <p key={p} className="mt-2 font-serif text-lg leading-relaxed text-ink">
-                  <Cited text={p} />
-                </p>
+        aside={
+          primer ? (
+            <>
+              <Panel title="Go further">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    onClick={() => ask.show(`Explain ${industry.name.toLowerCase()} to me`)}
+                  >
+                    Ask a question about this
+                  </Button>
+                  <Button href={`/explore/${slug}/moving`} variant="quiet" size="sm">
+                    See what is moving
+                  </Button>
+                </div>
+              </Panel>
+              <PrimerSources sources={primer.sources} />
+            </>
+          ) : null
+        }
+      >
+        {state.status === "loading" ? (
+          <PageSkeleton label="Loading this primer" />
+        ) : state.status === "error" ? (
+          <ErrorBlock what="this primer" message={state.message} onRetry={state.reload} />
+        ) : primer ? (
+          <Panel>
+            <article className="max-w-2xl">
+              <p className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                <Badge>Primer</Badge>
+                <span>
+                  {primer.readMinutes} minute read, {primer.sources.length} sources
+                </span>
+                <Provenance kind="inferred" label="Written by IntroLee" />
+                <span>Sources read {ago(primer.readDaysAgo)}</span>
+              </p>
+              {primer.sections.map((s) => (
+                <section key={s.heading} className="mb-6 last:mb-0">
+                  <h2 className="text-lg font-sans-semibold text-ink">{s.heading}</h2>
+                  {s.paragraphs.map((p) => (
+                    <p key={p} className="mt-2 text-base leading-relaxed text-ink">
+                      <Cited text={p} />
+                    </p>
+                  ))}
+                </section>
               ))}
-            </section>
-          ))}
-          <section aria-label="Sources" className="mt-8 border-t border-line pt-4">
-            <h2 className="text-sm font-sans-semibold text-ink-muted">Sources</h2>
-            <ol className="mt-2 space-y-2 text-sm text-ink-muted">
-              {primer.sources.map((s, i) => (
-                <li
-                  key={`${i}:${s.url}`}
-                  id={`source-${i + 1}`}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <span className="min-w-0 break-words">
-                    [{i + 1}] {s.name}
-                    {s.url ? (
-                      <>
-                        ,{" "}
-                        <a
-                          href={s.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="break-all underline underline-offset-2"
-                        >
-                          {s.url}
-                        </a>
-                      </>
-                    ) : null}
-                  </span>
-                  <Provenance kind="public" />
-                  <span className="text-xs text-ink-faint">Read {ago(s.readDaysAgo)}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => ask.show(`Explain ${industry.name.toLowerCase()} to me`)}
-            >
-              Ask a question about this
-            </Button>
-            <Button href={`/explore/${slug}/moving`} variant="quiet" size="sm">
-              See what is moving
-            </Button>
-          </div>
-        </article>
-      ) : (
-        <EmptyBlock
-          title="No primer yet for this industry"
-          action={
-            <Button href={`/explore/${slug}`} variant="quiet" size="sm">
-              Back to {industry.name}
-            </Button>
-          }
-        >
-          A primer is written once enough sources are read, and every sentence names its source.
-        </EmptyBlock>
-      )}
-    </div>
+            </article>
+          </Panel>
+        ) : (
+          <EmptyBlock
+            title="The primer is not written yet"
+            action={
+              <Button href={`/explore/${slug}/moving`} variant="quiet" size="sm">
+                See what is moving
+              </Button>
+            }
+          >
+            A primer is written once enough sources are read, and every sentence names its source.
+          </EmptyBlock>
+        )}
+      </RecordPage>
+    </>
   );
 }
 
 export function ExplorePrimer({ industry }: { industry?: string }) {
   return (
     <Screen>
-      <IndustryRoute industry={industry} what="this primer">
+      <IndustryRoute industry={industry} page={PAGE} what="this primer">
         {(slug) => <PrimerBody slug={slug} />}
       </IndustryRoute>
     </Screen>
