@@ -7,6 +7,7 @@ import {
   checkGoal,
   goalWords,
   hasRoom,
+  inOrder,
   inPlaceOf,
   moveActive,
   moveGoal,
@@ -213,6 +214,20 @@ describe("moveActive", () => {
     expect(moveActive(goals, "a", -1)).toBeNull();
     expect(moveActive(goals, "b", 1)).toBeNull();
     expect(moveActive(goals, "paused", -1)).toBeNull();
+  });
+});
+
+describe("inOrder", () => {
+  const goals = [goal("a", "one"), goal("b", "two"), goal("c", "three")];
+  const ids = (list: Goal[]) => list.map((g) => g.id);
+
+  it("puts the goals in the chosen order and leaves the original list alone", () => {
+    expect(ids(inOrder(goals, ["c", "a", "b"]))).toEqual(["c", "a", "b"]);
+    expect(ids(goals)).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps goals the order does not name after the rest, and skips ids that are gone", () => {
+    expect(ids(inOrder(goals, ["b", "deleted"]))).toEqual(["b", "a", "c"]);
   });
 });
 

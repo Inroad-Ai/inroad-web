@@ -163,6 +163,13 @@ export function moveActive(goals: Goal[], id: string, by: -1 | 1): string[] | nu
   return moveGoal(ids, ids.indexOf(id), ids.indexOf(neighbour.id));
 }
 
+/** The goals in the order of `ids`. Any that `ids` leaves out follow in the order they had. */
+export function inOrder(goals: Goal[], ids: string[]): Goal[] {
+  const place = new Map(ids.map((id, at) => [id, at]));
+  const at = (goal: Goal) => place.get(goal.id) ?? ids.length;
+  return [...goals].sort((a, b) => at(a) - at(b));
+}
+
 /** The order once `next` stands in for `old`, which follows it. */
 export function inPlaceOf(ids: string[], old: string, next: string): string[] {
   return ids.filter((id) => id !== next).flatMap((id) => (id === old ? [next, old] : [id]));
