@@ -1,47 +1,21 @@
 "use client";
 
-import { Fragment } from "react";
-
 import { RecordPage } from "@/components/composed/screen/RecordPage";
 import { EmptyBlock, ErrorBlock, Screen } from "@/components/composed/screen/Screen";
 import { PageSkeleton } from "@/components/composed/screen/Skeletons";
 import { useAsk } from "@/components/composed/ask/AskProvider";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
-import { Provenance } from "@/components/ui/Provenance";
-import { ago } from "@/lib/workspace/dates";
 import { useExploreIndustry, useExplorePrimer, type ExploreIndustry } from "@/lib/data/explore";
 
 import { useRememberVisit } from "./hooks";
 import { IndustryRoute, Loaded, type PageName } from "./industry";
 import { IndustryTop } from "./IndustryTop";
+import { PrimerArticle } from "./PrimerArticle";
 import { PrimerSources } from "./PrimerSources";
 import { SaveButton } from "./Trail";
 
 const PAGE: PageName = { title: "Primer", icon: "book" };
-
-/** Turns [1] markers into links to the source list. */
-function Cited({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\[\d+\])/).map((part, i) => {
-        const m = /^\[(\d+)\]$/.exec(part);
-        if (!m) return <Fragment key={i}>{part}</Fragment>;
-        return (
-          <a
-            key={i}
-            href={`#source-${m[1]}`}
-            className="align-super text-2xs text-ink underline underline-offset-2"
-            aria-label={`Source ${m[1]}`}
-          >
-            [{m[1]}]
-          </a>
-        );
-      })}
-    </>
-  );
-}
 
 function PrimerBody({ slug }: { slug: string }) {
   const state = useExploreIndustry(slug);
@@ -106,26 +80,7 @@ function PrimerView({ slug, industry }: { slug: string; industry: ExploreIndustr
           <ErrorBlock what="this primer" message={state.message} onRetry={state.reload} />
         ) : primer ? (
           <Panel>
-            <article className="max-w-2xl">
-              <p className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                <Badge>Primer</Badge>
-                <span>
-                  {primer.readMinutes} minute read, {primer.sources.length} sources
-                </span>
-                <Provenance kind="inferred" label="Written by IntroLee" />
-                <span>Sources read {ago(primer.readDaysAgo)}</span>
-              </p>
-              {primer.sections.map((s) => (
-                <section key={s.heading} className="mb-6 last:mb-0">
-                  <h2 className="text-lg font-sans-semibold text-ink">{s.heading}</h2>
-                  {s.paragraphs.map((p) => (
-                    <p key={p} className="mt-2 text-base leading-relaxed text-ink">
-                      <Cited text={p} />
-                    </p>
-                  ))}
-                </section>
-              ))}
-            </article>
+            <PrimerArticle primer={primer} />
           </Panel>
         ) : (
           <EmptyBlock

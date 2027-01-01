@@ -4,7 +4,7 @@ import { PipelineLoader } from "@/components/ui/PipelineLoader";
 import type { IndustryProgress } from "@/lib/data/explore";
 import { buildSteps } from "@/lib/explore/build-steps";
 
-/** An industry while it is being built: where it is, and how long is left. */
+/** The research on one industry, above its results: the step in hand, and how long is left. */
 export function BuildProgress({
   name,
   progress,
@@ -15,8 +15,9 @@ export function BuildProgress({
   const { steps, minutesLeft } = buildSteps(progress);
   return (
     <PipelineLoader
-      heading={`Preparing ${name}`}
-      tagline={`About ${minutesLeft} min left. It opens here on its own when it is ready; you can keep using IntroLee.`}
+      variant="strip"
+      heading={`Researching ${name}`}
+      tagline={`About ${minutesLeft} min left. You can leave this page and come back.`}
       steps={steps}
       working
     />
