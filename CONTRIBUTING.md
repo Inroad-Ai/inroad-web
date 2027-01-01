@@ -31,7 +31,7 @@ You need Node 22 (what CI uses) and pnpm 11. The README has the full steps for
 running the backend and this app locally.
 
 ```bash
-git clone https://github.com/IntroLee-Ai/introlee-web.git
+git clone https://github.com/Introlee/introlee-web.git
 cd introlee-web
 git checkout staging
 pnpm install
