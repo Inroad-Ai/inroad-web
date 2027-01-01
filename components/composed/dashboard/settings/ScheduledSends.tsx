@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TextLink } from "@/components/ui/TextLink";
 import { cancelSend, useFromAccount, useScheduledSends } from "@/lib/data/sending";
 
 const when = (iso: string) =>
@@ -59,7 +60,14 @@ export function ScheduledSends() {
                   </p>
                   <p className="text-xs text-ink-muted">{item.email}</p>
                   <p className="text-xs text-ink-muted">{item.subject}</p>
-                  <p className="text-xs text-ink">{when(item.send_at)}</p>
+                  {item.held_by ? (
+                    <p className="text-xs text-ink">
+                      Waits because &quot;{item.held_by}&quot; is paused or done.{" "}
+                      <TextLink href="/settings#pipelines">Reopen it</TextLink> to send this.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-ink">{when(item.send_at)}</p>
+                  )}
                 </div>
                 <Badge tone="neutral">{item.automatic ? "Automatic" : "You approved"}</Badge>
                 <Button

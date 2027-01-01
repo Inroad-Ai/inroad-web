@@ -22,8 +22,8 @@ export function EditOutcome({
     return (
       <Notice tone="neutral" boxed className="mt-4">
         Saving opens a new {JOURNEYS[journey].name} pipeline in its place. Your {pathName(goal)}{" "}
-        pipeline is marked done and keeps what it found. Emails you already scheduled from it still
-        go out: <TextLink href="/settings#waiting">see what is waiting</TextLink>.
+        pipeline is marked done and keeps what it found. Emails you already scheduled from it wait
+        until you reopen it: <TextLink href="/settings#waiting">see what is waiting</TextLink>.
       </Notice>
     );
   }

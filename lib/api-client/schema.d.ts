@@ -11540,6 +11540,8 @@ export interface components {
             send_at: string;
             /** Automatic */
             automatic: boolean;
+            /** Held By */
+            held_by?: string | null;
         };
         /** ScheduledEmailList */
         ScheduledEmailList: {
