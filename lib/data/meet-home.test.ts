@@ -9,7 +9,6 @@ import {
   leadWords,
   needsOf,
   nextToWrite,
-  riverPath,
   weekRows,
 } from "./meet-home";
 import { barLevel, menuCounts, metProgress } from "./meet-menu";
@@ -56,11 +55,6 @@ describe("funnelOf", () => {
     ]);
     expect(funnelOf([], run({ pages_read: 4 }), 3)[1]).toEqual({ label: "Found now", value: 3 });
   });
-
-  it("draws a closed outline", () => {
-    expect(riverPath([10, 1])).toMatch(/^M0 .*Z$/);
-    expect(riverPath([])).toBe("");
-  });
 });
 
 describe("what needs her most", () => {
@@ -105,10 +99,22 @@ describe("what needs her most", () => {
       meeting: { status: "planned", starts_at: "2026-03-12T10:00:00Z" },
     });
     const rows = weekRows([call, late], NOW);
-    expect(rows.map((r) => [r.key, r.today])).toEqual([
-      ["owed-Lee-0", true],
-      ["call-Di", false],
+    expect(rows.map((r) => [r.key, r.day])).toEqual([
+      ["owed-Lee-0", "10 Mar"],
+      ["call-Di", "12 Mar"],
     ]);
+  });
+
+  it("keeps the week for calls and promises, however many answers wait", () => {
+    const call = person("Di", {
+      conversation: "call_booked",
+      meeting: { status: "planned", starts_at: "2026-03-12T10:00:00Z" },
+    });
+    const answers = ["A", "B", "C", "D", "E", "F", "G"].map((id) =>
+      person(id, { conversation: "answered" }),
+    );
+    expect(weekRows([...answers, call], NOW).map((r) => r.key)).toEqual(["call-Di"]);
+    expect(needsOf(answers, NOW)).toHaveLength(7);
   });
 });
 

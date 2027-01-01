@@ -1,36 +1,19 @@
 "use client";
 
-import { useState } from "react";
-
 import { useAsk } from "@/components/composed/ask/AskProvider";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Ic } from "@/components/ui/kit";
 
-/** The ask box under Home; it opens Ask IntroLee with the question. */
+/** Opens Ask IntroLee from under Home. A phone has Ask in its top bar, so this is for
+ * wider screens. */
 export function HomeAsk() {
-  const { show } = useAsk();
-  const [question, setQuestion] = useState("");
+  const ask = useAsk();
   return (
-    <form
-      className="flex w-full items-center gap-2 rounded-card border border-accent-line bg-surface p-2 shadow-card"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!question.trim()) return;
-        show(question.trim());
-        setQuestion("");
-      }}
+    <button
+      type="button"
+      onClick={() => ask.show()}
+      className="flex w-full items-center justify-between gap-3 rounded-card border border-accent-line bg-surface px-4 py-3 text-left text-sm text-ink-muted shadow-pop max-md:hidden"
     >
-      <Input
-        aria-label="Ask IntroLee"
-        placeholder="Ask, or say who you want to meet"
-        value={question}
-        onChange={(event) => setQuestion(event.target.value)}
-      />
-      <Button type="submit" className="h-11 w-11" disabled={!question.trim()}>
-        <Ic n="arrow" size="s" />
-        <span className="sr-only">Ask</span>
-      </Button>
-    </form>
+      Ask, or say who you want to meet
+      <span className="font-sans-semibold text-accent">Ask IntroLee</span>
+    </button>
   );
 }
