@@ -45,9 +45,9 @@ export function GoogleCallback() {
     // so they aren't sitting in history or on screen.
     window.history.replaceState(null, "", window.location.pathname);
 
-    capture("logged_in", accessToken, { method: "google" });
     finishSignIn({ access_token: accessToken, refresh_token: refreshToken, token_type: "bearer" })
       .then((path) => {
+        capture("logged_in", accessToken, { method: "google" });
         router.replace(destinationAfterSignIn(path, takeReturnPath()));
         router.refresh();
       })

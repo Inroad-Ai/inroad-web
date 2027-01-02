@@ -31,6 +31,7 @@ import type {
   UnderstandResult,
 } from "@/lib/api-client/pending-paths";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { readStorage, writeStorage } from "@/lib/browser-storage";
 import {
   firstProductOf,
   saveFounderProduct,
@@ -50,6 +51,7 @@ import {
   skippedAnswers,
   type ConfirmedAnswers,
 } from "@/lib/onboarding/confirm";
+import { SETUP_COUNTED_KEY, setupEvents, setupMark } from "@/lib/onboarding/setup-events";
 import { isUntouched, resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
 import { customerOffers, productStart } from "@/lib/onboarding/customers";
 import {
@@ -175,6 +177,7 @@ export function OnboardingFlow() {
   const finishing = useRef(false);
   // True until the first answer is saved, so starting setup is counted once.
   const untouched = useRef(false);
+  const knownGoalIds = useRef<string[]>([]);
   const initialStep = useRef(params.get("step"));
 
   const step = stepFromUrl(params.get("step"));
@@ -206,6 +209,7 @@ export function OnboardingFlow() {
           return;
         }
         untouched.current = !profile && isUntouched(saved);
+        knownGoalIds.current = goals.map((goal) => goal.id);
         setToken(access);
         setMe(user);
         const stored = readSetupAnswers(user.id);
@@ -322,6 +326,17 @@ export function OnboardingFlow() {
       else setError("We could not start that again. Try in a moment.");
     }
   }, [token]);
+
+  function countSetup(userId: string, goalId: string, journey: JourneyId, access: string) {
+    const events = setupEvents({
+      userId,
+      goalId,
+      knownGoalIds: knownGoalIds.current,
+      counted: readStorage(SETUP_COUNTED_KEY),
+    });
+    if (events.length) writeStorage(SETUP_COUNTED_KEY, setupMark(userId, goalId));
+    for (const event of events) capture(event, access, { journey });
+  }
 
   const saveDraft = useCallback(async (next: OnboardingDraft, access: string) => {
     await saveOnboardingDraft(next, access);
@@ -597,7 +612,11 @@ export function OnboardingFlow() {
     finishing.current = true;
     await run(async () => {
       try {
-        await completeOnboarding({ journey, profile, title: draft.goal, intent }, token);
+        const done = await completeOnboarding(
+          { journey, profile, title: draft.goal, intent },
+          token,
+        );
+        countSetup(me.id, done.goal.id, journey, token);
       } catch (caught) {
         finishing.current = false;
         throw caught;
@@ -639,6 +658,7 @@ export function OnboardingFlow() {
           token,
         );
         goalId = done.goal.id;
+        countSetup(me.id, goalId, "founder", token);
       } catch (caught) {
         finishing.current = false;
         throw caught;

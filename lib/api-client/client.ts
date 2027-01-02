@@ -1701,10 +1701,7 @@ export async function completeOnboarding(
     headers: authHeaders(accessToken),
   });
 
-  const done = unwrap(result, ONBOARDING_UNREACHABLE);
-  capture("goal_created", accessToken, { journey: body.journey });
-  capture("onboarding_completed", accessToken, { journey: body.journey });
-  return done;
+  return unwrap(result, ONBOARDING_UNREACHABLE);
 }
 
 /** A 409 with code "lookup_in_progress" means it is already running. */
