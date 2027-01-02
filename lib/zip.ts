@@ -1,40 +1,4 @@
-/** A plain Word document, one paragraph per line: a .docx is a zip of XML parts,
- * stored uncompressed here so no library is needed. */
-
-const escapeXml = (text: string) =>
-  text
-    // Control characters other than tab are not allowed in XML at all.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000b-\u001f]/g, "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const PKG = "http://schemas.openxmlformats.org/package/2006";
-const OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const MAIN = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
-
-function parts(lines: string[]): [string, string][] {
-  const body = lines
-    .flatMap((line) => line.split("\n"))
-    .map((line) => `<w:p><w:r><w:t xml:space="preserve">${escapeXml(line)}</w:t></w:r></w:p>`)
-    .join("");
-  return [
-    [
-      "[Content_Types].xml",
-      `${HEAD}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${MAIN}"/></Types>`,
-    ],
-    [
-      "_rels/.rels",
-      `${HEAD}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${OFFICE}/officeDocument" Target="word/document.xml"/></Relationships>`,
-    ],
-    [
-      "word/document.xml",
-      `${HEAD}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`,
-    ],
-  ];
-}
+/** A zip of text parts, stored uncompressed so no library is needed. A .docx is one. */
 
 function crc32(data: Uint8Array): number {
   let crc = 0xffffffff;
@@ -69,12 +33,12 @@ const join = (chunks: Uint8Array[]): Uint8Array => {
   return out;
 };
 
-export function docx(lines: string[]): Uint8Array {
+export function zip(parts: [path: string, text: string][]): Uint8Array {
   const encode = (text: string) => new TextEncoder().encode(text);
   const files: Uint8Array[] = [];
   const index: Uint8Array[] = [];
   let offset = 0;
-  for (const [path, xml] of parts(lines)) {
+  for (const [path, xml] of parts) {
     const name = encode(path);
     const data = encode(xml);
     // Shared by both headers: version, flags, method (stored), time, date (1 Jan 1980), checksum, sizes.
