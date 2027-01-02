@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { stopMatchRun } from "@/lib/api-client/client";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { stoppingRun } from "@/lib/work/stopped";
 
 import { loadMatch } from "./live/match";
 import type { DataState, MatchSummary } from "./types";
@@ -15,7 +16,8 @@ const POLL_MS = 2000;
 
 /** Ends the search. What it has saved stays. */
 export async function stopJobSearch(runId: string): Promise<void> {
-  await stopMatchRun(runId, await requireAccessToken());
+  const token = await requireAccessToken();
+  await stoppingRun(runId, () => stopMatchRun(runId, token));
   invalidate("match");
   invalidate("compan");
 }
