@@ -9,6 +9,7 @@ import type { WorkItem } from "@/lib/api-client/client";
 import { useGoalWork } from "@/lib/data/work";
 import { endKey, justFinished, newestEnd, withFinished, type Before } from "@/lib/work/finished";
 import { openWork } from "@/lib/work/history";
+import { stoppedHere } from "@/lib/work/stopped";
 import { workResult, workTitle } from "@/lib/work/work";
 
 const SHOWN_MS = 15_000;
@@ -24,9 +25,9 @@ export function WorkFinishedNotices({ goalId }: { goalId: string }) {
 
   useEffect(() => {
     if (!data) return;
-    // Home has its own line for a job search that ended.
+    // Home has its own line for a job search that ended, and one the person stopped is no news.
     const ended = justFinished(data, before.current).filter(
-      (item) => !(onHome && item.kind === "job_search"),
+      (item) => !(onHome && item.kind === "job_search") && !stoppedHere(item.id),
     );
     before.current = {
       seen: new Set([...(before.current?.seen ?? []), ...data.finished.map(endKey)]),
