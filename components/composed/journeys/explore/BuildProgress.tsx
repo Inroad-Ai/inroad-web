@@ -15,7 +15,7 @@ export function BuildProgress({
   const { steps, minutesLeft } = buildSteps(progress);
   return (
     <PipelineLoader
-      variant="strip"
+      variant="band"
       heading={`Researching ${name}`}
       tagline={`About ${minutesLeft} min left. You can leave this page and come back.`}
       steps={steps}

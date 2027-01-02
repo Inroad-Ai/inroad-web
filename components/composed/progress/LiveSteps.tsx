@@ -27,8 +27,8 @@ export function LiveSteps({
   /** Milliseconds since the epoch, for a running clock. */
   startedAt?: number | null;
   action?: ReactNode;
-  /** "strip" is a band above results, with its steps folded. */
-  variant?: "list" | "strip";
+  /** "strip" and "band" sit above results, with the steps folded. */
+  variant?: "list" | "strip" | "band";
 }) {
   return (
     <PipelineLoader

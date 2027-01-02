@@ -26,7 +26,7 @@ const SAME = company("Initech", "good", "good");
 describe("what changes", () => {
   it("knows which way a company goes and says so", () => {
     expect([UP, DOWN, SAME].map(wayOf)).toEqual(["up", "down", "same"]);
-    expect(matchWords(UP)).toBe("Best match, was possible match");
+    expect(matchWords(UP)).toBe("Strong match, was possible match");
     expect(matchWords(SAME)).toBe("Good match");
   });
 

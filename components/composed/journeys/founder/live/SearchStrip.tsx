@@ -11,15 +11,17 @@ export function SearchStrip({
   heading,
   tagline,
   action,
+  variant = "strip",
 }: {
   run: Pick<FounderRun, "progress" | "created_at">;
   heading: string;
   tagline: string;
   action?: ReactNode;
+  variant?: "strip" | "band";
 }) {
   return (
     <PipelineLoader
-      variant="strip"
+      variant={variant}
       heading={heading}
       tagline={tagline}
       steps={toLoaderSteps(searchSteps(run.progress as SearchEvent[] | undefined))}

@@ -16,12 +16,14 @@ export function StartConfirm({
   task,
   label,
   variant = "primary",
+  size = "sm",
 }: {
   target: ProductRef;
   task: SearchTask;
   /** The words on the button, when they differ from the search's own. */
   label?: string;
   variant?: "primary" | "quiet";
+  size?: "sm" | "md";
 }) {
   const [asking, setAsking] = useState(false);
   const { start, busy, error } = useStartSearch(target, task);
@@ -31,7 +33,7 @@ export function StartConfirm({
   }
   return (
     <>
-      <Button size="sm" variant={variant} onClick={() => setAsking(true)}>
+      <Button size={size} variant={variant} onClick={() => setAsking(true)}>
         {label ?? words.button}
       </Button>
       <Modal open={asking} onClose={() => setAsking(false)} title={words.title}>

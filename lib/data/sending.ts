@@ -8,6 +8,8 @@ import { invalidate, useLive } from "./use-live";
 /** The Gmail account that sends, and whether sending is wired up at all. */
 export interface MailboxState {
   loading: boolean;
+  /** True once the answer is in. A failed read stays unknown, which is not "no address". */
+  known: boolean;
   /** True once we have read the mailbox and found an address. False with no address. */
   connected: boolean;
   email: string | null;
@@ -18,7 +20,8 @@ export function useMailbox(): MailboxState {
     shared: true,
   });
   const email = mailbox.status === "ready" ? (mailbox.data.email ?? null) : null;
-  return { loading: mailbox.status === "loading", connected: Boolean(email), email };
+  const known = mailbox.status === "ready";
+  return { loading: mailbox.status === "loading", known, connected: Boolean(email), email };
 }
 
 /** "from sam@acme.com", or "from your Gmail" until the account is known. */

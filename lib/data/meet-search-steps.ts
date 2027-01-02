@@ -1,11 +1,12 @@
 /** The parts of a running Meet people search, worked out from what has really arrived. Pure. */
 
 import type { LoaderStepState } from "@/components/ui/StepMark";
-import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
+import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
 
+import { usableEmail } from "./email-rule";
 import { livePeople, stepAt } from "./meet-people-view";
 
-export type MeetPartId = "people" | "reasons" | "emails" | "pages" | "goal";
+export type MeetPartId = "people" | "emails" | "pages";
 
 export interface MeetPart {
   id: MeetPartId;
@@ -33,15 +34,8 @@ export function searchParts(run: MeetPeopleRun | null): MeetPart[] {
   const people = livePeople(run);
   const during = (from: number, until: number): LoaderStepState =>
     at >= until ? "done" : at >= from ? "running" : "pending";
-  const reasons = people.filter((person) => person.shared).length;
   return [
     { id: "people", label: "People", state: during(0, EMAILS), count: people.length || null },
-    {
-      id: "reasons",
-      label: "Reasons",
-      state: reasons && at < CHECKING ? "running" : during(CHECKING, EMAILS),
-      count: reasons || null,
-    },
     { id: "emails", label: "Email addresses", state: during(EMAILS, SAVING), count: null },
     {
       id: "pages",
@@ -49,6 +43,20 @@ export function searchParts(run: MeetPeopleRun | null): MeetPart[] {
       state: during(SEARCHING, CHECKING),
       count: pagesRead(run) || null,
     },
-    { id: "goal", label: "Who you look for", state: "done", count: null },
+  ];
+}
+
+/** The same parts once the search has ended, from the people it left. An older search did not
+ * count its pages, which is not the same as reading none. */
+export function foundParts(run: MeetPeopleRun | null, people: MeetPerson[]): MeetPart[] {
+  return [
+    { id: "people", label: "People", state: "done", count: people.length },
+    {
+      id: "emails",
+      label: "Email addresses",
+      state: "done",
+      count: people.filter(usableEmail).length,
+    },
+    { id: "pages", label: "Pages read", state: "done", count: pagesRead(run) || null },
   ];
 }

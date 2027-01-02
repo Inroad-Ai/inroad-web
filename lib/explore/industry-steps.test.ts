@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { buildingParts, onTheWay, readyParts, withoutMarks, type PartRead } from "./industry-steps";
+import {
+  buildingParts,
+  isNewPipeline,
+  onTheWay,
+  partTitle,
+  readyParts,
+  type PartRead,
+} from "./industry-steps";
 
 const states = (progress: Parameters<typeof buildingParts>[0]) =>
   buildingParts(progress).map((part) => part.state);
@@ -85,10 +92,20 @@ describe("onTheWay", () => {
   });
 });
 
-describe("withoutMarks", () => {
-  it("takes the source numbers out of a primer's text", () => {
-    expect(withoutMarks("Grids need storage. [1] [2] Costs fell. [12]")).toBe(
-      "Grids need storage. Costs fell.",
-    );
+describe("partTitle", () => {
+  it("counts what is there, and leaves an empty part its own name", () => {
+    expect(partTitle("parts", 6)).toBe("6 parts of this industry");
+    expect(partTitle("people", 1)).toBe("1 person to follow");
+    expect(partTitle("news", 0)).toBeUndefined();
+    expect(partTitle("primer", 1)).toBeUndefined();
+  });
+});
+
+describe("isNewPipeline", () => {
+  it("holds for one day", () => {
+    const now = Date.parse("2027-01-01T12:00:00Z");
+    expect(isNewPipeline(Date.parse("2027-01-01T08:00:00Z"), now)).toBe(true);
+    expect(isNewPipeline(Date.parse("2026-12-30T08:00:00Z"), now)).toBe(false);
+    expect(isNewPipeline(undefined, now)).toBe(false);
   });
 });
