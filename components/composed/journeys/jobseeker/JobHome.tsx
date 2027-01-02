@@ -11,9 +11,8 @@ import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatStrip } from "@/components/ui/StatStrip";
-import { fetchOverviewStats } from "@/lib/api-client/client";
 import { useNeedsYou } from "@/lib/data/needs-you";
-import { useLive } from "@/lib/data/use-live";
+import { useOverviewStats } from "@/lib/data/overview";
 import { useGoalWork } from "@/lib/data/work";
 import { firstSearch, jobHomeStep } from "@/lib/jobs/home";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
@@ -32,10 +31,7 @@ import { useJobSearch } from "./useJobSearch";
 /** The same numbers the Jobs page counts. A failed read leaves them out: the jobs below say
  * what went wrong, with a way to try again. */
 function Numbers() {
-  const overview = useLive(
-    (token, signal) => fetchOverviewStats(token, signal),
-    "companies-overview",
-  );
+  const overview = useOverviewStats();
   if (overview.status === "loading") return <Skeleton className="h-20 rounded-card" />;
   if (overview.status === "error" || overview.data.total_companies === 0) return null;
   const { total_companies, by_stage } = overview.data;

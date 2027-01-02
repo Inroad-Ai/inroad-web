@@ -33,6 +33,7 @@ import type {
 import { capture } from "@/lib/analytics";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
+import { wrote } from "@/lib/data/live-store";
 import type { IntakeTurn } from "@/lib/onboarding/types";
 import type { ServerProject } from "@/lib/projects/live";
 
@@ -110,12 +111,18 @@ async function apiFetch(
   rawInit?: RequestInit,
 ): Promise<Response> {
   const [input, init] = withSelectedGoal(rawInput, rawInit);
+  const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  const writes = method !== "GET";
+  if (writes) wrote();
   try {
     return await fetch(input, init);
   } catch (caught) {
     // The browser only says "Failed to fetch", which tells a person nothing.
     if (caught instanceof TypeError) throw new ApiError(UNREACHABLE, 0, "unreachable");
     throw caught;
+  } finally {
+    // Again when it lands: what was read in between may not have it yet.
+    if (writes) wrote();
   }
 }
 

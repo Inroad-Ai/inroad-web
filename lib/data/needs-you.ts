@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 
 import {
   announceNotificationsChanged,
@@ -31,7 +31,11 @@ export function useNeedsYouSource(path: string): NeedsYouCount {
   const drafts = useLiveReview().items.length;
   const unread = useUnreadNotifications();
   const news = journey === "job_seeker" ? unread : 0;
+  // The first page has just read both.
+  const read = useRef(path);
   useEffect(() => {
+    if (read.current === path) return;
+    read.current = path;
     refresh("review");
     announceNotificationsChanged();
   }, [path]);
