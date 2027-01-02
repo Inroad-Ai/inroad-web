@@ -17,7 +17,7 @@ export async function writeFounderReply(
     body,
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, "Could not reach IntroLee. Check your connection and try again.");
+  return unwrap(result, "Could not reach Introlee. Check your connection and try again.");
 }
 
 /** Irreversible: sends from the founder's Gmail. Call only on their confirm click. */

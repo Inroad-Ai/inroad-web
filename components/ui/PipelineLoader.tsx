@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useElapsedSeconds } from "@/hooks/useElapsedSeconds";
 import { clockText, loaderProgress } from "@/lib/data/pipeline-loader";
 
+import { Button } from "./Button";
 import { PipelineSteps, type LoaderStep } from "./PipelineSteps";
 import { Skeleton } from "./Skeleton";
 import { Spinner } from "./Spinner";
@@ -15,6 +16,7 @@ export type { LoaderStep, LoaderStepState };
 const FRAME = {
   list: "rounded-card border border-line bg-surface p-4 shadow-sm sm:p-5",
   strip: "rounded-card border border-accent-line bg-accent-subtle px-4 py-3",
+  band: "rounded-card border border-accent-line bg-accent-subtle p-4",
 } as const;
 
 const SEGMENT: Record<LoaderStepState, string> = {
@@ -32,8 +34,9 @@ export interface PipelineLoaderProps {
   /** Sets expectations: how long it takes, where results show. */
   tagline?: ReactNode;
   /** "list" fills a section with its steps open, "strip" is a band above results with its
-   * steps folded, "inline" is one line of text. */
-  variant?: "list" | "strip" | "inline";
+   * steps folded, "band" is the same above the results of a whole pipeline, where its steps are
+   * also listed beside them, "inline" is one line of text. */
+  variant?: "list" | "strip" | "band" | "inline";
   /** How many shimmer placeholder rows to render while nothing is on screen yet. */
   skeletonRows?: number;
   /** The job is not finished, even between two steps. Read from the steps when omitted. */
@@ -87,6 +90,59 @@ export function PipelineLoader({
     progress.text,
     progress.working && startedAt !== null ? clockText(seconds) : "",
   ].filter(Boolean);
+
+  if (variant === "band") {
+    const clock = progress.working && startedAt !== null ? clockText(seconds) : null;
+    const doing = current && current.label !== heading ? current : null;
+    return (
+      <section className={`${FRAME.band} text-sm`} aria-label={heading}>
+        <p role="status" className="sr-only">
+          {progress.working ? now : ""}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">
+            <StepMark key={progress.state} state={progress.state} />
+            <div className="min-w-0">
+              <p className="break-words font-sans-semibold text-ink">{heading}</p>
+              {doing || clock ? (
+                <p className="break-words text-ink">
+                  {doing ? (
+                    <span key={doing.label} className="animate-fade-in">
+                      {[doing.label, doing.detail].filter(Boolean).join(" \u00b7 ")}
+                    </span>
+                  ) : null}
+                  {clock ? (
+                    <span aria-hidden className="tabular-nums">
+                      {doing ? " \u00b7 " : ""}
+                      {clock}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
+              {tagline ? <div className="text-ink-muted">{tagline}</div> : null}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {steps.length ? (
+              <Button
+                size="sm"
+                variant="quiet"
+                aria-expanded={open}
+                aria-controls={stepsId}
+                onClick={() => setChoice(!open)}
+              >
+                {open ? "Hide steps" : "Show steps"}
+              </Button>
+            ) : null}
+            {action}
+          </div>
+        </div>
+        <div id={stepsId} hidden={!open} className="mt-3 border-t border-accent-line pt-3">
+          <PipelineSteps steps={steps} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className={`${FRAME[variant]} text-sm`} aria-label={heading}>

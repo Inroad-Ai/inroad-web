@@ -30,7 +30,7 @@ export function useAsk(): AskControls {
   return value;
 }
 
-/** Holds the open state for Ask IntroLee and renders the panel once for the whole app. */
+/** Holds the open state for Ask Introlee and renders the panel once for the whole app. */
 export function AskProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [seed, setSeed] = useState<{ question: string; key: number } | null>(null);

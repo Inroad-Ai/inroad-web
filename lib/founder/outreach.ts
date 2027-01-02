@@ -112,7 +112,7 @@ export function withoutFounderContacts<T extends { personId: string }>(
   return threads.filter((t) => !ids.has(t.personId));
 }
 
-/** Whether Gmail is connected, so IntroLee can send. "loading" until the connections arrive. */
+/** Whether Gmail is connected, so Introlee can send. "loading" until the connections arrive. */
 export type GmailState = "connected" | "missing" | "loading";
 
 /** The one big button under a founder's message. */

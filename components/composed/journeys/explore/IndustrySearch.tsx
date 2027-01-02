@@ -102,7 +102,7 @@ export function IndustrySearch({
         </button>
       </p>
       <label htmlFor="explore-place" className="mt-2 block text-sm font-sans-semibold text-ink">
-        Where should IntroLee look?
+        Where should Introlee look?
       </label>
       <p className="mt-1 text-xs text-ink-muted">
         Pick a country or region to find companies based there, or search everywhere.

@@ -15,7 +15,7 @@ import { IndustryBuilding } from "./IndustryBuilding";
 import { IndustryResults } from "./IndustryResults";
 import type { SearchAsk } from "./IndustrySearch";
 
-/** What a search turned into: opens at once when IntroLee has it, otherwise
+/** What a search turned into: opens at once when Introlee has it, otherwise
  * shows the research, and then everything it found in the same place. */
 export function SearchResult({ ask, onClose }: { ask: SearchAsk; onClose: () => void }) {
   const router = useRouter();

@@ -98,7 +98,7 @@ function PeopleView({ slug, industry }: { slug: string; industry: ExploreIndustr
             <>
               <Communities communities={communities} slug={slug} />
               <p className="rounded-card bg-surface-raised p-4 text-sm text-ink">
-                Following is silent: IntroLee adds their companies&apos; news to What is moving. No
+                Following is silent: Introlee adds their companies&apos; news to What is moving. No
                 one is notified.
               </p>
             </>

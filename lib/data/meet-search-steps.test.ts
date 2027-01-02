@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
+import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
 
-import { pagesRead, searchParts } from "./meet-search-steps";
+import { foundParts, pagesRead, searchParts } from "./meet-search-steps";
 
 const named = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
@@ -22,15 +22,13 @@ describe("searchParts", () => {
   it("looks for people first, before the search has a run", () => {
     expect(states(null)).toEqual({
       people: "running",
-      reasons: "pending",
       emails: "pending",
       pages: "pending",
-      goal: "done",
     });
     expect(searchParts(null).every((part) => part.count === null)).toBe(true);
   });
 
-  it("counts people, reasons and pages as they arrive", () => {
+  it("counts people and pages as they arrive", () => {
     const parts = searchParts(
       run({
         step: "wait",
@@ -42,21 +40,35 @@ describe("searchParts", () => {
     );
     expect(parts.map((part) => [part.id, part.state, part.count])).toEqual([
       ["people", "running", 2],
-      ["reasons", "running", 1],
       ["emails", "pending", null],
       ["pages", "running", 12],
-      ["goal", "done", null],
     ]);
   });
 
   it("looks for emails once everyone is checked", () => {
-    expect(states(run({ step: "score" }))).toMatchObject({ reasons: "running", pages: "done" });
+    expect(states(run({ step: "score" }))).toMatchObject({ people: "running", pages: "done" });
     expect(states(run({ step: "find_emails" }))).toMatchObject({
       people: "done",
-      reasons: "done",
       emails: "running",
     });
     expect(states(run({ step: "save" })).emails).toBe("done");
+  });
+});
+
+describe("foundParts", () => {
+  const counts = (given: MeetPeopleRun | null, people: unknown[]) =>
+    foundParts(given, people as MeetPerson[]).map((part) => part.count);
+
+  it("counts the addresses that can be written to", () => {
+    const people = [
+      { email: "a@example.com" },
+      { email: "b@example.com", email_status: "bounced" },
+    ];
+    expect(counts(run({ status: "done", counts: { pages_read: 64 } }), people)).toEqual([2, 1, 64]);
+  });
+
+  it("does not say no page was read when that was not counted", () => {
+    expect(counts(null, [{}])).toEqual([1, 0, null]);
   });
 });
 

@@ -36,7 +36,7 @@ export function PrimerArticle({ primer }: { primer: ExplorePrimer }) {
         <span>
           {primer.readMinutes} minute read, {primer.sources.length} sources
         </span>
-        <Provenance kind="inferred" label="Written by IntroLee" />
+        <Provenance kind="inferred" label="Written by Introlee" />
         <span>Sources read {ago(primer.readDaysAgo)}</span>
       </p>
       {primer.sections.map((s) => (

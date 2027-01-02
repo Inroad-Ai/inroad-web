@@ -15,6 +15,7 @@ import {
   type ProductForm,
   type ProductKind,
   type Scope,
+  clip,
 } from "./product";
 
 export interface FirstProduct {
@@ -104,14 +105,15 @@ export function formFromAnswers(answers: FirstProduct): ProductForm {
     price: answers.file?.price ?? "",
     features: answers.file?.features ?? [],
     worksWith: answers.file?.worksWith ?? [],
-    category: oneLiner.slice(0, CATEGORY_MAX),
+    category: clip(oneLiner, CATEGORY_MAX),
     kind: answers.kind,
     customerTypes: buyers.map((buyer) => ({
       ...emptyCustomerType(),
       kind: buyerKind(answers, buyer),
       name: buyer,
       description: buyer,
-      signals: oneLiner,
+      // The one line may run to 300 characters; a sign of need keeps to 200.
+      signals: clip(oneLiner, CATEGORY_MAX),
     })),
     scope: answers.scope,
     countries: answers.scope === "worldwide" ? [] : answers.countries,
@@ -139,7 +141,7 @@ export function checkAnswers(answers: FirstProduct): FirstProductErrors {
   if (form.oneLiner) errors.oneLiner = form.oneLiner;
   if (!answers.buyers.some((buyer) => buyer.trim())) {
     errors.buyers = "Pick or type at least one kind of buyer.";
-  } else if (Object.keys(form).some((key) => key.startsWith("type."))) {
+  } else if (Object.keys(form).some((key) => key.startsWith("type.") && key.endsWith(".name"))) {
     errors.buyers = "Keep each one under 200 characters.";
   }
   return errors;

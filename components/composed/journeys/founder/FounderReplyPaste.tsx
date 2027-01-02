@@ -30,7 +30,7 @@ export function FounderReplyPaste({
       onSubmit={onSubmit}
     >
       <p className="text-sm text-ink-muted">
-        IntroLee can see that someone answered, not what they wrote. Paste their words here and we
+        Introlee can see that someone answered, not what they wrote. Paste their words here and we
         write your reply. You read it before anything is sent.
       </p>
       <Field label={`What ${name} wrote`} htmlFor="founder-their-message">

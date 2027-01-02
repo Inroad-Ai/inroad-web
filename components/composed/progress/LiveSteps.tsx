@@ -17,6 +17,7 @@ export function LiveSteps({
   working,
   startedAt,
   action,
+  variant,
 }: {
   title: string;
   intro?: string;
@@ -26,6 +27,8 @@ export function LiveSteps({
   /** Milliseconds since the epoch, for a running clock. */
   startedAt?: number | null;
   action?: ReactNode;
+  /** "strip" and "band" sit above results, with the steps folded. */
+  variant?: "list" | "strip" | "band";
 }) {
   return (
     <PipelineLoader
@@ -35,6 +38,7 @@ export function LiveSteps({
       working={working}
       startedAt={startedAt}
       action={action}
+      variant={variant}
     />
   );
 }

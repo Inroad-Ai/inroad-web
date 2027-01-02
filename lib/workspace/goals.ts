@@ -13,12 +13,13 @@ import {
 import { selectedGoal, setSelectedGoal } from "@/lib/api-client/selected-goal";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { useLiveGoals, useLiveUser } from "@/lib/data/goals";
-import { invalidate } from "@/lib/data/use-live";
+import { goalChanged, invalidate } from "@/lib/data/use-live";
 
 import {
   activeGoals,
   checkGoal,
   hasRoom,
+  inOrder,
   inPlaceOf,
   LIMIT_MESSAGE,
   starterIntent,
@@ -58,6 +59,25 @@ export function useGoalSyncError(): string | null {
 
 const NO_ACTIVE: string | null = null;
 
+/** The order the person just chose, shown at once while the API saves it. `saved` means the next
+ * list read from the API has it, so this one can go. */
+let chosenOrder: { ids: string[]; saved: boolean } | null = null;
+const orderListeners = new Set<() => void>();
+/** Orders are saved one after the other, so quick moves cannot overtake each other. */
+let savingOrder: Promise<unknown> = Promise.resolve();
+
+function setChosenOrder(order: typeof chosenOrder) {
+  chosenOrder = order;
+  orderListeners.forEach((listener) => listener());
+}
+
+function subscribeOrder(listener: () => void) {
+  orderListeners.add(listener);
+  return () => {
+    orderListeners.delete(listener);
+  };
+}
+
 /** As many ids as the API takes in one order. Goals left out keep their order after these. */
 const MAX_ORDERED = 20;
 
@@ -87,19 +107,30 @@ export function useCurrentUser(): {
 export function useGoals() {
   const [activeId, setActiveId] = useUserState<string | null>("activeGoal", NO_ACTIVE);
   const liveGoals = useLiveGoals();
-  const goals = liveGoals.goals;
+  const order = useSyncExternalStore(
+    subscribeOrder,
+    () => chosenOrder,
+    () => null,
+  );
+  const goals = useMemo(
+    () => (order ? inOrder(liveGoals.goals, order.ids) : liveGoals.goals),
+    [liveGoals.goals, order],
+  );
+  useEffect(() => {
+    if (chosenOrder?.saved) setChosenOrder(null);
+  }, [liveGoals.goals]);
 
   const active =
     goals.find((g) => g.id === activeId && statusOf(g) === "active") ??
     activeGoals(goals)[0] ??
     null;
 
-  // Goal-scoped API routes act on the selected goal; everything live reloads when it changes.
+  // Goal-scoped API routes act on the selected goal; what belongs to it reloads when it changes.
   const activeGoalId = active?.id ?? null;
   useEffect(() => {
     const before = selectedGoal();
     setSelectedGoal(activeGoalId);
-    if (selectedGoal() !== before) invalidate("");
+    if (selectedGoal() !== before) goalChanged();
   }, [activeGoalId]);
 
   /** Runs a change against the API and waits for it. A failure is returned with the API's own
@@ -236,13 +267,26 @@ export function useGoals() {
     [goals, patch],
   );
 
-  /** Saves a new priority order, most important first. */
+  /** Saves a new priority order, most important first. The list shows it right away and goes back
+   * if the API refuses. The open goal stays open, also when another one is now first. */
   const reorder = useCallback(
     async (ids: string[]): Promise<GoalCheck> => {
-      const done = await apply((token) => reorderGoals(ids.slice(0, MAX_ORDERED), token));
-      return "value" in done ? { ok: true } : done;
+      if (activeGoalId) setActiveId(activeGoalId);
+      const chosen = { ids, saved: false };
+      setChosenOrder(chosen);
+      const save = savingOrder.then(() =>
+        apply(async (token) => {
+          await reorderGoals(ids.slice(0, MAX_ORDERED), token);
+          if (chosenOrder === chosen) setChosenOrder({ ids, saved: true });
+        }),
+      );
+      savingOrder = save;
+      const done = await save;
+      if ("value" in done) return { ok: true };
+      if (chosenOrder === chosen) setChosenOrder(null);
+      return done;
     },
-    [apply],
+    [apply, activeGoalId, setActiveId],
   );
 
   return {

@@ -22,7 +22,7 @@ export function LearningSection() {
     null,
     (token, signal) => fetchLearning(token, signal),
     [],
-    "Could not load what IntroLee has learned.",
+    "Could not load what Introlee has learned.",
   );
   const [confirming, setConfirming] = useState(false);
 
@@ -94,7 +94,7 @@ export function LearningSection() {
               disabled={!data.ratings}
               onClick={() => setConfirming(true)}
             >
-              Reset what IntroLee has learned
+              Reset what Introlee has learned
             </Button>
           </div>
         )}

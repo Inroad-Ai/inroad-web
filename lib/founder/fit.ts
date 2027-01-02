@@ -10,7 +10,7 @@ export type CheckAnswer = "pass" | "fail" | "unknown";
 export const FIT_RATINGS: FitRating[] = ["strong", "good", "partial", "unclear"];
 
 export const FIT_LABEL: Record<FitRating, string> = {
-  strong: "Best match",
+  strong: "Strong match",
   good: "Good match",
   partial: "Possible match",
   unclear: "Not clear yet",

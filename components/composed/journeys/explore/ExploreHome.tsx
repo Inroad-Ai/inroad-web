@@ -41,7 +41,7 @@ function ExploreHomeBody() {
     <ListPage
       title="Explore an industry"
       icon="compass"
-      info="Search any industry and IntroLee finds its companies, news and people. Your searches are kept, so you can come back to them."
+      info="Search any industry and Introlee finds its companies, news and people. Your searches are kept, so you can come back to them."
       above={
         <>
           <IndustrySearch
@@ -93,7 +93,7 @@ function ExploreHomeBody() {
         <NoMatch total={all.length} many="industries" onClear={() => setQuery("")} />
       ) : (
         <EmptyBlock title="Search for your first industry">
-          Type one in the box above and IntroLee prepares it. It shows here once it is ready.
+          Type one in the box above and Introlee prepares it. It shows here once it is ready.
         </EmptyBlock>
       )}
     </ListPage>

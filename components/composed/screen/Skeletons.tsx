@@ -41,22 +41,42 @@ export function ListSkeleton({ label, rows = 6 }: { label: string; rows?: number
   );
 }
 
+/** One full card. */
+export function CardSkeleton() {
+  return (
+    <div className={`grid h-full min-w-0 content-start gap-4 p-4 ${FRAME}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
+        <div className="grid min-w-0 flex-1 gap-2">
+          <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="h-2.5 w-1/3" />
+        </div>
+      </div>
+      <Lines widths={["w-full", "w-4/5"]} />
+    </div>
+  );
+}
+
+/** One small card: a picture, a name and a line. */
+export function SmallCardSkeleton() {
+  return (
+    <div className={`flex h-full min-w-0 items-center gap-3 p-3.5 ${FRAME}`}>
+      <Skeleton className="h-9 w-9 shrink-0 rounded-nest" />
+      <div className="grid min-w-0 flex-1 gap-2">
+        <Skeleton className="h-3 w-2/5" />
+        <Skeleton className="h-2.5 w-3/5" />
+      </div>
+    </div>
+  );
+}
+
 /** Cards side by side where there is room for two. */
 export function CardsSkeleton({ label, cards = 4 }: { label: string; cards?: number }) {
   return (
     <div role="status" aria-label={label} className="measured min-w-0">
       <div className="grid grid-cols-1 gap-3 pair:grid-cols-2">
         {times(cards).map((card) => (
-          <div key={card} className={`grid min-w-0 gap-4 p-4 ${FRAME}`}>
-            <div className="flex min-w-0 items-center gap-3">
-              <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
-              <div className="grid min-w-0 flex-1 gap-2">
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-2.5 w-1/3" />
-              </div>
-            </div>
-            <Lines widths={["w-full", "w-4/5"]} />
-          </div>
+          <CardSkeleton key={card} />
         ))}
       </div>
     </div>

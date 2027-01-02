@@ -97,7 +97,7 @@ export function ProfileHeader({
               className="border-solid max-sm:h-11 max-sm:flex-auto"
               onClick={() => ask.show(ASK)}
             >
-              Complete it with Ask IntroLee
+              Complete it with Ask Introlee
             </Button>
           ) : null}
           {children}

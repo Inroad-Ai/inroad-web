@@ -54,6 +54,7 @@ import { customerOffers, productStart } from "@/lib/onboarding/customers";
 import {
   aboutFromLanding,
   knownPipeline,
+  meetStart,
   pipelineName,
   usesResume,
 } from "@/lib/onboarding/landing";
@@ -208,8 +209,9 @@ export function OnboardingFlow() {
           setProduct(stored);
           setKept(true);
         }
-        // A website typed on the home page is the product's, so it never becomes "about".
-        const typed = aboutFromLanding(readLandingText());
+        // A website typed on the home page is the product's, and a search for people, a job or
+        // a market is what they look for, so neither becomes "about".
+        const typed = aboutFromLanding(readLandingText(), readLandingPath());
         if (saved) {
           let loaded = typed && !saved.about.trim() ? { ...saved, about: typed } : saved;
           const asked = initialStep.current ? stepFromUrl(initialStep.current) : saved.step;
@@ -855,7 +857,7 @@ export function OnboardingFlow() {
   if (draft.journey === "meet_people" && draft.confirmed) {
     return (
       <StepMeet
-        intent={draft.confirmed.intent ?? {}}
+        intent={meetStart(draft.confirmed.intent ?? {}, landingText, landingPath)}
         offers={offers}
         ask={ask}
         hasResume={hasResume(draft.resume)}

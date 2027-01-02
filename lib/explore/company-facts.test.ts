@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  companyNews,
   chargeLabel,
   countedLabel,
   countryLabel,
@@ -116,5 +117,30 @@ describe("countedLabel", () => {
   it("names the day when it was read earlier", () => {
     const now = new Date("2026-12-18T09:00:00Z");
     expect(countedLabel("2026-12-10", now)).toBe("Counted Dec 10, 2026");
+  });
+});
+
+describe("companyNews", () => {
+  const round = { amount_usd: 4_000_000, stage: null, announced_on: "2026-10-05", is_first: false };
+  const facts = { latestFunding: null, fundingRounds12m: 0, hiringPosts90d: 0 };
+
+  it("puts a round from the last year before hiring", () => {
+    const both = { ...facts, latestFunding: round, fundingRounds12m: 1, hiringPosts90d: 3 };
+    expect(companyNews(both)).toEqual({
+      badge: "Raised money",
+      line: "Raised $4M in October 2026",
+    });
+  });
+
+  it("does not mark an old round as news", () => {
+    expect(companyNews({ ...facts, latestFunding: round }).badge).toBeNull();
+    expect(companyNews({ ...facts, latestFunding: round, hiringPosts90d: 1 })).toEqual({
+      badge: "Hiring",
+      line: "1 hiring post in 90 days",
+    });
+  });
+
+  it("says nothing when nothing was found", () => {
+    expect(companyNews(facts)).toEqual({ badge: null, line: null });
   });
 });

@@ -35,7 +35,7 @@ export function IndustryMapMain({ map }: { map: IndustryMap }) {
       {map.primer ? (
         <Panel tone="soft">
           <h2 className="flex flex-wrap items-center gap-2 font-sans-semibold text-ink">
-            IntroLee&apos;s read <Provenance kind="inferred" />
+            Introlee&apos;s read <Provenance kind="inferred" />
           </h2>
           <p className="mt-2 text-sm text-ink">{map.primer}</p>
           <p className="mt-1 text-xs text-ink-muted">
@@ -143,7 +143,7 @@ export function NothingHeld({ industry }: { industry: string }) {
         </Button>
       }
     >
-      Use the product or the kind of company. Or search for it in Explore and IntroLee prepares it.
+      Use the product or the kind of company. Or search for it in Explore and Introlee prepares it.
     </EmptyBlock>
   );
 }

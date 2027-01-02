@@ -2,49 +2,80 @@
 
 import { useState, type ReactNode } from "react";
 
-import { sectionId } from "@/components/composed/journeys/founder/launch/BuildRail";
+import { NoAddresses } from "@/components/composed/live-search/GreyNote";
+import { LEAVE, LiveLayout } from "@/components/composed/live-search/LiveLayout";
 import {
   all,
   Arriving,
-  BuildSection,
-  Waiting,
-} from "@/components/composed/journeys/founder/launch/BuildSection";
-import { Button } from "@/components/ui/Button";
-import { ItemCard } from "@/components/ui/ItemCard";
-import { StepRail } from "@/components/ui/StepRail";
-import type { MeetPeopleRun } from "@/lib/api-client/meet-people";
-import { intentFrom, livePeople, type LivePerson } from "@/lib/data/meet-people-view";
-import { searchParts, type MeetPartId } from "@/lib/data/meet-search-steps";
+  FULL_CARDS,
+  ResultSection,
+} from "@/components/composed/live-search/ResultSection";
+import { SmallSection } from "@/components/composed/live-search/SmallSection";
+import { ToldSection } from "@/components/composed/live-search/ToldSection";
+import { Avatar } from "@/components/ui/Avatar";
+import type { RailStep } from "@/components/ui/StepRail";
+import type { MeetPeopleRun, MeetPerson } from "@/lib/api-client/meet-people";
+import { usableEmail } from "@/lib/data/email-rule";
+import { fromLive, fromSaved, sitesNaming, type FoundPerson } from "@/lib/data/meet-found";
+import { intentFrom, livePeople } from "@/lib/data/meet-people-view";
+import { foundParts, searchParts, type MeetPartId } from "@/lib/data/meet-search-steps";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
+import { counted } from "@/lib/explore/lists";
 import { inOrder, sameOrder } from "@/lib/founder/live";
 import type { Goal } from "@/lib/workspace/types";
 
 import type { OpenPerson } from "./HomePerson";
-import { LivePersonCard } from "./LivePersonCard";
+import { PersonFound } from "./PersonFound";
 import { SearchBand } from "./SearchBand";
 
-const PEOPLE = 6;
+const ICON: Record<MeetPartId, string> = { people: "users", emails: "mail", pages: "globe" };
 
-const ICON: Record<MeetPartId, string> = {
-  people: "users",
-  reasons: "link",
-  emails: "mail",
-  pages: "globe",
-  goal: "target",
+const TOLD: RailStep = {
+  id: "goal",
+  label: "Who you look for",
+  icon: "target",
+  state: "done",
+  count: null,
 };
 
-/** What they told us first, which is the founder's product and here who they look for. */
-const GOAL = "product";
+function PeopleFound({
+  people,
+  searching,
+  onOpen,
+}: {
+  people: FoundPerson[];
+  searching: boolean;
+  onOpen: OpenPerson;
+}) {
+  const count = people.length;
+  const title = counted(count, "person", "people");
+  return (
+    <ResultSection
+      id="people"
+      title={count ? `${title}${searching ? " so far" : ", best first"}` : "People"}
+      sub={
+        searching
+          ? "In the order we find them. The best one goes first at the end."
+          : "Each one has a reason to meet you."
+      }
+      href="/contacts"
+      action={count > (searching ? FULL_CARDS : 0) ? all(count, "person", "people") : undefined}
+    >
+      <Arriving places={searching ? FULL_CARDS : 0}>
+        {people.slice(0, FULL_CARDS).map((person) => (
+          <PersonFound key={person.key} person={person} onOpen={onOpen} />
+        ))}
+      </Arriving>
+    </ResultSection>
+  );
+}
 
-// A reason, an address and a page are shown on the person they belong to.
-const partId = (part: string) => sectionId(part === "goal" ? GOAL : "people");
-
-const keyOf = (person: LivePerson) => person.name.trim().toLowerCase();
-
-/** A search while it runs, built from the parts of a customer search: what it is doing on top,
- * the steps on the left, and the people on the right as they arrive. */
+/** The people of a goal, in the page every pipeline uses: what the search is doing on top, the
+ * steps on the left, and who was found on the right, as they arrive or best first. */
 export function MeetBuild({
   goal,
   run,
+  saved,
   onOpen,
   onChange,
   footer,
@@ -52,77 +83,92 @@ export function MeetBuild({
   goal: Goal;
   /** Null while the first search is being started. */
   run: MeetPeopleRun | null;
+  /** Everyone found, best first, once the search has ended. Left out while it runs. */
+  saved?: MeetPerson[];
   onOpen: OpenPerson;
   /** Changes who the search looks for. */
   onChange: () => void;
   footer?: ReactNode;
 }) {
+  const finders = useEmailFinders();
   const [onScreen, setOnScreen] = useState<string[]>([]);
-  const people = inOrder(livePeople(run), onScreen, keyOf);
+  const arriving = inOrder(livePeople(run).map(fromLive), onScreen, (person) => person.key);
   // Remembered between reads, so people already on screen keep their places as new ones arrive.
-  const order = people.map(keyOf);
-  if (!sameOrder(order, onScreen)) setOnScreen(order);
+  const order = arriving.map((person) => person.key);
+  if (!saved && !sameOrder(order, onScreen)) setOnScreen(order);
 
-  const count = people.length;
+  const searching = !saved;
+  const people = saved ? saved.map(fromSaved) : arriving;
+  const parts = saved ? foundParts(run, saved) : searchParts(run);
+  const steps = parts.map((part): RailStep => ({ ...part, icon: ICON[part.id] }));
+  const step = (id: MeetPartId) => steps.find((each) => each.id === id) as RailStep;
+
+  const addressed = (saved ?? []).filter(usableEmail);
+  const sites = sitesNaming(
+    saved
+      ? saved.map((person) => (person.sources ?? []).map((source) => source.url))
+      : arriving.map((person) => (person.source ? [person.source] : [])),
+  );
+  const read = step("pages").count;
   const intent = intentFrom(goal.intent);
-  const leaveOut = intent.leave_out?.join(", ");
+  const leaveOut = intent.leave_out?.length ? `Not ${intent.leave_out.join(", ")}` : null;
   return (
-    <div className="measured grid min-w-0 grid-cols-1 gap-6">
-      <SearchBand goalId={goal.id} run={run} />
-      {/* Not a grid until the steps are beside the results, or their row would end where they do
-          and they could not stay put. */}
-      <div className="min-w-0 split:grid split:grid-cols-[14.5rem_minmax(0,1fr)] split:gap-6">
-        <StepRail
-          label="What we are finding"
-          idOf={partId}
-          steps={searchParts(run).map((part) => ({ ...part, icon: ICON[part.id] }))}
-        />
-        <div className="grid min-w-0 grid-cols-1 gap-8 pt-3 split:pt-0">
-          <BuildSection
-            id="people"
-            title={
-              count
-                ? `${count} ${count === 1 ? "person" : "people"} so far`
-                : "People worth meeting"
-            }
-            sub={
-              count
-                ? "A few may drop out after the full check."
-                : "They show here one by one, each with a reason."
-            }
-            href="/contacts"
-            action={count ? all(count, "person", "people") : undefined}
-          >
-            {count ? (
-              <Arriving>
-                {people.slice(0, PEOPLE).map((person) => (
-                  <LivePersonCard key={keyOf(person)} person={person} onOpen={onOpen} />
-                ))}
-              </Arriving>
-            ) : (
-              <Waiting />
-            )}
-          </BuildSection>
-          <BuildSection id={GOAL} title="Who you look for">
-            {/* The card fills its parent, which here is taller than the card by the title. */}
-            <div>
-              <ItemCard
-                title={intent.who || goal.text}
-                sub={intent.where?.join(", ")}
-                footer={
-                  <Button size="sm" variant="quiet" className="max-sm:h-11" onClick={onChange}>
-                    Change who you look for
-                  </Button>
-                }
-              >
-                {intent.why ? <p className="mt-3 text-ink">{intent.why}</p> : null}
-                {leaveOut ? <p className="mt-2 text-ink-muted">Left out: {leaveOut}</p> : null}
-              </ItemCard>
-            </div>
-          </BuildSection>
-          {footer}
-        </div>
-      </div>
-    </div>
+    <LiveLayout
+      band={
+        searching ? <SearchBand variant="band" goalId={goal.id} run={run} tagline={LEAVE} /> : null
+      }
+      steps={steps}
+      told={TOLD}
+      searching={searching}
+    >
+      <PeopleFound people={people} searching={searching} onOpen={onOpen} />
+      <SmallSection
+        step={step("emails")}
+        searching={searching}
+        title={
+          addressed.length
+            ? counted(addressed.length, "email address", "email addresses")
+            : undefined
+        }
+        items={addressed.map((person) => ({
+          key: person.id,
+          lead: <Avatar name={person.name} size="row" />,
+          name: person.name,
+          line: usableEmail(person),
+          onOpen: () => onOpen(person.id),
+        }))}
+        words={["address", "addresses"]}
+        href="/contacts"
+        empty={<NoAddresses finders={finders} page="Each person's page" />}
+      />
+      <SmallSection
+        step={step("pages")}
+        searching={searching}
+        title={read ? `${counted(read, "page", "pages")} read` : undefined}
+        items={sites.map((site) => ({
+          key: site.host,
+          icon: "globe",
+          name: site.host,
+          line: searching
+            ? `Names ${counted(site.people, "person", "people")} so far`
+            : `Names ${site.people} of your people`,
+          href: site.url,
+          external: true,
+        }))}
+        words={["website", "websites"]}
+        empty="No page is saved for these people."
+      />
+      <ToldSection
+        id={TOLD.id}
+        title={TOLD.label}
+        name={intent.who || goal.text}
+        line={[intent.where?.length ? `In ${intent.where.join(", ")}` : null, intent.why, leaveOut]
+          .filter(Boolean)
+          .join(" · ")}
+        change="Change who you look for"
+        onChange={onChange}
+      />
+      {footer}
+    </LiveLayout>
   );
 }

@@ -106,6 +106,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/match/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Match
+         * @description Ends the search and keeps the jobs it has found so far.
+         */
+        post: operations["stop_match_api_companies_match__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies": {
         parameters: {
             query?: never;
@@ -8344,8 +8364,15 @@ export interface components {
             workplace?: ("remote" | "hybrid" | "onsite") | null;
             /** Salary */
             salary?: string | null;
+            /** Office Days */
+            office_days?: string | null;
             /** Gap */
             gap?: string | null;
+            /**
+             * Other City
+             * @default false
+             */
+            other_city: boolean;
         };
         /** JobPeopleRun */
         JobPeopleRun: {
@@ -8511,7 +8538,7 @@ export interface components {
         };
         /**
          * LearningOut
-         * @description What IntroLee has learned from the person's ratings, for Settings.
+         * @description What Introlee has learned from the person's ratings, for Settings.
          */
         LearningOut: {
             /**
@@ -13142,6 +13169,39 @@ export interface operations {
             };
         };
     };
+    stop_match_api_companies_match__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchRunResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_companies_api_companies_get: {
         parameters: {
             query?: {
@@ -13150,6 +13210,8 @@ export interface operations {
                 stage?: components["schemas"]["CompanyStage"] | null;
                 workplace?: ("remote" | "hybrid" | "onsite") | null;
                 posted_within_days?: number | null;
+                /** @description Only companies already saved by then, such as before a search */
+                saved_before?: string | null;
                 sort?: components["schemas"]["CompanySort"];
                 page?: number;
                 page_size?: number;
@@ -13736,6 +13798,8 @@ export interface operations {
                 stage?: components["schemas"]["CompanyStage"] | null;
                 workplace?: ("remote" | "hybrid" | "onsite") | null;
                 posted_within_days?: number | null;
+                /** @description Only companies already saved by then, such as before a search */
+                saved_before?: string | null;
                 sort?: components["schemas"]["CompanySort"];
                 page?: number;
                 page_size?: number;

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
 
+import { PageViews } from "@/components/composed/PageViews";
 import { SkipLink } from "@/components/composed/SkipLink";
 import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-paper text-ink antialiased" suppressHydrationWarning>
         <SkipLink />
         {children}
+        <PageViews />
       </body>
     </html>
   );

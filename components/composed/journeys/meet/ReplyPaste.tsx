@@ -36,7 +36,7 @@ export function ReplyPaste({
       onSubmit={onSubmit}
     >
       <p className="text-sm text-ink-muted">
-        IntroLee can see that someone answered, not what they wrote. Paste their words here.
+        Introlee can see that someone answered, not what they wrote. Paste their words here.
       </p>
       <Field label={`What ${name} wrote`} htmlFor="their-message">
         <Textarea

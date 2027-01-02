@@ -25,7 +25,7 @@ export function Nav({ signedIn }: { signedIn: boolean }) {
     <header className="lp-nav" data-scrolled={scrolled || open}>
       <div className="lp-nav-bar lp-light text-night">
         <div className="flex items-center gap-2 py-2 pl-3 pr-2">
-          <Link href="/" aria-label="IntroLee home" className="rounded-sm">
+          <Link href="/" aria-label="Introlee home" className="rounded-sm">
             <Logo />
           </Link>
           <nav aria-label="Page sections" className="mx-auto hidden gap-1 lg:flex">
@@ -42,7 +42,7 @@ export function Nav({ signedIn }: { signedIn: boolean }) {
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
             {signedIn ? (
               <Link href="/overview" className="lp-btn lp-btn-blue">
-                Open IntroLee
+                Open Introlee
               </Link>
             ) : (
               <>

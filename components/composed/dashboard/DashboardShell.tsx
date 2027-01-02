@@ -28,6 +28,7 @@ import { PaymentPrompt } from "./PaymentPrompt";
 import { ProductMenu } from "./ProductMenu";
 import { SideNav } from "./SideNav";
 import { SideRail } from "./SideRail";
+import { WorkFinishedNotices } from "./WorkFinishedNotices";
 import { Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
 import { PageHeaderSlot } from "@/components/ui/PageHeader";
@@ -59,7 +60,7 @@ const TITLES: [string, string][] = [
   ["/history", "History"],
   ["/rules", "How we choose"],
   ["/projects", "Projects"],
-  ["/profile", "What IntroLee knows"],
+  ["/profile", "What Introlee knows"],
   ["/settings", "Settings"],
   ["/integrations", "Connections"],
   ["/notifications", "Notifications"],
@@ -107,7 +108,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <AskProvider>
         <LaunchProvider>
           {/* The menu's own word for the page. Dashboard routes set no title of their own. */}
-          <title>{title ? `${title} - IntroLee` : "IntroLee"}</title>
+          <title>{title ? `${title} - Introlee` : "Introlee"}</title>
           <div className="dash">
             <div className="shell" data-tabbed={tabbed || undefined}>
               <SideRail
@@ -195,6 +196,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           </div>
+          {active ? <WorkFinishedNotices key={active.id} goalId={active.id} /> : null}
           <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
           <PaymentPrompt />
           <CommandPalette open={palette.open} onClose={palette.closePalette} />

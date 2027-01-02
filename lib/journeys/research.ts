@@ -138,7 +138,7 @@ export function runOutcome(status: string | undefined, added: number): string {
   return added ? `Done. ${found}` : "Done. Nothing new was found this time.";
 }
 
-/** What Ask IntroLee is asked about a finding. */
+/** What Ask Introlee is asked about a finding. */
 export function findingQuestion(f: ShownFinding): string {
   const about = `Tell me more about ${f.name}${f.role ? `, ${f.role}` : ""}.`;
   const then = {

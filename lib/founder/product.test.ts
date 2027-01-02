@@ -115,6 +115,23 @@ describe("withDefaults", () => {
     expect(type.signals).toBe("Short lessons with labs.");
   });
 
+  it("keeps a sign of need filled from a long sentence under 200 characters", () => {
+    const oneLiner =
+      `Short lessons with labs. ${"Each one ends with a small project you can show. ".repeat(5)}`.trim();
+    expect(oneLiner.length).toBeGreaterThan(200);
+    expect(oneLiner.length).toBeLessThanOrEqual(300);
+    const bare = form({
+      oneLiner,
+      description: "",
+      category: "",
+      customerTypes: [{ ...emptyCustomerType(), name: "Bootcamps" }],
+    });
+    const [type] = withDefaults(bare).customerTypes;
+    expect(type.signals.length).toBeLessThanOrEqual(200);
+    expect(type.signals.startsWith("Short lessons with labs.")).toBe(true);
+    expect(checkForm(withDefaults(bare))).toEqual({});
+  });
+
   it("keeps what the founder wrote", () => {
     const filled = withDefaults(form());
     expect(filled.description).toBe("A web app for learning Docker.");

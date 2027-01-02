@@ -32,6 +32,7 @@ import type {
 } from "./pending-paths";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
+import { wrote } from "@/lib/data/live-store";
 import type { IntakeTurn } from "@/lib/onboarding/types";
 import { announceRefusal } from "@/lib/payment-prompt";
 import type { ServerProject } from "@/lib/projects/live";
@@ -110,6 +111,9 @@ async function apiFetch(
   rawInit?: RequestInit,
 ): Promise<Response> {
   const [input, init] = withSelectedGoal(rawInput, rawInit);
+  const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  const writes = method !== "GET";
+  if (writes) wrote();
   try {
     const response = await fetch(input, init);
     if (response.status === 402) {
@@ -126,10 +130,13 @@ async function apiFetch(
     // The browser only says "Failed to fetch", which tells a person nothing.
     if (caught instanceof TypeError) throw new ApiError(UNREACHABLE, 0, "unreachable");
     throw caught;
+  } finally {
+    // Again when it lands: what was read in between may not have it yet.
+    if (writes) wrote();
   }
 }
 
-const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
+const UNREACHABLE = "Could not reach Introlee. Check your connection and try again.";
 
 const client = createClient<ClientPaths>({
   baseUrl: BASE_URL,
@@ -233,6 +240,8 @@ export interface FetchCompaniesParams {
   sort?: CompanySort;
   workplace?: Workplace;
   postedWithinDays?: number;
+  /** Only jobs saved before this moment, such as before a search began. */
+  savedBefore?: string;
   page?: number;
   pageSize?: number;
 }
@@ -250,6 +259,7 @@ export async function fetchCompanies(
         sort: params.sort,
         workplace: params.workplace,
         posted_within_days: params.postedWithinDays,
+        saved_before: params.savedBefore,
         page: params.page,
         page_size: params.pageSize,
       },
@@ -562,6 +572,16 @@ export async function getMatchRun(
   });
 
   return unwrap(result, COMPANIES_UNREACHABLE) as MatchRunResult;
+}
+
+/** Ends a running search; the jobs it has saved stay. */
+export async function stopMatchRun(runId: string, accessToken: string): Promise<void> {
+  const result = await client.POST("/api/companies/match/{run_id}/stop", {
+    params: { path: { run_id: runId } },
+    headers: authHeaders(accessToken),
+  });
+
+  unwrap(result, COMPANIES_UNREACHABLE);
 }
 
 /** Notes only. Stage goes through updateCompanyStage, which the backend
@@ -1366,7 +1386,7 @@ export async function updateSettings(
   return unwrap(result, SETTINGS_UNREACHABLE);
 }
 
-/** What IntroLee has learned from the user's ratings. */
+/** What Introlee has learned from the user's ratings. */
 export async function fetchLearning(accessToken: string, signal?: AbortSignal): Promise<Learning> {
   const result = await client.GET("/api/settings/learning", {
     headers: authHeaders(accessToken),
@@ -1456,7 +1476,7 @@ export async function fetchLlmAssignments(
   return unwrap(result, SETTINGS_UNREACHABLE);
 }
 
-/** The models a user may pick for each provider. Only models IntroLee runs and
+/** The models a user may pick for each provider. Only models Introlee runs and
  * that still work; the dropdown shows nothing else. */
 export async function fetchLlmModels(
   accessToken: string,
@@ -1471,7 +1491,7 @@ export async function fetchLlmModels(
 }
 
 /** Points one purpose at a connected provider and model; no model means the
- * one IntroLee runs on that provider. A 422 with code "provider_not_connected"
+ * one Introlee runs on that provider. A 422 with code "provider_not_connected"
  * means the user must save that provider's key first. */
 export async function setLlmAssignment(
   purpose: LlmPurpose,
@@ -2472,7 +2492,7 @@ export async function readProductFile(file: File, accessToken: string): Promise<
   return unwrap(result, "Could not reach the file reader.");
 }
 
-/** Ask IntroLee: one turn's live events (answer text, tool calls, approval cards),
+/** Ask Introlee: one turn's live events (answer text, tool calls, approval cards),
  * streamed from /api/ask as SSE. Resolves when the stream ends. */
 async function streamAsk(
   path: string,
@@ -2494,7 +2514,7 @@ async function streamAsk(
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("Ask IntroLee is unreachable right now.", 0);
+    throw new ApiError("Ask Introlee is unreachable right now.", 0);
   }
   if (!response.ok) {
     const failure: unknown = await response.json().catch(() => null);
@@ -2504,7 +2524,7 @@ async function streamAsk(
       errorEnvelope(failure)?.code,
     );
   }
-  if (!response.body) throw new ApiError("Ask IntroLee sent no answer.", 0);
+  if (!response.body) throw new ApiError("Ask Introlee sent no answer.", 0);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -2559,7 +2579,7 @@ export async function attachAskFile(
     headers: authHeaders(accessToken),
     signal,
   });
-  return unwrap(result, "Ask IntroLee is unreachable right now.");
+  return unwrap(result, "Ask Introlee is unreachable right now.");
 }
 
 export function sendAskMessage(
@@ -2626,7 +2646,7 @@ async function askJson(
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("Ask IntroLee is unreachable right now.", 0);
+    throw new ApiError("Ask Introlee is unreachable right now.", 0);
   }
   const result: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {

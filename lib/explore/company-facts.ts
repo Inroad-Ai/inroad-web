@@ -7,7 +7,10 @@
  * value is missing, so a caller never has to guess. */
 
 import type { ApiCompanyCard } from "@/lib/api-client/explore";
+import type { ExploreCompany } from "@/lib/data/explore";
 import { formatAmountUsd, formatDay, formatMonth } from "@/lib/format";
+
+import { counted } from "./lists";
 
 /** A founding year, or null when there is none or it is not a real year. */
 export function foundedLabel(year: number | null | undefined): string | null {
@@ -73,6 +76,23 @@ export function moneyLabel(funding: ApiCompanyCard["latest_funding"], year: numb
 export function peopleLabel(size: number | null | undefined): string | null {
   const count = teamSizeLabel(size);
   return count && `${count} ${size === 1 ? "person" : "people"}`;
+}
+
+/** The newest thing a company did, for the corner of its card and the line under it. A round
+ * older than a year is still a fact, but no longer news. */
+export function companyNews(
+  company: Pick<ExploreCompany, "latestFunding" | "fundingRounds12m" | "hiringPosts90d">,
+): { badge: string | null; line: string | null } {
+  const round = fundingSummary(company.latestFunding);
+  const raised = round
+    ? `${["Raised", round.amount, round.stage].filter(Boolean).join(" ")} in ${round.when}`
+    : null;
+  if (raised && company.fundingRounds12m > 0) return { badge: "Raised money", line: raised };
+  if (company.hiringPosts90d > 0) {
+    const posts = counted(company.hiringPosts90d, "hiring post", "hiring posts");
+    return { badge: "Hiring", line: `${posts} in 90 days` };
+  }
+  return { badge: null, line: raised };
 }
 
 const SOURCE_NAMES: Record<string, string> = {

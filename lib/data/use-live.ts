@@ -7,11 +7,13 @@ import { requireAccessToken, signedInId } from "@/lib/auth-native/browser";
 import {
   changeCount,
   forget,
+  forgetGoal,
   forgetRequest,
   forgetRequests,
   join,
   keep,
   lastAnswer,
+  writeCount,
 } from "./live-store";
 import type { DataState } from "./types";
 
@@ -20,25 +22,36 @@ const listeners = new Map<string, Set<() => void>>();
 /** Reloads every mounted hook whose key starts with `prefix`, after a write. */
 export function invalidate(prefix: string): void {
   forget(prefix);
-  readAgain(prefix);
+  readAgain((key) => key.startsWith(prefix));
 }
 
 /** Reloads the same hooks when nothing was written, such as a count that is read again on every
  * page. Unlike `invalidate` it leaves the last answers of other pages alone. */
 export function refresh(prefix: string): void {
   forgetRequests(prefix);
-  readAgain(prefix);
+  readAgain((key) => key.startsWith(prefix));
 }
 
-function readAgain(prefix: string): void {
+/** Reloads what belongs to a goal after another one was opened. The list of goals and the
+ * person's own details are the same in every goal, so those stay. */
+export function goalChanged(): void {
+  readAgain(forgetGoal());
+}
+
+function readAgain(matches: (key: string) => boolean): void {
   for (const [key, set] of listeners) {
-    if (key.startsWith(prefix)) set.forEach((reload) => reload());
+    if (matches(key)) set.forEach((reload) => reload());
   }
 }
 
+/** A page opens in steps: the menu, then the page, then its panels. Each finds an answer this
+ * young good enough, instead of asking again for what the one before it just got. */
+const JUST_READ_MS = 3_000;
+
 export interface LiveOptions {
-  /** Components that ask for this key at the same time get one request between them. Only
-   * for a loader that does nothing but read, because one component's loader runs for all. */
+  /** Components that ask for this key together, or a moment apart while a page opens, get one
+   * request between them. Only for a loader that does nothing but read, because one
+   * component's loader runs for all. */
   shared?: boolean;
   /** Shows the last answer while it is read again. Not for data that fills in a form: the
    * form would start from the old values. */
@@ -54,7 +67,8 @@ export function useLive<T>(
   { shared = false, kept = false }: LiveOptions = {},
 ): DataState<T> & { reload: () => void } {
   const [state, setState] = useState<DataState<T>>(() => {
-    const last = kept && enabled ? lastAnswer<T>(key, signedInId()) : null;
+    const within = kept ? undefined : JUST_READ_MS;
+    const last = (kept || shared) && enabled ? lastAnswer<T>(key, signedInId(), within) : null;
     return last ? { status: "ready", data: last.data } : { status: "loading" };
   });
   const [tick, setTick] = useState(0);
@@ -63,7 +77,14 @@ export function useLive<T>(
     if (!enabled) return;
     let gone = false;
     const owner = signedInId();
-    const asked = changeCount();
+    // Only on opening: `tick` moves when something asks for a new answer.
+    const recent = shared && tick === 0 ? lastAnswer<T>(key, owner, JUST_READ_MS) : null;
+    if (recent) {
+      setState({ status: "ready", data: recent.data });
+      return;
+    }
+    const asked = changeCount(key);
+    const writes = writeCount();
     const start = async (signal: AbortSignal) => load(await requireAccessToken(), signal);
     const controller = new AbortController();
     const request = shared
@@ -74,7 +95,9 @@ export function useLive<T>(
         const data = await request.answer;
         if (gone) return;
         // Another tab may have signed in as someone else while this was on its way.
-        if (kept && owner === signedInId() && asked === changeCount()) keep(key, owner, data);
+        if ((kept || shared) && owner === signedInId() && asked === changeCount(key)) {
+          keep(key, owner, data, writes);
+        }
         setState({ status: "ready", data });
       } catch (caught) {
         if (gone) return;

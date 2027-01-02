@@ -57,14 +57,14 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
         <DashboardPanel
           id="routine"
           title="Daily drafting"
-          description="Have IntroLee write the day's drafts at a time you pick. It only writes drafts. Whether any are sent follows your choice under Sending."
+          description="Have Introlee write the day's drafts at a time you pick. It only writes drafts. Whether any are sent follows your choice under Sending."
         >
           <NightlyRoutine />
         </DashboardPanel>
         <DashboardPanel
           id="daily-review"
           title="Daily review"
-          description="Once a day, IntroLee works through your pipelines: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Follow-ups wait for you; first messages follow your sending mode."
+          description="Once a day, Introlee works through your pipelines: it looks for new matches, writes the day's first messages and follow-ups, and tells you about news at your companies. Follow-ups wait for you; first messages follow your sending mode."
         >
           <DailyReviewToggle />
         </DashboardPanel>
