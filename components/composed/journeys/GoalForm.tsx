@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import {
   type GoalCheck,
 } from "@/lib/journeys/goals";
 import { chooseJourney, useJourneyRecommendation } from "@/lib/journeys/recommend";
+import { charactersShort, withStarter } from "@/lib/journeys/starter";
 import { suggestJourney } from "@/lib/journeys/suggest";
 import { useGoals } from "@/lib/workspace/goals";
 import type { JourneyKey } from "@/lib/workspace/types";
@@ -64,6 +65,7 @@ export function GoalForm({
   const [picked, setPicked] = useState<JourneyKey | null>(journey ?? null);
   const [problem, setProblem] = useState<GoalCheck | null>(null);
   const [busy, setBusy] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   /** Find customers asks about the website before anything is made. */
   const [confirming, setConfirming] = useState<{ force: boolean } | null>(null);
 
@@ -73,6 +75,20 @@ export function GoalForm({
     ? chooseJourney(picked, recommendation, suggestJourney(trimmed))
     : null;
   const full = !hasRoom(goals);
+  const short = trimmed ? charactersShort(trimmed) : 0;
+
+  function pick(chosen: JourneyKey) {
+    const next = withStarter(text, chosen);
+    setPicked(chosen);
+    setText(next);
+    setProblem(null);
+    const box = textRef.current;
+    if (!box) return;
+    box.focus();
+    // The new words land on the next render, so the cursor waits a frame to reach their end.
+    requestAnimationFrame(() => box.setSelectionRange(next.length, next.length));
+  }
+
   async function submit(force = false) {
     if (!suggestion) return;
     if (suggestion === "founder") {
@@ -151,8 +167,17 @@ export function GoalForm({
             {intro}
           </p>
           <div className="mt-4">
-            <Field label="What do you want to do?" htmlFor="goal-text">
+            <Field
+              label="What do you want to do?"
+              htmlFor="goal-text"
+              hint={
+                short
+                  ? `Add a few more words so we know what to look for: ${short} more ${short === 1 ? "character" : "characters"}.`
+                  : undefined
+              }
+            >
               <Textarea
+                ref={textRef}
                 id="goal-text"
                 value={text}
                 onChange={(e) => {
@@ -168,7 +193,7 @@ export function GoalForm({
             suggestion={suggestion}
             recommendation={recommendation}
             picked={picked}
-            onPick={setPicked}
+            onPick={pick}
           />
 
           {full ? (

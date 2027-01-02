@@ -57,7 +57,16 @@ export function JourneyPick({
               </>
             ) : (
               <>
-                This looks like <b>{JOURNEYS[suggestion].name}</b>. {JOURNEYS[suggestion].blurb}
+                This looks like{" "}
+                <button
+                  type="button"
+                  className="font-sans-semibold underline underline-offset-4 hover:text-ink-muted touch:min-h-11"
+                  aria-pressed={picked === suggestion}
+                  onClick={() => onPick(suggestion)}
+                >
+                  {JOURNEYS[suggestion].name}
+                </button>
+                . {JOURNEYS[suggestion].blurb}
               </>
             )}
           </p>
