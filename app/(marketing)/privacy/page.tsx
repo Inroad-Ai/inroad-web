@@ -85,6 +85,11 @@ const SECTIONS: readonly LegalSection[] = [
           storage for the pipeline you picked and what you typed on the home page, and an unfinished
           setup form. We set no analytics cookies and use no advertising tools.
         </li>
+        <li>
+          <strong>Page views:</strong> we count which pages are opened with Vercel Web Analytics. It
+          sets no cookies. It gets the page address without anything after the question mark, the
+          page you came from, your approximate location (city), and your type of device and browser.
+        </li>
       </ul>
     ),
   },
