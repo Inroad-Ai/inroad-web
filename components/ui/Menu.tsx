@@ -7,11 +7,23 @@ import { createPortal } from "react-dom";
 import { placeMenu } from "@/lib/menu-placement";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 
+/** A small icon button at the end of an item's row. */
+export interface MenuItemAction {
+  key: string;
+  /** Icon-only, so the accessible name has to be given explicitly. */
+  label: string;
+  icon: ReactNode;
+  disabled?: boolean;
+  onSelect: () => void;
+}
+
 export interface MenuItem {
   key: string;
   label: ReactNode;
   disabled?: boolean;
   onSelect: () => void;
+  /** Extra things to do with this item. The menu stays open, so one can be pressed again. */
+  actions?: MenuItemAction[];
 }
 
 const TRIGGER_SIZES = {
@@ -79,8 +91,16 @@ export function Menu({
       align,
     });
     setStyle({ top, left });
-    list.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
   }, [open, align]);
+
+  // Only once it is placed: the browser will not focus anything in a hidden list.
+  const placed = style !== null;
+  useIsomorphicLayoutEffect(() => {
+    if (!placed) return;
+    menuRef.current
+      ?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')
+      ?.focus({ preventScroll: true });
+  }, [placed]);
 
   useEffect(() => {
     if (!open) return;
@@ -121,17 +141,27 @@ export function Menu({
 
   // The list lives outside the trigger in the tab order, so arrows move
   // between items and Tab hands focus back to the trigger and closes.
+  // Left and right move between an item and its actions.
   function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const focused = document.activeElement as HTMLElement | null;
+    const row = focused?.closest("[data-menu-row]");
+    const inRow = Array.from(row?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
     const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'),
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not(:disabled):not([data-menu-action])',
+      ),
     );
-    const at = buttons.indexOf(document.activeElement as HTMLElement);
+    const at = buttons.indexOf(inRow[0] ?? (focused as HTMLElement));
     if (event.key === "ArrowDown") {
       event.preventDefault();
       buttons[(at + 1) % buttons.length]?.focus();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       buttons[(at - 1 + buttons.length) % buttons.length]?.focus();
+    } else if (inRow.length > 0 && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+      event.preventDefault();
+      const by = event.key === "ArrowRight" ? 1 : -1;
+      inRow[inRow.indexOf(focused as HTMLElement) + by]?.focus();
     } else if (event.key === "Home") {
       event.preventDefault();
       buttons[0]?.focus();
@@ -182,21 +212,48 @@ export function Menu({
               style={style ?? { top: 0, left: 0, visibility: "hidden" }}
               className="fixed z-50 min-w-56 max-w-popover animate-pop-in sm:max-w-80 rounded-card bg-surface p-2 shadow-pop"
             >
-              {items.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  onClick={() => {
-                    close(true);
-                    item.onSelect();
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-sm font-sans-semibold touch:min-h-11 text-ink transition-colors duration-fast hover:bg-surface-raised focus-visible:bg-surface-raised disabled:pointer-events-none disabled:opacity-40"
-                >
-                  {item.label}
-                </button>
-              ))}
+              {items.map((item) => {
+                const main = (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    onClick={() => {
+                      close(true);
+                      item.onSelect();
+                    }}
+                    className="flex w-full min-w-0 items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-sm font-sans-semibold touch:min-h-11 text-ink transition-colors duration-fast hover:bg-surface-raised focus-visible:bg-surface-raised disabled:pointer-events-none disabled:opacity-40"
+                  >
+                    {item.label}
+                  </button>
+                );
+                if (!item.actions?.length) return main;
+                return (
+                  <div key={item.key} role="none" data-menu-row className="flex items-center">
+                    {main}
+                    {item.actions.map((action) => (
+                      <button
+                        key={action.key}
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        data-menu-action
+                        aria-label={action.label}
+                        title={action.label}
+                        // Not `disabled`: that would drop the keyboard's place in the list.
+                        aria-disabled={action.disabled || undefined}
+                        onClick={() => {
+                          if (!action.disabled) action.onSelect();
+                        }}
+                        className="grid h-8 w-7 shrink-0 place-items-center rounded-sm text-ink-muted transition-colors duration-fast hover:bg-surface-raised hover:text-ink focus-visible:bg-surface-raised aria-disabled:pointer-events-none aria-disabled:opacity-30 touch:h-11 touch:w-11"
+                      >
+                        {action.icon}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
             </div>,
             document.body,
           )
