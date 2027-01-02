@@ -4,6 +4,7 @@ import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import { ensureValidAccessToken } from "@/lib/auth-native/browser";
+import { FEATURES } from "@/lib/features";
 import { parseLandingPath, readLandingText } from "@/lib/journeys/landing-path";
 import type { LandingPipeline } from "@/lib/landing/landing-copy";
 
@@ -15,6 +16,7 @@ import { Footer } from "./Footer";
 import { Journeys } from "./Journeys";
 import { LandingHero } from "./LandingHero";
 import { Nav } from "./Nav";
+import { Pricing } from "./Pricing";
 import { SourceMarquee } from "./SourceMarquee";
 import { Trust } from "./Trust";
 import { useStartSearch } from "./useStartSearch";
@@ -67,6 +69,7 @@ export function LandingView() {
           <Connectors />
           <Journeys pipeline={pipeline} onPipelineChange={setPipeline} />
           <Trust />
+          {FEATURES.pricing ? <Pricing signedIn={signedIn} /> : null}
           <Faq />
         </main>
         <Footer>

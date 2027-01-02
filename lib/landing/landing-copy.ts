@@ -1,4 +1,5 @@
 import type { JourneyId } from "@/lib/api-client/pending-paths";
+import { FEATURES } from "@/lib/features";
 
 export type LandingPipeline = Exclude<JourneyId, "general">;
 
@@ -211,8 +212,9 @@ export const NAV_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#connectors", label: "Connectors" },
   { href: "/#who", label: "Who it is for" },
+  ...(FEATURES.pricing ? [{ href: "/#pricing", label: "Pricing" }] : []),
   { href: "/#faq", label: "FAQ" },
-] as const;
+];
 
 export const REPO_URL = "https://github.com/Introlee";
 
@@ -410,6 +412,8 @@ export const FAQ = [
   },
   {
     q: "Is it really free to start?",
-    a: "Yes, and no card is needed. The code is public, so you can read how it works or run it yourself.",
+    a: FEATURES.pricing
+      ? "Yes, and no card is needed. Every month you get 5 message drafts, 3 company researches and 3 searches of each kind for free. If you need more, buy a credit pack once or get Pro. The code is public, so you can also run it yourself."
+      : "Yes, and no card is needed. The code is public, so you can read how it works or run it yourself.",
   },
 ];

@@ -17,6 +17,9 @@ export const FEATURES = {
    * Explore screens stay until the new ones reach parity, and turning this flag
    * off brings them back. */
   exploreRedesign: false,
+  /** Prices on the landing page. Turn on together with INROAD_BILLING_ENABLED in
+   * inroad-api and the new terms and privacy pages: until then everything is free. */
+  pricing: false,
 } as const;
 
 /** Journeys the API can create a goal for. */

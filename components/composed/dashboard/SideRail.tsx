@@ -12,6 +12,8 @@ import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useRestoreFocus } from "@/hooks/useRestoreFocus";
 import { useSignOut } from "@/hooks/useSignOut";
 
+import { CreditsLink } from "./CreditsLink";
+
 /** The side menu: a fixed rail on a wide screen, a drawer on a phone or tablet. */
 export function SideRail({
   drawerOpen,
@@ -56,6 +58,7 @@ export function SideRail({
           <span className="kbd">Ctrl K</span>
         </button>
         {children}
+        <CreditsLink onClick={onClose} />
         <div className="me">
           <Avatar name={fullName || "You"} size="sm" />
           <Link href="/profile" className="sm m" onClick={onClose}>
