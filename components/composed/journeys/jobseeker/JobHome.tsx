@@ -15,15 +15,16 @@ import { fetchOverviewStats } from "@/lib/api-client/client";
 import { useNeedsYou } from "@/lib/data/needs-you";
 import { useLive } from "@/lib/data/use-live";
 import { useGoalWork } from "@/lib/data/work";
-import { firstSearch, jobHomeStep, readyLine } from "@/lib/jobs/home";
+import { firstSearch, jobHomeStep } from "@/lib/jobs/home";
 import { JOURNEY_CONFIG } from "@/lib/journeys/config";
 import { needsLine } from "@/lib/needs-you";
 import { useCurrentUser } from "@/lib/workspace/goals";
 import type { Goal } from "@/lib/workspace/types";
 
+import { FirstJobHome } from "./FirstJobHome";
 import { JobBasics } from "./JobBasics";
 import { JobFindings } from "./JobFindings";
-import { FirstJobSearch, NewJobs } from "./LiveJobs";
+import { NewJobs } from "./LiveJobs";
 import { TodayPanel } from "./TodayPanel";
 import { TopJobsPanel, useTopJobs } from "./TopJobs";
 import { useJobSearch } from "./useJobSearch";
@@ -49,7 +50,8 @@ function Numbers() {
   );
 }
 
-/** Find a job's Home: what waits, the numbers, the best jobs and notes, and what is running. */
+/** Find a job's Home: what waits, the numbers, the best jobs and notes, and what is running.
+ * A first search has the whole page. */
 export function JobHome({ goal, reminder }: { goal: Goal; reminder: Reminder }) {
   const { firstName } = useCurrentUser();
   // A tab left open overnight must not still say good evening in the morning.
@@ -65,33 +67,23 @@ export function JobHome({ goal, reminder }: { goal: Goal; reminder: Reminder }) 
   const working =
     work.status === "ready" && work.data.running.some((item) => item.kind !== "job_search");
   const best = jobs.status === "ready" ? (jobs.data.items[0] ?? null) : null;
-  const step = jobHomeStep(needs.drafts, first ? null : best);
+  if (match && first) return <FirstJobHome goal={goal} match={match} jobs={search.jobs} />;
+
+  const step = jobHomeStep(needs.drafts, best);
   const { one } = messageWords("job_seeker");
   const waiting = needsLine(needs.drafts, needs.news, one);
-  const words = {
-    searching: {
-      hello: "Welcome",
-      sub: "We are finding your jobs. They show here as they arrive.",
-    },
-    ended: { hello: "Your jobs are ready", sub: waiting ?? readyLine(search.jobs.length) },
-    none: {
-      hello: greetingFor(new Date(now)),
-      sub: waiting ?? JOURNEY_CONFIG.job_seeker.homeSub(goal.text),
-    },
-  }[first ?? "none"];
+  const hello = greetingFor(new Date(now));
 
   return (
     <HomeTemplate
-      title={`${words.hello}${firstName ? `, ${firstName}` : ""}`}
-      sub={words.sub}
+      title={firstName ? `${hello}, ${firstName}` : hello}
+      sub={waiting ?? JOURNEY_CONFIG.job_seeker.homeSub(goal.text)}
       action={step ? <Button href={step.href}>{step.label}</Button> : null}
-      top={first ? null : <Numbers />}
+      top={<Numbers />}
       aside={working ? <WorkingNow /> : undefined}
       bottom={<JobFindings goalId={goal.id} />}
     >
-      {match && first ? (
-        <FirstJobSearch match={match} jobs={search.jobs} goal={goal.text} />
-      ) : match && searching ? (
+      {match && searching ? (
         search.before === null ? (
           <ListSkeleton label="Loading your search" />
         ) : (

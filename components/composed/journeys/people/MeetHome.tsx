@@ -12,6 +12,7 @@ import {
   funnelOf,
   homeLead,
   homeLine,
+  isFirstDay,
   needsOf,
   newPeople,
   nextToWrite,
@@ -34,6 +35,7 @@ import { HomePersonPanel } from "./HomePerson";
 import { ThisWeek } from "./HomeSide";
 import { MeetBuild } from "./MeetBuild";
 import { NobodyYet } from "./MeetListStates";
+import { MeetReadyHome } from "./MeetReadyHome";
 import { SearchStatus } from "./MeetTop";
 import { useMeetFrame } from "./useMeetFrame";
 import { useSearchControls } from "./useSearchControls";
@@ -42,7 +44,8 @@ function Home({ goal }: { goal: Goal }) {
   const { firstName } = useCurrentUser();
   const phone = usePhone();
   const frame = useMeetFrame(goal);
-  const controls = useSearchControls(goal, frame, "quiet");
+  const firstDay = !frame.running && !frame.starting && isFirstDay(frame.everyone);
+  const controls = useSearchControls(goal, frame, "quiet", firstDay ? "md" : "sm");
   const [open, setOpen] = useState<string | null>(null);
   const drafts = useLiveReview().items;
   const finders = useEmailFinders();
@@ -95,7 +98,7 @@ function Home({ goal }: { goal: Goal }) {
     return (
       <HomeTemplate
         title={title}
-        sub="We are finding people for you to meet. They show here as they arrive, about 1 to 2 minutes in all."
+        sub="We are finding people to meet. They show here as they arrive, about 1 to 2 minutes in all."
         top={
           <>
             {controls.below}
@@ -113,6 +116,20 @@ function Home({ goal }: { goal: Goal }) {
         />
         {panel}
       </HomeTemplate>
+    );
+  }
+
+  if (firstDay && !unread) {
+    return (
+      <MeetReadyHome
+        goal={goal}
+        frame={frame}
+        title={`Your people are ready${firstName ? `, ${firstName}` : ""}`}
+        controls={controls}
+        onOpen={setOpen}
+      >
+        {panel}
+      </MeetReadyHome>
     );
   }
 

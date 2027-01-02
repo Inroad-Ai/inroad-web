@@ -1,25 +1,59 @@
+import Link from "next/link";
+
+import { ResultCard } from "@/components/composed/live-search/ResultCard";
 import {
   all,
-  BestFirst,
+  Arriving,
+  FULL_CARDS,
   ResultSection,
-  Waiting,
 } from "@/components/composed/live-search/ResultSection";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { FounderRun } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
-import { startReason } from "@/lib/founder/companies";
-import { companyKey } from "@/lib/founder/customers";
+import { companyKey, domainOf } from "@/lib/founder/customers";
+import { fundingLine, logoOf, peopleOf } from "@/lib/founder/facts";
+import { FIT_LABEL, ratingOf, rulesLine } from "@/lib/founder/fit";
 import type { Lead } from "@/lib/founder/leads";
-import { liveCustomerHref } from "@/lib/founder/live";
-import { isPotential } from "@/lib/founder/match";
+import { isChecking, liveCustomerHref } from "@/lib/founder/live";
+import { counted } from "@/lib/explore/lists";
 
-import { CompanyCard } from "../shared/CompanyCard";
+import { FIT_TONE } from "../fit/FitBadge";
+import { factLine } from "../shared/CompanyCard";
 import { NextStepButton } from "../shared/NextStepButton";
 
-const COMPANIES = 6;
-// The ones a founder should write to first are marked; marking them all marks none.
-const TO_START = 3;
+function CompanyFound({ target, run, lead }: { target: ProductRef; run: FounderRun; lead: Lead }) {
+  const { customer, contact } = lead;
+  const rating = ratingOf(customer);
+  const people = peopleOf(customer).length;
+  const rules = rulesLine(customer);
+  const fits = (customer.checks ?? []).some((check) => check.result === "pass");
+  return (
+    <ResultCard
+      lead={<CompanyLogo logoUrl={logoOf(customer)} seed={domainOf(customer)} size="md" />}
+      title={
+        <Link
+          href={liveCustomerHref(run, customer)}
+          scroll={false}
+          className="underline-offset-4 hover:underline"
+        >
+          {customer.name}
+        </Link>
+      }
+      sub={factLine(customer).join(" · ")}
+      badge={rating ? { label: FIT_LABEL[rating], tone: FIT_TONE[rating] } : null}
+      checking={isChecking(customer)}
+      line={customer.why}
+      reason={(fits && rules) || fundingLine(customer)}
+      warning={fits ? null : rules}
+      note={people ? `${counted(people, "person", "people")} found` : null}
+      action={
+        <NextStepButton target={target} runId={run.run_id} customer={customer} contact={contact} />
+      }
+    />
+  );
+}
 
-/** The companies a search found. Once it ends, the best buyer leads, with why. */
+/** The companies a search found: while it runs in the order they came, then best first. */
 export function CompaniesFound({
   target,
   run,
@@ -27,59 +61,30 @@ export function CompaniesFound({
   searching,
 }: {
   target: ProductRef;
-  run: FounderRun | null;
+  run: FounderRun;
   /** In the order to show them. */
   leads: Lead[];
   searching: boolean;
 }) {
-  // While a search runs a better one can still come, and the first card would keep changing.
-  const best = !searching && leads[0] && isPotential(leads[0]) ? leads[0] : null;
-  const rest = (best ? leads.slice(1) : leads).slice(0, best ? COMPANIES - 2 : COMPANIES);
-  const marked = best ? TO_START - 1 : TO_START;
-  const card = (each: FounderRun, lead: Lead, highlight: boolean, main = false) => (
-    <CompanyCard
-      key={companyKey(lead.customer)}
-      customer={lead.customer}
-      href={liveCustomerHref(each, lead.customer)}
-      highlight={highlight}
-      action={
-        <NextStepButton
-          target={target}
-          runId={each.run_id}
-          customer={lead.customer}
-          contact={lead.contact}
-          main={main}
-        />
-      }
-    />
-  );
+  const count = leads.length;
+  const title = counted(count, "company", "companies");
   return (
     <ResultSection
       id="companies"
-      title={
-        best
-          ? `Start with ${best.customer.name}`
-          : leads.length
-            ? `${leads.length} ${leads.length === 1 ? "company" : "companies"} ${searching ? "so far" : "found, best first"}`
-            : "Companies that could buy"
-      }
+      title={count ? `${title}${searching ? " so far" : ", best first"}` : "Companies"}
       sub={
-        best
-          ? startReason(best)
-          : leads.length
-            ? undefined
-            : "They show here one by one, each with a reason."
+        searching
+          ? "In the order we find them. The best one goes first at the end."
+          : "Each one has a reason to buy from you now."
       }
       href="/companies"
-      action={leads.length ? all(leads.length, "company", "companies") : undefined}
+      action={count > (searching ? FULL_CARDS : 0) ? all(count, "company", "companies") : undefined}
     >
-      {run && leads.length ? (
-        <BestFirst best={best ? card(run, best, true, true) : null}>
-          {rest.map((lead, index) => card(run, lead, index < marked && isPotential(lead)))}
-        </BestFirst>
-      ) : (
-        <Waiting />
-      )}
+      <Arriving places={searching ? FULL_CARDS : 0}>
+        {leads.slice(0, FULL_CARDS).map((lead) => (
+          <CompanyFound key={companyKey(lead.customer)} target={target} run={run} lead={lead} />
+        ))}
+      </Arriving>
     </ResultSection>
   );
 }
