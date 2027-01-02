@@ -6,8 +6,8 @@ import { LEGAL } from "@/lib/legal";
 import { publicPage } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy - IntroLee",
-  description: "What IntroLee collects, why, who it is shared with, and how to have it deleted.",
+  title: "Privacy Policy - Introlee",
+  description: "What Introlee collects, why, who it is shared with, and how to have it deleted.",
   ...publicPage("/privacy"),
 };
 
@@ -24,7 +24,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Who we are",
     body: (
       <p>
-        IntroLee, at <TextLink href={LEGAL.website}>{LEGAL.domain}</TextLink>, is a project of the{" "}
+        Introlee, at <TextLink href={LEGAL.website}>{LEGAL.domain}</TextLink>, is a project of the{" "}
         {LEGAL.operator}. {LEGAL.operatorShort} is responsible for the personal information
         described here. Questions or requests about it go to {mail}.
       </p>
@@ -55,12 +55,12 @@ const SECTIONS: readonly LegalSection[] = [
           The file is not stored; only the profile fields you keep are.
         </li>
         <li>
-          <strong>Your questions and files in Ask IntroLee:</strong> your chats, and the text we
+          <strong>Your questions and files in Ask Introlee:</strong> your chats, and the text we
           read from files you attach. The files themselves are not stored. Both are deleted when you
           delete the chat or your account, or after 30 days without use.
         </li>
         <li>
-          <strong>What you do in IntroLee:</strong> the companies and people you research and save,
+          <strong>What you do in Introlee:</strong> the companies and people you research and save,
           notes, pipeline stages, ratings, match runs, outreach drafts, your edits to them, and a
           record of what was sent and whether it was answered or bounced.
         </li>
@@ -75,7 +75,12 @@ const SECTIONS: readonly LegalSection[] = [
         <li>
           <strong>Your browser:</strong> two sign-in cookies that keep you logged in, and browser
           storage for the pipeline you picked and what you typed on the home page, and an unfinished
-          setup form. We use no analytics, advertising or tracking tools.
+          setup form. We use no advertising tools.
+        </li>
+        <li>
+          <strong>Page views:</strong> we count which pages are opened with Vercel Web Analytics. It
+          sets no cookies. It gets the page address without anything after the question mark, the
+          page you came from, your approximate location (city), and your type of device and browser.
         </li>
       </ul>
     ),
@@ -86,7 +91,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          To help you write to someone, IntroLee keeps information about people who are not IntroLee
+          To help you write to someone, Introlee keeps information about people who are not Introlee
           users: their name, job title, employer, the public page it came from, and a work email
           address if one is found.
         </p>
@@ -102,7 +107,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>What we do with it:</strong> show it to you with its source, and use public
             facts about the person to draft a message you review. People found for you are saved to
-            your account and are not shared with other IntroLee users.
+            your account and are not shared with other Introlee users.
           </li>
           <li>
             <strong>How long:</strong> public observations are kept for a limited time, currently
@@ -112,7 +117,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>If you are one of these people:</strong> write to {mail} and we will remove what
             we hold and stop collecting it. We keep only a one-way fingerprint so that you are not
-            collected again. If you received a message sent with IntroLee, you can also reply to the
+            collected again. If you received a message sent with Introlee, you can also reply to the
             sender, who controls their own mailbox.
           </li>
         </ul>
@@ -148,20 +153,20 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          When you research a company, IntroLee reads that company&apos;s own public website, its
+          When you research a company, Introlee reads that company&apos;s own public website, its
           public job board and its own news or press pages, and may use a web search provider and an
           AI model to pull out facts with the quote they came from. Facts about a company are not
           about you, so they are shared between everyone who researches the same company and are not
           linked to who asked.
         </p>
         <p>
-          To find companies for you, IntroLee sends our research service only what the search needs,
+          To find companies for you, Introlee sends our research service only what the search needs,
           such as the roles, industry or kind of company you are after, a few general skills, your
           city and whether you want remote work. Your name, email, resume, profile text and saved
           companies are never sent.
         </p>
         <p>
-          Our crawler identifies itself as IntroLeeSourcingBot and follows each site&apos;s
+          Our crawler identifies itself as IntroleeSourcingBot and follows each site&apos;s
           robots.txt. A site owner who wants it to stop can say so in robots.txt or write to {mail}.
         </p>
       </>
@@ -173,7 +178,7 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          We share information only with services that help us run IntroLee, and only what each one
+          We share information only with services that help us run Introlee, and only what each one
           needs:
         </p>
         <ul>
@@ -182,7 +187,7 @@ const SECTIONS: readonly LegalSection[] = [
             xAI, Groq or ModelScope, or your own AI account if you connect one): your resume text
             when you upload one, your profile and public facts about the company and person when you
             ask for an outreach draft, what you tell us during onboarding, your questions in Ask
-            IntroLee with what is needed to answer them, including files and pictures you attach,
+            Introlee with what is needed to answer them, including files and pictures you attach,
             and public web pages during research.
           </li>
           <li>
@@ -200,7 +205,7 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             <strong>Google:</strong> if you sign in with Google, it tells us your verified email and
             name. Our own Gmail account sends verification and password reset emails to you. If you
-            connect Gmail, IntroLee can create drafts and send the messages you approve from your
+            connect Gmail, Introlee can create drafts and send the messages you approve from your
             account, and read message headers, not message bodies, to see replies and bounces.
           </li>
           <li>
@@ -214,7 +219,7 @@ const SECTIONS: readonly LegalSection[] = [
             saved.
           </li>
           <li>
-            <strong>Other IntroLee users:</strong> only the helper offer you choose to make visible.
+            <strong>Other Introlee users:</strong> only the helper offer you choose to make visible.
           </li>
           <li>
             <strong>Hosting:</strong> the providers that host our website, servers and database.
@@ -262,14 +267,14 @@ const SECTIONS: readonly LegalSection[] = [
           back to manual at any time in settings.
         </li>
         <li>
-          You can add addresses or whole domains to your do-not-contact list, and IntroLee will not
+          You can add addresses or whole domains to your do-not-contact list, and Introlee will not
           email them from any of your pipelines.
         </li>
         <li>
           You can disconnect Gmail, Apollo, Hunter or Prospeo at any time under Integrations, which
           deletes the stored credential, and revoke Gmail access from your Google account settings.
         </li>
-        <li>You can clear what IntroLee learned from your ratings and edits in settings.</li>
+        <li>You can clear what Introlee learned from your ratings and edits in settings.</li>
         <li>
           You can ask for a copy of your information, a correction, or deletion of your account by
           writing to {mail}. We will answer within 30 days.
@@ -282,7 +287,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Children",
     body: (
       <p>
-        IntroLee is not meant for anyone under 18. We do not knowingly collect information from
+        Introlee is not meant for anyone under 18. We do not knowingly collect information from
         children.
       </p>
     ),
@@ -312,7 +317,7 @@ const SECTIONS: readonly LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        For anything about your privacy, write to {mail}. IntroLee is operated by the{" "}
+        For anything about your privacy, write to {mail}. Introlee is operated by the{" "}
         {LEGAL.operator}.
       </p>
     ),
@@ -325,7 +330,7 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       intro={
         <p>
-          IntroLee helps you find a job, customers, an industry to learn about or people to meet. It
+          Introlee helps you find a job, customers, an industry to learn about or people to meet. It
           researches companies and people from public sources and helps you write to them. To do
           that it needs some information about you, and it keeps some about the people you might
           write to. This page explains what we collect, why, who sees it, and how to have it

@@ -10,6 +10,7 @@ export function SearchAgain(props: {
   /** The words on the button that asks. */
   label?: string;
   variant?: "primary" | "quiet";
+  size?: "sm" | "md";
 }) {
   return <StartConfirm {...props} task="all" />;
 }

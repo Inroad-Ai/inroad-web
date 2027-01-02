@@ -12,13 +12,13 @@ export type BuildStepId =
 export interface BuildStep {
   id: BuildStepId;
   label: string;
-  state: "waiting" | "working" | "done";
+  state: "waiting" | "working" | "done" | "failed";
   /** How many were found; null when nothing is counted. */
   count: number | null;
 }
 
-/** From the start of a search, the companies and who to write to come first, because that is
- * what the founder came for. Their own product, which they know, comes last. */
+/** The companies and who to write to come first, because that is what the founder came for.
+ * Their own product, which they know, comes last. */
 export const BUYERS_FIRST: BuildStepId[] = [
   "companies",
   "people",
@@ -29,7 +29,7 @@ export const BUYERS_FIRST: BuildStepId[] = [
   "product",
 ];
 
-export const inOrderOf = <T extends { id: BuildStepId }>(parts: T[], order: BuildStepId[]): T[] =>
+const inOrderOf = <T extends { id: BuildStepId }>(parts: T[], order: BuildStepId[]): T[] =>
   [...parts].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 
 const hasEmail = (customer: FounderCustomer) => Boolean(customer.contact.email?.value?.trim());
@@ -40,13 +40,18 @@ export function buildSteps(
   reading: boolean,
 ): BuildStep[] {
   const searching = run !== null && isSearching(run);
+  const broke = run?.status === "failed";
   const ended = run !== null && !searching;
   const customers = run?.customers ?? [];
   const people = customers.reduce((sum, customer) => sum + peopleOf(customer).length, 0);
-  const found = (count: number, begun: boolean): Pick<BuildStep, "state" | "count"> => ({
-    state: ended ? "done" : begun ? "working" : "waiting",
-    count: count || (ended ? 0 : null),
-  });
+  const found = (count: number, begun: boolean): Pick<BuildStep, "state" | "count"> => {
+    // A search that broke did not find none: it did not get to look.
+    if (broke && !count) return { state: "waiting", count: null };
+    return {
+      state: ended ? "done" : begun ? "working" : "waiting",
+      count: count || (ended ? 0 : null),
+    };
+  };
   const market = (count: number): Pick<BuildStep, "state" | "count"> =>
     count ? { state: "done", count } : found(0, searching);
   const types = product.customer_types.length;
@@ -64,7 +69,12 @@ export function buildSteps(
       count: types || null,
     },
     { id: "competitors", label: "Competitors", ...market(run?.competitors?.length ?? 0) },
-    { id: "companies", label: "Companies", ...found(customers.length, searching) },
+    {
+      id: "companies",
+      label: "Companies",
+      ...found(customers.length, searching),
+      ...(broke && !customers.length ? { state: "failed" as const } : {}),
+    },
     { id: "people", label: "People", ...found(people, searching && customers.length > 0) },
     {
       id: "emails",
@@ -73,5 +83,5 @@ export function buildSteps(
     },
     { id: "investors", label: "Investors", ...market(run?.investors?.length ?? 0) },
   ];
-  return run ? inOrderOf(steps, BUYERS_FIRST) : steps;
+  return inOrderOf(steps, BUYERS_FIRST);
 }

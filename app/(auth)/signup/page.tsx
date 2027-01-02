@@ -7,9 +7,9 @@ import { parseLandingPath } from "@/lib/journeys/landing-path";
 import { publicPage } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Create your account - IntroLee",
+  title: "Create your account - Introlee",
   description:
-    "Start free with no card. Tell IntroLee your goal: customers, a job, people to meet or a market to understand.",
+    "Start free with no card. Tell Introlee your goal: customers, a job, people to meet or a market to understand.",
   ...publicPage("/signup"),
 };
 

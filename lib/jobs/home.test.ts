@@ -42,7 +42,7 @@ describe("firstSearch", () => {
 
 describe("readyLine", () => {
   it("says how many fit", () => {
-    expect(readyLine(1)).toBe("One job fits you.");
-    expect(readyLine(4)).toBe("4 jobs fit you. Start with the best one.");
+    expect(readyLine(1)).toBe("1 job fits you.");
+    expect(readyLine(4)).toBe("4 jobs fit you. The best one is first.");
   });
 });

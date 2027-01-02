@@ -19,7 +19,7 @@ export type NoticeGroup = Notices["muted"][number];
 
 const REMINDERS = "founder-reminders";
 const NOTICES = "founder-notices";
-const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
+const UNREACHABLE = "Could not reach Introlee. Check your connection and try again.";
 const ONE = "/api/goals/{goal_id}/founder/reminders/{reminder_id}";
 
 export function useReminders(goalId: string) {

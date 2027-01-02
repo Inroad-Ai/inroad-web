@@ -178,7 +178,7 @@ export function CustomerView({
               onClick={() => ask.show(`What should I know about ${customer.name}?`)}
             >
               <span>
-                Ask<span className="max-sm:sr-only"> IntroLee</span>
+                Ask<span className="max-sm:sr-only"> Introlee</span>
               </span>
             </Button>
           ) : null}

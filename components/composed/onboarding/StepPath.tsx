@@ -19,7 +19,7 @@ import { SetupFooter } from "./SetupFooter";
 
 export type PathIntent = Record<string, unknown>;
 
-/** Step 3: which pipeline IntroLee starts with. What fits what they said starts picked. */
+/** Step 3: which pipeline Introlee starts with. What fits what they said starts picked. */
 export function StepPath({
   suggested,
   preferred,
@@ -72,7 +72,7 @@ export function StepPath({
     <OnboardingFrame
       step={3}
       width="wide"
-      title="What should IntroLee do first?"
+      title="What should Introlee do first?"
       subtitle={
         silent
           ? "Pick one to start. You can start the others later."

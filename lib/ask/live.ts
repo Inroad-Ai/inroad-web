@@ -3,7 +3,7 @@ import type { ProvenanceKind } from "@/components/ui/Provenance";
 import type { AskAnswer, AskBlock, AskItem, AskToolStep } from "./types";
 import { readVisual } from "./visuals";
 
-/** One live event from Ask IntroLee's stream (inroad-agents via /api/ask). */
+/** One live event from Ask Introlee's stream (inroad-agents via /api/ask). */
 export type AskEvent = { type: string; seq?: number } & Record<string, unknown>;
 
 export interface LiveAnswer {
@@ -193,7 +193,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   llm_rate_limited: "The AI model is at its usage limit right now. Try again in a little while.",
   llm_user_key_rejected:
     "Your own AI key was rejected. Update it in Settings, under Integrations, then ask again.",
-  llm_not_configured: "No AI model is set up for Ask IntroLee yet.",
+  llm_not_configured: "No AI model is set up for Ask Introlee yet.",
   thread_busy: "Still finishing your last message. Send this again in a moment.",
   ask_file_not_found: "We no longer have that file. Attach it again, then ask.",
   ask_files_too_large: "Those files are too long to read together. Send fewer at a time.",

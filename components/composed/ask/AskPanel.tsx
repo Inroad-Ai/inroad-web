@@ -65,7 +65,7 @@ const uid = () => crypto.randomUUID();
 
 function ToolTimeline({ steps }: { steps: AskToolStep[] }) {
   return (
-    <ol className="grid gap-1.5 text-xs text-ink-muted" aria-label="What IntroLee did">
+    <ol className="grid gap-1.5 text-xs text-ink-muted" aria-label="What Introlee did">
       {steps.map((step, i) => (
         <li key={i} className="animate-fade-in">
           <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ function PlanProgressView({ planId }: { planId: string }) {
       <div className="flex items-center gap-2">
         {progress.finished ? null : <StepMark state="running" />}
         <p className="text-sm font-sans-semibold text-ink">
-          {progress.finished ? "IntroLee's agents finished" : "IntroLee's agents are working"}
+          {progress.finished ? "Introlee's agents finished" : "Introlee's agents are working"}
         </p>
       </div>
       {planner ? (
@@ -667,7 +667,7 @@ export function AskPanel({
   const heard = last?.role === "assistant" ? (last.answer ?? null) : null;
 
   return (
-    <Drawer open={open} onClose={onClose} label="Ask IntroLee" side="right" wide>
+    <Drawer open={open} onClose={onClose} label="Ask Introlee" side="right" wide>
       <div className="flex h-full min-h-0">
         <aside
           className={`${railOpen ? "flex" : "hidden"} w-56 shrink-0 flex-col border-r border-line bg-paper p-3 md:flex`}
@@ -728,7 +728,7 @@ export function AskPanel({
             >
               <Ic n="history" />
             </button>
-            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask IntroLee</h2>
+            <h2 className="whitespace-nowrap font-sans-semibold text-ink">Ask Introlee</h2>
             <span className="hidden truncate text-xs text-ink-muted sm:inline">
               Answers use what is in your workspace.
             </span>
@@ -877,7 +877,7 @@ export function AskPanel({
                 </Button>
               </div>
               <p className="mt-2 text-center text-2xs text-ink-faint">
-                Answers come from IntroLee&apos;s company data and job index. Changes wait for your
+                Answers come from Introlee&apos;s company data and job index. Changes wait for your
                 approval, and nothing is ever sent for you. What we read from a file is kept with
                 the chat and deleted with it.
               </p>

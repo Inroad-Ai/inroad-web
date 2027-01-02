@@ -1,72 +1,51 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState } from "react";
 
-import {
-  all,
-  Arriving,
-  ResultSection,
-  Waiting,
-} from "@/components/composed/live-search/ResultSection";
+import { NoAddresses } from "@/components/composed/live-search/GreyNote";
+import { SmallSection } from "@/components/composed/live-search/SmallSection";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import type { FounderCustomer, FounderRun } from "@/lib/api-client/client";
+import type { RailStep } from "@/components/ui/StepRail";
+import type { FounderRun } from "@/lib/api-client/client";
 import type { ProductRef } from "@/lib/data/founder";
 import { useFounderContacts } from "@/lib/data/founder-outreach";
-import { BUYERS_FIRST, inOrderOf, type BuildStepId } from "@/lib/founder/build-steps";
+import { useEmailFinders } from "@/lib/data/use-email-rule";
+import { counted } from "@/lib/explore/lists";
 import { campaignsOf } from "@/lib/founder/campaigns";
-import { companyKey } from "@/lib/founder/customers";
-import { peopleOf } from "@/lib/founder/facts";
+import { companyKey, domainOf } from "@/lib/founder/customers";
+import { logoOf, peopleOf } from "@/lib/founder/facts";
 import { backsLine } from "@/lib/founder/investors";
-import { leadsFrom } from "@/lib/founder/leads";
-import { inOrder, sameOrder, steadyOrder } from "@/lib/founder/live";
+import { leadsFrom, type Lead } from "@/lib/founder/leads";
+import { inOrder, liveCustomerHref, sameOrder, steadyOrder } from "@/lib/founder/live";
 import { bestFirst } from "@/lib/founder/match";
-import type { FounderIntent } from "@/lib/founder/product";
+import { siteName, type FounderIntent } from "@/lib/founder/product";
 
-import { CampaignCard } from "../shared/CampaignCard";
-import { CompetitorCard } from "../shared/CompetitorCard";
-import { SocialLinks } from "../shared/SocialLinks";
 import { CompaniesFound } from "./CompaniesFound";
 
-const FEW = 4;
-const PEOPLE = 6;
+const personOf = ({ customer }: Lead) => peopleOf(customer)[0];
 
-function PersonTile({ customer }: { customer: FounderCustomer }) {
-  const [person] = peopleOf(customer);
-  return (
-    <div className="flex h-full items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-sm">
-      <Avatar name={person.name} src={person.photo_url} size="md" />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="truncate font-sans-semibold text-ink">{person.name}</p>
-        <p className="truncate text-ink-muted">
-          {[person.title, customer.name].filter(Boolean).join(", ")}
-        </p>
-      </div>
-      <SocialLinks links={person.links} name={person.name} />
-    </div>
-  );
-}
-
-/** Everything a search found, one part after the other, while it is still running. */
+/** Everything a search found, one part after the other, while it is still running. The best
+ * company goes first only when it ends: until then a better one can still come. */
 export function BuildResults({
   target,
   product,
   run,
   searching,
-  reading,
+  steps,
 }: {
   target: ProductRef;
   product: FounderIntent;
-  run: FounderRun | null;
+  run: FounderRun;
   searching: boolean;
-  /** The website is still being read, so nothing else has begun. */
-  reading: boolean;
+  steps: RailStep[];
 }) {
   const contacts = useFounderContacts(target.goalId);
+  const finders = useEmailFinders();
   const written = contacts.status === "ready" ? contacts.data : [];
   const [onScreen, setOnScreen] = useState<string[]>([]);
 
-  const customers = run?.customers ?? [];
+  const customers = run.customers ?? [];
   const steady = searching ? steadyOrder(onScreen, customers) : null;
   // Remembered between polls, so cards already on screen keep their places as new ones arrive.
   if (steady && !sameOrder(steady, onScreen)) setOnScreen(steady);
@@ -74,108 +53,132 @@ export function BuildResults({
   const listed = steady
     ? inOrder(leads, steady, (lead) => companyKey(lead.customer))
     : bestFirst(leads);
-  const named = listed.filter((lead) => lead.customer.contact.person);
+
+  // Nothing was found, which the page says once, with what to do about it.
+  if (!searching && !customers.length) return null;
+
+  const step = (id: string) => steps.find((each) => each.id === id) as RailStep;
+  const named = listed.filter(personOf);
+  const addressed = listed.filter((lead) => lead.customer.contact.email?.value?.trim());
   const people = customers.reduce((sum, customer) => sum + peopleOf(customer).length, 0);
-  const competitors = run?.competitors ?? [];
-  const investors = run?.investors ?? [];
+  const competitors = run.competitors ?? [];
+  const investors = run.investors ?? [];
   const campaigns = campaignsOf(product.customer_types, customers, written, target.productId);
+  const soFar = searching ? " so far" : "";
 
-  const campaignsPart =
-    campaigns.length || reading ? (
-      <ResultSection
-        id="campaigns"
-        title="Campaigns"
-        sub={
-          campaigns.length
-            ? "One for each kind of customer, with its own companies and its own message."
-            : "We start with one kind of customer. You can add more later."
-        }
-        href="/campaigns"
-        action={campaigns.length ? all(campaigns.length, "campaign", "campaigns") : undefined}
-      >
-        {campaigns.length ? (
-          <Arriving>
-            {campaigns.slice(0, FEW).map((campaign) => (
-              <CampaignCard key={campaign.type.id} campaign={campaign} searching={searching} />
-            ))}
-          </Arriving>
-        ) : (
-          <Waiting />
-        )}
-      </ResultSection>
-    ) : null;
-  const competitorsPart =
-    competitors.length || searching ? (
-      <ResultSection
-        id="competitors"
-        title={competitors.length ? `${competitors.length} competitors` : "Competitors"}
-        sub={competitors.length ? undefined : "Looking for others who sell the same thing."}
-        href="/companies/competitors"
-        action={
-          competitors.length ? all(competitors.length, "competitor", "competitors") : undefined
-        }
-      >
-        {competitors.length ? (
-          <Arriving>
-            {competitors.slice(0, FEW).map((competitor) => (
-              <CompetitorCard key={competitor.website} competitor={competitor} />
-            ))}
-          </Arriving>
-        ) : (
-          <Waiting />
-        )}
-      </ResultSection>
-    ) : null;
-  const companiesPart =
-    listed.length || searching || reading ? (
+  const openOf = (lead: Lead) => ({
+    key: companyKey(lead.customer),
+    href: liveCustomerHref(run, lead.customer),
+    panel: true,
+  });
+  const faceOf = (lead: Lead) => {
+    const person = personOf(lead);
+    return person ? (
+      <Avatar name={person.name} src={person.photo_url} size="row" />
+    ) : (
+      <CompanyLogo logoUrl={logoOf(lead.customer)} seed={domainOf(lead.customer)} size="row" />
+    );
+  };
+
+  return (
+    <>
       <CompaniesFound target={target} run={run} leads={listed} searching={searching} />
-    ) : null;
-  const peoplePart = named.length ? (
-    <ResultSection
-      id="people"
-      title={`${people} ${people === 1 ? "person" : "people"} to write to`}
-      href="/contacts"
-      action={all(people, "person", "people")}
-    >
-      <Arriving>
-        {named.slice(0, PEOPLE).map((lead) => (
-          <PersonTile key={companyKey(lead.customer)} customer={lead.customer} />
-        ))}
-      </Arriving>
-    </ResultSection>
-  ) : null;
-  const investorsPart = investors.length ? (
-    <ResultSection
-      id="investors"
-      title={`${investors.length} ${investors.length === 1 ? "investor backs" : "investors back"} your competitors`}
-      href="/companies/investors"
-      action={all(investors.length, "investor", "investors")}
-    >
-      <Arriving>
-        {investors.slice(0, FEW).map((investor) => (
-          <div
-            key={investor.name}
-            className="flex items-center gap-3 rounded-card border border-line bg-surface p-3 text-sm shadow-sm"
-          >
-            <CompanyLogo logoUrl={null} seed={investor.name} size="sm" />
-            <div className="min-w-0">
-              <p className="truncate font-sans-semibold text-ink">{investor.name}</p>
-              <p className="truncate text-ink-muted">{`Backs ${backsLine(investor)}`}</p>
-            </div>
-          </div>
-        ))}
-      </Arriving>
-    </ResultSection>
-  ) : null;
-
-  const parts: { id: BuildStepId; part: ReactNode }[] = [
-    { id: "campaigns", part: campaignsPart },
-    { id: "competitors", part: competitorsPart },
-    { id: "companies", part: companiesPart },
-    { id: "people", part: peoplePart },
-    { id: "investors", part: investorsPart },
-  ];
-  return (run ? inOrderOf(parts, BUYERS_FIRST) : parts).map(({ id, part }) => (
-    <Fragment key={id}>{part}</Fragment>
-  ));
+      <SmallSection
+        step={step("people")}
+        searching={searching}
+        title={
+          people ? `${counted(people, "person", "people")}${soFar || " to write to"}` : undefined
+        }
+        items={named.map((lead) => ({
+          ...openOf(lead),
+          lead: faceOf(lead),
+          name: personOf(lead).name,
+          line: [personOf(lead).title, lead.customer.name].filter(Boolean).join(", "),
+        }))}
+        total={people}
+        words={["person", "people"]}
+        href="/contacts"
+        empty="We found nobody by name. Each company's page shows how to reach it."
+      />
+      <SmallSection
+        step={step("emails")}
+        searching={searching}
+        title={
+          addressed.length
+            ? `${counted(addressed.length, "email address", "email addresses")}${soFar}`
+            : undefined
+        }
+        items={addressed.map((lead) => ({
+          ...openOf(lead),
+          lead: faceOf(lead),
+          name: personOf(lead)?.name ?? lead.customer.name,
+          line: lead.customer.contact.email?.value,
+        }))}
+        words={["address", "addresses"]}
+        href="/contacts"
+        empty={<NoAddresses finders={finders} page="Each company's page" />}
+      />
+      <SmallSection
+        step={step("campaigns")}
+        searching={searching}
+        title={campaigns.length ? counted(campaigns.length, "campaign", "campaigns") : undefined}
+        items={campaigns.map(({ type, companies }) => ({
+          key: type.id,
+          icon: "flag",
+          name: type.name,
+          line: companies.length
+            ? `${counted(companies.length, "company", "companies")}${soFar}`
+            : searching
+              ? "Looking for the first company"
+              : "No company found yet",
+          href: "/campaigns",
+        }))}
+        words={["campaign", "campaigns"]}
+        href="/campaigns"
+        empty="You have no campaign yet. One starts when you say who buys your product."
+      />
+      <SmallSection
+        step={step("competitors")}
+        searching={searching}
+        title={
+          competitors.length ? counted(competitors.length, "competitor", "competitors") : undefined
+        }
+        items={competitors.map((competitor) => ({
+          key: competitor.website,
+          lead: (
+            <CompanyLogo
+              logoUrl={logoOf(competitor)}
+              seed={siteName(competitor.website)}
+              size="row"
+            />
+          ),
+          name: competitor.name,
+          line: competitor.about || competitor.facts?.about || siteName(competitor.website),
+          href: "/companies/competitors",
+        }))}
+        words={["competitor", "competitors"]}
+        href="/companies/competitors"
+        empty="We found nobody who sells the same thing."
+      />
+      <SmallSection
+        step={step("investors")}
+        searching={searching}
+        title={
+          investors.length
+            ? `${counted(investors.length, "investor backs", "investors back")} your competitors`
+            : undefined
+        }
+        items={investors.map((investor) => ({
+          key: investor.name,
+          lead: <CompanyLogo logoUrl={null} seed={investor.name} size="row" />,
+          name: investor.name,
+          line: `Backs ${backsLine(investor)}`,
+          href: "/companies/investors",
+        }))}
+        words={["investor", "investors"]}
+        href="/companies/investors"
+        empty="We found no investors behind your competitors."
+      />
+    </>
+  );
 }

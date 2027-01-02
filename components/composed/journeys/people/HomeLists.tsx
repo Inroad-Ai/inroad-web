@@ -66,7 +66,7 @@ export function NeedsYourYes({ needs, onOpen }: { needs: Need[]; onOpen: OpenPer
           {all ? "Show fewer" : `Show all ${needs.length}`}
         </Button>
       ) : null}
-      <p className="mt-3 text-sm text-ink-muted">Nothing leaves IntroLee before you say yes.</p>
+      <p className="mt-3 text-sm text-ink-muted">Nothing leaves Introlee before you say yes.</p>
     </Panel>
   );
 }

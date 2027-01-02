@@ -148,7 +148,7 @@ export function ReachActions({
       ) : null}
       {main === "fix_address" ? (
         <p className="text-sm text-ink">
-          This address bounced, so IntroLee will not send to it. Change it above, or find another.
+          This address bounced, so Introlee will not send to it. Change it above, or find another.
         </p>
       ) : null}
 

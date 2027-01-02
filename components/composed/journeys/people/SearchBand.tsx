@@ -13,22 +13,24 @@ export function SearchBand({
   goalId,
   run,
   tagline = "Still looking. You can leave this page and come back.",
+  variant = "strip",
 }: {
   goalId: string;
   run: MeetPeopleRun | null;
   tagline?: ReactNode;
+  variant?: "strip" | "band";
 }) {
   const who = run?.intent?.who;
   return (
     <PipelineLoader
-      variant="strip"
+      variant={variant}
       heading={
         !run
           ? "Starting your search"
           : run.stop
             ? "Stopping the search"
             : who
-              ? `Searching for ${who}`
+              ? `${variant === "band" ? "Finding" : "Searching for"} ${who}`
               : "Finding people"
       }
       tagline={tagline}

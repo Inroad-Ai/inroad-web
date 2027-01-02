@@ -187,6 +187,15 @@ export function needsOf(people: MeetPerson[], now = Date.now()): Need[] {
   return needs;
 }
 
+/** Nobody has been sent anything yet, so the people found are still what Home is about. */
+export function isFirstDay(people: MeetPerson[]): boolean {
+  const kept = people.filter((p) => !isNotRelevant(p));
+  return (
+    kept.length > 0 &&
+    kept.every((p) => ["none", "written"].includes(p.conversation) && !isInTouch(p) && !p.not_now)
+  );
+}
+
 /** The one thing for the large card: what needs her most, else the best person to write to,
  * else the best person found. */
 export function homeLead(people: MeetPerson[], now = Date.now()): Need | null {

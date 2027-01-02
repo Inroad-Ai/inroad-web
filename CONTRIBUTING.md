@@ -1,4 +1,4 @@
-# Contributing to IntroLee Web
+# Contributing to Introlee Web
 
 Thanks for helping out. This guide explains how to get a change from your
 machine into production. It is short on purpose, so please read all of it once.

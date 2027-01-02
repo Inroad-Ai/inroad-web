@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useExploreIndustries } from "@/lib/data/explore";
 
-/** Every industry IntroLee has, as cards, and a box for any other. Picking a card
+/** Every industry Introlee has, as cards, and a box for any other. Picking a card
  * or typing both set the same answer; a typed one is built after setup. */
 export function IndustryPicker({
   value,
@@ -59,7 +59,7 @@ export function IndustryPicker({
       </fieldset>
       <Field
         label="Another industry"
-        hint="Not listed? Type the industry you want. IntroLee finds its companies after setup."
+        hint="Not listed? Type the industry you want. Introlee finds its companies after setup."
         htmlFor="path-answer"
       >
         <Input

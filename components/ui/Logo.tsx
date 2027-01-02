@@ -42,7 +42,7 @@ export function Logo({
           inverse ? "text-on-ink" : "text-ink"
         }`}
       >
-        IntroLee
+        Introlee
       </span>
     </span>
   );

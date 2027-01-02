@@ -8,7 +8,7 @@ export type FounderWritingChange = components["schemas"]["FounderWritingIn"];
 export type FounderSample = components["schemas"]["FounderSample"];
 export type FounderSoundIn = components["schemas"]["FounderSoundIn"];
 
-const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
+const UNREACHABLE = "Could not reach Introlee. Check your connection and try again.";
 
 export async function fetchFounderWriting(
   goalId: string,

@@ -41,6 +41,7 @@ import {
   type MeetPerson,
 } from "@/lib/api-client/meet-people";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { stoppingRun } from "@/lib/work/stopped";
 
 import {
   isRunning,
@@ -224,7 +225,8 @@ export async function startNewMeetGoal(intent: MeetIntent): Promise<string> {
 }
 
 export async function stopSearch(goalId: string, runId: string, keep: boolean): Promise<void> {
-  await stopMeetPeopleSearch(goalId, runId, keep, await requireAccessToken());
+  const token = await requireAccessToken();
+  await stoppingRun(runId, () => stopMeetPeopleSearch(goalId, runId, keep, token));
   invalidate(key(goalId));
 }
 

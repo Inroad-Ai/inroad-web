@@ -8,7 +8,7 @@ export type FounderChecks = components["schemas"]["FounderChecksOut"];
 
 export type ChecksPreview = components["schemas"]["ChecksPreview"];
 
-const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
+const UNREACHABLE = "Could not reach Introlee. Check your connection and try again.";
 
 export async function fetchFounderChecks(
   goalId: string,

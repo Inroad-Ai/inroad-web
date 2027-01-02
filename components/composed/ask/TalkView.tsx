@@ -16,7 +16,7 @@ const answerText = (answer: AskAnswer) =>
     .join(" ")
     .trim();
 
-/** The blue ball with rings; it pulses while IntroLee listens or talks. */
+/** The blue ball with rings; it pulses while Introlee listens or talks. */
 function Orb({ active }: { active: boolean }) {
   return (
     <div aria-hidden className="grid shrink-0 place-items-center">
@@ -33,7 +33,7 @@ function Orb({ active }: { active: boolean }) {
   );
 }
 
-/** Talk to IntroLee: listens, sends the words as a question, then reads the answer out. */
+/** Talk to Introlee: listens, sends the words as a question, then reads the answer out. */
 export function TalkView({
   answer,
   busy,
@@ -94,10 +94,10 @@ export function TalkView({
 
   const state = asked
     ? busy
-      ? "IntroLee is thinking"
+      ? "Introlee is thinking"
       : talking
-        ? "IntroLee is talking"
-        : "IntroLee answered"
+        ? "Introlee is talking"
+        : "Introlee answered"
     : listening
       ? "Listening"
       : "On hold";
@@ -106,7 +106,7 @@ export function TalkView({
     <div className="absolute inset-0 z-10 flex flex-col bg-gradient-to-b from-surface via-accent-subtle to-surface">
       <header className="flex shrink-0 items-center gap-3 px-4 py-3">
         <Logo variant="mark" size="sm" />
-        <p className="text-sm text-ink-muted">IntroLee reads your pipeline</p>
+        <p className="text-sm text-ink-muted">Introlee reads your pipeline</p>
         <button
           type="button"
           aria-label="Close talk"
