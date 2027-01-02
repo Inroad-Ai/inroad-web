@@ -12,7 +12,7 @@ import { LEGAL } from "@/lib/legal";
 
 /** introlee.com redirects here, so absolute links use the www address. */
 export const SITE_URL = "https://www.introlee.com";
-export const SITE_NAME = "IntroLee";
+export const SITE_NAME = "Introlee";
 export const SITE_DESCRIPTION =
   "Find customers, find a job, meet people or explore a market. Nothing is sent unless you approve it or turn on automatic sending.";
 
@@ -115,11 +115,11 @@ export function llmsText() {
     ...FAQ.flatMap(({ q, a }) => [`### ${q}`, "", a, ""]),
     "## Pages",
     "",
-    link("Home", absolute("/"), "what IntroLee does, with examples"),
+    link("Home", absolute("/"), "what Introlee does, with examples"),
     link("Create an account", absolute("/signup"), "start for free"),
     link("Sign in", absolute("/login"), "for people who have an account"),
     link("Privacy Policy", absolute("/privacy"), "what is collected, why and how to delete it"),
-    link("Terms of Service", absolute("/terms"), "the rules for using IntroLee"),
+    link("Terms of Service", absolute("/terms"), "the rules for using Introlee"),
     "",
     "## Optional",
     "",

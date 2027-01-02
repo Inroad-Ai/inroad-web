@@ -22,7 +22,7 @@ export type HomeGoal =
   | { kind: "ready"; industry: ExploreIndustry }
   | { kind: "asking"; words: string; ask: DataState<IndustryAsk> | null };
 
-/** The goal's industry: one IntroLee lists, or the person's words while IntroLee builds it. */
+/** The goal's industry: one Introlee lists, or the person's words while Introlee builds it. */
 export function useHomeGoal(): HomeGoal {
   const goal = useGoalIndustry();
   const industries = useExploreIndustries();

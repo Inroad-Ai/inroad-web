@@ -49,7 +49,7 @@ describe("sitemap and robots", () => {
 describe("organization data", () => {
   it("has the name, a logo that exists and the social pages", () => {
     const data = organizationJsonLd();
-    expect(data.name).toBe("IntroLee");
+    expect(data.name).toBe("Introlee");
     expect(existsSync(`public${new URL(data.logo).pathname}`)).toBe(true);
     expect(data.sameAs).toContain("https://www.linkedin.com/company/introlee/");
     expect(data.sameAs.every((url) => url.startsWith("https://"))).toBe(true);
@@ -87,7 +87,7 @@ describe("llms.txt", () => {
   const text = llmsText();
 
   it("starts with the name and a one-line summary", () => {
-    expect(text).toMatch(/^# IntroLee\n\n> .+\n/);
+    expect(text).toMatch(/^# Introlee\n\n> .+\n/);
   });
 
   it("links every public page with an absolute address", () => {

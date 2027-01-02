@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AuthSplit } from "@/components/composed/auth/AuthSplit";
 import { ResetPasswordForm } from "@/components/composed/auth/ResetPasswordForm";
 
-export const metadata: Metadata = { title: "Set a new password - IntroLee" };
+export const metadata: Metadata = { title: "Set a new password - Introlee" };
 
 // Reads the reset token from the query string at request time.
 export const dynamic = "force-dynamic";

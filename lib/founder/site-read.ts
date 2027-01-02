@@ -9,7 +9,7 @@ type Sourced = NonNullable<ProductSuggestion["price"]>;
 export interface SiteRow {
   label: string;
   value: string;
-  /** The page the words are on; null when it is IntroLee's own judgement. */
+  /** The page the words are on; null when it is Introlee's own judgement. */
   url: string | null;
   quote: string | null;
 }

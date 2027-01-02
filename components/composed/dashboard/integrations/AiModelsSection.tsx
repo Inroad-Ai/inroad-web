@@ -34,7 +34,7 @@ export function AiModelsSection({ connections }: { connections: Connection[] }) 
       </Eyebrow>
       <p className="mt-2 text-sm text-ink-muted">
         Pick a connected provider to use your own key for a feature. Platform default uses
-        IntroLee&apos;s model with no extra setup.
+        Introlee&apos;s model with no extra setup.
       </p>
 
       <div className="mt-5">

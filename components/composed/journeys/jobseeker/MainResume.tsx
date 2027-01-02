@@ -38,7 +38,7 @@ export function MainResume() {
         {c.saveError ? (
           <Notice boxed className="mt-3">
             {c.saveError}{" "}
-            <TextLink href="/profile">Check your details in What IntroLee knows</TextLink>
+            <TextLink href="/profile">Check your details in What Introlee knows</TextLink>
           </Notice>
         ) : null}
         {c.saved && !c.isDirty ? <p className="mt-3 text-sm text-ink-muted">Saved.</p> : null}

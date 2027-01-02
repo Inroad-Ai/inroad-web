@@ -1,6 +1,6 @@
 ---
 name: ui-design-playbook
-description: Use when building, restyling or reviewing any screen, component, theme or landing page in introlee-web. Rules for hierarchy, spacing, typography, motion, states and accessibility, plus how they map onto IntroLee's own tokens.
+description: Use when building, restyling or reviewing any screen, component, theme or landing page in introlee-web. Rules for hierarchy, spacing, typography, motion, states and accessibility, plus how they map onto Introlee's own tokens.
 ---
 
 # UI and design engineering playbook
@@ -81,7 +81,7 @@ Choose fonts for the product and its personality. Do not use one font for everyt
 
 **Implementation**
 
-- Prefer system or self-hosted fonts for speed (IntroLee loads fonts through `next/font`).
+- Prefer system or self-hosted fonts for speed (Introlee loads fonts through `next/font`).
 - Use `font-feature-settings` or font variation where useful.
 - Sentence case for UI labels.
 
@@ -140,7 +140,7 @@ Rules:
 
 ## 4. Stack and libraries (reference)
 
-Foundation: React, Next.js, TypeScript, Tailwind CSS. The playbook's default for interactive primitives is shadcn/ui (https://ui.shadcn.com) because you own the code. In IntroLee, `components/ui/` plays that role.
+Foundation: React, Next.js, TypeScript, Tailwind CSS. The playbook's default for interactive primitives is shadcn/ui (https://ui.shadcn.com) because you own the code. In Introlee, `components/ui/` plays that role.
 
 Ideas and blocks worth studying, not installing by default:
 

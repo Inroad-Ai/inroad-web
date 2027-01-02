@@ -16,7 +16,7 @@ import type { GmailState } from "@/lib/founder/outreach";
 
 export const CONNECTIONS_HREF = "/settings#connections";
 
-/** Who the message goes to, the address, and whether IntroLee can send it: the first thing the
+/** Who the message goes to, the address, and whether Introlee can send it: the first thing the
  * founder sees, so a missing address or a missing Gmail is never found out at the Send button. */
 export function ReachTo({
   contact,
@@ -82,7 +82,7 @@ export function ReachTo({
 
       {gmail === "missing" && contact.email ? (
         <Notice tone="neutral" boxed>
-          Connect Gmail to send from IntroLee. It sends from your own address, when you press Send
+          Connect Gmail to send from Introlee. It sends from your own address, when you press Send
           or under automatic sending if you turn that on.{" "}
           <TextLink href={CONNECTIONS_HREF}>Connect Gmail</TextLink>
         </Notice>

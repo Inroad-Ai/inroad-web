@@ -51,7 +51,7 @@ export function calendarFile(name: string, meeting: Meeting, now = new Date()): 
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//IntroLee//Meet people//EN",
+    "PRODID:-//Introlee//Meet people//EN",
     "BEGIN:VEVENT",
     `UID:${meeting.id}@inroad`,
     `DTSTAMP:${stamp(now)}`,

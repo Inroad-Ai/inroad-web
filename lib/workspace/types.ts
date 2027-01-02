@@ -153,7 +153,7 @@ export interface Person {
   relation?: "Manager" | "Leader" | "Recruiter" | "Founder" | "Former colleague";
   /** Set when matching picked them for the job: 1 is the best person to write to. */
   contactRank?: number;
-  /** Also uses IntroLee, so an introduction on IntroLee is possible. */
+  /** Also uses Introlee, so an introduction on Introlee is possible. */
   onInroad?: boolean;
   /** IANA zone, for suggesting times in both time zones. */
   tz?: string;

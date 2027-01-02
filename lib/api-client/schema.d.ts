@@ -8373,7 +8373,7 @@ export interface components {
         };
         /**
          * LearningOut
-         * @description What IntroLee has learned from the person's ratings, for Settings.
+         * @description What Introlee has learned from the person's ratings, for Settings.
          */
         LearningOut: {
             /**

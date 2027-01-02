@@ -131,7 +131,7 @@ export function UnknownIndustry() {
         </Button>
       }
     >
-      Search for it on the Explore page and IntroLee prepares it, or open one that is ready.
+      Search for it on the Explore page and Introlee prepares it, or open one that is ready.
     </EmptyBlock>
   );
 }

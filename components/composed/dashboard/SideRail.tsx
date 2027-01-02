@@ -47,7 +47,7 @@ export function SideRail({
         className={`side outline-none ${drawerOpen ? "open" : ""}`}
         aria-label="Main"
       >
-        <Link href="/overview" className="brand" aria-label="IntroLee home" onClick={onClose}>
+        <Link href="/overview" className="brand" aria-label="Introlee home" onClick={onClose}>
           <Logo />
         </Link>
         <button type="button" className="quick" onClick={onQuickActions}>

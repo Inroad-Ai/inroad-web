@@ -1,14 +1,14 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/introlee-logo-dark.png">
-    <img alt="IntroLee" src=".github/assets/introlee-logo-light.png" height="56">
+    <img alt="Introlee" src=".github/assets/introlee-logo-light.png" height="56">
   </picture>
 </p>
 
 <h3 align="center">introlee-web</h3>
 
 <p align="center">
-  The IntroLee web app, built with Next.js.
+  The Introlee web app, built with Next.js.
 </p>
 
 <p align="center">
@@ -26,13 +26,13 @@
 </p>
 
 <p align="center">
-  <img alt="The IntroLee landing page" src=".github/assets/introlee-preview.png" width="900">
+  <img alt="The Introlee landing page" src=".github/assets/introlee-preview.png" width="900">
 </p>
 
-The web frontend for IntroLee. A Next.js App Router app in TypeScript and Tailwind that renders every
+The web frontend for Introlee. A Next.js App Router app in TypeScript and Tailwind that renders every
 screen and talks to one backend, `introlee-api`.
 
-IntroLee is for people job hunting who have given up on job boards. You build a profile once, and the
+Introlee is for people job hunting who have given up on job boards. You build a profile once, and the
 platform finds companies that fit, researches each one, and drafts outreach that reads like a person
 did the homework.
 
@@ -213,10 +213,10 @@ Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 
 MIT. See [LICENSE](LICENSE).
 
-The IntroLee name and logo are not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md). Dependency licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
+The Introlee name and logo are not covered by the license: see [TRADEMARKS.md](TRADEMARKS.md). Dependency licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
 
 Third-party logos in `public/logos/` are trademarks of their respective owners and are used only to
-show which services IntroLee connects to.
+show which services Introlee connects to.
 
 ---
 
@@ -230,7 +230,7 @@ show which services IntroLee connects to.
 </p>
 
 <p align="center">
-  <strong>IntroLee is part of <a href="https://www.devweekends.com/dwosi">DWOSI</a>, the Dev Weekends Open Source Initiative.</strong><br>
+  <strong>Introlee is part of <a href="https://www.devweekends.com/dwosi">DWOSI</a>, the Dev Weekends Open Source Initiative.</strong><br>
   DWOSI is an initiative of <a href="https://devweekends.com/">Dev Weekends</a>. Free and open to every contributor.
 </p>
 

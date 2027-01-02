@@ -221,7 +221,7 @@ export function MessagesPage() {
       <PageHeader
         title={messageWords(journey).title}
         icon="mail"
-        info="IntroLee checks your Gmail for replies every 30 minutes."
+        info="Introlee checks your Gmail for replies every 30 minutes."
         actions={
           <Button
             href={journey === "meet_people" ? "/writing" : "/settings#sending"}

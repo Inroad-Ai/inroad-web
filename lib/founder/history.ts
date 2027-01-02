@@ -9,7 +9,7 @@ export type HistoryFilter = "all" | "you" | "inroad";
 export const FILTERS: { id: HistoryFilter; label: string }[] = [
   { id: "all", label: "Done by anyone" },
   { id: "you", label: "Done by you" },
-  { id: "inroad", label: "Done by IntroLee" },
+  { id: "inroad", label: "Done by Introlee" },
 ];
 
 export interface HistoryGroup {
@@ -47,7 +47,7 @@ export function historyNumbers(
   return [
     { value: count((event) => new Date(event.at) >= week), label: "In the last 7 days" },
     { value: count((event) => event.actor === "you"), label: "Done by you" },
-    { value: count((event) => event.actor === "inroad"), label: "Done by IntroLee" },
+    { value: count((event) => event.actor === "inroad"), label: "Done by Introlee" },
   ];
 }
 

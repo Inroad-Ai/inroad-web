@@ -162,7 +162,7 @@ function Market({ brief }: { brief: FounderBrief }) {
       {m.read ? (
         <section className="rounded-card bg-surface-raised p-5">
           <h2 className="flex flex-wrap items-center gap-2 font-sans-semibold text-ink">
-            IntroLee&apos;s read <Provenance kind="inferred" />
+            Introlee&apos;s read <Provenance kind="inferred" />
           </h2>
           <p className="mt-2 text-sm text-ink">{m.read}</p>
           <p className="mt-1 text-xs text-ink-muted">A read of the proof above, not a fact.</p>

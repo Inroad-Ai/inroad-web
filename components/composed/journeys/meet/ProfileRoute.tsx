@@ -16,7 +16,7 @@ import { useGoals } from "@/lib/workspace/goals";
 
 import { KnowsColumns } from "./KnowsColumns";
 
-const TITLE = "What IntroLee knows";
+const TITLE = "What Introlee knows";
 const FULL = "/profile?edit=all";
 
 /** The full form, as every journey has it. */

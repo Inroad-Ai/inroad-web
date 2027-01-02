@@ -36,7 +36,7 @@ export function NightlyRoutine() {
         label="Write drafts at a set time"
         hint={
           routine?.enabled
-            ? `On. Each day at your time (${zone}), IntroLee drafts first messages to your fresh contacts, up to the limit below.`
+            ? `On. Each day at your time (${zone}), Introlee drafts first messages to your fresh contacts, up to the limit below.`
             : "Off. Drafts are written only when you ask."
         }
       >

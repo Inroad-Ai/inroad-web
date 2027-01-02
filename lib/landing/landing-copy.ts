@@ -406,7 +406,7 @@ export const FAQ = [
   },
   {
     q: "Do I need any other accounts?",
-    a: "No. You can search, write and copy messages without any. Gmail is only for sending from IntroLee, and Apollo and Hunter can find more email addresses if you already use them.",
+    a: "No. You can search, write and copy messages without any. Gmail is only for sending from Introlee, and Apollo and Hunter can find more email addresses if you already use them.",
   },
   {
     q: "Is it really free to start?",

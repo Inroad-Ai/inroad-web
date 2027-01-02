@@ -54,7 +54,7 @@ describe("navFor", () => {
   });
 
   it("lists the meet people menu in order", () => {
-    expect(labels("meet_people").filter((label) => label !== "Ask IntroLee")).toEqual([
+    expect(labels("meet_people").filter((label) => label !== "Ask Introlee")).toEqual([
       "Home",
       "People",
       "Messages",
@@ -65,7 +65,7 @@ describe("navFor", () => {
       "Reports",
       "How we choose",
       "How we write",
-      "What IntroLee knows",
+      "What Introlee knows",
       "Connections",
     ]);
   });

@@ -1,4 +1,4 @@
-/** Reads and answers for "What IntroLee knows". */
+/** Reads and answers for "What Introlee knows". */
 
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import {
