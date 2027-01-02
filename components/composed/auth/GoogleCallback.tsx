@@ -10,6 +10,12 @@ import { destinationAfterSignIn, takeReturnPath } from "@/lib/return-path";
 import { AuthFooterNote, AuthLink } from "./AuthFooterNote";
 import { AuthHeading } from "./AuthHeading";
 
+const FAILED: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  invalid_oauth_state:
+    "This Google sign-in was already used or took too long. Go back and start it again.",
+};
+
 /** Where the backend sends the browser after Google sign-in. The session
  * arrives in the URL fragment rather than the query string, because a
  * fragment is never sent to a server: it stays out of access logs and
@@ -33,11 +39,7 @@ export function GoogleCallback() {
     const refreshToken = params.get("refresh_token");
 
     if (!accessToken || !refreshToken) {
-      setError(
-        params.get("error") === "cancelled"
-          ? "Google sign-in was cancelled."
-          : "Google sign-in didn't complete. Try again.",
-      );
+      setError(FAILED[params.get("error") ?? ""] ?? "Google sign-in didn't complete. Try again.");
       return;
     }
 

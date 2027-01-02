@@ -1,11 +1,22 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Button } from "@/components/ui/Button";
 import { GoogleMark } from "@/components/ui/GoogleMark";
 import { googleSignInUrl } from "@/lib/api-client/client";
 
 /** Continue with Google, then the "or" divider that leads into the form. */
 export function GoogleSignIn() {
+  // Google takes a moment to open. A second click would start a second sign-in.
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    // Back from Google can show this page exactly as it was left.
+    const shown = () => setLeaving(false);
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, []);
+
   return (
     <div className="grid gap-5">
       <Button
@@ -13,7 +24,9 @@ export function GoogleSignIn() {
         variant="quiet"
         size="lg"
         icon={<GoogleMark />}
+        loading={leaving}
         onClick={() => {
+          setLeaving(true);
           window.location.href = googleSignInUrl();
         }}
         className="h-12 w-full"
