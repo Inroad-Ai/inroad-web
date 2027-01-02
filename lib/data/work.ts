@@ -22,6 +22,7 @@ export function useGoalWork(goalId: string | undefined): Reloadable<GoalWork> {
     (token, signal) => fetchGoalWork(goalId ?? "", token, signal),
     `goal-work:${goalId}`,
     goalId !== undefined,
+    { shared: true },
   );
   const { reload } = live;
   const busy = live.status === "ready" && live.data.running.length > 0;

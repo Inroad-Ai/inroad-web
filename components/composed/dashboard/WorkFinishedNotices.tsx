@@ -1,12 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Ic } from "@/components/ui/kit";
 import type { WorkItem } from "@/lib/api-client/client";
 import { useGoalWork } from "@/lib/data/work";
-import { endKey, justFinished, withFinished } from "@/lib/work/finished";
+import { endKey, justFinished, newestEnd, withFinished, type Before } from "@/lib/work/finished";
 import { openWork } from "@/lib/work/history";
 import { workResult, workTitle } from "@/lib/work/work";
 
@@ -17,15 +18,22 @@ const SHOWN_MS = 15_000;
 export function WorkFinishedNotices({ goalId }: { goalId: string }) {
   const work = useGoalWork(goalId);
   const data = work.status === "ready" ? work.data : null;
-  const seen = useRef<Set<string> | null>(null);
+  const before = useRef<Before | null>(null);
+  const onHome = usePathname() === "/overview";
   const [shown, setShown] = useState<WorkItem[]>([]);
 
   useEffect(() => {
     if (!data) return;
-    const ended = justFinished(data, seen.current);
-    seen.current = new Set([...(seen.current ?? []), ...data.finished.map(endKey)]);
+    // Home has its own line for a job search that ended.
+    const ended = justFinished(data, before.current).filter(
+      (item) => !(onHome && item.kind === "job_search"),
+    );
+    before.current = {
+      seen: new Set([...(before.current?.seen ?? []), ...data.finished.map(endKey)]),
+      since: before.current?.since ?? newestEnd(data),
+    };
     if (ended.length > 0) setShown((now) => withFinished(now, ended));
-  }, [data]);
+  }, [data, onHome]);
 
   const close = (key: string) => setShown((now) => now.filter((item) => endKey(item) !== key));
 
@@ -43,7 +51,9 @@ export function WorkFinishedNotices({ goalId }: { goalId: string }) {
 }
 
 function FinishedNotice({ item, onClose }: { item: WorkItem; onClose: () => void }) {
-  const [held, setHeld] = useState(false);
+  const [pointed, setPointed] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = pointed || focused;
   const closing = useRef(onClose);
   useEffect(() => {
     closing.current = onClose;
@@ -59,10 +69,10 @@ function FinishedNotice({ item, onClose }: { item: WorkItem; onClose: () => void
   return (
     <div
       className="pointer-events-auto flex animate-pop-in items-start gap-3 rounded-md border border-line-strong bg-surface p-3 text-sm text-ink shadow-pop"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onMouseEnter={() => setPointed(true)}
+      onMouseLeave={() => setPointed(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
       <span className={`mt-0.5 ${failed ? "text-error" : "text-success"}`}>
         <Ic n={failed ? "info" : "check"} size="s" />
