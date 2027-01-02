@@ -10,32 +10,31 @@ import {
 } from "@/lib/api-client/client";
 import { WORK_PAGE, workQueryText, type WorkQuery } from "@/lib/work/history";
 
+import { takeTurn } from "./turns";
 import type { Reloadable } from "./types";
-import { useLive } from "./use-live";
+import { refresh, useLive } from "./use-live";
 
 const RUNNING_MS = 4_000;
 const IDLE_MS = 20_000;
 
 /** Everything a goal has running and the last few things it finished, kept current. */
 export function useGoalWork(goalId: string | undefined): Reloadable<GoalWork> {
+  const key = `goal-work:${goalId}`;
   const live = useLive(
     (token, signal) => fetchGoalWork(goalId ?? "", token, signal),
-    `goal-work:${goalId}`,
+    key,
     goalId !== undefined,
     { shared: true },
   );
-  const { reload } = live;
   const busy = live.status === "ready" && live.data.running.length > 0;
   useEffect(() => {
     if (!goalId) return;
-    const timer = setInterval(
-      () => {
-        if (document.visibilityState === "visible") reload();
-      },
-      busy ? RUNNING_MS : IDLE_MS,
-    );
+    const every = busy ? RUNNING_MS : IDLE_MS;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible" && takeTurn(key, every)) refresh(key);
+    }, every);
     return () => clearInterval(timer);
-  }, [goalId, busy, reload]);
+  }, [goalId, key, busy]);
   return live;
 }
 
