@@ -68,7 +68,7 @@ export function usePeople(): DataState<Person[]> {
           : { status: "loading" },
     [meet],
   );
-  const live = useLive(loadPeople, "people", job === true && !meetGoal);
+  const live = useLive(loadPeople, "people", job === true && !meetGoal, { shared: true });
   if (meetGoal) return meetPeople;
   if (job === false) return { status: "ready", data: [] };
   return live.status === "ready" || live.status === "error" ? live : { status: "loading" };
