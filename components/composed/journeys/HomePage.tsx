@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactElement } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { FinishRibbon } from "@/components/composed/journeys/FinishRibbon";
 import { GoalResearch } from "@/components/composed/journeys/general/GoalResearch";
 import { JourneyHome } from "@/components/composed/journeys/JourneyHome";
 import { GoalFindings } from "@/components/composed/journeys/GoalFindings";
@@ -89,7 +91,7 @@ function HomeBody() {
   // Until the goals arrive the page does not know which journey it is for.
   if (!goalsLoaded && !goalsFailed) return <Skeleton className="h-64 rounded-card" />;
 
-  // No active goal: the only thing to do is add one, so nothing else is shown.
+  // No active goal: the only thing to do is add one, and there is nothing to chime about yet.
   if (goalsLoaded && !active && params.get("goal") !== "new") {
     return (
       <div>
@@ -103,17 +105,18 @@ function HomeBody() {
     );
   }
 
+  let body: ReactElement;
   if (hasGoal && (journey === "explore" || journey === "meet_people") && !showAdd) {
-    return (
+    body = (
       <>
         <JourneyHome goal={active} journey={journey} />
         <GoalFindings />
       </>
     );
-  }
-  if (hasGoal && journey === "general" && !showAdd) return <GoalResearch />;
-  if (active?.journey === "founder") {
-    return (
+  } else if (hasGoal && journey === "general" && !showAdd) {
+    body = <GoalResearch />;
+  } else if (active?.journey === "founder") {
+    body = (
       <>
         {goalError ? (
           <p role="alert" className="mb-4 text-sm text-danger">
@@ -125,9 +128,8 @@ function HomeBody() {
         <GoalFindings />
       </>
     );
-  }
-  if (active?.journey === "job_seeker") {
-    return (
+  } else if (active?.journey === "job_seeker") {
+    body = (
       <>
         {goalError ? (
           <p role="alert" className="mb-4 text-sm text-danger">
@@ -138,43 +140,50 @@ function HomeBody() {
         <JobHome key={active.id} goal={active} reminder={REMINDERS.job_seeker} />
       </>
     );
+  } else {
+    body = (
+      <div>
+        {goalError ? (
+          <p role="alert" className="mb-4 text-sm text-danger">
+            {goalError}
+          </p>
+        ) : null}
+        {showAdd ? <AddGoalCard /> : null}
+
+        <PageHeader title="Home" icon="home" />
+        <div className="mb-5">
+          <h1 className="text-xl font-sans-semibold text-ink">
+            {greetingFor(new Date(now))}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            {needsLine(needs.drafts, needs.news, words.one) ??
+              (active ? cfg.homeSub(active.text) : "Add a pipeline to get started.")}
+          </p>
+        </div>
+
+        <div className="grid gap-6 lg:has-[aside>*]:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-4">
+            {journey === "job_seeker" ? <TopJobs /> : null}
+            <NeedsYou />
+            <HomeNotice reminder={REMINDERS[journey]} />
+            <TodayPanel />
+          </div>
+          <aside>
+            <WorkingNow />
+          </aside>
+        </div>
+
+        {hasGoal ? <GoalFindings /> : null}
+      </div>
+    );
   }
 
   return (
-    <div>
-      {goalError ? (
-        <p role="alert" className="mb-4 text-sm text-danger">
-          {goalError}
-        </p>
-      ) : null}
-      {showAdd ? <AddGoalCard /> : null}
-
-      <PageHeader title="Home" icon="home" />
-      <div className="mb-5">
-        <h1 className="text-xl font-sans-semibold text-ink">
-          {greetingFor(new Date(now))}
-          {firstName ? `, ${firstName}` : ""}
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {needsLine(needs.drafts, needs.news, words.one) ??
-            (active ? cfg.homeSub(active.text) : "Add a pipeline to get started.")}
-        </p>
-      </div>
-
-      <div className="grid gap-6 lg:has-[aside>*]:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-4">
-          {journey === "job_seeker" ? <TopJobs /> : null}
-          <NeedsYou />
-          <HomeNotice reminder={REMINDERS[journey]} />
-          <TodayPanel />
-        </div>
-        <aside>
-          <WorkingNow />
-        </aside>
-      </div>
-
-      {hasGoal ? <GoalFindings /> : null}
-    </div>
+    <>
+      <FinishRibbon goalId={active?.id} />
+      {body}
+    </>
   );
 }
 
