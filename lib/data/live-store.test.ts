@@ -1,14 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   changeCount,
   forget,
   forgetEverything,
+  forgetGoal,
   forgetRequest,
   forgetRequests,
   join,
   keep,
   lastAnswer,
+  writeCount,
+  wrote,
 } from "./live-store";
 
 const later = () => {
@@ -95,11 +98,11 @@ describe("lastAnswer", () => {
   });
 
   it("is gone after any change, whatever its name", () => {
-    const before = changeCount();
+    const before = changeCount("people");
     keep("meet:1:people", "ada", 1);
     forget("threads");
     expect(lastAnswer("meet:1:people", "ada")).toBeNull();
-    expect(changeCount()).toBeGreaterThan(before);
+    expect(changeCount("people")).toBeGreaterThan(before);
   });
 
   it("stays when a count is only read again", () => {
@@ -116,5 +119,67 @@ describe("lastAnswer", () => {
     for (let i = 0; i <= 40; i += 1) keep(`company:${i}`, "ada", i);
     expect(lastAnswer("company:0", "ada")).toBeNull();
     expect(lastAnswer("company:40", "ada")).toEqual({ data: 40 });
+  });
+});
+
+describe("a recent answer", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("is good enough for a moment, and only then", () => {
+    keep("people", "ada", ["one"]);
+    vi.advanceTimersByTime(3_000);
+    expect(lastAnswer("people", "ada", 3_000)).toEqual({ data: ["one"] });
+    vi.advanceTimersByTime(1);
+    expect(lastAnswer("people", "ada", 3_000)).toBeNull();
+    expect(lastAnswer("people", "ada")).toEqual({ data: ["one"] });
+  });
+
+  it("is not good enough once something was saved, even if it arrives after", () => {
+    keep("people", "ada", ["one"]);
+    const asked = writeCount();
+    wrote();
+    expect(lastAnswer("people", "ada", 3_000)).toBeNull();
+    keep("people", "ada", ["one"], asked);
+    expect(lastAnswer("people", "ada", 3_000)).toBeNull();
+    expect(lastAnswer("people", "ada")).toEqual({ data: ["one"] });
+    keep("people", "ada", ["two"]);
+    expect(lastAnswer("people", "ada", 3_000)).toEqual({ data: ["two"] });
+  });
+
+  it("is never good enough for someone else, or after a change", () => {
+    keep("people", "ada", ["one"]);
+    expect(lastAnswer("people", "ben", 3_000)).toBeNull();
+    forget("threads");
+    expect(lastAnswer("people", "ada", 3_000)).toBeNull();
+  });
+});
+
+describe("opening another goal", () => {
+  it("forgets what belongs to the last goal and keeps what does not", () => {
+    for (const key of ["goals", "user", "people", "companies-overview"]) keep(key, "ada", key);
+    const ofGoal = forgetGoal();
+    expect(lastAnswer("goals", "ada")).toEqual({ data: "goals" });
+    expect(lastAnswer("user", "ada")).toEqual({ data: "user" });
+    expect(lastAnswer("people", "ada")).toBeNull();
+    expect(lastAnswer("companies-overview", "ada")).toBeNull();
+    expect(["goals", "user", "people", "review"].map(ofGoal)).toEqual([false, false, true, true]);
+  });
+
+  it("joins no request made for the last goal", () => {
+    const start = vi.fn(() => later().promise);
+    join("people", "ada", start);
+    join("goals", "ada", start);
+    forgetGoal();
+    join("people", "ada", start);
+    join("goals", "ada", start);
+    expect(start).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not let a late answer for the last goal be kept", () => {
+    const [people, goals] = [changeCount("people"), changeCount("goals")];
+    forgetGoal();
+    expect(changeCount("people")).not.toBe(people);
+    expect(changeCount("goals")).toBe(goals);
   });
 });

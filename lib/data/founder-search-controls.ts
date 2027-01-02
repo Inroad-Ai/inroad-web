@@ -13,6 +13,7 @@ import {
   type SearchSettings,
   type SearchSettingsChange,
 } from "@/lib/founder/search-controls-api";
+import { stoppingRun } from "@/lib/work/stopped";
 
 import type { ProductRef } from "./founder";
 import { invalidate, useLive } from "./use-live";
@@ -42,7 +43,8 @@ export async function changeSearchSettings(
 }
 
 export async function stopFounderSearch(target: ProductRef, runId: string): Promise<void> {
-  await stopSearch(target.goalId, target.productId, runId, await requireAccessToken());
+  const token = await requireAccessToken();
+  await stoppingRun(runId, () => stopSearch(target.goalId, target.productId, runId, token));
   invalidate(`founder-search:${target.productId}`);
 }
 
