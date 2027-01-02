@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { capture } from "@/lib/analytics";
 import { finishSignIn } from "@/lib/auth-flow";
 import { destinationAfterSignIn, takeReturnPath } from "@/lib/return-path";
 
@@ -46,6 +47,7 @@ export function GoogleCallback() {
 
     finishSignIn({ access_token: accessToken, refresh_token: refreshToken, token_type: "bearer" })
       .then((path) => {
+        capture("logged_in", accessToken, { method: "google" });
         router.replace(destinationAfterSignIn(path, takeReturnPath()));
         router.refresh();
       })

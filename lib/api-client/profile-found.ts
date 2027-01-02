@@ -1,6 +1,8 @@
 /** "Found for you": what is public about the person, offered for them to add.
  * Same transport and errors as client.ts. */
 
+import { capture } from "@/lib/analytics";
+
 import { apiClient, authHeaders, unwrap } from "./client";
 import type { components } from "./schema";
 
@@ -44,5 +46,7 @@ export async function decideProfileFound(
     body: { accept: decision.accept ?? [], dismiss: decision.dismiss ?? [] },
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, UNREACHABLE);
+  const decided = unwrap(result, UNREACHABLE);
+  if (decision.accept?.length) capture("profile_updated", accessToken, {});
+  return decided;
 }

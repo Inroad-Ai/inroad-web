@@ -1,6 +1,8 @@
 /** The meet people journey's calls: start a people search for a goal and read
  * it back. Same transport and errors as client.ts. */
 
+import { capture } from "@/lib/analytics";
+
 import { apiClient, authHeaders, unwrap } from "./client";
 import type { components } from "./schema";
 import { takeEvents } from "./sse";
@@ -601,4 +603,5 @@ export async function forgetFact(
     headers: authHeaders(accessToken),
   });
   unwrap(result, UNREACHABLE);
+  capture("profile_updated", accessToken, {});
 }
