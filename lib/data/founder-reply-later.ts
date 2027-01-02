@@ -12,7 +12,7 @@ export type ScheduledReply = components["schemas"]["FounderScheduledReplyOut"];
 
 export const REPLY_LATER_KEY = "founder-reply-later";
 const PATH = "/api/goals/{goal_id}/founder/outreach/{person_id}/reply/scheduled";
-const UNREACHABLE = "Could not reach IntroLee. Check your connection and try again.";
+const UNREACHABLE = "Could not reach Introlee. Check your connection and try again.";
 
 const params = (goalId: string, personId: string) => ({
   path: { goal_id: goalId, person_id: personId },

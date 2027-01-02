@@ -43,7 +43,7 @@ function itemsOf(id: PartId, found: EarlyResults | undefined, onOpen: OnOpen): S
   return [];
 }
 
-/** An industry while IntroLee researches it: the step in hand on top, and each part below
+/** An industry while Introlee researches it: the step in hand on top, and each part below
  * filling in by itself, card by card, as it is found. */
 export function IndustryBuilding({
   name,

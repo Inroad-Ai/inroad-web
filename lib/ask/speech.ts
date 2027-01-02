@@ -1,4 +1,4 @@
-/** Talk to IntroLee with the browser's own speech recognition. No IntroLee service
+/** Talk to Introlee with the browser's own speech recognition. No Introlee service
  * hears the sound; only the words come back. */
 
 export interface SpeechResult {

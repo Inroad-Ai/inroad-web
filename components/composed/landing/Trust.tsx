@@ -25,7 +25,7 @@ export function Trust() {
         <Reveal className="mt-4 flex flex-wrap items-center gap-4 rounded-card bg-accent p-6 text-on-ink">
           <Ic n="code" size="l" />
           <p className="min-w-0 flex-1 basis-64 text-sm">
-            IntroLee is open source under the MIT license. Read every rule above in the code.
+            Introlee is open source under the MIT license. Read every rule above in the code.
           </p>
           <a
             href={REPO_URL}

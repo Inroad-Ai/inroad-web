@@ -5,7 +5,7 @@ import { HERO, LANDING } from "@/lib/landing/landing-copy";
 import { jsonForScript, organizationJsonLd, publicPage, softwareJsonLd } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: `${HERO.titleTop} ${HERO.titleBottom.replace(/\.$/, "")} - IntroLee`,
+  title: `${HERO.titleTop} ${HERO.titleBottom.replace(/\.$/, "")} - Introlee`,
   description: LANDING.founder.hero.lede,
   ...publicPage("/"),
 };

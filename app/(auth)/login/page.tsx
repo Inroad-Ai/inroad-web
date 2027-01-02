@@ -7,8 +7,8 @@ import { safeReturnPath, signInReason } from "@/lib/return-path";
 import { OPEN_GRAPH } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Sign in - IntroLee",
-  description: "Sign in to your IntroLee account.",
+  title: "Sign in - Introlee",
+  description: "Sign in to your Introlee account.",
   robots: { index: false, follow: true },
   openGraph: { ...OPEN_GRAPH, url: "/login" },
 };

@@ -15,7 +15,7 @@ const REASONS: readonly (readonly [string, string])[] = [
 /**
  * A same-site path inside the signed-in app, or null. Anything else (another site,
  * a protocol-relative link, a public page, odd characters) is dropped, so a crafted
- * `next` value can never send someone off IntroLee after they sign in.
+ * `next` value can never send someone off Introlee after they sign in.
  */
 export function safeReturnPath(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_LENGTH) return null;

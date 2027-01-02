@@ -7,7 +7,7 @@ function when(iso: string): string {
   return new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** After the email went out: when and where, the Gmail conversation, and what IntroLee does next. */
+/** After the email went out: when and where, the Gmail conversation, and what Introlee does next. */
 export function SentCard({
   contact,
   sentAt,
@@ -32,7 +32,7 @@ export function SentCard({
       <p className="text-sm text-ink-muted">
         {replied
           ? "They answered. Paste their words here and get your reply ready."
-          : "IntroLee checks your Gmail every 30 minutes. When they answer, this turns Replied and follow-ups stop. A bounce is noticed the same way."}
+          : "Introlee checks your Gmail every 30 minutes. When they answer, this turns Replied and follow-ups stop. A bounce is noticed the same way."}
       </p>
       <Button
         href={`/messages/${contact.person_id}/reply`}

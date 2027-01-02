@@ -41,7 +41,7 @@ export function FounderSetupFrame({
           <div className="flex items-center gap-2">
             <Link
               href="/overview"
-              aria-label="IntroLee"
+              aria-label="Introlee"
               className={`rounded-sm ${onBack ? "max-sm:hidden" : ""}`}
             >
               <Logo variant="mark" />

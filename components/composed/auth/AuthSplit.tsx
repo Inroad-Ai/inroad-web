@@ -14,7 +14,7 @@ export function AuthSplit({ children }: { children: ReactNode }) {
       <aside className="hidden bg-accent px-10 py-8 text-on-ink lg:sticky lg:top-0 lg:flex lg:min-h-svh lg:flex-col lg:justify-between lg:gap-8 lg:self-start xl:px-16">
         <Link
           href="/"
-          aria-label="IntroLee home"
+          aria-label="Introlee home"
           className="self-start rounded-sm focus-visible:outline-on-ink"
         >
           <Logo tone="inverse" />
@@ -34,7 +34,7 @@ export function AuthSplit({ children }: { children: ReactNode }) {
       </aside>
       <div className="flex min-w-0 flex-col px-5 py-7 sm:px-10">
         <header className="lg:hidden">
-          <Link href="/" aria-label="IntroLee home" className="inline-block rounded-sm">
+          <Link href="/" aria-label="Introlee home" className="inline-block rounded-sm">
             <Logo />
           </Link>
         </header>
@@ -52,7 +52,7 @@ export function AuthCentered({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col items-center bg-paper px-5 py-7">
       <header className="self-start">
-        <Link href="/" aria-label="IntroLee home" className="inline-block rounded-sm">
+        <Link href="/" aria-label="Introlee home" className="inline-block rounded-sm">
           <Logo />
         </Link>
       </header>

@@ -51,7 +51,7 @@ export function LlmAssignmentRow({
   }
 
   // A removed key falls back to the default, but a rejected one keeps failing
-  // (the backend never moves the user's calls onto IntroLee's key unasked).
+  // (the backend never moves the user's calls onto Introlee's key unasked).
   const assignedStatus = assignment ? statusOf(assignment.provider) : null;
   const assignedLabel = assignment
     ? (LLM_PROVIDER_LABELS[assignment.provider as LlmAssignmentProvider] ?? assignment.provider)

@@ -2,7 +2,7 @@ import type { IndustryProgress } from "@/lib/data/explore";
 
 import { counted } from "./lists";
 
-/** Everything IntroLee finds about an industry, in the order it is found. */
+/** Everything Introlee finds about an industry, in the order it is found. */
 export type PartId =
   "companies" | "parts" | "news" | "people" | "problems" | "primer" | "communities";
 

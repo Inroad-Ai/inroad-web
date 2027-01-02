@@ -21,7 +21,7 @@ const MARKS: Record<ProvenanceKind, { label: string; dot: string; text: string; 
     wash: "bg-warning-subtle",
   },
   inferred: {
-    label: "Inferred by IntroLee",
+    label: "Inferred by Introlee",
     dot: "bg-violet",
     text: "text-violet",
     wash: "bg-violet-subtle",

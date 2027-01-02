@@ -33,7 +33,7 @@ export function Footer({ children }: { children?: ReactNode }) {
         <div className="col-span-2 sm:col-span-4 lg:col-span-2">
           <Link
             href="/"
-            aria-label="IntroLee home"
+            aria-label="Introlee home"
             className="inline-block rounded-md bg-paper px-3 py-2"
           >
             <Logo />
@@ -70,7 +70,7 @@ export function Footer({ children }: { children?: ReactNode }) {
         ))}
       </div>
       <p aria-hidden="true" className="lp-wordmark mt-12">
-        IntroLee
+        Introlee
       </p>
       <p className="lp-wrap border-t border-on-ink/20 py-5 text-xs">
         Open source, MIT license. A Dev Weekends Open Source Initiative project.
