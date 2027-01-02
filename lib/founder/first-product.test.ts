@@ -107,6 +107,25 @@ describe("intentFromAnswers", () => {
     expect(intent.customer_types.map((type) => type.name)).toEqual(["Online stores", "Law firms"]);
   });
 
+  it("takes a one-line answer of 201 to 300 characters without blaming the buyers", () => {
+    const oneLiner =
+      `HvacX is an AI front desk for HVAC companies. ${"It answers customer enquiries, books visits and follows up. ".repeat(4)}`.trim();
+    expect(oneLiner.length).toBeGreaterThan(200);
+    expect(oneLiner.length).toBeLessThanOrEqual(300);
+    const picked = answers({ hasSite: false, oneLiner, buyers: ["HVAC company owners"] });
+    expect(checkAnswers(picked)).toEqual({});
+    const intent = intentFromAnswers(picked);
+    expect(isComplete(intent)).toBe(true);
+    for (const sign of intent.customer_types[0].signals)
+      expect(sign.length).toBeLessThanOrEqual(200);
+    expect(intent.customer_types[0].signals[0]).toMatch(/^HvacX is an AI front desk/);
+  });
+
+  it("still asks for a shorter buyer when the buyer itself is too long", () => {
+    const errors = checkAnswers(answers({ hasSite: false, buyers: ["x".repeat(201)] }));
+    expect(errors.buyers).toBe("Keep each one under 200 characters.");
+  });
+
   it("asks for a buyer when only blanks were given", () => {
     expect(checkAnswers(answers({ hasSite: false, buyers: [" "] })).buyers).toBeTruthy();
   });

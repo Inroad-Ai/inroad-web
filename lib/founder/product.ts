@@ -135,6 +135,14 @@ export const needsCity = (form: Pick<ProductForm, "customerTypes">): boolean =>
 
 const MAX_SIGNALS = 10;
 const SHORT = 200;
+
+/** The start of `text`, at most `max` characters, cut at a word when there is one. */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return (space > 0 ? cut.slice(0, space) : cut).trim();
+}
 const LONG = 4000;
 
 let typeCount = 0;
@@ -393,10 +401,11 @@ export function withDefaults(form: ProductForm): ProductForm {
   return {
     ...form,
     description: form.description.trim() || oneLiner,
-    category: form.category.trim() || oneLiner.slice(0, SHORT).trim(),
+    category: form.category.trim() || clip(oneLiner, SHORT),
     customerTypes: form.customerTypes.map((type) => {
       const description = type.description.trim() || oneLiner;
-      return { ...type, description, signals: type.signals.trim() || description };
+      // The sentence may run to 300 characters; a sign of need keeps to SHORT.
+      return { ...type, description, signals: type.signals.trim() || clip(description, SHORT) };
     }),
   };
 }
