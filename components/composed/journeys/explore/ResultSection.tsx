@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Waiting } from "@/components/composed/journeys/founder/launch/BuildSection";
+import { Waiting } from "@/components/composed/live-search/ResultSection";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import type { Reloadable } from "@/lib/data/types";

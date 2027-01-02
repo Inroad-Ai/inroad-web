@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Arriving, Waiting } from "@/components/composed/journeys/founder/launch/BuildSection";
+import { Arriving, Waiting } from "@/components/composed/live-search/ResultSection";
 import { Avatar } from "@/components/ui/Avatar";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { ItemCard } from "@/components/ui/ItemCard";

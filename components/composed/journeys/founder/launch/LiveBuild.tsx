@@ -2,10 +2,9 @@
 
 import type { ReactNode } from "react";
 
+import { LEAVE, LiveLayout, StopButton } from "@/components/composed/live-search/LiveLayout";
 import { ErrorBlock } from "@/components/composed/screen/Screen";
 import { RecordSkeleton } from "@/components/composed/screen/Skeletons";
-import { Button } from "@/components/ui/Button";
-import { Ic } from "@/components/ui/kit";
 import { PipelineLoader, type LoaderStep } from "@/components/ui/PipelineLoader";
 import {
   useFirstSearch,
@@ -29,8 +28,6 @@ import { BuildRail } from "./BuildRail";
 import { BuildResults } from "./BuildResults";
 import { FewResults } from "./FewResults";
 import { ProductFound } from "./ProductFound";
-
-const LEAVE = "Still looking. You can leave this page and come back.";
 
 /** A product from its website to people to write to. The steps are on the left and what each
  * one found fills in on the right, best first, with a way to each full page. */
@@ -90,63 +87,46 @@ export function LiveBuild({ target, footer }: { target: ProductRef; footer?: Rea
     />
   );
 
+  const strip = searching ? (
+    <SearchStrip
+      run={run}
+      heading={`Finding customers for ${run.product.name}`}
+      tagline={stop.error ?? LEAVE}
+      action={
+        <StopButton
+          busy={stop.busy}
+          onStop={() => void stop.run(() => stopFounderSearch(target, run.run_id))}
+        />
+      }
+    />
+  ) : reading ? (
+    <PipelineLoader
+      variant="strip"
+      heading={website ? `Reading ${siteName(website)}` : "Starting the search"}
+      tagline={LEAVE}
+      steps={readingSteps}
+      working
+      startedAt={latestRead ? Date.parse(latestRead.created_at) : null}
+    />
+  ) : null;
+
   return (
-    <div className="measured grid min-w-0 grid-cols-1 gap-6">
-      {searching ? (
-        <SearchStrip
-          run={run}
-          heading={`Finding customers for ${run.product.name}`}
-          tagline={stop.error ?? LEAVE}
-          action={
-            <Button
-              size="sm"
-              variant="quiet"
-              icon={<Ic n="stop" />}
-              loading={stop.busy}
-              onClick={() => void stop.run(() => stopFounderSearch(target, run.run_id))}
-            >
-              Stop search
-            </Button>
-          }
-        />
-      ) : reading ? (
-        <PipelineLoader
-          variant="strip"
-          heading={website ? `Reading ${siteName(website)}` : "Starting the search"}
-          tagline={LEAVE}
-          steps={readingSteps}
-          working
-          startedAt={latestRead ? Date.parse(latestRead.created_at) : null}
-        />
+    <LiveLayout strip={strip} rail={<BuildRail steps={steps} />}>
+      {/* Until a search runs, the product is all there is to show. */}
+      {run ? null : yours}
+      {stuck ? (
+        <NothingYet card={card} target={target} run={run} first={first} product={product.data} />
       ) : null}
-      {/* Not a grid until the steps are beside the results, or their row would end where they do
-          and they could not stay put. */}
-      <div className="min-w-0 split:grid split:grid-cols-[14.5rem_minmax(0,1fr)] split:gap-6">
-        <BuildRail steps={steps} />
-        <div className="grid min-w-0 grid-cols-1 gap-8 pt-3 split:pt-0">
-          {/* Until a search runs, the product is all there is to show. */}
-          {run ? null : yours}
-          {stuck ? (
-            <NothingYet
-              card={card}
-              target={target}
-              run={run}
-              first={first}
-              product={product.data}
-            />
-          ) : null}
-          <BuildResults
-            target={target}
-            product={product.data}
-            run={run}
-            searching={searching}
-            reading={reading}
-          />
-          {run ? <FewResults target={target} run={run} product={product.data} /> : null}
-          {run ? yours : null}
-          {footer}
-        </div>
-      </div>
-    </div>
+      <BuildResults
+        target={target}
+        product={product.data}
+        run={run}
+        searching={searching}
+        reading={reading}
+      />
+      {run ? <FewResults target={target} run={run} product={product.data} /> : null}
+      {run ? yours : null}
+      {footer}
+    </LiveLayout>
   );
 }

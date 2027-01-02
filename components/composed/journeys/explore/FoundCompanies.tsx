@@ -1,6 +1,6 @@
 "use client";
 
-import { Arriving } from "@/components/composed/journeys/founder/launch/BuildSection";
+import { Arriving } from "@/components/composed/live-search/ResultSection";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { ItemCard } from "@/components/ui/ItemCard";
 import { Pagination } from "@/components/ui/Pagination";
