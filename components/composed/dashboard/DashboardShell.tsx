@@ -27,6 +27,7 @@ import { useNarrow, usePhone } from "@/hooks/useNarrow";
 import { ProductMenu } from "./ProductMenu";
 import { SideNav } from "./SideNav";
 import { SideRail } from "./SideRail";
+import { WorkFinishedNotices } from "./WorkFinishedNotices";
 import { Ic } from "@/components/ui/kit";
 import { MenuIcon } from "@/components/ui/Icons";
 import { PageHeaderSlot } from "@/components/ui/PageHeader";
@@ -194,6 +195,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           </div>
+          {active ? <WorkFinishedNotices key={active.id} goalId={active.id} /> : null}
           <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
           <CommandPalette open={palette.open} onClose={palette.closePalette} />
         </LaunchProvider>
