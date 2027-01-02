@@ -11,9 +11,10 @@ import { ListSkeleton } from "@/components/composed/screen/Skeletons";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextLink } from "@/components/ui/TextLink";
-import { fetchCompanies, fetchOverviewStats } from "@/lib/api-client/client";
+import { fetchCompanies } from "@/lib/api-client/client";
 import { useHasJobGoal } from "@/lib/data/goals";
 import type { MatchSummary } from "@/lib/data/types";
+import { useOverviewStats } from "@/lib/data/overview";
 import { useLive } from "@/lib/data/use-live";
 import { isFiltered, NO_FILTERS, type JobFilters } from "@/lib/jobs/filters";
 import { needsTools, ROWS_PAGE } from "@/lib/list-page";
@@ -81,10 +82,7 @@ function Jobs() {
     return () => clearTimeout(timer);
   }, [text, search]);
 
-  const overview = useLive(
-    (token, signal) => fetchOverviewStats(token, signal),
-    "companies-overview",
-  );
+  const overview = useOverviewStats();
   const { match, searching, jobs: found, before } = useJobSearch();
   const [watched, setWatched] = useState<string | undefined>();
   const find = useFindCompanies();

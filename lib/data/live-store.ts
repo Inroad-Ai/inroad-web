@@ -10,7 +10,7 @@ interface Flight {
 }
 
 const flights = new Map<string, Flight>();
-const answers = new Map<string, { owner: string; data: unknown }>();
+const answers = new Map<string, { owner: string; data: unknown; at: number; writes: number }>();
 /** The least recently read go first. */
 const MOST_ANSWERS = 40;
 
@@ -53,26 +53,56 @@ export function forgetRequest(key: string): void {
   flights.delete(key);
 }
 
-let changes = 0;
+/** About the person, whichever goal is open. */
+const ACCOUNT_WIDE = new Set(["goals", "user", "mailbox"]);
 
-/** Goes up at every change. An answer asked for before one must not be kept after it. */
-export function changeCount(): number {
-  return changes;
+let changes = 0;
+let goalSwitches = 0;
+
+/** Goes up at every change that could have touched `key`. An answer asked for before one must
+ * not be kept after it. */
+export function changeCount(key: string): number {
+  return ACCOUNT_WIDE.has(key) ? changes : changes + goalSwitches;
 }
 
-export function keep(key: string, owner: string | null, data: unknown): void {
+let writes = 0;
+
+/** Something is being saved, so no answer read before it is recent any more. Not every save
+ * says what it changed. */
+export function wrote(): void {
+  writes += 1;
+}
+
+export function writeCount(): number {
+  return writes;
+}
+
+/** `asked` is the `writeCount` from when the answer was asked for. */
+export function keep(
+  key: string,
+  owner: string | null,
+  data: unknown,
+  asked: number = writes,
+): void {
   answers.delete(key);
   // "Nothing there yet" is always read again: a goal without a search starts a paid one.
   if (!owner || data === null) return;
-  answers.set(key, { owner, data });
+  answers.set(key, { owner, data, at: Date.now(), writes: asked });
   const oldest = answers.keys().next().value;
   if (answers.size > MOST_ANSWERS && oldest !== undefined) answers.delete(oldest);
 }
 
-/** The last answer, if it was read for this same person. */
-export function lastAnswer<T>(key: string, owner: string | null): { data: T } | null {
+/** The last answer, if it was read for this same person, and with `within` only if that was
+ * at most so many milliseconds ago and nothing was saved since. */
+export function lastAnswer<T>(
+  key: string,
+  owner: string | null,
+  within?: number,
+): { data: T } | null {
   const answer = answers.get(key);
-  return answer && owner && answer.owner === owner ? { data: answer.data as T } : null;
+  if (!answer || !owner || answer.owner !== owner) return null;
+  const recent = (ms: number) => answer.writes === writes && Date.now() - answer.at <= ms;
+  return within === undefined || recent(within) ? { data: answer.data as T } : null;
 }
 
 /** After a change nothing older may be joined under `prefix`, or shown anywhere: a message
@@ -86,6 +116,16 @@ export function forget(prefix: string): void {
 /** Nothing changed here, it is only time to ask again: the last answers may still show. */
 export function forgetRequests(prefix: string): void {
   for (const key of [...flights.keys()]) if (key.startsWith(prefix)) flights.delete(key);
+}
+
+/** Another goal was opened: what was read for the last one may not be joined or shown. Says
+ * which keys that is, for everyone who shows one to read again. */
+export function forgetGoal(): (key: string) => boolean {
+  goalSwitches += 1;
+  const ofGoal = (key: string) => !ACCOUNT_WIDE.has(key);
+  for (const key of [...answers.keys()]) if (ofGoal(key)) answers.delete(key);
+  for (const key of [...flights.keys()]) if (ofGoal(key)) flights.delete(key);
+  return ofGoal;
 }
 
 export function forgetEverything(): void {

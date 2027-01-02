@@ -9,7 +9,7 @@ import { useLive } from "./use-live";
 
 export function useCompanies(): Reloadable<Company[]> {
   const job = useHasJobGoal();
-  const live = useLive(loadCompanies, "companies", job === true);
+  const live = useLive(loadCompanies, "companies", job === true, { shared: true });
   if (job === false) return { status: "ready", data: [], reload: live.reload };
   return live.status === "ready" || live.status === "error"
     ? live

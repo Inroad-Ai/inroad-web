@@ -90,7 +90,9 @@ function threadFrom(row: MessageThreadRow, why: Thread["sources"]): Thread | nul
 /** Threads for everyone the user has written to in this goal, read in one call. */
 export function useLiveMessages(): { threads: Thread[]; stats: MessageStats | null } {
   const people = usePeople();
-  const state = useLive((token, signal) => fetchMessages(token, signal), "threads", true);
+  const state = useLive((token, signal) => fetchMessages(token, signal), "threads", true, {
+    shared: true,
+  });
   const sources = useMemo(() => {
     const byId = new Map<string, Thread["sources"]>();
     if (people.status === "ready") people.data.forEach((p) => byId.set(p.id, p.why));
