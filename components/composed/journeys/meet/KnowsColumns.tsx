@@ -10,12 +10,15 @@ import { editHref, forget, proofLink, saveGuess } from "@/lib/data/meet-knows";
 import { seenOn } from "@/lib/data/meet-people-view";
 
 const BUTTON = "border-solid max-sm:h-11";
+/** By how many columns are filled. An empty one never takes a share of the row. */
+const ROW: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3" };
+const ITEMS: Record<number, string> = { 1: "sm:columns-2 xl:columns-3", 2: "xl:columns-2" };
 const FAILED = "Could not save that. Try again.";
 
 function Item({ item, children }: { item: KnownItem; children: React.ReactNode }) {
   const where = [item.source, seenOn(item.date)].filter(Boolean).join(", ");
   return (
-    <li className="rounded-card border border-line bg-surface p-4">
+    <li className="mb-3 break-inside-avoid rounded-card border border-line bg-surface p-4">
       <p className="break-words text-sm font-sans-semibold text-ink">{item.text}</p>
       {where ? <p className="mt-0.5 text-xs text-ink-muted">{where}</p> : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
@@ -29,6 +32,7 @@ function Column({
   hint,
   tone,
   empty,
+  across,
   children,
 }: {
   icon: string;
@@ -36,6 +40,8 @@ function Column({
   hint: string;
   tone: string;
   empty: string;
+  /** How many filled columns share the row: the fewer, the more items sit side by side. */
+  across: number;
   children: React.ReactNode[];
 }) {
   return (
@@ -50,7 +56,7 @@ function Column({
         </div>
       </header>
       {children.length > 0 ? (
-        <ul className="mt-3 grid grid-cols-1 gap-3">{children}</ul>
+        <ul className={`-mb-3 mt-3 gap-3 ${ITEMS[across] ?? ""}`}>{children}</ul>
       ) : (
         <p className="mt-3 text-sm text-ink-muted">{empty}</p>
       )}
@@ -89,11 +95,14 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
     </Button>
   );
 
-  return (
-    <div className="grid grid-cols-1 gap-3">
-      {failed ? <Notice tone="error">{failed}</Notice> : null}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+  const across = [knows.told, knows.read, knows.guesses].filter((items) => items.length > 0).length;
+  const columns = [
+    {
+      count: knows.told.length,
+      column: (
         <Column
+          key="told"
+          across={across}
           icon="user"
           title="You told us"
           hint="What you typed or confirmed"
@@ -139,7 +148,14 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
             </Item>
           ))}
         </Column>
+      ),
+    },
+    {
+      count: knows.read.length,
+      column: (
         <Column
+          key="read"
+          across={across}
           icon="file"
           title="We read it"
           hint="From your pages and documents"
@@ -167,7 +183,14 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
             );
           })}
         </Column>
+      ),
+    },
+    {
+      count: knows.guesses.length,
+      column: (
         <Column
+          key="guesses"
+          across={across}
           icon="info"
           title="Our guess"
           hint="Tell us if it is true"
@@ -192,7 +215,25 @@ export function KnowsColumns({ goalId, knows }: { goalId: string; knows: Knows }
             </Item>
           ))}
         </Column>
-      </div>
+      ),
+    },
+  ];
+  const filled = columns.filter(({ count }) => count > 0);
+  const empty = columns.filter(({ count }) => count === 0);
+
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      {failed ? <Notice tone="error">{failed}</Notice> : null}
+      {[filled, empty].map((row, index) =>
+        row.length > 0 ? (
+          <div
+            key={index === 0 ? "filled" : "empty"}
+            className={`grid grid-cols-1 items-start gap-5 ${ROW[row.length] ?? ""}`}
+          >
+            {row.map(({ column }) => column)}
+          </div>
+        ) : null,
+      )}
       {knows.questions.length > 0 ? (
         <section className="mt-5 grid gap-3">
           <h3 className="text-base font-sans-semibold text-ink">Answers that would help most</h3>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { TypingDots } from "@/components/ui/TypingDots";
 import type { Recommendation } from "@/lib/journeys/recommend";
 import { JOURNEY_ORDER, JOURNEYS } from "@/lib/journeys/suggest";
 import type { JourneyKey } from "@/lib/workspace/types";
@@ -30,8 +31,9 @@ export function JourneyPick({
   return (
     <>
       {reading ? (
-        <p role="status" className="mt-4 text-sm text-ink-muted">
-          Reading what you wrote.
+        <p role="status" className="mt-4 flex items-center gap-2 text-sm text-ink-muted">
+          Reading what you wrote
+          <TypingDots />
         </p>
       ) : null}
       {unclear !== null && !keeps ? (
