@@ -129,6 +129,21 @@ describe("intentFromAnswers", () => {
   it("asks for a buyer when only blanks were given", () => {
     expect(checkAnswers(answers({ hasSite: false, buyers: [" "] })).buyers).toBeTruthy();
   });
+
+  it("takes a one-liner over 200 characters without blaming the buyer", () => {
+    const oneLiner = `An AI front desk for HVAC companies. ${"It answers customer questions. ".repeat(7)}`;
+    expect(oneLiner.trim().length).toBeGreaterThan(200);
+    expect(oneLiner.trim().length).toBeLessThanOrEqual(300);
+    const long = answers({ hasSite: false, oneLiner, buyers: ["HVAC company owners"] });
+    expect(checkAnswers(long)).toEqual({});
+    const signals = intentFromAnswers(long).customer_types[0]?.signals ?? [];
+    expect(signals.every((signal) => signal.length <= 200)).toBe(true);
+  });
+
+  it("still flags a buyer over 200 characters", () => {
+    const buyer = "a".repeat(201);
+    expect(checkAnswers(answers({ hasSite: false, buyers: [buyer] })).buyers).toBeTruthy();
+  });
 });
 
 describe("local places in the short answers", () => {
