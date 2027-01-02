@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { capture } from "@/lib/analytics";
 import {
   ApiError,
   completeOnboarding,
@@ -30,6 +31,7 @@ import type {
   UnderstandResult,
 } from "@/lib/api-client/pending-paths";
 import { requireAccessToken } from "@/lib/auth-native/browser";
+import { readStorage, writeStorage } from "@/lib/browser-storage";
 import {
   firstProductOf,
   saveFounderProduct,
@@ -49,7 +51,8 @@ import {
   skippedAnswers,
   type ConfirmedAnswers,
 } from "@/lib/onboarding/confirm";
-import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
+import { SETUP_COUNTED_KEY, setupEvents, setupMark } from "@/lib/onboarding/setup-events";
+import { isUntouched, resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
 import { customerOffers, productStart } from "@/lib/onboarding/customers";
 import {
   aboutFromLanding,
@@ -172,6 +175,9 @@ export function OnboardingFlow() {
   const draftRef = useRef(draft);
   const started = useRef(false);
   const finishing = useRef(false);
+  // True until the first answer is saved, so starting setup is counted once.
+  const untouched = useRef(false);
+  const knownGoalIds = useRef<string[]>([]);
   const initialStep = useRef(params.get("step"));
 
   const step = stepFromUrl(params.get("step"));
@@ -202,6 +208,8 @@ export function OnboardingFlow() {
           router.replace("/overview");
           return;
         }
+        untouched.current = !profile && isUntouched(saved);
+        knownGoalIds.current = goals.map((goal) => goal.id);
         setToken(access);
         setMe(user);
         const stored = readSetupAnswers(user.id);
@@ -319,16 +327,34 @@ export function OnboardingFlow() {
     }
   }, [token]);
 
+  function countSetup(userId: string, goalId: string, journey: JourneyId, access: string) {
+    const events = setupEvents({
+      userId,
+      goalId,
+      knownGoalIds: knownGoalIds.current,
+      counted: readStorage(SETUP_COUNTED_KEY),
+    });
+    if (events.length) writeStorage(SETUP_COUNTED_KEY, setupMark(userId, goalId));
+    for (const event of events) capture(event, access, { journey });
+  }
+
+  const saveDraft = useCallback(async (next: OnboardingDraft, access: string) => {
+    await saveOnboardingDraft(next, access);
+    if (!untouched.current) return;
+    untouched.current = false;
+    capture("onboarding_started", access, {});
+  }, []);
+
   const patch = useCallback(
     (next: Partial<OnboardingDraft>, toStep?: number) => {
       for (const key of editedKeys(draft, next)) edited.current.add(key);
       const merged = { ...draft, ...next, step: Math.max(draft.step, toStep ?? step) };
       setDraft(merged);
       if (token) {
-        saveOnboardingDraft(merged, token).catch(() => undefined);
+        saveDraft(merged, token).catch(() => undefined);
       }
     },
-    [draft, step, token],
+    [draft, saveDraft, step, token],
   );
 
   const run = useCallback(async (work: () => Promise<void>, fallback: string) => {
@@ -422,7 +448,7 @@ export function OnboardingFlow() {
         journey: known ?? draft.journey,
         step: Math.max(draft.step, next),
       };
-      await saveOnboardingDraft(merged, token);
+      await saveDraft(merged, token);
       setDraft(merged);
       if (known) keepLandingSite();
       go(next);
@@ -445,7 +471,7 @@ export function OnboardingFlow() {
       step: Math.max(draft.step, next),
     };
     setDraft(merged);
-    saveOnboardingDraft(merged, token).catch(() => undefined);
+    saveDraft(merged, token).catch(() => undefined);
     if (known) keepLandingSite();
     go(next);
   }
@@ -586,7 +612,11 @@ export function OnboardingFlow() {
     finishing.current = true;
     await run(async () => {
       try {
-        await completeOnboarding({ journey, profile, title: draft.goal, intent }, token);
+        const done = await completeOnboarding(
+          { journey, profile, title: draft.goal, intent },
+          token,
+        );
+        countSetup(me.id, done.goal.id, journey, token);
       } catch (caught) {
         finishing.current = false;
         throw caught;
@@ -628,6 +658,7 @@ export function OnboardingFlow() {
           token,
         );
         goalId = done.goal.id;
+        countSetup(me.id, goalId, "founder", token);
       } catch (caught) {
         finishing.current = false;
         throw caught;

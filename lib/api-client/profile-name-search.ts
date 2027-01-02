@@ -1,6 +1,8 @@
 /** Search by name: pages that may be about the person, each waiting for a yes.
  * Same transport and errors as client.ts. */
 
+import { capture } from "@/lib/analytics";
+
 import { apiClient, authHeaders, unwrap } from "./client";
 import type { components } from "./schema";
 
@@ -36,5 +38,7 @@ export async function decideNameSearch(
     body: { yes: decision.yes ?? [], no: decision.no ?? [] },
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, UNREACHABLE);
+  const decided = unwrap(result, UNREACHABLE);
+  if (decision.yes?.length) capture("profile_updated", accessToken, {});
+  return decided;
 }
