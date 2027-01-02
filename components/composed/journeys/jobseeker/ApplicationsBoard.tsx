@@ -3,18 +3,14 @@
 import { EmptyBlock } from "@/components/composed/screen/Screen";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { fetchOverviewStats } from "@/lib/api-client/client";
-import { useLive } from "@/lib/data/use-live";
+import { useOverviewStats } from "@/lib/data/overview";
 import { PIPELINE_STAGES } from "@/lib/types/company";
 
 import { ApplicationsColumn } from "./ApplicationsColumn";
 import { JobGoalGate } from "./JobGoalGate";
 
 function Board() {
-  const overview = useLive(
-    (token, signal) => fetchOverviewStats(token, signal),
-    "companies-overview",
-  );
+  const overview = useOverviewStats();
   if (overview.status === "ready" && overview.data.total_companies === 0) {
     return (
       <EmptyBlock
