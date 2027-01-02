@@ -276,8 +276,9 @@ const SECTIONS: readonly LegalSection[] = [
         deleted after 30 days if you do not answer. For one you say is not you, we keep only a
         one-way fingerprint of its address, so it is not shown again. Verification links last 24
         hours, password reset links one hour, and sign-in sessions up to 7 days. Usage events
-        already sent to PostHog are not deleted with your account; write to {mail} to have them
-        removed.
+        already sent to PostHog are not deleted with your account. To have them removed, write to{" "}
+        {mail} before you delete your account. Afterwards we can no longer tell which events were
+        yours.
       </p>
     ),
   },
