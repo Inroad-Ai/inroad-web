@@ -60,6 +60,12 @@ const SECTIONS: readonly LegalSection[] = [
           delete the chat or your account, or after 30 days without use.
         </li>
         <li>
+          <strong>Your voice, if you press the microphone:</strong> you can talk instead of typing
+          in Ask Introlee and when you describe your product. Your browser turns the sound into
+          words, and some browsers, such as Chrome, send the sound to their maker (Google for
+          Chrome) to do it. We never receive or store the sound, only the words.
+        </li>
+        <li>
           <strong>What you do in Introlee:</strong> the companies and people you research and save,
           notes, pipeline stages, ratings, match runs, outreach drafts, your edits to them, and a
           record of what was sent and whether it was answered or bounced.
@@ -82,8 +88,13 @@ const SECTIONS: readonly LegalSection[] = [
         </li>
         <li>
           <strong>Your browser:</strong> two sign-in cookies that keep you logged in, and browser
-          storage for the pipeline you picked and what you typed on the home page, and an unfinished
-          setup form. We set no analytics cookies and use no advertising tools.
+          storage for the pipeline you picked, what you typed on the home page, an unfinished setup
+          form and small choices such as notes you closed. We set no analytics cookies and use no
+          advertising tools.
+        </li>
+        <li>
+          <strong>Your rough location during setup:</strong> we may suggest a city or country from
+          your internet connection or your device&apos;s time zone. You choose whether to use it.
         </li>
         <li>
           <strong>Page views:</strong> we count which pages are opened with Vercel Web Analytics. It
@@ -106,11 +117,11 @@ const SECTIONS: readonly LegalSection[] = [
         <ul>
           <li>
             <strong>Where it comes from:</strong> a company&apos;s own public website, public job
-            boards, news and open data such as public hiring threads, or a lookup service you
-            connect with your own account. We do not read LinkedIn profiles. An email address may be
-            published on a company page, returned by a lookup service, or inferred from a
-            company&apos;s address pattern, and each one is labelled with how it was found and how
-            sure we are.
+            boards, news and open data such as public hiring threads, web search results, public
+            GitHub profiles, or a lookup service you connect with your own account. We do not read
+            LinkedIn profiles. An email address may be published on a company page or a GitHub
+            profile, returned by a lookup service, or inferred from a company&apos;s address
+            pattern, and each one is labelled with how it was found and how sure we are.
           </li>
           <li>
             <strong>What we do with it:</strong> show it to you with its source, and use public
@@ -149,7 +160,7 @@ const SECTIONS: readonly LegalSection[] = [
             or automatically if you turned that on.
           </li>
           <li>To learn from your ratings and edits, if you rate or edit.</li>
-          <li>To see which parts of IntroLee people use, so we can improve them.</li>
+          <li>To see which parts of Introlee people use, so we can improve them.</li>
           <li>To keep the service secure and fix problems.</li>
         </ul>
         <p>We do not sell information and we do not use it for advertising.</p>
@@ -171,8 +182,11 @@ const SECTIONS: readonly LegalSection[] = [
         <p>
           To find companies for you, Introlee sends our research service only what the search needs,
           such as the roles, industry or kind of company you are after, a few general skills, your
-          city and whether you want remote work. Your name, email, resume, profile text and saved
-          companies are never sent.
+          city and whether you want remote work. To find customers, it also gets what you told us
+          about your product. To find people to meet, it gets who you want to meet, why and where,
+          and your work email&apos;s domain, so your own colleagues are left out. So that you are
+          not shown the same results twice, it can get the names of companies and people already
+          found for you. Your name, full email address, resume and profile text are never sent.
         </p>
         <p>
           Our crawler identifies itself as IntroleeSourcingBot and follows each site&apos;s
@@ -195,17 +209,18 @@ const SECTIONS: readonly LegalSection[] = [
             <strong>Companies whose AI we use</strong> (such as Google Gemini, Anthropic, OpenAI,
             xAI, Groq or ModelScope, or your own AI account if you connect one): your resume text
             when you upload one, your profile and public facts about the company and person when you
-            ask for an outreach draft, what you tell us during onboarding, your questions in Ask
-            Introlee with what is needed to answer them, including files and pictures you attach,
-            and public web pages during research.
+            ask for an outreach draft, what you tell us during onboarding and ask us to find, your
+            questions in Ask Introlee with what is needed to answer them, including files and
+            pictures you attach, and public web pages during research.
           </li>
           <li>
-            <strong>Olostep</strong>, a web search and page rendering service: search queries and
-            public page addresses for research and matching. It receives none of your personal
-            details.
+            <strong>Web search and page reading services</strong> (such as Olostep, Firecrawl,
+            Tavily, TinyFish or Keenable): search queries and public page addresses for research and
+            matching. A query can hold words from what you asked us to find, such as a role, a city
+            or the kind of person you want to meet. We do not add your name, email or resume.
           </li>
           <li>
-            <strong>Tavily</strong>, a web search service: your name and your company or city, only
+            <strong>Tavily, for your own name:</strong> your name and your company or city, only
             when you press the button that searches the web for your name. Tavily may keep the
             search, use it to improve its service and pass it to the search indexes it relies on.
             Your email address is not sent. You see each page found, and none is added to your
@@ -215,7 +230,9 @@ const SECTIONS: readonly LegalSection[] = [
             <strong>Google:</strong> if you sign in with Google, it tells us your verified email and
             name. Our own Gmail account sends verification and password reset emails to you. If you
             connect Gmail, Introlee can create drafts and send the messages you approve from your
-            account, and read message headers, not message bodies, to see replies and bounces.
+            account, and read message headers, not message bodies, to see replies and bounces. To
+            check that your email domain is set up for sending, we look up the domain, not your
+            address, with Google&apos;s public DNS service.
           </li>
           <li>
             <strong>Apollo, Hunter and Prospeo:</strong> only if you connect your own account, to
@@ -234,6 +251,10 @@ const SECTIONS: readonly LegalSection[] = [
           </li>
           <li>
             <strong>Other Introlee users:</strong> only the helper offer you choose to make visible.
+          </li>
+          <li>
+            <strong>The people who run Introlee:</strong> they can look at account and activity
+            records to help you, keep the service secure and fix problems.
           </li>
           <li>
             <strong>Hosting:</strong> the providers that host our website, servers and database.
@@ -314,7 +335,8 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <p>
         Our service providers may process information in countries other than yours, including
-        Pakistan and the United States. We use them only for the purposes described above.
+        Germany, where our servers are, Pakistan and the United States. We use them only for the
+        purposes described above.
       </p>
     ),
   },
