@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Block } from "@/components/composed/journeys/company/parts";
 import { EmptyBlock } from "@/components/composed/screen/Screen";
@@ -20,7 +20,7 @@ import { useCompany } from "@/lib/data/companies";
 import { useGoals } from "@/lib/workspace/goals";
 import { useUserState } from "@/lib/workspace/store";
 import type { ProvenanceKind } from "@/lib/workspace/types";
-import { downloadWord, printLines } from "./tailored-files";
+import { ResumeDownload } from "./ResumeDownload";
 
 interface TailorRequirement {
   req: string;
@@ -46,30 +46,49 @@ interface TailorState {
 }
 const NO_STATE: TailorState = { accepted: {}, gaps: {} };
 
-function Body({ id, name, data }: { id: string; name: string; data: TailorData }) {
+function Body({
+  id,
+  name,
+  result,
+}: {
+  id: string;
+  name: string;
+  result: NonNullable<Tailoring["result"]>;
+}) {
+  const data = useMemo<TailorData>(
+    () => ({
+      role: result.role,
+      requirements: result.requirements.map((q) => ({ ...q, source: "told" })),
+      // Named by its line: an accepted change must never land on another line after a rewrite.
+      changes: result.changes.map((c) => ({ id: `line:${c.where}:${c.before}`, ...c })),
+    }),
+    [result],
+  );
   const [state, setState] = useUserState<TailorState>(`js:tailor:${id}`, NO_STATE);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [saved, setSaved] = useState(false);
 
-  const usedChanges: TailorChange[] = data.requirements
-    .filter((r) => r.you === "Missing" && state.gaps[r.req] === "used")
-    .map((r) => ({
-      id: `gap-${r.req}`,
-      where: "Skills",
-      before: "Skills as they are now",
-      after: `Add ${r.req}, which you told us you have used`,
-    }));
-  const changes = [...data.changes, ...usedChanges];
-  const accepted = changes.filter((c) => state.accepted[c.id] !== undefined);
-
-  const fileLines = () => [
-    `Tailored resume notes for ${name}, ${data.role}`,
-    "",
-    ...accepted.map((c) => `${c.where}: ${state.accepted[c.id]}`),
-    "",
-    "Your main resume was not changed.",
-  ];
+  const { changes, edits, addedSkills } = useMemo(() => {
+    const skills: TailorChange[] = data.requirements
+      .filter((r) => r.you === "Missing" && state.gaps[r.req] === "used")
+      .map((r) => ({
+        id: `skill:${r.req}`,
+        where: "Skills",
+        before: "Not in your skills",
+        // "C# experience" is the job's wording; the skill is "C#".
+        after: r.req.replace(/\s+experience$/i, ""),
+      }));
+    const accepted = (list: TailorChange[]) =>
+      list.flatMap((c) => {
+        const after = state.accepted[c.id];
+        return after === undefined ? [] : [{ ...c, after }];
+      });
+    return {
+      changes: [...data.changes, ...skills],
+      edits: accepted(data.changes),
+      addedSkills: accepted(skills).map((c) => c.after),
+    };
+  }, [data, state]);
 
   function setGap(req: string, v: "used" | "left") {
     setState({ ...state, gaps: { ...state.gaps, [req]: v } });
@@ -245,34 +264,15 @@ function Body({ id, name, data }: { id: string; name: string; data: TailorData }
               );
             })}
           </ul>
-          <Block title="Download" className="mt-6">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="quiet"
-                size="sm"
-                onClick={() => {
-                  downloadWord(`tailored-resume-${id}.docx`, fileLines());
-                  setSaved(true);
-                }}
-              >
-                Download Word file
-              </Button>
-              <Button
-                variant="quiet"
-                size="sm"
-                onClick={() => printLines(`tailored-resume-${id}`, fileLines())}
-              >
-                Save as PDF
-              </Button>
-            </div>
-            <p role="status" className="mt-2 text-xs text-ink-muted">
-              {saved
-                ? "Downloaded as a Word file."
-                : `${accepted.length} of ${changes.length} changes accepted. Only accepted changes are in the file.`}
-            </p>
-          </Block>
         </section>
       </div>
+      <Block title="Your resume for this job" className="mt-8">
+        <p role="status" className="mb-3 text-sm text-ink-muted">
+          {edits.length + addedSkills.length} of {changes.length} changes accepted. Your full resume
+          is below, with only the accepted changes in it.
+        </p>
+        <ResumeDownload company={name} edits={edits} addedSkills={addedSkills} />
+      </Block>
     </div>
   );
 }
@@ -333,22 +333,22 @@ function LiveTailor({ id }: { id: string }) {
     );
   }
   if (!found?.result) {
+    // A version made before comes back after the two reading steps, with nothing written.
+    const writing = steps.length > 2;
     return (
       <LiveSteps
-        title={`Tailoring your resume for ${name}`}
-        intro="Every suggestion is checked against the words on your resume. About half a minute."
+        title={writing ? `Tailoring your resume for ${name}` : `Opening your version for ${name}`}
+        intro={
+          writing
+            ? "Every suggestion is checked against the words on your resume. About half a minute."
+            : undefined
+        }
         steps={steps}
         working
       />
     );
   }
-  const r = found.result;
-  const data: TailorData = {
-    role: r.role,
-    requirements: r.requirements.map((q) => ({ ...q, source: "told" })),
-    changes: r.changes.map((c, i) => ({ id: `c${i}`, ...c })),
-  };
-  return <Body id={id} name={name} data={data} />;
+  return <Body id={id} name={name} result={found.result} />;
 }
 
 export function TailorPanel({ id }: { id: string }) {
