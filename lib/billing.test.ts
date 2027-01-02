@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 
 import type { Billing } from "@/lib/api-client/billing";
 
-import { actionLine, hasArrived, planLine, price } from "./billing";
+import { actionLine, automaticWorkUses, hasArrived, planLine, price } from "./billing";
 import { announceRefusal, onRefusal } from "./payment-prompt";
 
 const FREE: Billing = {
@@ -47,6 +47,20 @@ it("shows free uses before the cost in credits", () => {
   expect(actionLine({ ...draft, free_limit: 0 })).toBe("1 credit each");
   expect(actionLine({ ...draft, credits: 0 })).toBe("Free");
   expect(actionLine({ ...draft, action: "ask_file", needs_pro: true })).toBe("Part of Pro");
+});
+
+it("says what work that starts by itself costs, in the prices of the day", () => {
+  const price = (action: Billing["actions"][number]["action"], credits: number) => ({
+    action,
+    credits,
+    free_limit: 0,
+    free_used: 0,
+    needs_pro: false,
+  });
+  const actions = [price("draft", 1), price("job_search", 12), price("customer_search", 20)];
+  const text = automaticWorkUses({ ...FREE, actions });
+  expect(text).toContain("after any free uses: 1 credit a draft, 12 credits a job search");
+  expect(automaticWorkUses({ ...PRO, actions })).not.toContain("free uses");
 });
 
 it("knows when a payment has arrived", () => {

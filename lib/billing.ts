@@ -62,6 +62,18 @@ export function actionLine(action: Billing["actions"][number]): string {
   return `${left} of ${action.free_limit} free left, then ${each}`;
 }
 
+/** Said wherever work that starts by itself is turned on or paid for. */
+export function automaticWorkUses(billing: Billing): string {
+  const cost = (key: ActionKey) =>
+    credits(billing.actions.find((action) => action.action === key)?.credits ?? 0);
+  return (
+    "The daily review, daily drafting and scheduled searches use your credits by themselves" +
+    `${billing.pro ? "" : ", after any free uses"}: ${cost("draft")} a draft, ` +
+    `${cost("job_search")} a job search, ${cost("customer_search")} a customer search, ` +
+    `${cost("people_search")} a people search. The daily review is on unless you turn it off.`
+  );
+}
+
 /** What the person had when they left for the checkout page. */
 export interface Before {
   balance: number;

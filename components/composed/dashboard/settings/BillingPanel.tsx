@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TextLink } from "@/components/ui/TextLink";
 import {
   type Billing,
   fetchBilling,
@@ -17,6 +18,7 @@ import {
   type Before,
   actionLine,
   actionName,
+  automaticWorkUses,
   credits,
   day,
   hasArrived,
@@ -114,13 +116,17 @@ export function BillingPanel() {
           </div>
         ))}
       </dl>
-      {!now.pro && now.free_resets_at ? (
-        <p className="mt-3 text-xs text-ink-muted">
-          Free uses start again on {day(now.free_resets_at)}. A run that fails does not count.
-        </p>
-      ) : null}
+      <p className="mt-3 text-xs text-ink-muted">
+        {!now.pro && now.free_resets_at
+          ? `Free uses start again on ${day(now.free_resets_at)}. `
+          : null}
+        A run that fails does not count. A search you stop early still does.
+      </p>
+      <Notice tone="neutral" boxed className="mt-6">
+        {automaticWorkUses(now)} <TextLink href="/settings#when">Choose what runs</TextLink>
+      </Notice>
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
         {now.offers
           .filter((offer) => !(offer.item === "pro" && now.pro))
           .map((offer) => (
