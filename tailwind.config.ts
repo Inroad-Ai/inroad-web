@@ -226,6 +226,11 @@ const config: Config = {
           "0%, 100%": { opacity: "1", transform: "scale(1)" },
           "50%": { opacity: "0.45", transform: "scale(0.82)" },
         },
+        // TypingDots: each dot lifts in turn.
+        "typing-dot": {
+          "0%, 60%, 100%": { opacity: "0.35", transform: "translateY(0)" },
+          "30%": { opacity: "1", transform: "translateY(-3px)" },
+        },
         "fade-in": {
           "0%": { opacity: "0" },
           "100%": { opacity: "1" },
@@ -281,6 +286,7 @@ const config: Config = {
       animation: {
         "draw-route": "draw-route 2.4s var(--motion-ease-standard) both",
         "pulse-dot": "pulse-dot 1.4s ease-in-out infinite",
+        "typing-dot": "typing-dot 1.2s ease-in-out infinite",
         "fade-in": "fade-in var(--motion-duration-fast) var(--motion-ease-standard) both",
         "fade-up": "fade-up 0.35s ease-out both",
         arrive: "arrive var(--motion-duration-fast) var(--motion-ease-standard) both",
