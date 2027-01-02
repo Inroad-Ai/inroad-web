@@ -42,38 +42,47 @@ export function stripSteps(search: Search): JobStep[] {
   return [step(LOOKING, "running")];
 }
 
-const counted = (count: number) => (count > 0 ? count : null);
+/** What the person told us, listed after the steps. */
+export const ASKED: RailStep = {
+  id: "asked",
+  label: "What you asked for",
+  icon: "file",
+  state: "done",
+  count: null,
+};
 
-/** The steps beside the results. A step scrolls to its part of the page. */
+/** The steps beside the results. A step scrolls to its part of the page. None found is only
+ * said once the step has ended. */
 export function railSteps(search: Search): RailStep[] {
   const found = search.found?.length ?? 0;
   const read = search.read?.length ?? 0;
   const left = search.leftOut.reduce((sum, entry) => sum + (entry.count ?? 1), 0);
   const ended = search.state !== "running";
   const reading = !ended && search.stage === "researching";
+  const counted = (count: number, over: boolean) => (count > 0 || over ? count : null);
+  // A stopped search reads no more of them.
+  const unread = Boolean(search.stopped) && read === 0;
   return [
-    { id: "asked", label: "What you asked for", icon: "file", state: "done", count: null },
     {
       id: "jobs",
       label: "Jobs",
       icon: "briefcase",
       state: ended || reading ? "done" : "running",
-      count: counted(found),
+      count: counted(found, ended || reading),
     },
     {
       id: "read",
       label: "Companies",
       icon: "building",
-      // A stopped search reads no more of them.
-      state: reading ? "running" : ended && !(search.stopped && read === 0) ? "done" : "pending",
-      count: counted(read),
+      state: reading ? "running" : ended && !unread ? "done" : "pending",
+      count: counted(read, ended && !unread),
     },
     {
       id: "left",
       label: "Left out",
       icon: "filter",
-      state: left > 0 ? "done" : "pending",
-      count: counted(left),
+      state: ended || reading ? "done" : left > 0 ? "running" : "pending",
+      count: counted(left, ended || reading),
     },
   ];
 }

@@ -1,7 +1,7 @@
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { FIT_LABEL, type FitRating } from "@/lib/founder/fit";
 
-const TONE: Record<FitRating, BadgeTone> = {
+export const FIT_TONE: Record<FitRating, BadgeTone> = {
   strong: "success",
   good: "teal",
   partial: "neutral",
@@ -9,5 +9,5 @@ const TONE: Record<FitRating, BadgeTone> = {
 };
 
 export function FitBadge({ rating }: { rating: FitRating }) {
-  return <Badge tone={TONE[rating]}>{FIT_LABEL[rating]}</Badge>;
+  return <Badge tone={FIT_TONE[rating]}>{FIT_LABEL[rating]}</Badge>;
 }

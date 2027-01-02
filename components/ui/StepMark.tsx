@@ -8,8 +8,15 @@ const MARK = {
   failed: { name: "x", label: "Did not finish", look: "border border-danger text-danger" },
 } as const;
 
-/** Where one step is: waiting, running, done or failed. The same mark on every screen. */
-export function StepMark({ state }: { state: LoaderStepState }) {
+const NOTHING = {
+  name: "minus",
+  label: "Nothing found",
+  look: "bg-ink/10 text-ink-muted",
+} as const;
+
+/** Where one step is: waiting, running, done or failed. The same mark on every screen. `empty`
+ * is a step that ended with nothing found, which a tick would call a success. */
+export function StepMark({ state, empty = false }: { state: LoaderStepState; empty?: boolean }) {
   if (state === "running") {
     return (
       <span className="grid h-5 w-5 shrink-0 place-items-center">
@@ -24,7 +31,7 @@ export function StepMark({ state }: { state: LoaderStepState }) {
       </span>
     );
   }
-  const { name, label, look } = MARK[state];
+  const { name, label, look } = empty && state === "done" ? NOTHING : MARK[state];
   return (
     <span
       role="img"

@@ -15,11 +15,12 @@ export function monogramFill(seed: string): string {
   return MONOGRAM_FILLS[hash];
 }
 
-export type MonogramSize = "xs" | "sm" | "md" | "lg" | "xl";
+export type MonogramSize = "xs" | "sm" | "row" | "md" | "lg" | "xl";
 
 export const MONOGRAM_SIZES: Record<MonogramSize, string> = {
   xs: "h-6 w-6 text-2xs",
   sm: "h-8 w-8 text-xs",
+  row: "h-9 w-9 text-xs",
   md: "h-10 w-10 text-sm",
   lg: "h-12 w-12 text-lg",
   xl: "h-16 w-16 text-xl",
@@ -29,6 +30,7 @@ export const MONOGRAM_SIZES: Record<MonogramSize, string> = {
 export const TILE_RADIUS: Record<MonogramSize, string> = {
   xs: "rounded-sm",
   sm: "rounded-sm",
+  row: "rounded-nest",
   md: "rounded-nest",
   lg: "rounded-nest",
   xl: "rounded-card",

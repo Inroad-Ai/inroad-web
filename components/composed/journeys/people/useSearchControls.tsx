@@ -20,6 +20,7 @@ export function useSearchControls(
   frame: MeetFrame,
   /** How much "Find more people" stands out: quiet where the page has its own next step. */
   tone: "primary" | "quiet" = "primary",
+  size: "sm" | "md" = "sm",
 ): { buttons: ReactNode; find: ReactNode; below: ReactNode; change: () => void } {
   const [dialog, setDialog] = useState<"edit" | "refine" | null>(null);
   const [asWide, setAsWide] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export function useSearchControls(
   const change = () => setDialog("refine");
   const find = frame.run ? (
     <Button
-      size="sm"
+      size={size}
       variant={tone}
       className="border-solid max-sm:h-11"
       icon={<Ic n="search" size="s" />}

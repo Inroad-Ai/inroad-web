@@ -15,15 +15,18 @@ const ids = (each: FounderRun | null, reading = false) =>
   buildSteps(product, each, reading).map((step) => step.id);
 
 describe("buildSteps", () => {
-  it("starts with the product only while its website is read", () => {
-    expect(ids(null, true)[0]).toBe("product");
-  });
-
-  it("starts with the companies from the moment a search runs, the product last", () => {
-    for (const status of ["running", "completed"] as const) {
-      const order = ids(run({ status }));
+  it("starts with the companies and ends with the product, whatever is running", () => {
+    const orders = [ids(null, true), ids(run({})), ids(run({ status: "completed" }))];
+    for (const order of orders) {
       expect([order[0], order.at(-1)]).toEqual(["companies", "product"]);
     }
+  });
+
+  it("does not say none were found when the search broke", () => {
+    const steps = buildSteps(product, run({ status: "failed" }), false);
+    const step = (id: string) => steps.find((each) => each.id === id);
+    expect(step("companies")).toMatchObject({ state: "failed", count: null });
+    expect(step("investors")).toMatchObject({ state: "waiting", count: null });
   });
 
   it("counts none once the search ended, and nothing while it runs", () => {

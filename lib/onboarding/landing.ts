@@ -5,11 +5,27 @@ import { websiteFrom } from "@/lib/founder/product";
 
 import { PIPELINES } from "./pick";
 
-/** The line about the person from what they typed on the home page. A bare web address is
- * their product's website: it belongs on the product screen, never in "what you do". */
-export function aboutFromLanding(typed: string): string {
+/** The line about the person from what they typed on the home page. Only Find customers asks
+ * about their own work there; the other goals ask who or what they look for, so that text never
+ * becomes "what you do". A bare web address is their product's website: it belongs on the
+ * product screen. */
+export function aboutFromLanding(typed: string, picked: JourneyId | null = null): string {
+  if (picked && picked !== "founder") return "";
   const text = typed.trim();
   return websiteFrom(text) ? "" : text;
+}
+
+/** The Meet people answers with "who" filled from what was typed on the home page under Meet
+ * people, unless they already said who. */
+export function meetStart(
+  intent: Record<string, unknown>,
+  typed: string,
+  picked: JourneyId | null,
+): Record<string, unknown> {
+  const who = typed.trim();
+  const said = typeof intent.who === "string" && intent.who.trim();
+  if (picked !== "meet_people" || !who || said) return intent;
+  return { ...intent, who };
 }
 
 /** The pipeline picked on the home page, when setup can start it. Setup then asks for it

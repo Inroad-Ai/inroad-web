@@ -6,6 +6,7 @@ import {
   funnelOf,
   homeLead,
   homeLine,
+  isFirstDay,
   leadWords,
   needsOf,
   nextToWrite,
@@ -102,6 +103,20 @@ describe("what needs her most", () => {
     );
     expect(weekRows([...answers, call], NOW).map((r) => r.key)).toEqual(["call-Di"]);
     expect(needsOf(answers, NOW)).toHaveLength(7);
+  });
+});
+
+describe("isFirstDay", () => {
+  it("lasts until somebody is sent something", () => {
+    const fresh = [person("Ada"), person("Bo", { conversation: "written", has_draft: true })];
+    expect(isFirstDay(fresh)).toBe(true);
+    expect(isFirstDay([...fresh, person("Cy", { conversation: "sent" })])).toBe(false);
+    expect(isFirstDay([...fresh, person("Di", { stage: "contacted" })])).toBe(false);
+  });
+
+  it("needs somebody worth meeting", () => {
+    expect(isFirstDay([])).toBe(false);
+    expect(isFirstDay([person("Ada", { outcome: "wrong_person" })])).toBe(false);
   });
 });
 

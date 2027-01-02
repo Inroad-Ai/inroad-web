@@ -16,22 +16,18 @@ import {
 } from "@/lib/data/explore";
 import type { EarlyResults } from "@/lib/data/explore-preview";
 import { counted } from "@/lib/explore/lists";
+import { isNewPipeline } from "@/lib/explore/industry-steps";
 import { newsLine } from "@/lib/explore/news";
-import { useCurrentUser } from "@/lib/workspace/goals";
+import { openLabel } from "@/lib/open-label";
+import { useCurrentUser, useGoals } from "@/lib/workspace/goals";
 
 import { AskForm } from "./AskForm";
-import {
-  foundSoFar,
-  GoalCard,
-  GoalWaiting,
-  researching,
-  useHomeGoal,
-  type HomeGoal,
-} from "./GoalBand";
+import { foundSoFar, GoalWaiting, researching, useHomeGoal, type HomeGoal } from "./GoalBand";
 import { HomeFeed } from "./HomeFeed";
 import { HomeSide } from "./HomeSide";
 import { IndustryBuilding } from "./IndustryBuilding";
 import { IndustryResults } from "./IndustryResults";
+import { YourIndustry } from "./YourIndustry";
 
 function useHello(): string {
   const { firstName } = useCurrentUser();
@@ -65,11 +61,12 @@ function Under({ goal, name, slug }: { goal?: ExploreIndustry; name?: string; sl
 
 function ReadyHome({
   listed,
-  waited,
+  justReady,
   early,
 }: {
   listed: ExploreIndustry;
-  waited: boolean;
+  /** What was found is still the news. Later the page says what changed. */
+  justReady: boolean;
   /** What was on screen while it was researched. */
   early?: EarlyResults;
 }) {
@@ -85,22 +82,33 @@ function ReadyHome({
   const full = read.status === "ready" ? read.data?.industry : undefined;
   return (
     <HomeTemplate
-      title={waited ? `Your industry is ready${firstName ? `, ${firstName}` : ""}` : hello}
+      title={justReady ? `Your industry is ready${firstName ? `, ${firstName}` : ""}` : hello}
       sub={
-        waited
-          ? `We read ${counted(listed.companiesTotal, "company", "companies")} in ${name}. Everything we found is below.`
+        justReady
+          ? `We read ${counted(listed.companiesTotal, "company", "companies")} in ${name}.`
           : moves.status === "error"
             ? `The news in ${name} did not load. Everything else is here.`
             : newsLine(name, moves.status === "ready" ? (moves.data ?? []) : null)
       }
       headerActions={<Today />}
-      top={<GoalCard industry={full ?? listed} />}
+      action={
+        <>
+          <Button href="/explore" variant="quiet">
+            Pick a second industry
+          </Button>
+          <Button href={`/explore/${slug}`}>{openLabel(name, "your industry")}</Button>
+        </>
+      }
       bottom={<Under goal={listed} slug={slug} />}
     >
       {early && loading ? (
-        <IndustryBuilding name={name} progress={{ step: "copy" }} found={early} />
+        <IndustryBuilding mine name={name} progress={{ step: "copy" }} found={early} />
       ) : (
-        <IndustryResults slug={slug} name={name} />
+        <IndustryResults
+          slug={slug}
+          name={name}
+          yours={<YourIndustry name={name} line={listed.blurb || full?.paragraph} />}
+        />
       )}
     </HomeTemplate>
   );
@@ -121,7 +129,7 @@ function OpenHome({ goal }: { goal: Exclude<HomeGoal, { kind: "ready" | "loading
         goal.kind === "error"
           ? "Your industry did not load. The rest of your home is here."
           : busy
-            ? `We are researching ${name}. Everything we find shows here by itself, about 4 minutes in all.`
+            ? `We are researching your industry. Everything shows here as it arrives, about 4 minutes in all.`
             : asking
               ? `${name} is not open yet. The news from the other industries is below.`
               : "Pick an industry and everything about it shows here."
@@ -146,6 +154,7 @@ function OpenHome({ goal }: { goal: Exclude<HomeGoal, { kind: "ready" | "loading
  * of it filling in by itself, then the news and where the person left off. */
 export function HomeBody() {
   const goal = useHomeGoal();
+  const { active } = useGoals();
   /** It was researched while this page was open, so it is worth saying that it is ready. */
   const waited = useRef(false);
   const early = useRef<EarlyResults>(undefined);
@@ -165,7 +174,7 @@ export function HomeBody() {
       <ReadyHome
         key={goal.industry.slug}
         listed={goal.industry}
-        waited={waited.current}
+        justReady={waited.current || isNewPipeline(active?.createdAt, Date.now())}
         early={early.current}
       />
     );

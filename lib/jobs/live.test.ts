@@ -25,7 +25,6 @@ describe("hadJobsBefore", () => {
 describe("railSteps", () => {
   it("counts the jobs while they arrive", () => {
     expect(states({ ...running, found: ["a", "b"], read: [] })).toEqual({
-      asked: ["done", null],
       jobs: ["running", 2],
       read: ["pending", null],
       left: ["pending", null],
@@ -42,6 +41,17 @@ describe("railSteps", () => {
       jobs: ["done", 2],
       read: ["done", 2],
     });
+  });
+
+  it("says none once it has looked, not before", () => {
+    const ended = {
+      state: "done" as const,
+      stage: "done" as const,
+      found: [],
+      read: [],
+      leftOut: [],
+    };
+    expect(states(ended)).toEqual({ jobs: ["done", 0], read: ["done", 0], left: ["done", 0] });
   });
 
   it("does not say companies were read when the person stopped it first", () => {
