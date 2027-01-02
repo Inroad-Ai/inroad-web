@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -84,19 +84,18 @@ function LoadingBlock() {
   );
 }
 
+const never = () => () => {};
+
 /**
- * Every journey screen sits inside one. It shows a loading state for a moment,
- * then the content, so stored values are read before anything is drawn.
+ * Every journey screen sits inside one. Values stored in the browser are not there for the
+ * server, so a page load starts from a loading state that both can draw and shows the content
+ * as soon as the browser takes over. Moving between pages shows it at once.
  */
-export function Screen({ children, instant = false }: { children: ReactNode; instant?: boolean }) {
-  const [ready, setReady] = useState(instant);
-
-  useEffect(() => {
-    if (instant) return;
-    setReady(false);
-    const timer = window.setTimeout(() => setReady(true), 300);
-    return () => window.clearTimeout(timer);
-  }, [instant]);
-
-  return ready ? <>{children}</> : <LoadingBlock />;
+export function Screen({ children }: { children: ReactNode }) {
+  const inBrowser = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return inBrowser ? <>{children}</> : <LoadingBlock />;
 }

@@ -13,7 +13,7 @@ import {
 import { selectedGoal, setSelectedGoal } from "@/lib/api-client/selected-goal";
 import { requireAccessToken } from "@/lib/auth-native/browser";
 import { useLiveGoals, useLiveUser } from "@/lib/data/goals";
-import { invalidate } from "@/lib/data/use-live";
+import { goalChanged, invalidate } from "@/lib/data/use-live";
 
 import {
   activeGoals,
@@ -125,12 +125,12 @@ export function useGoals() {
     activeGoals(goals)[0] ??
     null;
 
-  // Goal-scoped API routes act on the selected goal; everything live reloads when it changes.
+  // Goal-scoped API routes act on the selected goal; what belongs to it reloads when it changes.
   const activeGoalId = active?.id ?? null;
   useEffect(() => {
     const before = selectedGoal();
     setSelectedGoal(activeGoalId);
-    if (selectedGoal() !== before) invalidate("");
+    if (selectedGoal() !== before) goalChanged();
   }, [activeGoalId]);
 
   /** Runs a change against the API and waits for it. A failure is returned with the API's own
