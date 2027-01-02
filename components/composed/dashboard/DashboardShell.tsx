@@ -24,6 +24,7 @@ import { CommandPalette } from "./command-palette/CommandPalette";
 import { useCommandPalette } from "./command-palette/useCommandPalette";
 import { GoalSwitcher } from "./GoalSwitcher";
 import { useNarrow, usePhone } from "@/hooks/useNarrow";
+import { PaymentPrompt } from "./PaymentPrompt";
 import { ProductMenu } from "./ProductMenu";
 import { SideNav } from "./SideNav";
 import { SideRail } from "./SideRail";
@@ -197,6 +198,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
           {active ? <WorkFinishedNotices key={active.id} goalId={active.id} /> : null}
           <HeldSendsBar aboveTabs={tabbed || active?.journey === "meet_people"} />
+          <PaymentPrompt />
           <CommandPalette open={palette.open} onClose={palette.closePalette} />
         </LaunchProvider>
       </AskProvider>

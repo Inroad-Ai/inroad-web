@@ -1,5 +1,6 @@
 "use client";
 
+import { AutomaticWorkNote } from "@/components/composed/dashboard/settings/AutomaticWorkNote";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import type { ProductRef } from "@/lib/data/founder";
@@ -36,6 +37,7 @@ export function TellMe({ target }: { target: ProductRef }) {
             : `We look again every ${often === "daily" ? "day" : "week"} and show it on Home.`}
         </Notice>
       ) : null}
+      {watching && often !== "off" ? <AutomaticWorkNote className="basis-full" /> : null}
       {error ? <Notice className="basis-full">{error}</Notice> : null}
     </>
   );

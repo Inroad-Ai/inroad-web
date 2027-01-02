@@ -27,6 +27,10 @@ describe("tabForHash", () => {
     expect(tabForHash("#your-data")).toBe("data");
   });
 
+  it("billing opens billing, where checkout sends people back", () => {
+    expect(tabForHash("#billing")).toBe("billing");
+  });
+
   it("unknown hash opens you", () => {
     expect(tabForHash("#constructor")).toBe("you");
   });

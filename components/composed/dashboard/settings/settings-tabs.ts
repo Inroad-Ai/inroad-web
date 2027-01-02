@@ -1,5 +1,6 @@
 export const SETTINGS_TABS = [
   { id: "you", label: "You" },
+  { id: "billing", label: "Billing" },
   { id: "when", label: "When we work" },
   { id: "sending", label: "Sending" },
   { id: "pipelines", label: "Pipelines" },
@@ -17,6 +18,7 @@ const HASH_TO_TAB: Record<string, SettingsTabId> = {
   general: "you",
   account: "you",
   usage: "you",
+  billing: "billing",
   appearance: "you",
   when: "when",
   "search-times": "when",

@@ -1,5 +1,6 @@
 "use client";
 
+import { AutomaticWorkNote } from "@/components/composed/dashboard/settings/AutomaticWorkNote";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import type { ProductRef } from "@/lib/data/founder";
@@ -42,6 +43,7 @@ export function LookAgain({ target }: { target: ProductRef }) {
         <option value="daily">Every day</option>
         <option value="weekly">Every week</option>
       </Select>
+      {current && current.frequency !== "off" ? <AutomaticWorkNote className="mt-2" /> : null}
       {error || settings.status === "error" ? (
         <Notice className="mt-2">{error ?? "We could not read this choice."}</Notice>
       ) : null}

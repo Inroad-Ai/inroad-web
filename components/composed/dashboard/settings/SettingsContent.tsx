@@ -9,7 +9,9 @@ import { TextLink } from "@/components/ui/TextLink";
 import { DashboardPanel } from "../DashboardPanel";
 import { IntegrationsBoard } from "../integrations/IntegrationsBoard";
 import { IntegrationsSkeleton } from "../integrations/IntegrationsSkeleton";
+import { AutomaticWorkNote } from "./AutomaticWorkNote";
 import { AutoSendLog } from "./AutoSendLog";
+import { BillingPanel } from "./BillingPanel";
 import { CadenceOptions } from "./CadenceOptions";
 import { DailyReviewToggle } from "./DailyReviewToggle";
 import { DeleteAccount } from "./DeleteAccount";
@@ -46,9 +48,11 @@ export function SettingsContent({ tab, email }: { tab: SettingsTabId; email: str
       </>
     );
   }
+  if (tab === "billing") return <BillingPanel />;
   if (tab === "when") {
     return (
       <>
+        <AutomaticWorkNote />
         <FounderSchedule />
         <DashboardPanel
           id="routine"

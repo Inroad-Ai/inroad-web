@@ -35,6 +35,7 @@ import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
 import { wrote } from "@/lib/data/live-store";
 import type { IntakeTurn } from "@/lib/onboarding/types";
+import { announceRefusal } from "@/lib/payment-prompt";
 import type { ServerProject } from "@/lib/projects/live";
 
 import type { components, paths } from "./schema";
@@ -115,7 +116,17 @@ async function apiFetch(
   const writes = method !== "GET";
   if (writes) wrote();
   try {
-    return await fetch(input, init);
+    const response = await fetch(input, init);
+    if (response.status === 402) {
+      const refused = errorEnvelope(
+        await response
+          .clone()
+          .json()
+          .catch(() => null),
+      );
+      announceRefusal(refused?.code, refused?.message);
+    }
+    return response;
   } catch (caught) {
     // The browser only says "Failed to fetch", which tells a person nothing.
     if (caught instanceof TypeError) throw new ApiError(UNREACHABLE, 0, "unreachable");
@@ -319,7 +330,7 @@ export type ResearchProgressEvent =
 type ResearchStreamEvent =
   | ResearchProgressEvent
   | { type: "complete"; company_id: string }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string; code: string | null };
 
 function parseResearchStreamEvent(data: string): ResearchStreamEvent {
   let payload: unknown;
@@ -336,7 +347,8 @@ function parseResearchStreamEvent(data: string): ResearchStreamEvent {
     return { type: "complete", company_id: event.company_id };
   }
   if (event.type === "error" && typeof event.message === "string") {
-    return { type: "error", message: event.message };
+    const code = typeof event.code === "string" ? event.code : null;
+    return { type: "error", message: event.message, code };
   }
   if (
     event.type === "phase" &&
@@ -426,8 +438,10 @@ export async function streamResearchCompanyDomain(
         if (data) {
           const event = parseResearchStreamEvent(data);
           if (event.type === "complete") companyId = event.company_id;
-          else if (event.type === "error") throw new ApiError(event.message, 500);
-          else onProgress(event);
+          else if (event.type === "error") {
+            announceRefusal(event.code, event.message);
+            throw new ApiError(event.message, 500, event.code);
+          } else onProgress(event);
         }
         boundary = buffer.indexOf("\n\n");
       }
