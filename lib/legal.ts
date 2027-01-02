@@ -6,5 +6,5 @@ export const LEGAL = {
   domain: "introlee.com",
   contactEmails: ["abdul.moiz@devweekends.com", "abdulmoiz3140@gmail.com"],
   governingLaw: "Pakistan",
-  lastUpdated: "1 January 2027",
+  lastUpdated: "2 January 2027",
 } as const;
