@@ -65,6 +65,14 @@ const SECTIONS: readonly LegalSection[] = [
           record of what was sent and whether it was answered or bounced.
         </li>
         <li>
+          <strong>Usage events:</strong> a short record when you sign up, confirm your email, sign
+          in, start or finish setup, update your profile, upload a resume, create a pipeline or
+          change its status, or delete your account. Each holds the time, which action it was, and
+          for some the kind of pipeline or sign-in. Most are linked to your account by a random ID.
+          They never hold your name, email, resume or anything you typed, and we do not record your
+          screen.
+        </li>
+        <li>
           <strong>Your lists and offers:</strong> your do-not-contact list, and if you write one,
           what you can help others with.
         </li>
@@ -75,7 +83,7 @@ const SECTIONS: readonly LegalSection[] = [
         <li>
           <strong>Your browser:</strong> two sign-in cookies that keep you logged in, and browser
           storage for the pipeline you picked and what you typed on the home page, and an unfinished
-          setup form. We use no analytics, advertising or tracking tools.
+          setup form. We set no analytics cookies and use no advertising tools.
         </li>
       </ul>
     ),
@@ -136,6 +144,7 @@ const SECTIONS: readonly LegalSection[] = [
             or automatically if you turned that on.
           </li>
           <li>To learn from your ratings and edits, if you rate or edit.</li>
+          <li>To see which parts of IntroLee people use, so we can improve them.</li>
           <li>To keep the service secure and fix problems.</li>
         </ul>
         <p>We do not sell information and we do not use it for advertising.</p>
@@ -209,6 +218,11 @@ const SECTIONS: readonly LegalSection[] = [
             requests run on your account with them.
           </li>
           <li>
+            <strong>PostHog</strong>, an analytics service in the United States: the usage events
+            described above. Your browser sends them, so PostHog also receives your internet address
+            and browser type, as any website you visit does.
+          </li>
+          <li>
             <strong>Gravatar and GitHub:</strong> at sign-up, an optional lookup can pre-fill your
             profile from your verified email. You see what was found and confirm it before it is
             saved.
@@ -235,7 +249,9 @@ const SECTIONS: readonly LegalSection[] = [
         research is not personal to you and may be kept. Pages found by searching for your name are
         deleted after 30 days if you do not answer. For one you say is not you, we keep only a
         one-way fingerprint of its address, so it is not shown again. Verification links last 24
-        hours, password reset links one hour, and sign-in sessions up to 7 days.
+        hours, password reset links one hour, and sign-in sessions up to 7 days. Usage events
+        already sent to PostHog are not deleted with your account; write to {mail} to have them
+        removed.
       </p>
     ),
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resumeStep, stepFromUrl } from "./steps";
+import { isUntouched, resumeStep, stepFromUrl } from "./steps";
 
 const draft = (over: Partial<Parameters<typeof resumeStep>[0]> = {}) => ({
   step: 1,
@@ -60,5 +60,20 @@ describe("resumeStep", () => {
 
   it("treats a broken step as step 1", () => {
     expect(resumeStep(draft({ step: Number.NaN }))).toEqual({ step: 1, reread: false });
+  });
+});
+
+describe("isUntouched", () => {
+  const lookedUp = { step: 1, journey: null, goal: "", rows: [{ source: "github" }] };
+
+  it("is true with no draft, or one only the lookup filled", () => {
+    expect(isUntouched(null)).toBe(true);
+    expect(isUntouched(lookedUp)).toBe(true);
+  });
+
+  it("is false once the person saved anything", () => {
+    expect(isUntouched({ ...lookedUp, step: 2 })).toBe(false);
+    expect(isUntouched({ ...lookedUp, rows: [{ source: "told" }] })).toBe(false);
+    expect(isUntouched({ ...lookedUp, resume: { skills: [] } })).toBe(false);
   });
 });

@@ -118,12 +118,17 @@ cp .env.example .env.local
 
 ### Configuration
 
-`.env.example` lists the two variables:
+`.env.example` lists the variables:
 
 - `NEXT_PUBLIC_API_URL`: where `introlee-api` listens, no trailing slash. Defaults to
   `http://127.0.0.1:8000`. It is inlined at build time, so changing it means a rebuild.
 - `JWT_SECRET`: must equal `introlee-api`'s `JWT_SECRET`. Server-side only (middleware and layouts),
   never sent to the browser.
+- `NEXT_PUBLIC_POSTHOG_KEY`: the PostHog project key (`phc_`). Empty, the default, sends no
+  analytics. Inlined at build time, so changing it means a rebuild.
+- `NEXT_PUBLIC_POSTHOG_HOST`: defaults to `https://us.i.posthog.com`.
+
+The events that can be sent are listed in `lib/analytics.ts`.
 
 The API accepts one browser origin, its `ALLOWED_ORIGIN`, which defaults to
 `http://localhost:3000`. Open the app at `http://localhost:3000`, not `http://127.0.0.1:3000`, or

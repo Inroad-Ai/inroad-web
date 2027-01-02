@@ -34,3 +34,21 @@ export function resumeStep(draft: SavedProgress): { step: number; reread: boolea
   }
   return { step, reread: false };
 }
+
+/** True when the person has saved nothing yet. The lookup at sign-up makes a draft of its own,
+ * so a draft can exist before they start. */
+export function isUntouched(
+  draft:
+    | (Omit<SavedProgress, "about"> & {
+        goal: string;
+        rows: readonly { source: string }[];
+        resume?: unknown;
+      })
+    | null,
+): boolean {
+  if (!draft) return true;
+  const told = draft.rows.some((row) => row.source === "told");
+  return (
+    draft.step <= 1 && !told && !draft.goal && !draft.journey && !draft.confirmed && !draft.resume
+  );
+}

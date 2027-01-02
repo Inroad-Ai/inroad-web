@@ -16,6 +16,7 @@ import {
   REFRESH_TOKEN_COOKIE,
   REFRESH_TOKEN_TTL_SECONDS,
 } from "./constants";
+import { tokenSubject } from "./token-subject";
 import { forgetEverything } from "@/lib/data/live-store";
 
 function setCookie(name: string, value: string, maxAgeSeconds: number): void {
@@ -73,15 +74,7 @@ function expiresWithin(token: string, marginSeconds: number): boolean {
  * this device; it is not checked, so never use it to allow anything. */
 export function signedInId(): string | null {
   const token = typeof document === "undefined" ? null : getAccessToken();
-  if (!token) return null;
-  try {
-    const payload = token.split(".")[1] ?? "";
-    const claims: unknown = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-    const sub = claims && typeof claims === "object" && "sub" in claims ? claims.sub : null;
-    return typeof sub === "string" && sub ? sub : null;
-  } catch {
-    return null;
-  }
+  return token ? tokenSubject(token) : null;
 }
 
 /**

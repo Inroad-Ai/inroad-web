@@ -30,6 +30,7 @@ import type {
   OnboardingDraft,
   UnderstandResult,
 } from "./pending-paths";
+import { capture } from "@/lib/analytics";
 import type { HistoryItem, ServerThread } from "@/lib/ask/history";
 import type { AskEvent } from "@/lib/ask/live";
 import type { IntakeTurn } from "@/lib/onboarding/types";
@@ -508,7 +509,9 @@ export async function answerReadiness(
     body,
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, READINESS_UNREACHABLE);
+  const readiness = unwrap(result, READINESS_UNREACHABLE);
+  capture("profile_updated", accessToken, {});
+  return readiness;
 }
 
 export async function getLatestMatchRun(
@@ -1513,13 +1516,18 @@ export async function clearLlmAssignment(
 export async function signup(email: string, password: string): Promise<string> {
   const result = await client.POST("/api/auth/signup", { body: { email, password } });
 
-  return unwrap(result, AUTH_UNREACHABLE).detail;
+  const { detail } = unwrap(result, AUTH_UNREACHABLE);
+  // The API does not say whose account this is until the email is confirmed.
+  capture("signed_up", null, { method: "password" });
+  return detail;
 }
 
 export async function login(email: string, password: string): Promise<TokenPair> {
   const result = await client.POST("/api/auth/login", { body: { email, password } });
 
-  return unwrap(result, AUTH_UNREACHABLE);
+  const tokens = unwrap(result, AUTH_UNREACHABLE);
+  capture("logged_in", tokens.access_token, { method: "password" });
+  return tokens;
 }
 
 /** Signs the user in as well as confirming the address: they just proved
@@ -1527,7 +1535,9 @@ export async function login(email: string, password: string): Promise<TokenPair>
 export async function verifyEmail(token: string): Promise<TokenPair> {
   const result = await client.POST("/api/auth/verify-email", { body: { token } });
 
-  return unwrap(result, AUTH_UNREACHABLE);
+  const tokens = unwrap(result, AUTH_UNREACHABLE);
+  capture("email_verified", tokens.access_token, { method: "password" });
+  return tokens;
 }
 
 export async function resendVerification(email: string): Promise<string> {
@@ -1586,6 +1596,7 @@ export async function deleteAccount(
     headers: authHeaders(accessToken),
   });
   unwrap(result, AUTH_UNREACHABLE);
+  capture("account_deleted", null, {});
 }
 
 /** Throws on an invalid/expired/revoked refresh token; callers treat that
@@ -1683,7 +1694,10 @@ export async function completeOnboarding(
     headers: authHeaders(accessToken),
   });
 
-  return unwrap(result, ONBOARDING_UNREACHABLE);
+  const done = unwrap(result, ONBOARDING_UNREACHABLE);
+  capture("goal_created", accessToken, { journey: body.journey });
+  capture("onboarding_completed", accessToken, { journey: body.journey });
+  return done;
 }
 
 /** A 409 with code "lookup_in_progress" means it is already running. */
@@ -1759,6 +1773,7 @@ export async function saveGoal(goal: GoalOut, accessToken: string): Promise<Goal
     : await client.POST("/api/goals", { body: { journey, title }, headers });
 
   unwrap(saved, ONBOARDING_UNREACHABLE);
+  if (!existing) capture("goal_created", accessToken, { journey });
   return { text: title, journey };
 }
 
@@ -1827,7 +1842,9 @@ export async function parseResume(
     signal,
   });
 
-  return unwrap(result, RESUME_UNREACHABLE);
+  const parsed = unwrap(result, RESUME_UNREACHABLE);
+  capture("resume_uploaded", accessToken, {});
+  return parsed;
 }
 
 /** Upsert: creates from onboarding, rewrites from settings. Whose row it is
@@ -1843,7 +1860,9 @@ export async function saveProfile(
     signal,
   });
 
-  return unwrap(result, PROFILE_UNREACHABLE);
+  const saved = unwrap(result, PROFILE_UNREACHABLE);
+  capture("profile_updated", accessToken, {});
+  return saved;
 }
 
 // --- career arc ---
@@ -2138,7 +2157,9 @@ export async function createGoalRow(
     },
     headers: authHeaders(accessToken),
   });
-  return unwrap(result, ONBOARDING_UNREACHABLE);
+  const goal = unwrap(result, ONBOARDING_UNREACHABLE);
+  capture("goal_created", accessToken, { journey: goal.journey });
+  return goal;
 }
 
 /** With `intent`, what the goal looks for changes too, and the API searches again. Parts left
@@ -2191,7 +2212,9 @@ export async function setGoalState(
       : action === "resume"
         ? await client.POST("/api/goals/{goal_id}/resume", { params, headers })
         : await client.POST("/api/goals/{goal_id}/done", { params, headers });
-  return unwrap(result, ONBOARDING_UNREACHABLE);
+  const goal = unwrap(result, ONBOARDING_UNREACHABLE);
+  capture("goal_status_changed", accessToken, { journey: goal.journey, status: goal.status });
+  return goal;
 }
 
 // --- founder journey ---

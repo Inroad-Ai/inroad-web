@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { capture } from "@/lib/analytics";
 import {
   ApiError,
   completeOnboarding,
@@ -49,7 +50,7 @@ import {
   skippedAnswers,
   type ConfirmedAnswers,
 } from "@/lib/onboarding/confirm";
-import { resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
+import { isUntouched, resumeStep, STEP, stepFromUrl } from "@/lib/onboarding/steps";
 import { customerOffers, productStart } from "@/lib/onboarding/customers";
 import {
   aboutFromLanding,
@@ -172,6 +173,8 @@ export function OnboardingFlow() {
   const draftRef = useRef(draft);
   const started = useRef(false);
   const finishing = useRef(false);
+  // True until the first answer is saved, so starting setup is counted once.
+  const untouched = useRef(false);
   const initialStep = useRef(params.get("step"));
 
   const step = stepFromUrl(params.get("step"));
@@ -202,6 +205,7 @@ export function OnboardingFlow() {
           router.replace("/overview");
           return;
         }
+        untouched.current = !profile && isUntouched(saved);
         setToken(access);
         setMe(user);
         const stored = readSetupAnswers(user.id);
@@ -319,16 +323,23 @@ export function OnboardingFlow() {
     }
   }, [token]);
 
+  const saveDraft = useCallback(async (next: OnboardingDraft, access: string) => {
+    await saveOnboardingDraft(next, access);
+    if (!untouched.current) return;
+    untouched.current = false;
+    capture("onboarding_started", access, {});
+  }, []);
+
   const patch = useCallback(
     (next: Partial<OnboardingDraft>, toStep?: number) => {
       for (const key of editedKeys(draft, next)) edited.current.add(key);
       const merged = { ...draft, ...next, step: Math.max(draft.step, toStep ?? step) };
       setDraft(merged);
       if (token) {
-        saveOnboardingDraft(merged, token).catch(() => undefined);
+        saveDraft(merged, token).catch(() => undefined);
       }
     },
-    [draft, step, token],
+    [draft, saveDraft, step, token],
   );
 
   const run = useCallback(async (work: () => Promise<void>, fallback: string) => {
@@ -422,7 +433,7 @@ export function OnboardingFlow() {
         journey: known ?? draft.journey,
         step: Math.max(draft.step, next),
       };
-      await saveOnboardingDraft(merged, token);
+      await saveDraft(merged, token);
       setDraft(merged);
       if (known) keepLandingSite();
       go(next);
@@ -445,7 +456,7 @@ export function OnboardingFlow() {
       step: Math.max(draft.step, next),
     };
     setDraft(merged);
-    saveOnboardingDraft(merged, token).catch(() => undefined);
+    saveDraft(merged, token).catch(() => undefined);
     if (known) keepLandingSite();
     go(next);
   }
