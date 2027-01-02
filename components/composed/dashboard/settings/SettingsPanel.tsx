@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProfile } from "@/hooks/useProfile";
 import { useStripScroll } from "@/hooks/useStripScroll";
+import { fetchBilling } from "@/lib/api-client/billing";
+import { useLive } from "@/lib/data/use-live";
 
 import { PageNotice, SetupNotice } from "../PageNotice";
 import { DeleteAccount } from "./DeleteAccount";
@@ -24,7 +26,12 @@ const MOVED: Record<string, string> = {
 export function SettingsPanel() {
   const router = useRouter();
   const { profile, loading, error } = useProfile();
-  const [tab, setTab] = useState<SettingsTabId>("you");
+  const billing = useLive(fetchBilling, "billing-tab");
+  const [chosen, setTab] = useState<SettingsTabId>("you");
+  // There is no Billing tab while billing is off.
+  const noBilling = billing.status === "ready" && !billing.data.enabled;
+  const tab = chosen === "billing" && noBilling ? "you" : chosen;
+  const hasBilling = tab === "billing" || (billing.status === "ready" && billing.data.enabled);
   const strip = useStripScroll<HTMLDivElement>(`${tab}:${loading}`);
 
   // Read the hash after mount so the server and first client render agree.
@@ -86,25 +93,27 @@ export function SettingsPanel() {
         aria-label="Settings"
         className="flex flex-wrap gap-1 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:scrollbar-none md:grid md:content-start"
       >
-        {[...SETTINGS_TABS, ADVANCED_TAB].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            data-on={tab === item.id}
-            onClick={() => choose(item.id)}
-            className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-left text-sm touch:min-h-11 ${
-              tab === item.id
-                ? "bg-accent-subtle font-sans-semibold text-accent"
-                : item.id === ADVANCED_TAB.id
-                  ? "text-ink-muted hover:bg-surface-raised md:mt-4"
-                  : "text-ink hover:bg-surface-raised"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        {[...SETTINGS_TABS, ADVANCED_TAB]
+          .filter((item) => item.id !== "billing" || hasBilling)
+          .map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              data-on={tab === item.id}
+              onClick={() => choose(item.id)}
+              className={`shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-left text-sm touch:min-h-11 ${
+                tab === item.id
+                  ? "bg-accent-subtle font-sans-semibold text-accent"
+                  : item.id === ADVANCED_TAB.id
+                    ? "text-ink-muted hover:bg-surface-raised md:mt-4"
+                    : "text-ink hover:bg-surface-raised"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
       </div>
       <div key={tab} className="max-w-3xl animate-fade-in space-y-6">
         <SettingsContent tab={tab} email={profile.email} />
